@@ -176,6 +176,9 @@ function named(ctx: Ctx, name: string, x: number, y: number, w: number) {
   text(ctx, name, x, y, Math.min(20, (20 * w) / ctx.measureText(name).width), INK, "center", 700, 0);
 }
 
+/** What a card calls a raider whose first word does not say what it is. */
+const SHORT: Partial<Record<RaiderId, string>> = { coat: "Rats", newt: "Newt" };
+
 /** A card without its picture. */
 function cardFace(ctx: Ctx, { r, raider, picked, price, poor }: Card, shake: number) {
   const x = r.x + shake;
@@ -184,7 +187,7 @@ function cardFace(ctx: Ctx, { r, raider, picked, price, poor }: Card, shake: num
   fillRound(ctx, x, y, r.w, r.h, 11, picked ? STRAW : CREAM_DEEP);
   fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - 34, 8, CREAM);
   // Letting one in costs nothing in the sandbox, so there it is who it is that goes under the picture.
-  if (raider && !price) return named(ctx, RAIDERS[raider].name.split(" ")[0], x + r.w / 2, y + r.h - 9, r.w - 10);
+  if (raider && !price) return named(ctx, SHORT[raider] ?? RAIDERS[raider].name.split(" ")[0], x + r.w / 2, y + r.h - 9, r.w - 10);
   // Twelve cards on a square screen leave each of them no room to spare.
   drawCorn(ctx, x + (r.w < 80 ? 14 : 22), y + r.h - 15, 10);
   text(ctx, String(price), x + r.w / 2 + 10, y + r.h - 8, r.w < 80 ? 19 : 21, poor ? BARN_DEEP : INK, "center", 700, 0);

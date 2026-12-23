@@ -259,7 +259,7 @@ const MORE: [string, string, Draw][] = [
       oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 16, 16, fill);
     });
   }],
-  ["Puzzles", "Crack eggs, play the foxes, make a last stand, or build a yard. Try any setup in the Sandbox.", (ctx) => {
+  ["Puzzles", "Crack eggs, play the foxes, make a last stand, build a yard, or try the Sandbox.", (ctx) => {
     ctx.translate(50, 86);
     ctx.scale(1.25, 1.25);
     drawEgg(ctx, 0, 0, true, 0);
