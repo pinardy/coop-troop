@@ -1,7 +1,7 @@
 import {
-  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS,
-  basketYard, denRun, handicapped, hardLevel, isStill, levelById, longNight, makeRaider, newGame, nightLabel, settle, todayKey,
-  type FlockId, type Game, type HandicapId, type Level, type RaiderId,
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS,
+  basketYard, denRun, draftPicking, draftYard, handicapped, hardLevel, isStill, levelById, longNight, makeRaider, newDraft, newGame, nightLabel, readDraft, settle, todayKey,
+  type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
 import { store, stored } from "./store";
@@ -20,6 +20,8 @@ export interface Yard {
   bales?: number;
   /** Opens on the hard way. */
   hard?: boolean;
+  /** A run with a scratch flock, as it stands. One that has only just begun has yet to be given this. */
+  draft?: Draft;
 }
 
 /** What the yard's own screen knows about the night. */
@@ -42,7 +44,11 @@ export interface Night extends Going {
 /** Corn a run of the foxes' yards starts with. */
 const RUN_CORN = 250;
 
-export function yardFor({ level, go, streak = 0, corn = RUN_CORN }: Yard): Level {
+/** The run a yard with a scratch flock is part of. A new one takes its seed from when it was begun. */
+export const draftIn = ({ go, draft }: Yard): Draft => draft ?? newDraft(go & 0x7fffffff);
+
+export function yardFor({ level, go, streak = 0, corn = RUN_CORN, draft }: Yard): Level {
+  if (level === DRAFT_ID) return draftYard(draftIn({ level, go, draft }));
   if (level === BASKET_ID) return basketYard(streak);
   if (level === DEN_ID) return denRun(streak, go & 0x7fffffff, corn);
   if (level === LONG_ID) return longNight(streak);
@@ -64,14 +70,14 @@ export function adoptNight(text: unknown) {
 }
 
 export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met }: Going) {
-  const { level, go, streak, corn, bales } = yard;
+  const { level, go, streak, corn, bales, draft } = yard;
   // The level is worked out again from its number, and what happened this tick has been seen already.
-  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales }, day: g.level.daily, hard, handicaps: handicaps?.length ? handicaps : undefined, loadout, met, g: { ...g, level: undefined, events: [] } }));
+  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft }, day: g.level.daily, hard, handicaps: handicaps?.length ? handicaps : undefined, loadout, met, g: { ...g, level: undefined, events: [] } }));
 }
 
-/** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. */
-export function keepBetween({ level, go, streak, bales }: Yard) {
-  write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales } }));
+/** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. A scratch flock is kept so too, with what it has picked up. */
+export function keepBetween({ level, go, streak, bales, draft }: Yard) {
+  write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales, draft } }));
 }
 
 function write(text: string) {
@@ -156,28 +162,32 @@ function fitsRail(b: Loose, col: number, birds: Game["birds"]): boolean {
     && Math.round(b.at as number) === b.row && on.length < 2 && on.every((o) => o.row === b.row);
 }
 
-const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
+const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
 
 /** Makes a night out of what was kept, or nothing at all if any of it is not as it should be. */
 export function readNight(text: string, today = todayKey()): Night | null {
   try {
     const o = JSON.parse(text) as Loose;
     if (!isThing(o) || o.v !== VERSION || !isThing(o.yard)) return null;
-    const { level: id, go, streak, corn, bales } = o.yard;
+    const { level: id, go, streak, corn, bales, draft: kept } = o.yard;
     if (!YARDS.includes(id as number) || !Number.isFinite(go)) return null;
-    const run = id === BASKET_ID || id === DEN_ID || id === LONG_ID;
-    if (run ? !whole(streak, 0, id === LONG_ID ? LEVELS.length - 1 : 1e5) : streak !== undefined) return null;
+    const run = id === BASKET_ID || id === DEN_ID || id === LONG_ID || id === DRAFT_ID;
+    if (run ? !whole(streak, 0, id === LONG_ID ? LEVELS.length - 1 : id === DRAFT_ID ? DRAFT_YARDS - 1 : 1e5) : streak !== undefined) return null;
+    // A scratch flock is as far along as its yard says. Only the first yard can be without one, and only between two can there be a pick to make.
+    const draft = kept === undefined ? undefined : readDraft(kept);
+    if (id === DRAFT_ID ? (draft ? draft.held !== streak : draft === null || streak !== 0) : kept !== undefined) return null;
+    if (draft && draftPicking(draft) && o.between !== true) return null;
     if (corn !== undefined && !Number.isFinite(corn)) return null;
     if (id === LONG_ID ? !whole(bales, 0, (streak as number) * ROWS) : bales !== undefined) return null;
     if (o.between === true) {
-      if (id !== LONG_ID || !streak) return null;
-      const yard = { level: id, go, streak, bales } as Yard;
+      if ((id !== LONG_ID && id !== DRAFT_ID) || !streak) return null;
+      const yard = { level: id, go, streak, bales, draft } as Yard;
       return { yard, g: newGame(yardFor(yard), 1), hard: false, loadout: [], met: [], between: true };
     }
     // Yesterday's daily yard is over.
     if (id === DAILY_ID && o.day !== today) return null;
     if (!allOf(o.loadout, isBird) || (o.loadout as unknown[]).length > LOADOUT || !Array.isArray(o.met)) return null;
-    const yard = { level: id, go, streak, corn, bales } as Yard;
+    const yard = { level: id, go, streak, corn, bales, draft } as Yard;
     const hard = o.hard === true;
     const plain = yardFor(yard);
     // Handicaps the night does not take are dropped, and what is left is done to it again.
@@ -194,6 +204,10 @@ export function readNight(text: string, today = todayKey()): Night | null {
 
 /** What a kept night is called, and how far it had got. */
 export function nightWords({ yard, g, hard, between }: Night): string {
+  if (g.level.draft) {
+    const { draft } = g.level;
+    return `${DRAFT_NAME}, ${draftPicking(draft) ? `${draft.held} of ${DRAFT_YARDS} held, with one to pick` : `yard ${draft.held + 1}, ${between ? "not begun" : g.wave ? `wave ${g.wave}` : "before the first wave"}`}`;
+  }
   if (g.level.leg) return `One long night, night ${g.level.leg}, ${between ? "not begun" : g.wave ? `wave ${g.wave}` : "before the first wave"}`;
   const n = g.level.handicaps?.length ?? 0;
   const name = `${nightLabel(g.level)}${hard ? ", the hard way" : ""}${n ? `, ${n} ${n === 1 ? "handicap" : "handicaps"}` : ""}`;

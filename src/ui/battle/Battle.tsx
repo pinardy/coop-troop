@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
   COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
-  pickLoadout, place, scoreOf, sitAs, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
+  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -44,6 +44,8 @@ export interface Outcome {
   score: number;
   /** The cards that were taken, to offer again next time. */
   loadout: FlockId[];
+  /** The lanes left with no bale, which a scratch flock goes on without. */
+  spent?: number[];
 }
 
 /** What a night for two needs to know about the other player. */
@@ -298,7 +300,7 @@ export function Battle({
       const won = g.status === "won";
       const out: Outcome = {
         won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current],
-        feat: challengeMet(g), hard: won && hard, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [],
+        feat: challengeMet(g), hard: won && hard, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g),
       };
       // In a versus night one of them has lost it, whichever way it went.
       const glad = pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && out.waves > 0);

@@ -3,6 +3,7 @@ import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, 
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome } from "./Battle";
 import { BoonList } from "./BoonSheet";
+import { DraftBrief } from "./DraftSheet";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
 import { LossReport } from "./LossReport";
@@ -130,6 +131,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         <p>{level.line}</p>
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 6 ? 30 : 38} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
+        {level.draft && <DraftBrief draft={level.draft} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         {hard && <p className="fine ground">The hard way: no bales{level.special || level.id > 6 ? "" : ", and more of them"}. The first raider through ends the night.</p>}
         {meet && !hard && <Meet raider={meet.id} title={level.id === 1 ? meet.name : `New: ${meet.name}`}>{meet.blurb}</Meet>}
@@ -282,7 +284,7 @@ export function Won({ about, game, result, before, newHats, spend, hasNext, onAg
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
         {streak === undefined && <button className="ghost" onClick={onAgain}><Icon name="again" />Again</button>}
-        {hasNext && !hard && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{puzzle ? "Next yard" : "Next night"}</button>}
+        {hasNext && !hard && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{level.draft ? "Pick one" : puzzle ? "Next yard" : "Next night"}</button>}
       </Ways>
     </Sheet>
   );

@@ -1,5 +1,5 @@
 import {
-  FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, groundFor, inBarrow, isDawn, isPuzzle, isStill, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPromote,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, groundFor, inBarrow, isDawn, isPuzzle, isStill, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPromote,
   type FlockId, type Game, type Level,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -113,6 +113,7 @@ export function groundNotes(level: Level): string[] {
 export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
   if (level.leg) return `One long night: ${level.leg} of ${LEVELS.length}`;
+  if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
   if (level.stand) return "Last stand";
   if (streak !== undefined) return `Yard ${streak + 1}`;
   if (level.eggs) return "Crack the eggs";
@@ -127,6 +128,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
 export function heldHead({ level, hard, own }: About, stars: number): string {
   if (hard || (own && level.hard)) return "Held with nothing to spare";
   if (level.leg === LEVELS.length) return "All ten in one long night";
+  if (level.draft?.held === DRAFT_YARDS - 1) return "A flock made from scratch";
   if (level.stand) return "Held to the last cob";
   if (level.den) return "Every egg in the valley";
   if (level.eggs) return "Not one bad egg left";
@@ -140,6 +142,14 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (hard) return before.hardDone ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
   if (level.leg) return `${kept + r.bales} of ${level.leg * ROWS} bales kept${hasNext ? " so far. On to the next, with a clear yard and new cards." : "."}`;
+  if (level.draft) {
+    const score = level.draft.score + r.score;
+    // The best there was when this yard began may be this run's own, as far as it had got.
+    const beside = score > before.best ? "That is your best yet." : `Your best is ${before.best.toLocaleString()}.`;
+    const left = ROWS - (r.spent?.length ?? 0);
+    const bales = left === ROWS ? "every bale" : left === 0 ? "no bale" : left === 1 ? "one bale" : `${FEW[left].toLowerCase()} bales`;
+    return hasNext ? `Score ${score.toLocaleString()} so far, with ${bales} standing. Now pick who or what goes on with you.` : `Score ${score.toLocaleString()}. ${beside}`;
+  }
   if (level.den) return `${r.corn} corn left${streak !== undefined ? ", and it goes on with you." : " over."}`;
   if (level.eggs) return streak !== undefined ? "The next one is worse." : "All cracked, and nothing got through.";
   if (own && level.hard) return "No bales, and nothing got through.";
@@ -161,6 +171,15 @@ export function lostWords(about: About, r: Outcome, best: number): { eyebrow: st
       eyebrow: "One long night",
       head: held === 0 ? "No nights held" : held === 1 ? "One night held" : `${held} nights held`,
       line: best > held ? `Your best is ${best}.` : held ? "You have never got further." : "It ends at the first one lost, and that was the first.",
+    };
+  }
+  if (level.draft) {
+    const { held, score } = level.draft;
+    const total = score + r.score;
+    return {
+      eyebrow: DRAFT_NAME,
+      head: held === 0 ? "No yards held" : held === 1 ? "One yard held" : `${held} yards held`,
+      line: `Score ${total.toLocaleString()}. ${total < best ? `Your best is ${best.toLocaleString()}.` : held ? "That is your best yet." : "The next flock starts from scratch."}`,
     };
   }
   if (streak !== undefined) return { eyebrow: eyebrowOf(about), head: `${streak} ${streak === 1 ? "yard" : "yards"} ${level.den ? "robbed" : "cleared"}`, line: beaten(streak) };

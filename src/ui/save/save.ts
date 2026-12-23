@@ -1,5 +1,5 @@
 import {
-  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
+  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
   fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
@@ -54,6 +54,8 @@ export interface Save {
   /** The best run at all ten nights in one: how many were held, and the bales kept over them, which settles a tie. */
   long: { nights: number; bales: number };
   den: number;
+  /** The best run with a scratch flock: its score, and how many of the six yards it held. */
+  draft: { score: number; yards: number };
   /** Best stars for each night held by two, and the name the other player sees. */
   together: Record<number, number>;
   name: string;
@@ -120,6 +122,7 @@ export function readSave(from?: unknown): Save {
     basket: count(o.basket),
     long: { nights: Math.min(LEVELS.length, count(o.long?.nights)), bales: Math.min(LEVELS.length * ROWS, count(o.long?.bales)) },
     den: count(o.den),
+    draft: { score: count(o.draft?.score), yards: Math.min(DRAFT_YARDS, count(o.draft?.yards)) },
     together,
     name: typeof o.name === "string" ? o.name.slice(0, NAME_MOST) : "",
     met: Array.isArray(o.met) ? RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) : [],
@@ -259,6 +262,7 @@ export function bestAt(save: Save, { id, daily }: Level): number {
   if (daily) return save.daily?.key === daily ? save.daily.best : 0;
   if (id === BASKET_ID) return save.basket;
   if (id === DEN_ID) return save.den;
+  if (id === DRAFT_ID) return save.draft.score;
   return id === LONG_ID ? save.long.nights : save.endless;
 }
 
@@ -279,9 +283,11 @@ const afterHandicaps = (save: Save, id: number, o: Outcome): Save =>
   o.won && o.handicaps && o.handicaps > (save.handicaps[id] ?? 0) && STARRED.some((l) => l.id === id) ? { ...save, handicaps: { ...save.handicaps, [id]: o.handicaps } } : save;
 
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
-export function afterNight(before: Save, { id, daily }: Level, o: Outcome, run: number, bales: number): Save {
+export function afterNight(before: Save, { id, daily, draft }: Level, o: Outcome, run: number, bales: number): Save {
   const save = afterHandicaps(afterAny(before, o), id, o);
   const now = run + (o.won ? 1 : 0);
+  // A scratch flock scores for the yard it is lost in too.
+  if (draft) return draft.score + o.score > save.draft.score ? { ...save, draft: { score: draft.score + o.score, yards: now } } : save;
   if (id === BASKET_ID) return { ...save, basket: Math.max(save.basket, now) };
   if (id === DEN_ID) return { ...save, den: Math.max(save.den, now) };
   if (id === LONG_ID) {
