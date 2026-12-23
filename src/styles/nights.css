@@ -1,0 +1,177 @@
+/* A night to pick: a tile with its sky and its grass. */
+.nights {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.65em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.night {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.15em;
+  width: 100%;
+  min-height: 6.4em;
+  padding: 0.55em 0.7em 0.5em;
+  border-radius: 0.9em;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(#a9dcf0 0 38%, #7cc46c 38%);
+  box-shadow: 0 0.22em 0 rgba(20, 8, 2, 0.45);
+}
+
+.night.at-dusk {
+  background: linear-gradient(#f2a877 0 38%, #7aa862 38%);
+}
+
+.night.at-night {
+  background: linear-gradient(#2f3f68 0 38%, #3d6f5c 38%);
+}
+
+.night-no {
+  grid-row: 1 / 3;
+  align-self: center;
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.night-name {
+  align-self: center;
+  font-size: 0.98em;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.night-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.2em 0.8em;
+  font-size: 0.78em;
+  font-weight: 500;
+}
+
+.feat {
+  margin-left: 0.35em;
+  font-size: 0.62em;
+  vertical-align: 0.25em;
+  opacity: 0.3;
+}
+
+.feat.on {
+  opacity: 1;
+  color: var(--barn);
+}
+
+.night .stars {
+  color: rgba(43, 26, 18, 0.25);
+}
+
+.night .stars .on {
+  color: var(--straw);
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+/* Every night is open, so one that has not been held says so where its stars will go. */
+.night .unheld {
+  opacity: 0.6;
+}
+
+/* Six more off the main road, three to a row under the ten. They take what height there is, so the page fits a phone without scrolling. */
+.specials {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5em 0.65em;
+  margin-top: 0.65em;
+}
+
+.night-special {
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.7em;
+  min-height: 3.6em;
+  padding: 0.35em 0.8em;
+  background: linear-gradient(90deg, var(--straw), #f2a877);
+}
+
+.night-special .night-no {
+  min-width: 1.1em;
+  text-align: center;
+}
+
+.night-special .night-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  align-self: end;
+  min-width: 0;
+}
+
+.night-special .stars {
+  align-self: center;
+  font-size: 0.8em;
+}
+
+/* What it is on one line and how it stands on the next, since a third of the page is not wide enough for both. */
+.night-special .night-foot {
+  display: block;
+  align-self: start;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.night-special .night-foot span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.night-special.market {
+  background: linear-gradient(90deg, #a9dcf0, #cfe3b4);
+}
+
+.night-special.wet {
+  background: linear-gradient(90deg, #5c6b7e, #80593a);
+}
+
+.night-special.rail {
+  background: linear-gradient(90deg, #7d2a22, #3a4a78);
+}
+
+.night-special.endless {
+  background: linear-gradient(90deg, var(--barn-deep), #2f3f68);
+}
+
+.night-special.long {
+  background: linear-gradient(90deg, #2f3f68, #80593a);
+}
+
+/* The dark ones. */
+.night:is(.at-night, .wet, .rail, .endless, .long) {
+  color: var(--cream);
+}
+
+.night:is(.at-night, .wet, .rail) .stars {
+  color: rgba(255, 246, 227, 0.25);
+}
+
+.night:is(.at-night, .wet, .rail) .feat.on {
+  color: var(--straw);
+}
+
+/* Last, to win over the colours above. */
+.night.locked {
+  color: rgba(255, 246, 227, 0.6);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.14);
+}
+
+.night.locked .night-name {
+  font-weight: 500;
+  font-size: 0.82em;
+}

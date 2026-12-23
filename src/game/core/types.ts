@@ -1,0 +1,432 @@
+import type { Barrow } from "../nights/barrow";
+
+// What the yard is made of. Nothing here touches the DOM.
+
+export type Breed = "rooster" | "hen" | "chick";
+
+export interface Palette {
+  body: string;
+  belly: string;
+  wing: string;
+  comb: string;
+  beak: string;
+  leg: string;
+  tail: string;
+  eye: string;
+}
+
+export interface Look {
+  /** Comb height multiplier. 0 draws a tuft of fluff instead. */
+  comb: number;
+  wattle: number;
+  tail: "plume" | "tuft" | "none";
+  spots?: string;
+  shell?: boolean;
+  /** A lantern hanging from her beak. */
+  lantern?: boolean;
+}
+
+/** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
+export interface ChickenDef {
+  id: string;
+  name: string;
+  breed: Breed;
+  colors: Palette;
+  look: Look;
+}
+
+export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "reynard" | "bruin";
+export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
+/** What can be picked in the endless night: see boons.ts. */
+export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale";
+
+export interface FlockDef extends ChickenDef {
+  id: FlockId;
+  /** Corn to call it out, and seconds before it can be called again. */
+  cost: number;
+  recharge: number;
+  hp: number;
+  /** A word for the card, a line for when she is picked up, and a longer one for the almanac. */
+  role: string;
+  tip: string;
+  blurb: string;
+  /** Drawn this much bigger or smaller than the rest. */
+  size: number;
+}
+
+export interface RaiderDef {
+  id: RaiderId;
+  name: string;
+  blurb: string;
+  hp: number;
+  /** A bucket's worth of extra, which quills go straight through. */
+  armor: number;
+  /** Cells a second, on foot. */
+  speed: number;
+  /** Damage a bite, and seconds between bites. */
+  bite: number;
+  biteEvery: number;
+  /** What it costs a raid to bring one. */
+  weight: number;
+  /** How much of a slowing or a shove gets through: 1 is all of it. */
+  give: number;
+}
+
+/** Not promoted, or promoted one way or the other: see grow.ts. */
+export type Rank = 0 | 1 | 2;
+/** Whose doing something was. Only with two playing is it ever 1. */
+export type Who = 0 | 1;
+
+export interface Bird {
+  id: number;
+  kind: FlockId;
+  row: number;
+  col: number;
+  hp: number;
+  maxHp: number;
+  /** Ticks until it next does its thing. */
+  cd: number;
+  /** Ticks since it last did its thing, for the renderer. */
+  act: number;
+  hurt: number;
+  age: number;
+  /** Shelly: dug in and live. */
+  armed: boolean;
+  /** Pip: cheeps still to come in this volley. */
+  volley: number;
+  /** 0, or which of her two promotions she has had. */
+  rank: Rank;
+  /** Corn spent on her so far, for what comes back if she is shooed, and which player spent it. */
+  paid: number;
+  by: Who;
+  /** Ticks left of throwing half as fast again, after a rallying crow. */
+  rally: number;
+  /** Throws still to come from a golden cob, and ticks for which nothing can hurt her. */
+  fury: number;
+  proof: number;
+}
+
+export interface Raider {
+  id: number;
+  kind: RaiderId;
+  row: number;
+  /** Where its nose is along the lane, in cells: 9 is the far edge of the grass, 0 the coop's. */
+  x: number;
+  hp: number;
+  maxHp: number;
+  armor: number;
+  /** Ticks of honey left on its feet, and of the thick kind, which slows it more. */
+  slow: number;
+  thick: number;
+  /** Ticks before a heavy egg can knock it back again. */
+  knock: number;
+  /** It has a golden cob on it, which falls where it does. */
+  gold: boolean;
+  biteCd: number;
+  eating: boolean;
+  flying: boolean;
+  /** A hawk that has picked a bird to fly over lands here. Reynard: where the dash he is in the middle of ends. */
+  landAt: number | null;
+  hurt: number;
+  /** Cells it still has to be shoved back, and ticks it then stands blinking. */
+  push: number;
+  daze: number;
+  /** Crows it has heard. Each moves it less than the last. */
+  heard: number;
+  /** A mole still under the grass: nothing thrown can touch it. */
+  under: boolean;
+  /** A magpie on its way out, and the corn it has in its beak. Once it is clear of the yard it is `fled`. */
+  fleeing: boolean;
+  loot: number;
+  fled: boolean;
+  /**
+   * Bruin: ticks to the next roar and the next change of lane, and how far into a swat he is.
+   * Reynard: above 0 until he has called his weasels, ticks to the next crouch, and how far into one he is.
+   */
+  roar: number;
+  shift: number;
+  windup: number;
+  /** How far it has walked, for its legs. */
+  stride: number;
+}
+
+export interface Shot {
+  id: number;
+  kind: ShotKind;
+  row: number;
+  x: number;
+  dmg: number;
+  /** Raiders a quill has already gone through. */
+  hit: number[];
+  /** A boot goes up and comes down: where from, where to, and how far along it is. */
+  lob: { from: number; to: number; t: number; dur: number } | null;
+  /** What a promoted bird's shot does besides: knocks back, sticks harder, breaks buckets, or skips this many times. */
+  heavy?: boolean;
+  thick?: boolean;
+  bust?: boolean;
+  skips?: number;
+  /** How far either side a boot jolts when it lands, or runny honey splashes. */
+  reach?: number;
+  /** The bird who threw it, so that taking her back takes back what is still in the air. */
+  from?: number;
+}
+
+export interface Corn {
+  id: number;
+  /** In cells, across the grass and down it. */
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  restY: number;
+  landed: boolean;
+  /** Ticks it has left once it has landed. */
+  life: number;
+  value: number;
+  /** A golden cob, which goes to a chicken and not into the store. */
+  gold?: boolean;
+}
+
+/** An egg on the grass, in a yard of them, and who is in it. */
+export interface Egg {
+  id: number;
+  row: number;
+  col: number;
+  bird?: FlockId;
+  raider?: RaiderId;
+  /** Speckled: a chicken for certain. */
+  sure: boolean;
+}
+
+/** One player's corn and cards, when there are two. */
+export interface Purse {
+  corn: number;
+  recharge: Record<FlockId, number>;
+}
+
+export interface Bale {
+  state: "ready" | "rolling" | "gone";
+  x: number;
+  /** Times it has been built back up. A rebuilt bale guards the lane and earns no star. */
+  rebuilt?: number;
+  /** The wave it was last sent rolling in. */
+  wave?: number;
+}
+
+/** The last bird a player put down, while she can still be taken back: see undo.ts. */
+export interface Put {
+  id: number;
+  tick: number;
+  /** The card she came off, on a night with a belt, and where along it. */
+  card?: { id: number; at: number };
+}
+
+export interface Spawn {
+  /** Ticks after its wave starts. */
+  at: number;
+  kind: RaiderId;
+  row: number;
+  gold?: boolean;
+}
+
+export interface Wave {
+  big: boolean;
+  spawns: Spawn[];
+}
+
+export type Daylight = "day" | "dusk" | "night";
+
+/** What is different about the ground. */
+export interface Terrain {
+  /** Squares too soft to stand a chicken on, as [row, column]. Raiders wade through at half speed. */
+  mud?: [number, number][];
+  /** Lanes that are water from end to end. Only Puddles can be put there. */
+  pond?: number[];
+  /** A column with a rail down it and one wheelbarrow on it. A chicken in the barrow can be wheeled to another lane: see barrow.ts. */
+  barrow?: number;
+  /** The first column lost in the fog. Throwers cannot see into it, except just in front of their own beaks. */
+  fog?: number;
+}
+
+/** Something extra to try for on a night, beyond holding it. */
+export type Challenge =
+  | { kind: "noLoss" }
+  | { kind: "maxBirds"; n: number }
+  | { kind: "without"; birds: FlockId[] }
+  | { kind: "early"; n: number };
+
+export interface Level {
+  id: number;
+  name: string;
+  line: string;
+  time: Daylight;
+  startCorn: number;
+  /** Seconds between corn falling from the sky. */
+  sky: number;
+  /** Seconds before the first raiders, and between waves after that. */
+  lull: number;
+  gap: number;
+  waves: number;
+  /** A raid's size at the first wave and at the last. */
+  from: number;
+  to: number;
+  /** Every this-many waves is a big raid. */
+  bigEvery: number;
+  /** Which raiders may come, their weights, and the wave (as a share of the night, 0 to 1) each first shows up in. */
+  pool: Partial<Record<RaiderId, [weight: number, from: number]>>;
+  /** Who joins the flock for holding this night. */
+  unlock?: FlockId;
+  /** The raider this night is the first to bring. */
+  meet?: RaiderId;
+  endless?: boolean;
+  /** A night off the main road: known by its name and not a number, and open once night `after` has been held. */
+  special?: boolean;
+  after?: number;
+  /** Cards come along a belt instead of being bought: seconds between them, how many it holds, and who may come with what weight. */
+  belt?: { every: number; holds: number; deal: Partial<Record<FlockId, number>> };
+  /** It is raining: seconds between the mud taking one more square, and the most squares it will ever hold. */
+  storm?: { every: number; most: number };
+  /** Who is in the wheelbarrow to begin with, on a yard that has one. */
+  rider?: FlockId;
+  terrain?: Terrain;
+  /** Who comes with the last wave, on top of it. */
+  boss?: RaiderId;
+  challenge?: Challenge;
+  /** The daily yard deals the flock instead of letting it be chosen, and is known by its date. */
+  given?: FlockId[];
+  /** Hard: there are no bales, and none can be built. */
+  hard?: boolean;
+  /** Played by two, each with their own corn and cards. */
+  pair?: boolean;
+  /** A yard of eggs to crack: the first column with any in, who is in them, and how many of the chickens show. */
+  eggs?: { from: number; birds: Partial<Record<FlockId, number>>; raiders: Partial<Record<RaiderId, number>>; sure: number };
+  /** The foxes' turn: the chickens already standing, a letter for each square, and the raiders that can be sent. */
+  den?: { rows: readonly string[]; pack: readonly RaiderId[] };
+  daily?: string;
+  /** Made in the yard editor, by the player or by somebody else: see ui/yardcode.ts. */
+  own?: boolean;
+  /** Last stand: every raid as it will come, by lane. The yard is still until the player says go: see stand.ts. */
+  stand?: { raids: readonly (readonly string[])[] };
+  /** Which night of the ten in one this is, from 1: see longnight.ts. */
+  leg?: number;
+}
+
+/** A card on the belt. `x` is where it is along it: 0 is the front, where it stops, and 1 a card further back. */
+export interface BeltCard {
+  id: number;
+  kind: FlockId;
+  x: number;
+}
+
+export type GameEvent =
+  | { type: "throw"; kind: ShotKind; row: number; x: number }
+  | { type: "hit"; kind: ShotKind; row: number; x: number; armor: boolean }
+  | { type: "bite"; row: number; x: number }
+  | { type: "birdDown"; row: number; col: number; kind: FlockId }
+  | { type: "raiderDown"; row: number; x: number; kind: RaiderId; flying: boolean }
+  | { type: "bucketOff"; row: number; x: number }
+  | { type: "blast"; row: number; x: number; size: number }
+  | { type: "crow"; row: number; col: number }
+  | { type: "lay"; x: number; y: number }
+  | { type: "collect"; x: number; y: number; value: number }
+  | { type: "place"; row: number; col: number; kind: FlockId }
+  | { type: "shoo"; row: number; col: number; back: number }
+  | { type: "undo"; row: number; col: number; back: number }
+  | { type: "armed"; row: number; col: number }
+  | { type: "land"; row: number; x: number }
+  | { type: "bale"; row: number }
+  | { type: "wave"; big: boolean; last: boolean; n: number }
+  | { type: "early"; bonus: number }
+  | { type: "steal"; row: number; x: number; fromStore: boolean }
+  | { type: "surface"; row: number; x: number }
+  | { type: "roar"; row: number; x: number }
+  | { type: "swat"; row: number; col: number }
+  | { type: "promote"; row: number; col: number; kind: FlockId }
+  | { type: "rebuild"; row: number }
+  | { type: "offer"; boons: BoonId[] }
+  | { type: "boon"; boon: BoonId }
+  | { type: "getUp"; row: number; col: number; kind: FlockId }
+  | { type: "deal"; kind: FlockId }
+  | { type: "mud"; row: number; col: number }
+  | { type: "clear"; rows: number[] }
+  | { type: "dash"; row: number; x: number }
+  | { type: "goldDrop"; x: number; y: number }
+  | { type: "golden"; row: number; col: number; kind: FlockId }
+  | { type: "mend"; row: number; col: number }
+  | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }
+  | { type: "send"; row: number; x: number; kind: RaiderId }
+  | { type: "nest"; row: number }
+  | { type: "wheel"; row: number; col: number }
+  | { type: "parked"; row: number; col: number }
+  | { type: "won" }
+  | { type: "lost"; row: number };
+
+export interface Game {
+  level: Level;
+  seed: number;
+  tick: number;
+  corn: number;
+  birds: Bird[];
+  raiders: Raider[];
+  shots: Shot[];
+  drops: Corn[];
+  bales: Bale[];
+  /** Ticks before each bird can be called out again. */
+  recharge: Record<FlockId, number>;
+  nextId: number;
+  /** The plan for the night, and how far through it we are. */
+  plan: Wave[];
+  wave: number;
+  waveClock: number;
+  /** Spawns of the current wave still to come. */
+  queue: Spawn[];
+  skyClock: number;
+  /** Birds with their upgrade, bought with stars. Fixed for the night. */
+  upgrades: readonly FlockId[];
+  /** Boons picked so far in the endless night, and the three on offer. The yard stands still while there is an offer. */
+  boons: BoonId[];
+  offer: BoonId[] | null;
+  /** The wave the last offer came after. */
+  offered: number;
+  /** Lost chickens that have got back up, and in which wave: see boons.ts. */
+  risen: { wave: number; n: number };
+  /** The endless night's next wave, worked out one ahead so it can be shown. */
+  upcoming: Wave | null;
+  /** Cards on the belt, on a night that has one, and ticks to the next. */
+  belt: BeltCard[] | null;
+  beltClock: number;
+  /** Every card the belt has brought, in order, which is what keeps the deal fair. */
+  dealt: FlockId[];
+  /** Squares that are mud now. It starts as the level's, and a storm adds to it. */
+  mud: [number, number][];
+  stormClock: number;
+  /** The square the rain takes next, once it has started to show. */
+  wet: [number, number] | null;
+  /** Ticks each lane has left with its fog blown away. */
+  clear: number[];
+  /** Golden cobs in hand. */
+  gold: number;
+  /** Eggs still to crack, in a yard of them, or null. */
+  eggs: Egg[] | null;
+  /** The foxes' turn: the lanes whose nest has been robbed, or null. */
+  nests: boolean[] | null;
+  /** The wheelbarrow, on a yard with a rail: see barrow.ts. */
+  barrow: Barrow | null;
+  /** With two playing: whose corn and cards `corn` and `recharge` are just now, and the other's. See pair.ts. */
+  who: Who;
+  mate: Purse | null;
+  /** The next wave has been sent for. */
+  called: boolean;
+  status: "playing" | "won" | "lost";
+  lostRow: number;
+  /** Who got through. */
+  lostTo: RaiderId | null;
+  /** Each player's last bird, for taking back. */
+  put: [Put | null, Put | null];
+  autoCollect: boolean;
+  /** What happened this tick, for the renderer and the sounds. Cleared at the start of each step. */
+  events: GameEvent[];
+  /** `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. */
+  tally: { placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[]; calls: Partial<Record<FlockId, number>>; eaten: number[] };
+}

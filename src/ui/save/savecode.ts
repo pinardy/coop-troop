@@ -1,0 +1,70 @@
+import { seal, squeeze, unseal, unsqueeze } from "../../codec";
+import { LEVELS } from "../../game";
+import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
+
+// The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
+
+/** Which parts of a save are what the player has done, and go with the code. The rest are how this device is set up, and stay. */
+const GOES: Record<keyof Save, boolean> = {
+  stars: true, feats: true, hard: true, together: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
+  upgrades: true, loadout: true, puzzles: true, basket: true, long: true, den: true, met: true, name: true, taught: true,
+  sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
+};
+const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof Save)[];
+
+const MARK = "CT1";
+
+const empty = (x: unknown) => !x || (typeof x === "object" && Object.keys(x).length === 0);
+
+export async function codeOf(save: Save): Promise<string> {
+  const kept = Object.fromEntries(parts.filter((k) => !empty(save[k])).map((k) => [k, save[k]]));
+  return seal(MARK, await squeeze(JSON.stringify(kept)));
+}
+
+/** Why a pasted code was no good: it is not one, some of it is missing, or this browser cannot open it. */
+export type Unread = "none" | "torn" | "old";
+
+/** Reads a code back. Anything round it, and any line breaks put into it on the way, do no harm. The settings are those of `here`. */
+export async function readCode(text: string, here: Save): Promise<Save | Unread> {
+  const code = unseal(MARK, text);
+  if (typeof code === "string") return code;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await unsqueeze(code.body));
+  } catch {
+    // All of it is there, so it is the browser that cannot undo the squeezing.
+    return "old";
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "none";
+  const save = readSave(raw);
+  const mine = Object.fromEntries((Object.keys(here) as (keyof Save)[]).filter((k) => !GOES[k]).map((k) => [k, here[k]]));
+  return { ...save, ...mine, name: save.name || here.name };
+}
+
+/** One line of what two saves have, side by side. */
+interface Line {
+  what: string;
+  here: number;
+  there: number;
+  of?: number;
+}
+
+const yes = (marks: Record<number, unknown>) => Object.values(marks).filter(Boolean).length;
+const sum = (marks: Record<number, number>) => Object.values(marks).reduce((a, b) => a + b, 0);
+
+/** What each has. Lines where neither has anything are left out, but for the first two. */
+export function compare(here: Save, there: Save): Line[] {
+  const line = (what: string, of: (s: Save) => number, most?: number): Line => ({ what, here: of(here), there: of(there), of: most });
+  return [
+    line("Nights held", held, LEVELS.length),
+    line("Stars", (s) => sum(s.stars), STARRED.length * 3),
+    line("Challenges met", (s) => yes(s.feats)),
+    line("Held the hard way", (s) => yes(s.hard), STARRED.length),
+    line("Held by two", (s) => yes(s.together)),
+    line("Puzzles done", (s) => s.puzzles.length, PUZZLE_YARDS.length),
+    line("Best endless night, in waves", (s) => s.endless),
+    line("Nights held in one long night", (s) => s.long.nights, LEVELS.length),
+    line("Best bottomless basket", (s) => s.basket),
+    line("Best night as the foxes", (s) => s.den),
+  ].filter((l, i) => i < 2 || l.here > 0 || l.there > 0);
+}

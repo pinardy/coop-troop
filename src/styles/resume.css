@@ -1,0 +1,60 @@
+/* A night that has been left: the way back to it on the title, and the word about it before another is started. */
+.carry-on {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1em;
+  /* The way round sits close under its button, so the gap to the rows below is taken up here. */
+  margin-bottom: -0.45em;
+}
+
+/* The way round the big button, under it and quieter than anything else on the title: words, not another button
+   of the same weight, so there is one thing to press and it stays in the middle. Still tall enough for a thumb. */
+.carry-on .aside {
+  min-height: 40px;
+  padding: 0.2em 0.9em;
+  font-size: 0.92em;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--cream);
+  background: none;
+  box-shadow: none;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 246, 227, 0.5);
+  text-underline-offset: 0.22em;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.carry-on .aside:active {
+  box-shadow: none;
+}
+
+/* In the row with Start, where it is seen in time. On a wide sheet it shares the line, since a late night has no height to spare. */
+.left-waiting {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  font-size: 0.88em;
+  color: var(--straw);
+}
+
+.sheet .left-waiting {
+  line-height: 1.2;
+}
+
+.left-waiting .ghost {
+  flex: none;
+  min-height: 3.6em;
+}
+
+.sheet.brief.wide .brief-go {
+  align-items: center;
+}
+
+.sheet.brief.wide .left-waiting {
+  flex: 0 1 26em;
+  margin-right: 0.8em;
+  text-align: left;
+}

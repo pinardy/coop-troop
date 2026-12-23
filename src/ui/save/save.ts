@@ -1,0 +1,271 @@
+import {
+  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
+  fitUpgrades, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
+} from "../../game";
+import type { Outcome } from "../battle/Battle";
+import { store, stored } from "./store";
+
+// What is kept between visits: which nights have been held and how well, and the settings.
+
+/** The nights that go by stars, and the yards that are puzzles. */
+export const STARRED: readonly Level[] = [...LEVELS, ...SPECIALS];
+export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
+
+export interface Save {
+  /** Best stars for each night, by its number, and whether its challenge has been met. */
+  stars: Record<number, number>;
+  feats: Record<number, boolean>;
+  /** Most waves turned back in the endless night. */
+  endless: number;
+  /** The daily yard: the last date played, the best score that day and whether it was held. */
+  daily: { key: string; best: number; won: boolean } | null;
+  /** Days in a row the daily yard has been held, and the last of them. */
+  streak: number;
+  streakKey: string;
+  /** The longest there has been, since a day missed starts the count again. */
+  streakBest: number;
+  /** What each bird has on her head, where it has been chosen. Which hats there are to choose from is worked out from the rest. */
+  hats: Worn;
+  /** Birds whose upgrade has been bought, in the order they were. What is left to spend is worked out from the stars, so it can never drift. */
+  upgrades: FlockId[];
+  /** The cards last taken into a night. */
+  loadout: FlockId[];
+  sfx: boolean;
+  music: boolean;
+  /** How loud each is, from 0 to 1, for when it is on. */
+  sfxVol: number;
+  musicVol: number;
+  /** The yard shakes when something big goes off. */
+  shake: boolean;
+  /** Corn picks itself up. */
+  auto: boolean;
+  fast: boolean;
+  /** The yard goes at half speed while there is something in hand to put down. */
+  slow: boolean;
+  /** Nights held the hard way. */
+  hard: Record<number, boolean>;
+  /** Puzzle yards done, by number, and the longest runs of the two that do not end. */
+  puzzles: number[];
+  basket: number;
+  /** The best run at all ten nights in one: how many were held, and the bales kept over them, which settles a tie. */
+  long: { nights: number; bales: number };
+  den: number;
+  /** Best stars for each night held by two, and the name the other player sees. */
+  together: Record<number, number>;
+  name: string;
+  /** Raiders seen so far, for the almanac. */
+  met: RaiderId[];
+  /** The tutorial has been played, or skipped. */
+  taught: boolean;
+}
+
+const KEY = "coop-troop/save";
+/** The longest name there is room for. */
+export const NAME_MOST = 14;
+
+/** Whether the system has been asked for less movement. */
+const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A volume in tenths. Anything that is not one, or is silence, is full: off is kept apart, so that turning it back on is heard. */
+const volume = (v: unknown) => (typeof v === "number" && v > 0 && v <= 1 ? Math.max(1, Math.round(v * 10)) / 10 : 1);
+
+/** Makes a save out of whatever was stored, ignoring anything that is not the right shape. Saves from before there were challenges, loadouts or a daily yard load as they are, with those empty. */
+export function readSave(from?: unknown): Save {
+  let raw = from;
+  if (raw === undefined) {
+    try {
+      raw = JSON.parse(stored(KEY) ?? "null");
+    } catch {
+      /* not a save at all, then */
+    }
+  }
+  const o = (raw && typeof raw === "object" ? raw : {}) as Partial<Save>;
+  const stars: Save["stars"] = {}, together: Save["together"] = {}, feats: Save["feats"] = {}, hard: Save["hard"] = {};
+  const starsIn = (n: unknown) => (Number(n) >= 1 && Number(n) <= 3 ? Math.floor(Number(n)) : 0);
+  for (const { id } of STARRED) {
+    if (starsIn(o.stars?.[id])) stars[id] = starsIn(o.stars?.[id]);
+    if (starsIn(o.together?.[id])) together[id] = starsIn(o.together?.[id]);
+    if (stars[id] && o.feats?.[id] === true) feats[id] = true;
+    if (stars[id] && o.hard?.[id] === true) hard[id] = true;
+  }
+  const count = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.floor(n as number)) : 0);
+  const d = o.daily;
+  const save: Save = {
+    stars,
+    feats,
+    endless: count(o.endless),
+    daily: typeof d?.key === "string" && Number.isFinite(d.best) ? { key: d.key, best: count(d.best), won: d.won === true } : null,
+    streak: count(o.streak),
+    streakKey: typeof o.streakKey === "string" ? o.streakKey : "",
+    streakBest: Math.max(count(o.streak), count(o.streakBest)),
+    hats: {},
+    upgrades: Array.isArray(o.upgrades) ? (o.upgrades as FlockId[]).filter((k) => FLOCK_ORDER.includes(k)) : [],
+    loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT) : [],
+    sfx: o.sfx !== false,
+    music: o.music !== false,
+    sfxVol: volume(o.sfxVol),
+    musicVol: volume(o.musicVol),
+    shake: typeof o.shake === "boolean" ? o.shake : !calm(),
+    auto: o.auto === true,
+    fast: o.fast === true,
+    slow: o.slow !== false,
+    hard,
+    puzzles: Array.isArray(o.puzzles) ? PUZZLE_YARDS.map((l) => l.id).filter((id) => (o.puzzles as unknown[]).includes(id)) : [],
+    basket: count(o.basket),
+    long: { nights: Math.min(LEVELS.length, count(o.long?.nights)), bales: Math.min(LEVELS.length * ROWS, count(o.long?.bales)) },
+    den: count(o.den),
+    together,
+    name: typeof o.name === "string" ? o.name.slice(0, NAME_MOST) : "",
+    met: Array.isArray(o.met) ? RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) : [],
+    taught: o.taught === true,
+  };
+  // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
+  return { ...save, upgrades: fitUpgrades(save.upgrades, flockOf(save), earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
+}
+
+/** Where there is no storage the game still plays. It just forgets. */
+export const writeSave = (save: Save) => store(KEY, JSON.stringify(save));
+
+/** The last night held, counting up from the first without a gap. */
+export function held(save: Save): number {
+  let n = 0;
+  while (n < LEVELS.length && save.stars[n + 1]) n++;
+  return n;
+}
+
+/** Someone who has yet to do anything at all, and someone who has still to hold a night: who the tutorial is offered to, and how strongly. */
+export const isNew = (save: Save) => needsTeaching(save) && !save.met.length;
+export const needsTeaching = (save: Save) => !save.taught && !Object.keys(save.stars).length && !Object.keys(save.together).length;
+
+/** The first night not held yet, which is the one the title offers. Any night may be played, whatever has been held. */
+export const reach = (save: Save) => Math.min(LEVELS.length, held(save) + 1);
+
+/** The furthest night held. Nights can be held in any order, so there may be some before it that have not been. */
+export const furthest = (save: Save) => LEVELS.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);
+
+/** Goldie and Henrietta, and whoever the first `n` nights bring. */
+const joinedBy = (n: number): FlockId[] => ["goldie", "henrietta", ...LEVELS.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];
+
+/**
+ * Who has joined so far: Goldie and Henrietta, whoever the nights up to the furthest one held bring, and whoever a night
+ * off the main road has brought. Holding a night that was skipped ahead to brings along those the nights before it would have.
+ */
+export function flockOf(save: Save): FlockId[] {
+  const out = joinedBy(furthest(save));
+  for (const level of SPECIALS) if (save.stars[level.id] && level.unlock) out.push(level.unlock);
+  return FLOCK_ORDER.filter((k) => out.includes(k));
+}
+
+/** Where a yard comes on the main road: the last of the ten nights that it was made to come after. */
+function placeOf(level: Level): number {
+  // One long night was made for a flock that has held all ten.
+  if (level.leg) return LEVELS.length;
+  if (level.special) return level.after ?? 0;
+  if (level.id === 0) return ENDLESS_AFTER;
+  if (level.id === DAILY_ID) return DAILY_AFTER;
+  if (STAND_YARDS.some((l) => l.id === level.id)) return STAND_AFTER;
+  return LEVELS.some((l) => l.id === level.id) ? level.id - 1 : 0;
+}
+
+/**
+ * Who can be taken into a yard. Every yard is open from the start, so one may be come to early. The flock is then made up, for
+ * that yard only, with whoever would have joined had the nights before it been held in order. No yard is played with fewer
+ * birds than it was made for.
+ */
+export function flockFor(save: Save, level: Level): FlockId[] {
+  const out = [...flockOf(save), ...joinedBy(placeOf(level))];
+  return FLOCK_ORDER.filter((k) => out.includes(k));
+}
+
+/** What there has ever been to spend on the flock: 1 for each star, for each challenge met and for each night held the hard way. */
+export const earned = (save: Save) => STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0) + (save.feats[l.id] ? 1 : 0) + (save.hard[l.id] ? 1 : 0), 0);
+export const toSpend = (save: Save) => earned(save) - UPGRADE_COST * save.upgrades.length;
+
+/** The hats won so far. */
+export const hatsOf = (save: Save): HatId[] => hatsWon(deeds(save));
+
+/** What has been done, as the hats count it. */
+export function deeds(save: Save): Deeds {
+  const sum = (yards: readonly Level[], of: (id: number) => number) => yards.reduce((n, l) => n + of(l.id), 0);
+  const stars = (id: number) => save.stars[id] ?? 0;
+  const feats = (id: number) => Number(!!save.feats[id]);
+  const hard = (id: number) => Number(!!save.hard[id]);
+  const done = (id: number) => Number(save.puzzles.includes(id));
+  return {
+    stars: sum(STARRED, stars), feats: sum(STARRED, feats), hard: sum(STARRED, hard),
+    roadStars: sum(LEVELS, stars), roadFeats: sum(LEVELS, feats), roadHard: sum(LEVELS, hard), nights: LEVELS.length,
+    eggs: sum(EGG_YARDS, done), eggYards: EGG_YARDS.length, den: sum(DEN_YARDS, done), denYards: DEN_YARDS.length,
+    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length,
+  };
+}
+
+export const canUpgrade = (save: Save, k: FlockId) => toSpend(save) >= UPGRADE_COST && flockOf(save).includes(k) && !save.upgrades.includes(k);
+/** Whether there is anything on the flock's page that could be bought now. */
+export const canUpgradeAny = (save: Save) => FLOCK_ORDER.some((k) => canUpgrade(save, k));
+
+/** Gives a bird her upgrade, or takes it back for all it cost. Asking for what cannot be done changes nothing. */
+export const buyUpgrade = (save: Save, k: FlockId): Save => (canUpgrade(save, k) ? { ...save, upgrades: [...save.upgrades, k] } : save);
+export const returnUpgrade = (save: Save, k: FlockId): Save => (save.upgrades.includes(k) ? { ...save, upgrades: save.upgrades.filter((x) => x !== k) } : save);
+
+/**
+ * Everything is open from the start. These are where the yards off the main road were made to come on it, which is who they
+ * were made to be played with: the night that does not end after the fifth night, and the daily yard and the last stands after the third.
+ */
+const ENDLESS_AFTER = 5;
+const DAILY_AFTER = 3;
+const STAND_AFTER = 3;
+
+/** The day before a date key, as a key. */
+export function dayBefore(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return todayKey(new Date(y, m - 1, d - 1));
+}
+
+/** The streak as it stands today: it lapses if yesterday was missed. */
+export const streakOn = (save: Save, today: string) => (save.streakKey === today || save.streakKey === dayBefore(today) ? save.streak : 0);
+
+/** The best there has been in a yard with no end or no stars to it: today's score, or how far a run has got. */
+export function bestAt(save: Save, { id, daily }: Level): number {
+  if (daily) return save.daily?.key === daily ? save.daily.best : 0;
+  if (id === BASKET_ID) return save.basket;
+  if (id === DEN_ID) return save.den;
+  return id === LONG_ID ? save.long.nights : save.endless;
+}
+
+// ---- What a yard leaves behind ----
+
+const metIn = (save: Save, o: Outcome) => [...new Set([...save.met, ...o.met])];
+
+/** Whichever yard it was, and however it went: who was met, and the cards that were taken. */
+export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, met: metIn(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
+
+/** A night held by two. */
+export const afterPair = (save: Save, id: number, o: Outcome): Save => ({
+  ...save, met: metIn(save, o), together: o.won ? { ...save.together, [id]: Math.max(save.together[id] ?? 0, o.stars) } : save.together,
+});
+
+/** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
+export function afterNight(before: Save, { id, daily }: Level, o: Outcome, run: number, bales: number): Save {
+  const save = afterAny(before, o);
+  const now = run + (o.won ? 1 : 0);
+  if (id === BASKET_ID) return { ...save, basket: Math.max(save.basket, now) };
+  if (id === DEN_ID) return { ...save, den: Math.max(save.den, now) };
+  if (id === LONG_ID) {
+    const best = save.long;
+    return o.won && (now > best.nights || (now === best.nights && bales > best.bales)) ? { ...save, long: { nights: now, bales } } : save;
+  }
+  if (id === 0) return { ...save, endless: Math.max(save.endless, o.waves) };
+  if (daily) return afterDaily(save, daily, o);
+  if (!o.won) return save;
+  if (PUZZLE_YARDS.some((l) => l.id === id)) return { ...save, puzzles: [...new Set([...save.puzzles, id])] };
+  if (o.hard) return { ...save, hard: { ...save.hard, [id]: true } };
+  return { ...save, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
+}
+
+/** The best score of the day, and a day more on the run of days if this is the first time that day it was held. `key` is the yard's own day, which may be over by the time the yard is. */
+function afterDaily(save: Save, key: string, o: Outcome): Save {
+  const had = save.daily?.key === key ? save.daily : null;
+  const daily = { key, best: Math.max(had?.best ?? 0, o.score), won: o.won || !!had?.won };
+  if (!o.won || save.streakKey === key) return { ...save, daily };
+  const streak = save.streakKey === dayBefore(key) ? save.streak + 1 : 1;
+  return { ...save, daily, streak, streakBest: Math.max(save.streakBest, streak), streakKey: key };
+}

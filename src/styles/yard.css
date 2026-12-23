@@ -1,0 +1,48 @@
+/* The sheet after a night that was lost. */
+.loss {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  width: 100%;
+}
+
+.loss dl {
+  display: flex;
+  gap: 0.4em;
+  margin: 0;
+}
+
+.loss dl > div {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0.4em 0.3em;
+  border-radius: 0.7em;
+  background: var(--panel);
+}
+
+.loss dt {
+  font-size: 0.72em;
+  line-height: 1.2;
+  opacity: 0.8;
+}
+
+.loss dd {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet .loss-advice {
+  font-weight: 500;
+  color: var(--straw);
+}
+
+/* Big enough for a thumb, on the sheet that is met in the worst temper. */
+.loss ~ .row button {
+  min-height: 40px;
+}

@@ -1,0 +1,179 @@
+import type { FlockId, Game, Who } from "../core/types";
+import { FLOCK_ORDER } from "../birds/flock";
+import { act, as, sitAs, type Act } from "./pair";
+import { step } from "../core/engine";
+
+// Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
+// did: the yard plays out the same way from the same seed and the same taps. Time is cut into short turns.
+// What is done in one turn takes effect two turns later on both devices, which is time for it to get across, and
+// neither device starts a turn until it has heard what the other did for it.
+
+/** Pausing and speed are the pair's, so they go by turns like everything else. */
+export type Cmd = Act | { k: "pause"; on: boolean } | { k: "speed"; n: number };
+
+export type LockMessage =
+  /** What this player did, for turn n. */
+  | { k: "t"; s: number; n: number; a: Cmd[] }
+  /** A fingerprint of the yard before turn n, from the guest. */
+  | { k: "sum"; s: number; n: number; h: number }
+  /** The whole yard as the host has it before turn n, for when the two have come apart. */
+  | { k: "yard"; s: number; n: number; g: unknown; paused: boolean; speed: number };
+
+/** Ticks to a turn, and how many turns ahead a player's doings are sent. */
+export const TURN = 6;
+const AHEAD = 2;
+/** How often the two compare, and how many turns are kept to be played over again. */
+const COMPARE = 10;
+const KEEP = 60;
+
+/** Where everyone is and how they are, boiled down to a number. */
+export function fingerprint(g: Game): number {
+  return as(g, 0, () => {
+    let h = g.tick | 0;
+    const mix = (n: number) => { h = (Math.imul(h, 31) + Math.round(n * 64)) | 0; };
+    mix(g.corn);
+    mix(g.mate?.corn ?? 0);
+    mix(g.seed / 64);
+    mix(g.gold);
+    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); }
+    for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); }
+    if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
+    mix(g.shots.length);
+    mix(g.drops.length);
+    return h;
+  });
+}
+
+/** Whether something from the other device can be done to a yard at all. Whether it may be is for the yard to say. */
+const sound = (c: unknown): c is Cmd => {
+  if (!c || typeof c !== "object") return false;
+  const o = c as Record<string, unknown>;
+  const whole = (...keys: string[]) => keys.every((k) => Number.isInteger(o[k]));
+  switch (o.k) {
+    case "place": return FLOCK_ORDER.includes(o.bird as FlockId) && whole("row", "col");
+    case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
+    case "card": case "shoo": case "gild": return whole("row", "col");
+    case "rebuild": return whole("row");
+    default: return true;
+  }
+};
+
+export class Lockstep {
+  turn = 0;
+  paused = false;
+  speed = 1;
+  /** Ticks gone of the turn under way. */
+  private sub = 0;
+  private mine: Cmd[] = [];
+  private sent: [Map<number, Cmd[]>, Map<number, Cmd[]>] = [new Map(), new Map()];
+  private sums = new Map<number, number>();
+  private resend = false;
+  private fresh: Extract<LockMessage, { k: "yard" }> | null = null;
+  /** Times the yard has had to be sent over whole. */
+  mended = 0;
+
+  constructor(readonly g: Game, readonly me: Who, readonly s: number, private send: (m: LockMessage) => void) {
+    for (let n = 0; n < AHEAD; n++) for (const box of this.sent) box.set(n, []);
+  }
+
+  /** Something this player has done. */
+  queue(c: Cmd) {
+    this.mine.push(c);
+  }
+
+  receive(m: LockMessage) {
+    if (m.s !== this.s) return;
+    if (m.k === "t") this.sent[this.me ? 0 : 1].set(m.n, Array.isArray(m.a) ? m.a.filter(sound) : []);
+    else if (m.k === "sum") {
+      // Only the host answers, and only for a turn it has been through itself. The guest is never far enough ahead for it not to have been.
+      if (this.me !== 0) return;
+      if (!this.sums.has(m.n)) this.sums.set(-m.n, m.h);
+      else if (this.sums.get(m.n) !== m.h) this.resend = true;
+    } else if (this.me === 1) this.fresh = m;
+  }
+
+  /** One tick, with `run` called if the yard moves in it. "waiting" is when the other device has not been heard from. */
+  tick(run: () => void): "ran" | "held" | "waiting" {
+    if (this.sub === 0) {
+      if (this.fresh && this.fresh.n <= this.turn) this.takeOver();
+      if (!this.sent[0].has(this.turn) || !this.sent[1].has(this.turn)) return "waiting";
+      this.begin();
+    }
+    this.sub++;
+    if (!this.paused) run();
+    const ran = !this.paused;
+    if (this.sub === TURN) {
+      this.sub = 0;
+      this.turn++;
+    }
+    return ran ? "ran" : "held";
+  }
+
+  private begin() {
+    const n = this.turn;
+    if (this.resend) {
+      this.resend = false;
+      this.mended++;
+      this.send({ k: "yard", s: this.s, n, g: wholeYard(this.g), paused: this.paused, speed: this.speed });
+    }
+    if (n % COMPARE === 0 && n > 0) {
+      const h = fingerprint(this.g);
+      if (this.me === 1) this.send({ k: "sum", s: this.s, n, h });
+      else {
+        this.sums.set(n, h);
+        // The guest's came first.
+        if (this.sums.has(-n) && this.sums.get(-n) !== h) this.resend = true;
+        this.sums.delete(-n);
+        this.sums.delete(n - COMPARE * 5);
+      }
+    }
+    const a = this.mine;
+    this.mine = [];
+    this.sent[this.me].set(n + AHEAD, a);
+    this.send({ k: "t", s: this.s, n: n + AHEAD, a });
+    this.obey(n);
+    for (const box of this.sent) box.delete(n - KEEP);
+  }
+
+  /** Does what both players did for a turn: always the host's first. */
+  private obey(n: number) {
+    for (const who of [0, 1] as const) for (const c of this.sent[who].get(n) ?? []) {
+      if (c.k === "pause") this.paused = !!c.on;
+      else if (c.k === "speed") this.speed = c.n === 2 ? 2 : 1;
+      // Nothing is done to a yard that is standing still.
+      else if (!this.paused) act(this.g, c, who);
+    }
+  }
+
+  /** Puts the host's yard in place of this one, and plays it up to where this one had got to. */
+  private takeOver() {
+    const m = this.fresh!;
+    this.fresh = null;
+    if (this.turn - m.n > KEEP - AHEAD) return;
+    const { g } = this;
+    if (!moveIn(g, m.g, this.me)) return;
+    this.paused = m.paused;
+    this.speed = m.speed;
+    for (let n = m.n; n < this.turn; n++) {
+      this.obey(n);
+      if (!this.paused) for (let i = 0; i < TURN; i++) as(g, 0, () => step(g));
+    }
+    g.events.length = 0;
+    this.mended++;
+  }
+}
+
+/** The whole yard as plain data, to send across or to put away. The level goes without saying: both devices know the night. */
+export const wholeYard = (g: Game): unknown => as(g, 0, () => ({ ...g, level: null, events: [] }));
+
+/** Puts a yard that has come as plain data in place of this one. `who` is the player at this device. False, and nothing done, if it is not a yard at all. */
+export function moveIn(g: Game, whole: unknown, who: Who): boolean {
+  const w = whole as Partial<Game> | null;
+  const lists = w && typeof w === "object" ? [w.birds, w.raiders, w.shots, w.drops, w.bales, w.plan, w.queue] : [];
+  if (!lists.length || !lists.every(Array.isArray) || !Number.isFinite(w!.tick) || !w!.mate || !w!.recharge || !w!.tally) return false;
+  const { level } = g;
+  // A copy, since the one that came may be wanted again.
+  as(g, 0, () => Object.assign(g, JSON.parse(JSON.stringify(w)), { level, who: 0, events: [] }));
+  sitAs(g, who);
+  return true;
+}

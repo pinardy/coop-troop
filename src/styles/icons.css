@@ -1,0 +1,81 @@
+/* The pictures on the buttons (ui/Icon.tsx). They take their size from the letters beside them, and add nothing to the height of the line. */
+.icon {
+  --i-body: var(--cream);
+  --i-shade: #d9c191;
+  --i-cut: #4a2a1a;
+  --i-gold: var(--straw);
+  --i-red: #dc5341;
+  --i-fox: #ee8f3b;
+  flex: none;
+  width: 1.55em;
+  height: 1.55em;
+  margin: -0.4em 0.42em -0.4em 0;
+  vertical-align: -0.03em;
+  overflow: visible;
+}
+
+/* On straw the words are ink, and so are the pictures. */
+button:not(.ghost, .switch, .night, .goal, .quiet button, .chip:not(.on)) .icon,
+.night-special:not(.locked, .market, .wet, .rail, .endless, .long) .icon {
+  --i-body: var(--ink);
+  --i-shade: #6b4a30;
+  --i-cut: var(--straw);
+  --i-gold: var(--barn);
+  --i-red: var(--barn);
+  --i-fox: var(--barn);
+}
+
+/* With no words beside them. */
+.back .icon,
+.bird-sheet .ghost .icon,
+.night-no .icon,
+.goal-head .icon {
+  margin-right: 0;
+}
+
+.page h2 .icon,
+.settings h2 .icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin: -0.2em 0.35em -0.2em 0;
+  vertical-align: -0.05em;
+}
+
+/* The signs of the nights off the main road stand alone, so they can be larger. */
+.night-no .icon {
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: middle;
+}
+
+.puzzle .night-no .icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.night.locked .icon {
+  opacity: 0.45;
+}
+
+/* The name of a setting starts beside its picture, and the switch stays at the end of the line. */
+.switch > .icon {
+  margin-block: 0;
+  margin-right: -0.3em;
+}
+
+.switch > .icon + span {
+  flex: 1;
+}
+
+/* A line of goals: the picture beside both the name and the count. */
+.goals h3 .icon {
+  width: 1.4em;
+  height: 1.4em;
+  margin: 0 0.35em 0 0;
+}
+
+.big .icon {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: 0.1em;
+}

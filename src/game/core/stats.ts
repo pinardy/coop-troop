@@ -1,0 +1,41 @@
+import type { Bird, FlockId, Game } from "./types";
+import { FLOCK } from "../birds/flock";
+import { boonMods, cornBonus } from "../nights/boons";
+import { rankMods } from "../birds/grow";
+import { upgradeMods } from "../birds/upgrades";
+
+// What a bird costs, takes and does tonight: her card's numbers, changed by her upgrade, her rank and
+// any boons. The engine, the tray and the stand-in player all ask here, so they can never disagree.
+
+export interface Mods {
+  /** Everything she deals, times this. */
+  dmg: number;
+  /** The time between one go and the next, times this: under 1 is quicker. For Shelly it is the time to dig in. */
+  pace: number;
+  hp: number;
+  cost: number;
+  recharge: number;
+  /** Squares added to how far a crow, a blast, a boot's jolt or a splash of honey reaches. */
+  reach: number;
+}
+
+const FIELDS = ["dmg", "pace", "hp", "cost", "recharge"] as const;
+
+/** Everything that applies to a kind of bird, or to one bird if she is given. */
+export function modsFor(g: Game, kind: FlockId, b?: Bird): Mods {
+  const out: Mods = { dmg: 1, pace: 1, hp: 1, cost: 1, recharge: 1, reach: 0 };
+  for (const m of [g.upgrades.includes(kind) ? upgradeMods(kind) : null, b?.rank ? rankMods(kind, b.rank) : null, g.boons.length ? boonMods(g.boons, kind) : null]) {
+    if (!m) continue;
+    for (const f of FIELDS) out[f] *= m[f] ?? 1;
+    out.reach += m.reach ?? 0;
+  }
+  return out;
+}
+
+/** Prices stay on the fives, like the corn. */
+export const costOf = (g: Game, kind: FlockId) => Math.round((FLOCK[kind].cost * modsFor(g, kind).cost) / 5) * 5;
+/** Seconds before she can be called out again. */
+export const rechargeOf = (g: Game, kind: FlockId) => FLOCK[kind].recharge * modsFor(g, kind).recharge;
+export const hpOf = (g: Game, kind: FlockId) => Math.round(FLOCK[kind].hp * modsFor(g, kind).hp);
+/** What a cob is worth tonight. */
+export const cobValue = (g: Game) => 25 + cornBonus(g.boons);

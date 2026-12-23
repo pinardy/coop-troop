@@ -1,0 +1,565 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import {
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, birdAt, botStep, challengeMet, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
+  pickLoadout, place, scoreOf, sitAs, stars, step, timeToPromote, wholeYard, whyNotGild, type BoonId, type FlockId, type HatId, type Level, type RaiderId,
+} from "../../game";
+import { beltLayout } from "../../render/hud/belt";
+import { cardAt } from "../../render/hud/detail";
+import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
+import { stillThere } from "../../render/hud/focus";
+import { cellAt, makeLayout, type Layout } from "../../render/layout";
+import { Looks, lookRect } from "../../render/yard/ping";
+import { Stage } from "../../render/scene";
+import { holdMusic, startMusic } from "../../audio/music";
+import { play, unlockAudio } from "../../audio/sounds";
+import type { Kept, NetLink } from "../../net/net";
+import { BoonSheet } from "./BoonSheet";
+import { cuePlayer, fine, useYardCanvas } from "./canvas";
+import { handFor, type LiveYard, type Phase } from "./hand";
+import { LinkLine } from "../together/Rejoin";
+import type { Going, Night } from "../save/resume";
+import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
+import { hintFor } from "./words";
+import "../../styles/resume.css";
+
+// A night in the yard: the canvas, the loop that runs it, keeping two devices together, and which sheet is up.
+// What taps and keys do is in hand.ts, the sheets are in Sheets.tsx, and what they say is in words.ts.
+
+export interface Outcome {
+  won: boolean;
+  stars: number;
+  bales: number;
+  waves: number;
+  met: RaiderId[];
+  /** The night's challenge was met. */
+  feat: boolean;
+  /** The night was held with no bales. */
+  hard: boolean;
+  /** Corn left, which a run of the foxes' yards carries on with. */
+  corn: number;
+  /** For the daily yard. */
+  score: number;
+  /** The cards that were taken, to offer again next time. */
+  loadout: FlockId[];
+}
+
+/** What a night for two needs to know about the other player. */
+export interface Pair {
+  link: NetLink;
+  /** 0 for the host, who picks the nights, and 1 for the guest. */
+  me: 0 | 1;
+  /** The other's name. */
+  pal: string;
+  seed: number;
+  /** The link has gone, and what to show about it. The yard is kept as it is until the other is back. */
+  gone: boolean;
+  sheet: ReactNode;
+  /** The link has gone quiet, and may come back by itself. `onStop` is not to wait for that. */
+  shaky: boolean;
+  onStop(): void;
+  /** A night to carry on with, from before the link went. */
+  kept: Kept | null;
+  /** Filled in here: what there is to carry on with, should the link go. Null once the night is over, and `kept` is null before it has begun. */
+  hold: MutableRefObject<(() => { kept: Kept | null } | null) | null>;
+}
+
+/** A yard somebody made: what it is called over its name, the way out of it, and a button to go beside the others. */
+export interface Own {
+  eyebrow: string;
+  back: string;
+  extra?: ReactNode;
+}
+
+interface Props extends Omit<Before, "hardDone"> {
+  level: Level;
+  /** Whether it can be played the hard way, and whether it has been held so. */
+  hardOpen?: boolean;
+  hardDone?: boolean;
+  /** Offered the hard way to begin with. */
+  hardFirst?: boolean;
+  /** The settings sheet, to go over the pause. It is told how to close itself. */
+  settings?(close: () => void): ReactNode;
+  /** Which yard this is of a run that does not end, from 0. */
+  streak?: number;
+  /** Bales kept over the nights before this one, in a run at all ten. */
+  kept?: number;
+  pair?: Pair;
+  own?: Own;
+  /** Every bird that has joined. More than six, and the player picks which to take. */
+  flock: readonly FlockId[];
+  /** Those with their upgrade. */
+  upgrades: readonly FlockId[];
+  /** Stars to spend on the flock, once this night has brought in enough for an upgrade, or 0. */
+  spend: number;
+  /** The cards taken last time. */
+  saved: readonly FlockId[];
+  auto: boolean;
+  fast: boolean;
+  /** Half speed while there is something in hand. */
+  slow: boolean;
+  /** Hats this night has won, once it is over. */
+  newHats: readonly HatId[];
+  hasNext: boolean;
+  /** A night left part way through, to go on with. */
+  from?: Night;
+  /** Keeps the night as it stands, or, given nothing, forgets it. Not there with two playing. */
+  onKeep?(now: Going | null): void;
+  /** Another night that has been left and is waiting, which starting this one gives up. */
+  waiting?: { words: string; back(): void };
+  onFast(fast: boolean): void;
+  onDone(o: Outcome): void;
+  /** On to the next night, or the next yard of a run. */
+  onNext(corn: number): void;
+  /** The same again, where that is not up to this screen: a run starts over, and a pair starts together. */
+  onAgain?(): void;
+  onExit(): void;
+}
+
+const TUNE = { day: "barnyard", dusk: "cornfield", night: "henhouse" } as const;
+/** Nothing in the yard moves before a night, while it is paused or while there is a boon to pick, so nothing needs drawing. */
+const resting = (phase: Phase) => phase === "brief" || phase === "paused" || phase === "boon";
+/** How often the night is written down as it is played, in milliseconds. */
+const KEEP_EVERY = 4000;
+/** How long the other device may be silent before that is said, in milliseconds. */
+const DEAF = 900;
+/** Ticks to take in how it ended before the sheet comes up. */
+const WON_FOR = 110;
+const LOST_FOR = 80;
+
+/** Whether the player brings cards of their own. */
+const takesCards = (level: Level) => !level.given && !level.belt && !level.den;
+
+/** The cards to start the picker with: last time's, as far as they are still to be had, topped up with sensible ones. */
+function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly FlockId[], most: number): FlockId[] {
+  if (!takesCards(level)) return [...(level.given ?? [])];
+  if (flock.length <= most) return [...flock];
+  const out = saved.filter((k) => flock.includes(k));
+  for (const k of pickLoadout(flock, level)) if (out.length < most && !out.includes(k)) out.push(k);
+  return FLOCK_ORDER.filter((k) => out.slice(0, most).includes(k));
+}
+
+export function Battle({
+  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, flock, upgrades, spend, saved, auto, fast, slow,
+  best, featDone, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
+}: Props) {
+  const { w, h, top, sharp, size, at } = useYardCanvas();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [phase, setPhase] = useState<Phase>(from || pair?.kept ? "paused" : "brief");
+  const [setting, setSetting] = useState(false);
+  const [hard, setHard] = useState(from ? from.hard : !!hardFirst);
+  const level = useMemo(() => (hard ? hardLevel(plain) : plain), [plain, hard]);
+  const [run, setRun] = useState(0);
+  const [result, setResult] = useState<Outcome | null>(null);
+  // The props are as they were when the yard was opened, and there may have been other goes at it since.
+  const [before, setBefore] = useState<Before>({ best, featDone, hardDone, prize });
+  const most = pair ? PAIR_CARDS : LOADOUT;
+  const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? firstLoadout(level, flock, saved, most));
+  const choosing = takesCards(level) && flock.length > most;
+  /** With two: whether this player is ready, and what the other has said. */
+  const [ready, setReady] = useState(false);
+  const [other, setOther] = useState<{ cards: FlockId[]; ready: boolean }>({ cards: pair?.kept?.cards[pair.me ? 0 : 1] ?? [], ready: false });
+  /** Nothing has come from the other device for a while. */
+  const [quiet, setQuiet] = useState(false);
+
+  // What the loop and the listeners need of the latest render.
+  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, ready, theirs: other.cards });
+  live.current = { onDone, onFast, onKeep, loadout, slow, hard, ready, theirs: other.cards };
+  const met = useRef(new Set<RaiderId>());
+  /** With a night carried on with: whether the other device has said it is there. Turns sent before that would be lost. */
+  const heard = useRef(!pair?.kept);
+  /** The other player has only just come back, and the pause is so that both can find their feet. */
+  const reunited = useRef(!!pair?.kept);
+
+  // The rest of it is filled in just below.
+  const yard = useRef({ note: { text: "", until: 0 }, lock: null, peek: null, stood: [], redraw() {} } as Partial<LiveYard> as LiveYard).current;
+  const [hand] = useState(() => handFor(yard, {
+    showPause: (on) => setPhase(on ? "paused" : "play"),
+    onFast: (on) => live.current.onFast(on),
+    showLook: ({ row, col }) => pair!.link.send({ k: "look", s: pair!.seed, row, col }),
+  }));
+  // A new night, or the same one again.
+  useMemo(() => {
+    const old = run === 0 ? from : undefined;
+    const g = old ? Object.assign(old.g, { level }) : newGame(level, pair ? pair.seed : (Date.now() & 0x7fffffff) ^ (run * 7919), { upgrades });
+    if (level.stand && !old) for (const a of yard.stood) act(g, a);
+    if (pair) {
+      sitAs(g, pair.me);
+      yard.lock = new Lockstep(g, pair.me, pair.seed, (m) => pair.link.send(m));
+      if (pair.kept && moveIn(g, pair.kept.g, pair.me)) {
+        yard.lock.paused = true;
+        yard.lock.speed = pair.kept.speed;
+      }
+    }
+    yard.g = g;
+    yard.stage = new Stage();
+    yard.ui = {
+      flock: loadout, pack: level.den?.pack, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
+      speed: fast ? 2 : 1, hint: "", keys: fine(), hud: true, pal: pair?.pal, looks: pair && new Looks(pair.me),
+    };
+    yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5 };
+    met.current = new Set(old?.met ?? pair?.kept?.met);
+  }, [level, run]);
+  useMemo(() => {
+    const l = makeLayout(w, h, level.den?.pack.length ?? loadout.length);
+    if (pair) l.look = lookRect(l);
+    yard.layout = level.belt ? beltLayout(l, level.belt.holds) : l;
+  }, [w, h, loadout.length, level]);
+  yard.phase = phase;
+  yard.gone = !!pair?.gone;
+  yard.ui.flock = loadout;
+  yard.g.autoCollect = auto;
+
+  useEffect(() => {
+    startMusic(level.endless ? "boss" : level.den ? "henhouse" : TUNE[level.time]);
+  }, [level, run]);
+  useEffect(() => {
+    // With the settings open the tune plays on, or there would be nothing to set its volume by.
+    holdMusic(phase === "paused" && !setting);
+    if (phase === "play") reunited.current = false;
+    return () => holdMusic(false);
+  }, [phase, setting]);
+  // With two, the other player can end the pause while they are open.
+  useEffect(() => setSetting(false), [phase]);
+
+  /** Writes the night down, if it is under way. */
+  const keep = () => {
+    const { onKeep, hard, loadout } = live.current;
+    if (yard.phase === "play" || yard.phase === "boon" || yard.phase === "paused") onKeep?.({ g: yard.g, hard, loadout, met: [...met.current] });
+  };
+  // It is written as it starts and whenever it stops, and by the loop every few seconds between.
+  useEffect(keep, [phase]);
+  useEffect(() => {
+    // Stepping away pauses the night. Neither of these can be counted on alone: a phone may close a hidden page without another word.
+    const hide = () => {
+      if (!document.hidden) return;
+      keep();
+      if (yard.phase === "play") hand.pause(true);
+    };
+    window.addEventListener("pagehide", keep);
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("keydown", hand.key);
+    return () => {
+      window.removeEventListener("pagehide", keep);
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("keydown", hand.key);
+    };
+  }, []);
+
+  // The loop. It draws only when a tick has run or something has asked for it, since many screens refresh
+  // faster than the game ticks, and it stops altogether while the yard rests. It is a layout effect so that
+  // it is never a render behind the canvas it draws on.
+  useLayoutEffect(() => {
+    const ctx = canvasRef.current!.getContext("2d")!;
+    const { g, stage, ui } = yard;
+    const hear = cuePlayer();
+    let raf = 0;
+    let stale = true;
+    /** When the last frame was, or null after a rest: the time spent resting is not owed to the game. */
+    let last: number | null = null;
+    let owed = 0;
+    /** Ticks since the night was over. */
+    let over = 0;
+    let keptAt = performance.now();
+    /** When the other device was first not heard from, or 0. */
+    let deaf = 0;
+    let backdrop: Backdrop | null = null;
+    let paintedFor: Layout | null = null;
+
+    const advance = (now: number) => {
+      // What was tapped since the last tick is in the list, and step is about to clear it.
+      if (g.events.length) hear(stage.consume(g, yard.layout), now);
+      as(g, 0, () => step(g));
+      if (g.offer) setPhase("boon");
+      for (const { kind } of g.raiders) {
+        met.current.add(kind);
+        if (isBoss(kind)) startMusic("boss");
+      }
+      hear(stage.consume(g, yard.layout), now);
+      // All seen to. Anything in the list next time is from a tap.
+      g.events.length = 0;
+    };
+
+    const finish = () => {
+      const won = g.status === "won";
+      const out: Outcome = {
+        won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current],
+        feat: challengeMet(g), hard: won && hard, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [],
+      };
+      play(won || (level.endless && out.waves > 0) ? "win" : "lose");
+      setResult(out);
+      // Said at once as well, so that a page closed this instant does not keep a night that is over.
+      yard.phase = won ? "won" : "lost";
+      setPhase(yard.phase);
+      // Forgotten first, because being done with one night may be the start of keeping the next.
+      live.current.onKeep?.(null);
+      live.current.onDone(out);
+    };
+
+    /** One tick, of the yard or of waiting for the other device. False if that has not been heard from. */
+    const tick = (now: number, phase: Phase, lock: Lockstep | null): boolean => {
+      let running = phase === "play" && g.status === "playing";
+      let waiting = false;
+      if (lock && g.status === "playing") {
+        const how = lock.tick(() => advance(now));
+        running = how === "ran";
+        waiting = how === "waiting";
+        if (waiting) {
+          deaf ||= now;
+          if (now - deaf > DEAF) setQuiet(true);
+        } else if (deaf) {
+          deaf = 0;
+          setQuiet(false);
+        }
+        if (lock.paused !== (phase === "paused")) setPhase(lock.paused ? "paused" : "play");
+      } else if (running) advance(now);
+      stage.step(running);
+      if (phase === "play" && g.status !== "playing") {
+        // Written down as lost at once, so that closing the page now is no way out of it.
+        if (!over && g.status === "lost") keep();
+        if (++over === (g.status === "won" ? WON_FOR : LOST_FOR)) finish();
+      }
+      return !waiting;
+    };
+
+    /** Opens the panel about a card once it has been held for long enough, and closes one that has had its time or lost what it was about. */
+    const seeToPanel = (now: number) => {
+      if (yard.peek && now >= yard.peek.due) {
+        const { card, hover } = yard.peek;
+        ui.detail = { kind: "card", card, hover, until: Infinity };
+        ui.focus = yard.peek = null;
+        stale = true;
+      }
+      const d = ui.detail;
+      if (!d) return;
+      // On a belt the card may have moved on from under the mouse.
+      const under = () => ui.pointer && cardAt(g, yard.layout, ui, ui.pointer.x, ui.pointer.y)?.key;
+      const there = d.kind === "raider" ? g.raiders.some((r) => r.id === d.id && r.hp > 0) : !d.hover || under() === d.card.key;
+      if (there && now <= d.until) return;
+      ui.detail = null;
+      stale = true;
+    };
+
+    const draw = (now: number, phase: Phase) => {
+      const l = yard.layout;
+      // Mud that has come since the backdrop was painted goes on square by square.
+      if (!backdrop || paintedFor !== l || (level.storm && !soak(backdrop, l, sharp, g.mud, level.time, true))) {
+        backdrop = buildBackdrop(l, level.time, sharp, level.storm ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm);
+        paintedFor = l;
+      }
+      if (ui.focus && !stillThere(g, ui.focus)) ui.focus = null;
+      if (g.gold <= 0) ui.gilding = false;
+      if (g.status !== "playing") ui.wheeling = false;
+      const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
+      const bird = under ? birdAt(g, under.row, under.col) : undefined;
+      ui.shoos = bird ?? null;
+      ui.gilds = bird && !whyNotGild(g, bird) ? bird.kind : null;
+      const { lesson, note } = yard;
+      if (lesson.from < 0 && (level.id === 2 || level.id === 3) && timeToPromote(g)) lesson.from = g.tick;
+      ui.hint = phase !== "play" || ui.detail?.kind === "card" ? "" : now < note.until ? note.text : hintFor(g, ui, lesson);
+      stage.draw(ctx, g, l, ui, backdrop, sharp);
+    };
+
+    const frame = (now: number) => {
+      const { phase } = yard;
+      // With two playing the turns go on while the yard rests, or neither would hear the other ask to go on.
+      const cut = yard.gone && g.status === "playing";
+      const lock = (phase === "paused" || phase === "play") && heard.current && !cut ? yard.lock : null;
+      const still = cut || (resting(phase) && !lock);
+      raf = still ? 0 : requestAnimationFrame(frame);
+      ui.slow = phase === "play" && live.current.slow && !!(ui.selected || ui.shooing || ui.gilding || ui.wheeling);
+      if (still) last = null;
+      else {
+        if (lock) ui.speed = lock.speed;
+        const pace = phase !== "play" ? 1 : ui.slow ? 0.5 : ui.speed;
+        owed += (Math.min(100, now - (last ?? now)) * pace * HZ) / 1000;
+        last = now;
+        const due = Math.floor(owed);
+        owed -= due;
+        if (due > 0) stale = true;
+        for (let i = 0; i < Math.min(8, due); i++) {
+          if (tick(now, phase, lock)) continue;
+          owed = 0;
+          break;
+        }
+      }
+      if (yard.phase === "play" && now - keptAt > KEEP_EVERY) {
+        keptAt = now;
+        keep();
+      }
+      if (phase === "play") seeToPanel(now);
+      else ui.detail = yard.peek = null;
+      if (!stale) return;
+      stale = false;
+      draw(now, phase);
+    };
+    yard.redraw = () => {
+      stale = true;
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    yard.redraw();
+    return () => {
+      cancelAnimationFrame(raf);
+      yard.redraw = () => {};
+    };
+  }, [run, level, sharp]);
+
+  // What changes the picture from outside the ticks. A new width or height also wipes the canvas, so this
+  // too is a layout effect: the fresh picture is asked for before the wiped one can be shown.
+  useLayoutEffect(() => yard.redraw(), [phase, run, w, h, sharp, loadout, pair?.gone]);
+  useEffect(() => {
+    const fresh = () => yard.redraw();
+    // Words drawn before the font arrives are in the wrong one.
+    void document.fonts.ready.then(fresh);
+    document.fonts.addEventListener("loadingdone", fresh);
+    // Some browsers drop what is on a canvas while the page is hidden, or when the graphics card is reset.
+    const canvas = canvasRef.current!;
+    document.addEventListener("visibilitychange", fresh);
+    canvas.addEventListener("contextrestored", fresh);
+    return () => {
+      document.fonts.removeEventListener("loadingdone", fresh);
+      document.removeEventListener("visibilitychange", fresh);
+      canvas.removeEventListener("contextrestored", fresh);
+    };
+  }, []);
+
+  // For looking at the yard while working on it: skip ahead with the stand-in player at the cards.
+  if (import.meta.env.DEV) {
+    (window as unknown as { yard: unknown }).yard = {
+      place,
+      makeRaider,
+      get game() { return yard.g; },
+      get ui() { return yard.ui; },
+      get layout() { return { ...yard.layout, top }; },
+      skip(ticks: number, who: readonly FlockId[] = loadout) {
+        for (let i = 0; i < ticks && yard.g.status === "playing"; i++) {
+          botStep(yard.g, who);
+          step(yard.g);
+          yard.stage.consume(yard.g, yard.layout);
+          yard.stage.step();
+        }
+        yard.redraw();
+      },
+    };
+  }
+
+  // With two: the other's cards, whatever keeps the two yards in step, and what there is to carry on with should the link go.
+  useEffect(() => {
+    if (!pair) return;
+    const { link, seed, me, pal, hold } = pair;
+    const say = (ask: boolean) => link.send({ k: "cards", s: seed, cards: live.current.loadout, ready: live.current.ready, ask });
+    const off = link.subscribe((m) => {
+      if (m.k === "t" || m.k === "sum" || m.k === "yard") yard.lock!.receive(m);
+      else if (m.k === "look" && m.s === seed && yard.phase === "play") {
+        const row = Math.floor(m.row), col = Math.floor(m.col);
+        const on = row >= 0 && row < ROWS && col >= 0 && col < COLS;
+        if (on && yard.ui.looks!.add({ who: me ? 0 : 1, name: pal, row, col, at: performance.now() })) play("look");
+      } else if (m.k === "cards" && m.s === seed) {
+        if (!heard.current) {
+          heard.current = true;
+          yard.redraw();
+        }
+        setOther({ cards: FLOCK_ORDER.filter((k) => Array.isArray(m.cards) && m.cards.includes(k)).slice(0, PAIR_CARDS), ready: m.ready === true });
+        if (m.ask) say(false);
+      }
+    });
+    say(true);
+    hold.current = () => {
+      const { g } = yard;
+      if (g.status !== "playing") return null;
+      if (yard.phase === "brief") return { kept: null };
+      const { loadout: mine, theirs } = live.current;
+      // Through JSON at once: the yard may not be moved again, but nothing says it will not.
+      return { kept: JSON.parse(JSON.stringify({ g: wholeYard(g), speed: yard.lock!.speed, met: [...met.current], cards: me ? [theirs, mine] : [mine, theirs] })) as Kept };
+    };
+    return () => {
+      off();
+      hold.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    pair?.link.send({ k: "cards", s: pair.seed, cards: loadout, ready, ask: false });
+  }, [loadout, ready]);
+  useEffect(() => {
+    if (!pair || !ready || !other.ready || phase !== "brief") return;
+    play("fight");
+    setPhase("play");
+  }, [ready, other.ready]);
+
+  const again = () => {
+    onKeep?.(null);
+    if (onAgain) return onAgain();
+    if (result) {
+      setBefore((b) => ({
+        best: Math.max(b.best, level.endless ? result.waves : result.score),
+        featDone: b.featDone || result.feat, hardDone: b.hardDone || result.hard, prize: result.won ? null : b.prize,
+      }));
+    }
+    // Somebody may have joined since. Where there is no choosing of cards, she comes along.
+    if (!choosing) setLoadout(firstLoadout(level, flock, saved, most));
+    setResult(null);
+    setPhase("brief");
+    setRun((n) => n + 1);
+  };
+  const toggle = (k: FlockId) => {
+    play("tap");
+    setLoadout((cur) => FLOCK_ORDER.filter((x) => cur.includes(x) !== (x === k)));
+  };
+  const start = () => {
+    unlockAudio();
+    play(pair ? "tap" : "fight");
+    if (pair) setReady(!ready);
+    else setPhase("play");
+  };
+  const pickBoon = (id: BoonId) => {
+    if (!hand.does({ k: "boon", id })) return;
+    play("pick");
+    setPhase("play");
+  };
+
+  const { g } = yard;
+  const told = { about: { level, hard, streak, kept, own, pair }, game: g, before, onAgain: again, onExit };
+  return (
+    <div className="battle">
+      <canvas
+        ref={canvasRef}
+        {...size}
+        onPointerDown={(e) => hand.down(e, at(e, yard.layout.u))}
+        onPointerMove={(e) => hand.move(e, at(e, yard.layout.u))}
+        onPointerUp={(e) => hand.up(e, at(e, yard.layout.u))}
+        onPointerCancel={hand.leave}
+        onPointerLeave={hand.leave}
+        onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
+        aria-label={`${level.name}: a yard of five lanes. Chickens on the left hold off raiders coming from the right.`}
+      />
+
+      {phase === "brief" && (
+        <Brief
+          {...told}
+          flock={flock}
+          loadout={loadout}
+          most={most}
+          choosing={choosing}
+          upgraded={upgrades.length > 0}
+          setOut={yard.stood.length > 0}
+          other={other}
+          ready={ready}
+          waiting={run === 0 ? waiting : undefined}
+          hardOpen={hardOpen}
+          onToggle={toggle}
+          onHard={() => { play("tap"); setHard(!hard); }}
+          onStart={start}
+        />
+      )}
+      {phase === "paused" && setting && settings?.(() => setSetting(false))}
+      {phase === "paused" && !setting && (
+        <Paused {...told} reunited={reunited.current} stays={!!onKeep} onGo={() => hand.pause(false)} onSettings={settings && (() => { play("tap"); setSetting(true); })} />
+      )}
+      {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} onPick={pickBoon} />}
+      {phase === "won" && result && <Won {...told} result={result} newHats={newHats} spend={spend} hasNext={hasNext} onNext={onNext} />}
+      {phase === "lost" && result && <Lost {...told} result={result} newHats={newHats} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
+
+      {pair && !pair.gone && phase !== "won" && phase !== "lost" && (pair.shaky || quiet) && <LinkLine pal={pair.pal} shaky={pair.shaky} onStop={pair.onStop} />}
+      {pair?.gone && g.status === "playing" && pair.sheet}
+    </div>
+  );
+}

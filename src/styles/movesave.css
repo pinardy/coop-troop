@@ -1,0 +1,62 @@
+/* Moving a save. It is part of a sheet, so it brings no box of its own. */
+.move-save {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+}
+
+.move-save h3 {
+  margin: 0;
+  font-size: 1.1em;
+  color: var(--straw);
+}
+
+.move-save p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.move-save .row {
+  margin-top: 0.1em;
+}
+
+.move-save .row button {
+  min-width: 6.5em;
+  min-height: 3.25em;
+}
+
+.move-save table {
+  width: min(100%, 25em);
+  border-collapse: collapse;
+  font-size: 0.88em;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-save th,
+.move-save td {
+  padding: 0.16em 0.4em;
+  font-weight: 400;
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 246, 227, 0.14);
+}
+
+.move-save th[scope="row"] {
+  text-align: left;
+}
+
+.move-save th small {
+  opacity: 0.65;
+}
+
+.move-save thead th {
+  font-size: 0.88em;
+  font-weight: 600;
+  color: var(--cream-deep);
+}
+
+.move-save td.more {
+  font-weight: 700;
+  color: var(--straw);
+}

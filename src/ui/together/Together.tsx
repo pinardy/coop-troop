@@ -1,0 +1,367 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FLOCK, FLOCK_ORDER, LEVELS, PAIR_CARDS, RAIDER_ORDER, nightLabel, pairLevel, readWorn, type FlockId } from "../../game";
+import { NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
+import { setTheirHats } from "../../render/figures/hats";
+import { play } from "../../audio/sounds";
+import { Battle, type Outcome } from "../battle/Battle";
+import { awaitReply, fromAddress, onMoved, sayMoved, whoseNight, type Has } from "./handoff";
+import { Icon } from "../common/Icon";
+import { Page, Stars } from "../pages/Menus";
+import { Rejoin } from "./Rejoin";
+import { NAME_MOST, flockFor, flockOf, type Save } from "../save/save";
+import { useNewHats } from "../flock/Wardrobe";
+import { InvitePanel, PasteBox, ReplyPanel, own } from "./Swap";
+import "../../styles/puzzles.css";
+import "../../styles/together.css";
+
+// Two players on two devices, with no server. One makes an invite and sends it by any messenger; the other
+// opens it and sends a reply back; then the one who invited picks the nights.
+
+type Stage = "choose" | "hosting" | "joining" | "nights";
+
+/** How long a link that has stopped answering is waited for before the player is offered another. It is still taken up if it comes back after that. */
+const PATIENCE = 20000;
+
+const tidy = (name: unknown) => (typeof name === "string" ? name.trim().slice(0, NAME_MOST) : "") || "Your friend";
+
+/** The night as another device has sent it, with anything that is not as it should be put right or left out. */
+function readKept(k: Kept | null): Kept | null {
+  if (!k || typeof k !== "object" || !k.g) return null;
+  const hand = (i: 0 | 1): FlockId[] => FLOCK_ORDER.filter((x) => Array.isArray(k.cards?.[i]) && k.cards[i].includes(x)).slice(0, PAIR_CARDS);
+  return { g: k.g, speed: k.speed === 2 ? 2 : 1, met: RAIDER_ORDER.filter((x) => Array.isArray(k.met) && k.met.includes(x)), cards: [hand(0), hand(1)] };
+}
+
+/** A night being played: which, from what seed, and, if it is one from before the link dropped, the yard as it was. `round` goes up each time. */
+interface Night {
+  id: number;
+  seed: number;
+  kept: Kept | null;
+  round: number;
+}
+
+export function Together({ save, settings, onName, onHeld, onBack }: { save: Save; settings(close: () => void): React.ReactNode; onName(name: string): void; onHeld(level: number, o: Outcome): void; onBack(): void }) {
+  const [stage, setStage] = useState<Stage>("choose");
+  const [me, setMe] = useState<0 | 1>(0);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState("");
+  const [pal, setPal] = useState("Your friend");
+  const [gone, setGone] = useState(false);
+  /** The link has stopped answering, and may yet come back by itself. */
+  const [shaky, setShaky] = useState(false);
+  const [night, setNight] = useState<Night | null>(null);
+  // Worked out once a night: a fresh one is a fresh yard, and this screen draws itself again when the result is saved.
+  const level = useMemo(() => (night ? pairLevel(LEVELS[night.id - 1]) : null), [night]);
+  /** What there is to carry on with, as the yard on the screen has it. */
+  const hold = useRef<(() => { kept: Kept | null } | null) | null>(null);
+  /** The link is only thought to have gone, and is still there should it come back. */
+  const written = useRef(false);
+  const now = useRef({ night, gone, stage });
+  now.current = { night, gone, stage };
+  const link = useRef<NetLink | null>(null);
+  const seat = useRef<0 | 1>(0);
+  const name = useRef(save.name);
+  name.current = save.name;
+  const hats = useRef(save.hats);
+  hats.current = save.hats;
+  const news = useNewHats(save);
+  const can = typeof RTCPeerConnection === "function";
+
+  const sit = (as: 0 | 1) => {
+    seat.current = as;
+    setMe(as);
+  };
+  const has = (): Has | null => (now.current.night && hold.current?.() ? { seed: now.current.night.seed, seat: seat.current } : null);
+
+  /** No more waiting for a link that has gone quiet. Nothing is hung up until there is a new one to put in its place. */
+  const writeOff = () => {
+    written.current = true;
+    setGone(true);
+  };
+
+  const drop = () => {
+    link.current?.close();
+    link.current = null;
+  };
+
+  /** A new link, with everything it may say seen to. `asked` is whether it is this device's invite. */
+  const open = useCallback((asked: boolean) => {
+    drop();
+    const l = new NetLink();
+    link.current = l;
+    written.current = false;
+    setShaky(false);
+    setWaiting(false);
+    let up = false;
+    /** Whose night is to be carried on with, once that is known. */
+    let whose: ReturnType<typeof whoseNight> | null = null;
+    const hello = (ask: boolean) => l.send({ k: "hi", name: name.current, v: RULES_VERSION, ask, has: has(), hats: hats.current });
+    l.onOpen = () => {
+      up = true;
+      setWaiting(false);
+      setError("");
+      setStage("nights");
+      setGone(false);
+      hello(true);
+    };
+    let patience = 0;
+    /** Something has been heard after all. */
+    const alive = () => {
+      if (!written.current || link.current !== l) return;
+      written.current = false;
+      setGone(false);
+    };
+    l.onShaky = (on) => {
+      if (link.current !== l || !up) return;
+      setShaky(on);
+      window.clearTimeout(patience);
+      // Some browsers never do give up on a link by themselves.
+      if (on) patience = window.setTimeout(() => link.current === l && writeOff(), PATIENCE);
+      else alive();
+    };
+    l.onClose = () => {
+      if (link.current !== l) return;
+      written.current = false;
+      setWaiting(false);
+      setShaky(false);
+      if (up) setGone(true);
+      else setError("Could not connect. Check you are both online, then start again with a new invite. The same Wi-Fi is the surest.");
+    };
+    /** Takes up a night from before, here and on the other device alike: both start again from the same yard. */
+    const carryOn = (id: number, seed: number, kept: Kept | null) => setNight((n) => ({ id, seed, kept, round: (n?.round ?? 0) + 1 }));
+    l.subscribe((m: NetMessage) => {
+      if (link.current !== l) return;
+      if (m.k !== "bye") alive();
+      if (m.k === "hi") {
+        setPal(tidy(m.name));
+        setTheirHats(readWorn(m.hats, FLOCK_ORDER));
+        if (m.v !== RULES_VERSION) {
+          setError("You have different versions of the game. Both reload the page, and try again.");
+          l.close();
+          setGone(true);
+          if (!now.current.night) setStage("choose");
+          return;
+        }
+        if (m.ask) hello(false);
+        if (whose !== null) return;
+        whose = whoseNight(has(), m.has ?? null, asked);
+        if (whose === "mine") {
+          const { id, seed } = now.current.night!;
+          const { kept } = hold.current!()!;
+          l.send({ k: "back", id, seed, seat: seat.current ? 0 : 1, kept });
+          carryOn(id, seed, kept);
+        } else if (whose === "") {
+          setNight(null);
+          sit(asked ? 0 : 1);
+        }
+      } else if (m.k === "back" && whose === "theirs") {
+        whose = "";
+        sit(m.seat === 0 ? 0 : 1);
+        if (!LEVELS.some((x) => x.id === m.id) || !Number.isInteger(m.seed)) return setNight(null);
+        carryOn(m.id, m.seed, readKept(m.kept));
+        sayMoved(m.seed, seat.current);
+      } else if (m.k === "night" && seat.current === 1) setNight(LEVELS.some((x) => x.id === m.id) && Number.isInteger(m.seed) ? { id: m.id, seed: m.seed, kept: null, round: 0 } : null);
+      else if (m.k === "bye") {
+        written.current = false;
+        setShaky(false);
+        setGone(true);
+      }
+    });
+    return l;
+  }, []);
+
+  /** Makes a code on a new link and shows it. That can take seconds, and by then the player may have given up on it or begun another. */
+  const show = async (next: "hosting" | "joining", make: (l: NetLink) => Promise<string>, failed: string) => {
+    setBusy(true);
+    setError("");
+    let l: NetLink | null = null;
+    let made = "";
+    try {
+      l = open(next === "hosting");
+      made = await make(l);
+    } catch {
+      /* said below */
+    }
+    if (link.current !== l) return;
+    setBusy(false);
+    if (!made) return setError(failed);
+    setCode(made);
+    setStage(next);
+    setWaiting(next === "joining");
+  };
+  const host = () => void show("hosting", (l) => l.host(), "This browser could not make an invite.");
+  const join = (invite: string) => void show("joining", (l) => l.join(invite), "That does not look like an invite. Copy the whole of it, and try again.");
+  /** Takes a reply, pasted or passed on by the tab a camera opened. False if it is not for this invite. */
+  const accept = async (reply: string, passed = false): Promise<boolean> => {
+    if (now.current.stage !== "hosting" || !link.current) return false;
+    try {
+      const why = await link.current.accept(reply);
+      if (why === "old" && passed) return false;
+      setError(why === "old" ? "That is a reply to another invite. Have them scan or open the one on this page." : why === "used" && !passed ? "This invite has had its reply. If it does not connect, start again with a new one." : "");
+      if (!why) setWaiting(true);
+      return why !== "old";
+    } catch {
+      if (!passed) setError("That does not look like a reply. Copy the whole of it, and try again.");
+      return false;
+    }
+  };
+  /** Gives up on an invite or a reply. With a night kept, it is back to the sheet about that. */
+  const cancel = () => {
+    drop();
+    setBusy(false);
+    setWaiting(false);
+    setError("");
+    setStage(now.current.night ? "nights" : "choose");
+  };
+  // Opened from an invite. Leaving the screen for good hangs up; a double mount in development does not.
+  const here = useRef(false);
+  const first = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    if (first.current) {
+      first.current = false;
+      const invite = fromAddress("join");
+      if (invite) join(invite);
+    }
+    // A link opened in this very tab: only the end of the address changes, and the page stays as it is.
+    const onHash = () => {
+      const reply = fromAddress("reply");
+      if (reply) void accept(reply);
+      const invite = fromAddress("join");
+      if (invite && (now.current.stage !== "nights" || now.current.gone)) join(invite);
+    };
+    window.addEventListener("hashchange", onHash);
+    const offReply = awaitReply((c) => accept(c, true));
+    const offMoved = onMoved((seed, at) => {
+      if (!now.current.gone || now.current.night?.seed !== seed || seat.current !== at) return;
+      leave();
+      setError("You carried on with that night in another tab.");
+    });
+    // Closing the tab hangs up too, or the other would sit waiting for half a minute.
+    const hangUp = () => {
+      const open = link.current?.open;
+      link.current?.close();
+      // Some browsers put a page away whole and bring it back as it was, all but the link.
+      if (open) setGone(true);
+    };
+    window.addEventListener("pagehide", hangUp);
+    return () => {
+      window.removeEventListener("pagehide", hangUp);
+      window.removeEventListener("hashchange", onHash);
+      offReply();
+      offMoved();
+      here.current = false;
+      window.setTimeout(() => !here.current && link.current?.close(), 0);
+    };
+  }, []);
+
+  const pick = (id: number) => {
+    play("tap");
+    const seed = Math.floor(Math.random() * 0x7fffffff);
+    link.current?.send({ k: "night", id, seed });
+    setNight({ id, seed, kept: null, round: 0 });
+  };
+  const toList = () => {
+    if (me === 0) link.current?.send({ k: "night", id: 0, seed: 0 });
+    setNight(null);
+    if (me === 1 || gone) leave();
+  };
+  const leave = () => {
+    cancel();
+    setNight(null);
+    setGone(false);
+    setShaky(false);
+    setStage("choose");
+  };
+  if (night && level) {
+    const sheet = (
+      <Rejoin
+        pal={pal}
+        me={me}
+        at={stage === "hosting" || stage === "joining" ? stage : ""}
+        code={code}
+        busy={busy}
+        waiting={waiting}
+        error={error}
+        begun={!!hold.current?.()?.kept}
+        onInvite={host}
+        onJoin={join}
+        onReply={(text) => void accept(text)}
+        onCancel={cancel}
+        onLeave={toList}
+      />
+    );
+    return (
+      <Battle
+        key={`${night.seed}-${night.round}`}
+        level={level}
+        settings={settings}
+        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet }}
+        flock={flockFor(save, level)}
+        upgrades={[]}
+        spend={0}
+        saved={save.loadout}
+        auto={false}
+        fast={false}
+        slow={false}
+        best={0}
+        featDone={false}
+        newHats={news.fresh}
+        prize={null}
+        hasNext={night.id < LEVELS.length}
+        onFast={() => {}}
+        onDone={(o) => {
+          news.before();
+          onHeld(night.id, o);
+        }}
+        onNext={() => pick(night.id + 1)}
+        onAgain={() => pick(night.id)}
+        onExit={toList}
+      />
+    );
+  }
+
+  return (
+    <Page title="Two players" icon="pair" onBack={onBack}>
+      <div className="together">
+        {error && <p className="warn" role="alert">{error}</p>}
+        {!can && <p className="warn">This browser cannot link up with another one.</p>}
+        {stage === "choose" && (
+          <>
+            <p>Hold a night together, each on your own device. You take four chickens each and have your own corn, and a good many more raiders come.</p>
+            {!own() && <p className="fine">This looks like a preview of the game. Linking up may be blocked here; it is meant for a copy on its own web address.</p>}
+            <label className="name">Your name <input value={save.name} maxLength={NAME_MOST} placeholder="Up to you" onChange={(e) => onName(e.target.value)} /></label>
+            <div className="row"><button disabled={busy || !can} onClick={host}>{!busy && <Icon name="invite" />}{busy ? "One moment" : "Invite someone"}</button></div>
+            <h3>Or join with an invite</h3>
+            <p className="fine">Point your phone's camera at the code on their screen, or paste what they sent you:</p>
+            <PasteBox label="Paste the invite here" go="Join" busy={busy || !can} onGo={join} />
+          </>
+        )}
+        {stage === "hosting" && <InvitePanel code={code} waiting={waiting} onReply={(text) => void accept(text)} onCancel={cancel} />}
+        {stage === "joining" && <ReplyPanel code={code} waiting={waiting} onCancel={cancel} />}
+        {stage === "nights" && (
+          <>
+            {shaky && !gone && <p className="warn" role="status">Lost touch with {pal}. It may come back by itself.</p>}
+            <p role="status">{gone ? `${pal} has gone.` : me === 0 ? `You and ${pal}. Pick a night.` : `You and ${pal}, who picks the night.`}</p>
+            {gone && <div className="row"><button onClick={leave}><Icon name="again" />Start again</button></div>}
+            {!gone && me === 0 && (
+              <ol className="pair-nights">
+                {LEVELS.map((l) => (
+                  <li key={l.id}>
+                    <button className={`night puzzle at-${l.time}`} onClick={() => pick(l.id)}>
+                      <span className="night-no">{l.id}</span>
+                      <span className="night-name">{l.name}</span>
+                      <Stars n={save.together[l.id] ?? 0} label={`${nightLabel(l)}: ${save.together[l.id] ?? 0} of 3 stars for two`} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="fine">You bring your own chickens: {flockOf(save).map((k) => FLOCK[k].name).join(", ")}, and whoever the night you pick is made for. No upgrades.</p>
+          </>
+        )}
+      </div>
+    </Page>
+  );
+}

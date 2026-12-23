@@ -1,0 +1,172 @@
+/* The tutorial: a line of advice over the part of the tray that is not needed yet, and a ring round what to tap. */
+.tutorial .point {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 0.8em;
+  box-shadow: 0 0 0 0.22em var(--ink), inset 0 0 0 0.26em var(--straw);
+  animation: point 1.1s ease-in-out infinite;
+}
+
+.tutorial .point.round {
+  border-radius: 999px;
+}
+
+/* A tap that missed makes it jump. */
+.tutorial .point.again {
+  animation: missed 0.45s ease-out, point 1.1s 0.45s ease-in-out infinite;
+}
+
+@keyframes point {
+  50% { transform: scale(1.07); }
+}
+
+@keyframes missed {
+  30% { transform: scale(1.28); }
+}
+
+.tutorial .arrow {
+  position: absolute;
+  left: 50%;
+  overflow: visible;
+  fill: var(--straw);
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.tutorial .arrow.over {
+  bottom: calc(100% + 0.3em);
+  transform: translateX(-50%);
+}
+
+.tutorial .arrow.left {
+  left: auto;
+  right: calc(100% + 0.5em);
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+}
+
+.tutorial .arrow.right {
+  left: calc(100% + 0.5em);
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+}
+
+.tutorial .arrow.under {
+  top: calc(100% + 0.3em);
+  transform: translateX(-50%) rotate(180deg);
+}
+
+/* A finger's worth of light that runs along the corn there is to sweep up. */
+.tutorial .point i {
+  position: absolute;
+  top: 50%;
+  left: 4%;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 0 0 0.2em var(--ink);
+  transform: translate(-50%, -50%);
+  animation: along 1.7s ease-in-out infinite;
+}
+
+@keyframes along {
+  0% { left: 4%; opacity: 0; }
+  15% { opacity: 0.9; }
+  80% { left: 96%; opacity: 0.9; }
+  100% { left: 96%; opacity: 0; }
+}
+
+.tutor-tray {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  background: var(--table);
+}
+
+.tutor-tray .portrait {
+  border-radius: 50%;
+}
+
+.tutor-says {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.24em;
+  min-width: 0;
+  height: 90%;
+  padding: 0 0.7em;
+  border-radius: 0.65em;
+  color: var(--ink);
+  background: var(--cream);
+}
+
+/* Its tail, towards Tom. */
+.tutor-says::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  margin-top: -0.4em;
+  border: 0.4em solid transparent;
+  border-right-color: var(--cream);
+  border-left-width: 0;
+}
+
+.tutor-says.aside {
+  background: var(--straw);
+}
+
+.tutor-says.aside::before {
+  border-right-color: var(--straw);
+}
+
+.tutor-says p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.tutor-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  height: 0.42em;
+}
+
+.tutor-dots span {
+  width: 0.4em;
+  height: 0.4em;
+  border-radius: 50%;
+  background: rgba(43, 26, 18, 0.22);
+}
+
+.tutor-dots .was {
+  background: var(--leaf);
+}
+
+.tutor-dots .now {
+  width: 1em;
+  border-radius: 0.2em;
+  background: var(--barn);
+}
+
+.tutor-dots small {
+  margin-left: auto;
+  font-size: 0.55em;
+  font-weight: 500;
+}
+
+.tutor-skip {
+  width: 100%;
+  height: 78%;
+  padding: 0;
+}
+
+.tutor-end button {
+  min-height: 3.25em;
+}

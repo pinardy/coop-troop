@@ -1,0 +1,643 @@
+/* Barn-brown table, straw buttons, cream text: Pecking Order's and Cluck & Cover's stylesheet, so the three games sit side by side. */
+/* Fredoka travels with the app (SIL Open Font License, see assets/Fredoka-OFL.txt), so it is there offline too. */
+@font-face {
+  font-family: "Fredoka";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("../assets/fredoka-latin-wght.woff2") format("woff2");
+}
+
+/* One look, day or night: the yard has its own weather. Everything inside the stage is sized in em, and the stage sets the em from its own size. */
+:root {
+  color-scheme: dark;
+  --table: #5a3421;
+  --table-deep: #3f2316;
+  --straw: #f0c24f;
+  --straw-deep: #c99a2a;
+  --cream: #fff6e3;
+  --cream-deep: #e9d9b8;
+  --ink: #2b1a12;
+  --barn: #b5392c;
+  --barn-deep: #7d2a22;
+  --leaf: #2f8f6f;
+  --panel: rgba(20, 8, 2, 0.26);
+  --font: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--cream);
+  background: var(--table-deep);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The screen, less its notches; the stage inside it, turned a quarter on an upright phone. */
+.viewport {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.fit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, var(--table) 0%, var(--table-deep) 80%);
+}
+
+.nudge {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  background: var(--ink);
+  box-shadow: 0 8px 20px rgba(20, 8, 2, 0.5);
+  z-index: 50;
+}
+
+.nudge-phone {
+  width: 0.8rem;
+  height: 1.3rem;
+  border: 2px solid var(--cream);
+  border-radius: 3px;
+  animation: turn 1.6s ease-in-out infinite;
+}
+
+@keyframes turn {
+  0%, 25% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(90deg); }
+}
+
+/* Buttons and chips. */
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6em 1.25em;
+  font-weight: 600;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 0.19em 0 var(--straw-deep);
+  transition: transform 0.08s ease;
+  touch-action: manipulation;
+}
+
+button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+button.ghost {
+  background: rgba(43, 26, 18, 0.45);
+  color: var(--cream);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.4);
+}
+
+button.big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.35em;
+  padding: 0.5em 1.6em 0.55em;
+  border-radius: 1em;
+}
+
+button.big small {
+  font-size: 0.62em;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+
+.chip {
+  padding: 0.38em 0.95em;
+  font-size: 0.86em;
+  font-weight: 500;
+  background: rgba(43, 26, 18, 0.45);
+  color: var(--cream);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.35);
+}
+
+.chip.on {
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 0.19em 0 var(--straw-deep);
+}
+
+.fine {
+  margin: 0;
+  font-size: 0.82em;
+  opacity: 0.75;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--straw);
+}
+
+.stars {
+  margin: 0.1em 0;
+  font-size: 2.4em;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: rgba(255, 246, 227, 0.22);
+}
+
+.stars.small {
+  font-size: 1.05em;
+  letter-spacing: 0.04em;
+}
+
+.stars .on {
+  color: var(--straw);
+}
+
+.portrait {
+  flex: none;
+  border-radius: 0.8em;
+  background: var(--cream);
+}
+
+.portrait.dim {
+  filter: brightness(0) opacity(0.35);
+  background: rgba(255, 246, 227, 0.5);
+}
+
+/* A code to copy, or a place to paste one. It can be selected, which nothing else can be. */
+.code {
+  width: 100%;
+  padding: 0.5em 0.7em;
+  border: 2px solid rgba(255, 246, 227, 0.35);
+  border-radius: 0.6em;
+  resize: none;
+  /* Under sixteen pixels, an iPhone zooms in on whatever is being typed in. */
+  font: 16px ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-all;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.55);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.code::placeholder {
+  color: rgba(255, 246, 227, 0.55);
+}
+
+/* The title, over a yard playing itself. */
+.title,
+.page,
+.battle {
+  position: absolute;
+  inset: 0;
+}
+
+.demo {
+  position: absolute;
+  inset: 0;
+}
+
+.title-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(43, 26, 18, 0.72) 0%, rgba(43, 26, 18, 0.5) 45%, rgba(43, 26, 18, 0.3) 100%);
+}
+
+.title-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 1em;
+  text-align: center;
+}
+
+.title-card h1 {
+  margin: 0;
+  font-size: 5.2em;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: var(--cream);
+  text-shadow: 0 0.07em 0 var(--ink);
+  transform: rotate(-3deg);
+}
+
+.title-card h1 span {
+  color: var(--straw);
+}
+
+.tagline {
+  margin: 0.3em 0 0.5em;
+  font-size: 1.15em;
+  font-weight: 500;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+/* The big button, the places to play, and under them the quieter ones. */
+.title-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.title-buttons .row {
+  gap: 0.5em;
+}
+
+.title-buttons .row button {
+  min-height: 40px;
+}
+
+.title-buttons .quiet button {
+  padding: 0.3em 1em;
+  font-size: 0.92em;
+  font-weight: 500;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.45);
+  box-shadow: none;
+}
+
+/* Pages: a header that stays, and a body that scrolls if it must. */
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.page header {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.7em 1em 0.5em;
+}
+
+.page header h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 1.7em;
+}
+
+.page .back {
+  padding: 0.35em 0.8em;
+  font-size: 1.1em;
+}
+
+.tally {
+  margin: 0;
+  font-weight: 600;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+
+.page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Both ways, because on an upright phone the stage is turned and down the page is across the screen. */
+  touch-action: pan-x pan-y;
+  padding: 0.3em 1em 1em;
+}
+
+.almanac {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19em, 1fr));
+  gap: 0.6em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.almanac li {
+  display: flex;
+  gap: 0.8em;
+  align-items: flex-start;
+  padding: 0.6em;
+  border-radius: 0.9em;
+  background: var(--panel);
+}
+
+.almanac h3 {
+  margin: 0 0 0.15em;
+  font-size: 1.1em;
+}
+
+.almanac p {
+  margin: 0 0 0.25em;
+  font-size: 0.9em;
+  line-height: 1.3;
+  font-weight: 400;
+}
+
+.almanac .unmet h3 {
+  opacity: 0.7;
+  font-weight: 500;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.3em;
+  padding: 0.05em 0.6em;
+  border-radius: 999px;
+  font-size: 0.7em;
+  font-weight: 600;
+  vertical-align: middle;
+  color: var(--ink);
+  background: var(--straw);
+}
+
+/* The yard, and the sheets that go over it. */
+.battle {
+  background: var(--ink);
+}
+
+.battle > canvas {
+  position: absolute;
+  left: 0;
+  display: block;
+  touch-action: none;
+}
+
+.sheet-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.8em;
+  background: rgba(20, 8, 2, 0.58);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55em;
+  width: min(100%, 31em);
+  max-height: 100%;
+  overflow-y: auto;
+  /* Both ways, because on an upright phone the stage is turned and down the page is across the screen. */
+  touch-action: pan-x pan-y;
+  padding: 1.1em 1.4em 1.2em;
+  border-radius: 1.3em;
+  text-align: center;
+  background: var(--table);
+  box-shadow: 0 0.35em 0 var(--ink), 0 1.2em 2.4em rgba(20, 8, 2, 0.5);
+}
+
+.sheet h2 {
+  margin: 0;
+  font-size: 1.75em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.sheet p {
+  margin: 0;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.sheet .row {
+  margin-top: 0.4em;
+}
+
+.sheet .col {
+  width: min(100%, 17em);
+  margin-top: 0.3em;
+}
+
+.meet {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  width: 100%;
+  padding: 0.6em 0.7em;
+  border-radius: 0.9em;
+  text-align: left;
+  background: var(--panel);
+}
+
+.meet p {
+  font-size: 0.9em;
+  font-weight: 400;
+}
+
+.meet strong {
+  display: block;
+  font-size: 1.1em;
+  font-weight: 600;
+  color: var(--straw);
+}
+
+/* The sheet before a night: what is coming, and on later nights which six to take. */
+.sheet.brief.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 0.5em 1.3em;
+  width: min(100%, 52em);
+  padding: 0.8em 1.3em 0.9em;
+}
+
+.brief-main,
+.brief-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+.brief-main {
+  width: 100%;
+}
+
+.sheet.brief.wide .brief-main,
+.sheet.brief.wide .brief-pick {
+  gap: 0.35em;
+}
+
+.sheet.brief.wide .brief-go {
+  grid-column: 1 / -1;
+  margin-top: 0.1em;
+}
+
+.coming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.coming .portrait {
+  border-radius: 0.5em;
+}
+
+.ground {
+  text-align: center;
+}
+
+.challenge {
+  font-size: 0.9em;
+  font-weight: 500;
+  color: var(--cream-deep);
+}
+
+.challenge.done {
+  color: var(--straw);
+}
+
+.pick-head {
+  font-weight: 600;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4em;
+  width: 100%;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05em;
+  padding: 0.3em 0.2em 0.35em;
+  border-radius: 0.7em;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--cream);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.18);
+}
+
+.pick small {
+  font-size: 0.82em;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.pick .portrait {
+  border-radius: 0.5em;
+}
+
+.pick.on {
+  color: var(--ink);
+  background: var(--straw);
+  box-shadow: 0 0.19em 0 var(--straw-deep);
+}
+
+.pick:disabled:not(.on) {
+  opacity: 0.45;
+}
+
+.pick.on:disabled {
+  opacity: 1;
+}
+
+.warn {
+  color: #f6a08e;
+  opacity: 1;
+}
+
+button:disabled:not(.pick):not(.night) {
+  opacity: 0.5;
+}
+
+/* Big enough for a thumb on the smallest phone, whatever the stage makes of an em. */
+.page .back {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.brief-go button,
+.sheet .col button,
+.sheet > .row button,
+.together .row button,
+.page header .chip {
+  min-height: 40px;
+}

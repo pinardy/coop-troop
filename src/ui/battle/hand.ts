@@ -1,0 +1,515 @@
+import {
+  FLOCK, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, undoLeft,
+  whyNot, whyNotGild, whyNotPromote, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
+} from "../../game";
+import { beltCardAt } from "../../render/hud/belt";
+import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
+import { baleAt, onBubble, onButton, type Focus } from "../../render/hud/focus";
+import { BAR_H, CELL, cellAt, inRect, type Layout } from "../../render/layout";
+import type { Stage, Ui } from "../../render/scene";
+import { play, unlockAudio } from "../../audio/sounds";
+import type { Lesson } from "./words";
+
+// What taps, drags, the mouse and keys do to a yard.
+
+export type Phase = "brief" | "play" | "boon" | "paused" | "won" | "lost";
+
+/** A yard on the screen, as the loop that runs it and the player's hand both have it. None of it is React's, so a frame never waits on that. */
+export interface LiveYard {
+  g: Game;
+  stage: Stage;
+  ui: Ui;
+  layout: Layout;
+  phase: Phase;
+  /** The two devices kept in step, when there are two, and whether the link between them has gone. */
+  lock: Lockstep | null;
+  gone: boolean;
+  /** Something to say for a moment: why a chicken cannot go where she was put. */
+  note: { text: string; until: number };
+  lesson: Lesson;
+  /** A card under a still finger or a resting mouse, and when it is due to say what it is. */
+  peek: { card: CardRef; due: number; hover: boolean } | null;
+  /** How the yard stood when a last stand began, to be set out the same if it is tried again. */
+  stood: Act[];
+  /** Asks the loop for a fresh picture, and starts it again if it has stopped. */
+  redraw(): void;
+}
+
+type Point = { x: number; y: number };
+type Cell = { row: number; col: number };
+
+/** What is in hand, of which there is only ever one thing. */
+const holding = ({ selected, beltPick, sending, shooing, gilding, looking, wheeling }: Ui) => ({ selected, beltPick, sending, shooing, gilding, looking, wheeling });
+
+/** A finger that is down, or a mouse button. */
+interface Press extends Point {
+  /** Which finger. */
+  id: number;
+  /** What was in hand before it, and the raider whose panel it closed. */
+  hand: ReturnType<typeof holding>;
+  shut: number;
+  /** It came down on a card, and has picked it up. */
+  fromCard: boolean;
+  /** It picks up the corn it slides over. */
+  swiping: boolean;
+  /** What it will have tapped, if it lifts where it came down. */
+  tap: "" | "yard" | "button";
+  /** It came down on the wheelbarrow, and then whether it has set off with it. */
+  cart: "" | "down" | "drag";
+}
+
+/** How far a finger may slide, in the stage's units, and still have tapped. A card has to be dragged a little further than that. */
+const SLIP = 24;
+const DRAG = 30;
+/** How long a card is held, or a mouse rests on one, before it says what it is, in milliseconds. */
+const HOLD = 330;
+const HOVER = 500;
+/** How long a panel stays: one that was asked for with a tap, and one whose card has been let go. */
+const READ = 6000;
+const LINGER = 3500;
+/** A second tap on Undo in this time is a stutter, and not a tap on the Shoo that has taken its place. */
+const STUTTER = 450;
+/** How often corn is asked for with two playing: it takes a moment to go, and one asking is enough. */
+const ASK = 90;
+
+/** Why a chicken cannot stand there, where it takes saying. */
+const NO_ROOM: Partial<Record<ReturnType<typeof whyNot>, string>> = {
+  mud: "Too muddy there for a chicken.",
+  water: "Only Puddles can go on the water.",
+  rail: "Only the wheelbarrow stands on the rail. Put her in that.",
+  still: "Pepper goes off at once. Keep the corn, and call her when they are close.",
+};
+
+/** `yard` is filled in and kept up to date by whoever has the yard on the screen. */
+export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
+  /** For one player. With two, pausing goes by turns like everything else. */
+  showPause(on: boolean): void;
+  onFast(fast: boolean): void;
+  /** Tells the other player to look at a square. */
+  showLook(at: Cell): void;
+}) {
+  let pressed: Press | null = null;
+  let undone = 0;
+  let asked = 0;
+
+  const tell = (text: string, ms = 2200) => {
+    yard.note = { text, until: performance.now() + ms };
+  };
+  const queue = (c: Cmd) => yard.lock!.queue(c);
+  /** Does something to the yard: at once, or, with two playing, once both devices have heard about it. */
+  const does = (a: Act): boolean => {
+    if (!yard.lock) return act(yard.g, a);
+    queue(a);
+    return true;
+  };
+  const pause = (on: boolean) => (yard.lock ? queue({ k: "pause", on }) : showPause(on));
+  const changeSpeed = () => {
+    const n = yard.ui.speed > 1 ? 1 : 2;
+    if (yard.lock) return queue({ k: "speed", n });
+    yard.ui.speed = n;
+    onFast(n > 1);
+  };
+
+  // ---- What is in hand ----
+
+  const dropAll = () => {
+    Object.assign(yard.ui, { selected: null, beltPick: null, sending: null, shooing: false, gilding: false, looking: false, wheeling: false, focus: null, detail: null });
+    yard.peek = null;
+  };
+  /** Takes Shoo or the golden cob in hand, or puts it back. */
+  const take = (tool: "shooing" | "gilding") => {
+    const on = !yard.ui[tool];
+    dropAll();
+    yard.ui[tool] = on;
+    if (on && tool === "gilding") yard.lesson.gold = false;
+    play("tap");
+  };
+  const takeFlag = () => {
+    const { looking, looks } = yard.ui;
+    const on = !looking && looks!.may(looks!.me, performance.now());
+    play(on || looking ? "tap" : "guard");
+    dropAll();
+    yard.ui.looking = on;
+  };
+  /**
+   * Picks a card up, or puts it back if it is in hand `already`. Says whether it is in hand now. One that is not `ready` is
+   * refused, unless it may be held to `wait`: then it is taken all the same, and says no only when it is put down too soon.
+   */
+  const pick = (card: Partial<Ui>, kind: FlockId | RaiderId, already: boolean, ready: boolean, wait = false): boolean => {
+    if (!already && !ready) {
+      yard.stage.refuse(kind);
+      play("guard");
+      if (!wait) return false;
+    }
+    dropAll();
+    if (already) return false;
+    Object.assign(yard.ui, card);
+    if (ready) play("tap");
+    return true;
+  };
+  /** A bird in hand gives way to whichever is asked for next, whether or not there is the corn for her yet: the hand goes where the player's eye has. */
+  const pickBird = (kind: FlockId) => pick({ selected: kind }, kind, yard.ui.selected === kind, yard.g.recharge[kind] <= 0 && yard.g.corn >= costOf(yard.g, kind), !!yard.ui.selected);
+  const pickRaider = (kind: RaiderId) => pick({ sending: kind }, kind, yard.ui.sending === kind, yard.g.corn >= SEND_PRICE[kind]!);
+  const pickSliding = ({ id, kind }: BeltCard) => pick({ selected: kind, beltPick: id }, kind, yard.ui.beltPick === id, true);
+
+  // ---- What it does to the yard ----
+
+  /** Picks up what corn there is about a point, and says whether there was any. */
+  const pickUp = (x: number, y: number, r: number): boolean => {
+    if (!cornNear(yard.g, x, y, r)) return false;
+    if (yard.lock) {
+      const now = performance.now();
+      if (now - asked < ASK) return true;
+      asked = now;
+    }
+    return does({ k: "corn", x, y, r });
+  };
+  /** Takes back the last chicken, if there is still time. Says whether that dealt with the tap. */
+  const takeBack = (): boolean => {
+    const now = performance.now();
+    if (now < undone) return true;
+    if (!undoLeft(yard.g)) return false;
+    dropAll();
+    undone = now + STUTTER;
+    return does({ k: "undo" });
+  };
+  const setDown = (kind: FlockId, { row, col }: Cell) => {
+    const { g, ui } = yard;
+    const why = g.belt ? groundFor(g, kind, row, col) : whyNot(g, kind, row, col);
+    if (why) {
+      if (why === "corn" || why === "recharge") return yard.stage.refuse(kind);
+      if (why === "rail" && isBarrowAt(g, row, col)) tell("Wait for the wheelbarrow to stop.");
+      else if (NO_ROOM[why]) tell(NO_ROOM[why], why === "still" ? 2600 : undefined);
+      return play("guard");
+    }
+    does(g.belt ? { k: "card", id: ui.beltPick!, row, col } : { k: "place", bird: kind, row, col });
+    ui.selected = ui.beltPick = null;
+  };
+  /** Sends the raider in hand, who stays in hand while there is the corn for another. */
+  const sendOff = (kind: RaiderId, cell: Cell) => {
+    const { g, ui } = yard;
+    const why = whyNotSend(g, kind, cell.row, cell.col);
+    if (!why) {
+      does({ k: "send", raider: kind, ...cell });
+      if (g.corn < SEND_PRICE[kind]!) ui.sending = null;
+      return;
+    }
+    if (why === "line") tell("They start from past the chalk line.");
+    if (why === "robbed") tell("Those eggs are gone already.");
+    if (why === "corn") yard.stage.refuse(kind);
+    play("guard");
+  };
+  /** Sends the barrow to a lane, or says no if that is where it is going. */
+  const wheelTo = (row: number) => {
+    const b = yard.g.barrow;
+    yard.ui.wheeling = false;
+    if (!b || row < 0 || row >= ROWS || row === boundFor(b)) return;
+    does({ k: "wheel", row });
+    play("tap");
+  };
+  const sendEarly = () => {
+    const { g } = yard;
+    if (isStill(g)) {
+      yard.stood = g.birds.flatMap(({ kind, row, col, rank }): Act[] => [{ k: "place", bird: kind, row, col }, ...(rank ? [{ k: "promote" as const, row, col, rank }] : [])]);
+      dropAll();
+    }
+    if (canCallEarly(g)) does({ k: "early" });
+  };
+  /** Gives the cob in hand to whoever is on a square. If she cannot have it, it stays in hand. */
+  const gild = (cell: Cell | null) => {
+    const { g, ui } = yard;
+    const b = cell && birdAt(g, cell.row, cell.col);
+    const why = b ? whyNotGild(g, b) : "none";
+    ui.gilding = why === "going" || why === "busy";
+    if (b && !why) does({ k: "gild", row: b.row, col: b.col });
+    if (why === "going") tell("Pepper is going off already.");
+    if (b && why === "busy") tell(`${FLOCK[b.kind].name} has had one, and is still at it.`);
+  };
+  /** Plants a flag in a lane for the other player to see, if it is not too soon after the last. */
+  const showLane = (at: Cell) => {
+    const looks = yard.ui.looks!;
+    if (!looks.add({ who: looks.me, name: "You", ...at, at: performance.now() })) return play("guard");
+    showLook(at);
+    play("look");
+  };
+  /** What is at a point that corn could be spent on: a bird who can be promoted, or a spent bale. Says why not, for a bird who never can. */
+  const spendable = (p: Point): Focus | null => {
+    const { g, layout } = yard;
+    const row = baleAt(g, layout, p.x, p.y);
+    if (row >= 0) return { kind: "bale", row };
+    const cell = cellAt(layout, p.x, p.y);
+    const b = cell && birdAt(g, cell.row, cell.col);
+    if (!b) return null;
+    const why = whyNotPromote(g, b);
+    if (why === "once") tell(`${FLOCK[b.kind].name} goes off once and is gone, so she is not for promoting.`);
+    if (why === "done") tell(`${FLOCK[b.kind].name} is promoted already, and once is all.`);
+    return why === "" || why === "corn" ? { kind: "bird", row: b.row, col: b.col } : null;
+  };
+  /** Spends the corn. The only ways here are the buttons in the bubble and the U and I keys. `rank` is which of a bird's two promotions. */
+  const buy = (f: Focus, rank: 1 | 2) => {
+    const { g } = yard;
+    const bird = f.kind === "bird" ? birdAt(g, f.row, f.col) : undefined;
+    const why = f.kind === "bale" ? whyNotRebuild(g, f.row) : bird ? whyNotPromote(g, bird) : "nobody";
+    if (!why) {
+      does(f.kind === "bird" ? { k: "promote", row: f.row, col: f.col, rank } : { k: "rebuild", row: f.row });
+      yard.ui.focus = null;
+      yard.note.until = 0;
+      yard.lesson.learnt = true;
+      return;
+    }
+    play("guard");
+    if (bird) tell(`Promoting ${FLOCK[bird.kind].name} costs ${promotePrice(g, bird)} corn.`);
+    if (f.kind === "bale") tell(why === "raider" ? "Not while a raider is standing there." : `Another bale costs ${rebuildPrice(g)} corn.`);
+  };
+
+  // ---- Fingers and the mouse ----
+
+  /** Whether this is another finger than the one that is busy. */
+  const notIts = (e: React.PointerEvent) => !!pressed && e.pointerId !== pressed.id;
+  /** Where a point is on the grass, in squares, for picking corn up. Corn lies a little above where it is tapped. */
+  const onGrass = ({ x, y }: Point): [number, number] => [(x - yard.layout.fx) / CELL, (y - yard.layout.fy) / CELL + 0.06];
+
+  const down = (e: React.PointerEvent, p: Point) => {
+    unlockAudio();
+    // The other mouse button is for asking about a card, or for putting down what is in hand: see `menu`.
+    if (yard.phase !== "play" || e.button > 0) return;
+    // A second finger may pick up corn while the first is busy, and nothing more.
+    if (pressed && !e.isPrimary) return void pickUp(...onGrass(p), 0.62);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const { ui } = yard;
+    ui.pointer = p;
+    pressed = { ...p, id: e.pointerId, hand: holding(ui), shut: ui.detail?.kind === "raider" ? ui.detail.id : -1, fromCard: false, swiping: false, tap: "", cart: "" };
+    ui.detail = yard.peek = null;
+    // Anything on the tray closes the bubble. On the grass that waits for the finger to lift.
+    if (p.y < BAR_H) ui.focus = null;
+    if (!onTray(pressed)) onYard(pressed);
+  };
+  /** Sees to a press on a button or a card. False if there is none there. */
+  const onTray = (press: Press): boolean => {
+    const { g, ui, layout: l } = yard;
+    const over = (r: Parameters<typeof inRect>[0], pad: number) => inRect(r, press.x, press.y, pad);
+    if (over(l.pause, 6)) {
+      play("tap");
+      pause(true);
+    } else if (over(l.speed, 6)) {
+      play("tap");
+      changeSpeed();
+    } else if (over(l.early, 4)) sendEarly();
+    else if (g.gold > 0 && over(l.gold, 4)) take("gilding");
+    else if (over(l.shoo, 4) && !g.nests) {
+      if (ui.shooing || !takeBack()) take("shooing");
+    } else if (l.look && over(l.look, 4)) takeFlag();
+    else {
+      const card = cardAt(g, l, ui, press.x, press.y);
+      // Between two cards on a belt there is still only the belt.
+      if (!card) return !!l.belt && over(l.belt, 4);
+      const sliding = beltCardAt(g, l, press.x, press.y);
+      press.fromCard = ui.dragging = sliding ? pickSliding(sliding) : card.raider ? pickRaider(card.raider) : pickBird(card.bird!);
+      yard.peek = { card, due: performance.now() + HOLD, hover: false };
+    }
+    return true;
+  };
+  const onYard = (press: Press) => {
+    const { g, ui, layout: l } = yard;
+    const cell = cellAt(l, press.x, press.y);
+    // With the flag in hand, a tap is for that and nothing else.
+    if (ui.looking) {
+      ui.looking = false;
+      if (cell) showLane(cell);
+      return;
+    }
+    const button = !!ui.focus && onButton(l, ui.focus, press.x, press.y) > 0;
+    // Corn comes first: it is always safe to tap. Over a button too, but there it has to be right under the finger.
+    if (pickUp(...onGrass(press), button ? 0.3 : 0.62)) {
+      press.swiping = true;
+      return;
+    }
+    const egg = cell && g.eggs?.find((o) => o.row === cell.row && o.col === cell.col);
+    if (ui.shooing) {
+      if (cell && birdAt(g, cell.row, cell.col)) does({ k: "shoo", ...cell });
+      ui.shooing = false;
+    } else if (ui.gilding) gild(cell);
+    else if (ui.sending && cell) sendOff(ui.sending, cell);
+    else if (ui.selected && cell) setDown(ui.selected, cell);
+    else if (egg) does({ k: "crack", id: egg.id });
+    else if (cell && !(ui.focus && onBubble(l, ui.focus, press.x, press.y)) && isBarrowAt(g, cell.row, cell.col)) {
+      // A first tap takes the barrow in hand. A second lets go of it, and asks about promoting whoever is in it, as a tap on her anywhere else would.
+      press.cart = "down";
+      if (ui.wheeling) press.tap = "yard";
+      else play("tap");
+      ui.wheeling = !ui.wheeling;
+      ui.focus = null;
+    } else if (cell && ui.wheeling && cell.col === g.barrow?.col) wheelTo(cell.row);
+    else {
+      ui.wheeling = false;
+      press.swiping = true;
+      if (!ui.selected) press.tap = button ? "button" : "yard";
+    }
+  };
+
+  /** A mouse resting on a card asks about it. Once one has answered, the next does so at once. */
+  const hover = (p: Point) => {
+    const { ui } = yard;
+    const idle = !ui.selected && !ui.sending && !ui.shooing && !ui.gilding;
+    const card = idle ? cardAt(yard.g, yard.layout, ui, p.x, p.y) : null;
+    const open = ui.detail?.kind === "card" && ui.detail.hover ? ui.detail : null;
+    if (!card) {
+      yard.peek = null;
+      if (open) ui.detail = null;
+    } else if (open?.card.key !== card.key && yard.peek?.card.key !== card.key) yard.peek = { card, due: performance.now() + (open ? 0 : HOVER), hover: true };
+  };
+
+  const slid = (from: Point, p: Point) => Math.hypot(p.x - from.x, p.y - from.y);
+
+  const move = (e: React.PointerEvent, p: Point) => {
+    if (yard.phase !== "play" || notIts(e)) return;
+    const { ui } = yard;
+    // A finger only counts while it is down; a mouse always does.
+    const mouse = e.pointerType === "mouse";
+    if (mouse || e.buttons) ui.pointer = p;
+    // At half speed the yard is drawn half as often, which is too seldom to follow a finger with.
+    if (ui.slow) yard.redraw();
+    if (mouse && !e.buttons) hover(p);
+    if (!pressed || !e.buttons) return;
+    // A finger that slides, or finds corn, is sweeping and not tapping.
+    if (pressed.swiping && pickUp(...onGrass(p), 0.55)) pressed.tap = "";
+    if (slid(pressed, p) <= SLIP) return;
+    pressed.tap = "";
+    // Off the card with her: that is a drag, and she is all there is to look at.
+    yard.peek = null;
+    if (ui.detail?.kind === "card") ui.detail = null;
+    if (pressed.cart === "down") {
+      pressed.cart = "drag";
+      ui.wheeling = ui.dragging = true;
+    }
+  };
+
+  /** The finger is off a card. If it was held there to be read about, and not to be picked, the hand is as it was, and the panel stays a moment now it can be seen. */
+  const letGo = (press: Press): boolean => {
+    const { ui } = yard;
+    yard.peek = null;
+    if (ui.detail?.kind !== "card" || ui.detail.hover) return false;
+    ui.detail.until = performance.now() + LINGER;
+    Object.assign(ui, press.hand);
+    return true;
+  };
+
+  const up = (e: React.PointerEvent, p: Point) => {
+    if (!pressed || notIts(e)) return;
+    const press = pressed;
+    const { ui, layout: l } = yard;
+    pressed = null;
+    const read = letGo(press);
+    if (yard.phase === "play") {
+      const cell = cellAt(l, p.x, p.y);
+      const far = slid(press, p);
+      // Dragged off a card and let go over the grass: she goes there. Let go anywhere else and she stays in hand.
+      if (press.fromCard && !read && cell && far > DRAG) {
+        if (ui.selected) setDown(ui.selected, cell);
+        else if (ui.sending) sendOff(ui.sending, cell);
+      }
+      // Let go over the grass, the barrow goes to that lane, however far to the side the finger has strayed. Anywhere else, nothing has happened.
+      if (press.cart === "drag") wheelTo(Math.floor((p.y - l.fy) / CELL));
+      if (press.tap && far <= SLIP) tapped(press, p);
+    }
+    ui.dragging = false;
+    if (e.pointerType !== "mouse") ui.pointer = null;
+    // The finger that paused the night lifts after the loop has stopped.
+    yard.redraw();
+  };
+  /** A tap on the grass with nothing in hand: on a button of the bubble, on something to spend corn on, or on a raider. */
+  const tapped = (press: Press, p: Point) => {
+    const { g, ui, layout: l } = yard;
+    const f = ui.focus;
+    if (press.tap === "button") {
+      const n = f ? onButton(l, f, p.x, p.y) : 0;
+      if (f && n) buy(f, n === 2 ? 2 : 1);
+      return;
+    }
+    if (f && onBubble(l, f, p.x, p.y)) return;
+    const next = spendable(p);
+    // A second tap on the same one closes the bubble again.
+    const same = !!f && !!next && f.kind === next.kind && f.row === next.row && (f.kind === "bale" || next.kind === "bale" || f.col === next.col);
+    ui.focus = same ? null : next;
+    if (ui.focus) {
+      yard.note.until = 0;
+      play("tap");
+      if (ui.focus.kind === "bird") yard.lesson.learnt = true;
+    }
+    // Nothing there to spend corn on, so a raider can be asked about. A second tap on the same one only closes the panel.
+    const r = next ? null : raiderAt(g, l, p.x, p.y);
+    if (!r) return;
+    yard.note.until = 0;
+    if (r.id === press.shut) return;
+    ui.detail = { kind: "raider", id: r.id, until: performance.now() + READ };
+    play("tap");
+  };
+
+  const leave = (e: React.PointerEvent) => {
+    if (notIts(e)) return;
+    const { ui } = yard;
+    if (pressed) letGo(pressed);
+    if (pressed?.cart === "drag") ui.wheeling = false;
+    pressed = yard.peek = ui.pointer = null;
+    ui.dragging = false;
+    yard.redraw();
+  };
+
+  /** The other mouse button. */
+  const menu = (e: React.MouseEvent, p: Point) => {
+    e.preventDefault();
+    // A long press on some phones comes here as well, and there the finger has been seen to already.
+    if (yard.peek?.hover === false || (e.nativeEvent as PointerEvent).pointerType === "touch") return;
+    const card = yard.phase === "play" ? cardAt(yard.g, yard.layout, yard.ui, p.x, p.y) : null;
+    dropAll();
+    if (card) yard.ui.detail = { kind: "card", card, hover: true, until: Infinity };
+    yard.redraw();
+  };
+
+  // ---- Keys ----
+
+  const key = (e: KeyboardEvent) => {
+    // The sheet about a lost link has a box to type in.
+    if (e.metaKey || e.ctrlKey || e.altKey || yard.gone) return;
+    const { g, ui, phase } = yard;
+    const k = e.key.toLowerCase();
+    // A key held down is one press, but for the wheelbarrow, or the pause would come and go for as long as it was held.
+    if (e.repeat && !k.startsWith("arrow")) return;
+    if (k === "escape" || k === "p") {
+      if (phase === "paused") pause(false);
+      else if (phase === "play" && k === "escape" && (ui.focus || ui.detail || Object.values(holding(ui)).some(Boolean))) dropAll();
+      else if (phase === "play") pause(true);
+      e.preventDefault();
+      return;
+    }
+    if (phase !== "play") return;
+    ui.keys = true;
+    ui.detail = null;
+    if (k >= "1" && k <= "9") {
+      const i = Number(k) - 1;
+      const sliding = g.belt?.[i];
+      if (sliding) pickSliding(sliding);
+      else if (ui.pack?.[i]) pickRaider(ui.pack[i]);
+      else if (ui.flock[i]) pickBird(ui.flock[i]);
+      return;
+    }
+    if (k === "s" && !g.nests) take("shooing");
+    else if (k === "z") takeBack();
+    else if (k === "g" && g.gold > 0) take("gilding");
+    else if (k === "l" && ui.looks) takeFlag();
+    else if (k === "f") changeSpeed();
+    else if (k === "u" || k === "i") {
+      const f = ui.selected || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer));
+      if (f) buy(f, k === "i" ? 2 : 1);
+    } else if ((k === "arrowup" || k === "arrowdown") && g.barrow) {
+      // Counted from where it is bound, so two presses are two lanes.
+      wheelTo(boundFor(g.barrow) + (k === "arrowup" ? -1 : 1));
+      e.preventDefault();
+    } else if (k === " " || k === "e") {
+      sendEarly();
+      e.preventDefault();
+    }
+  };
+
+  return { does, pause, down, move, up, leave, menu, key };
+}

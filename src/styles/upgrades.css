@@ -1,0 +1,117 @@
+/* Spending stars on the flock: the almanac's upgrades, and the marks that show who has hers. */
+.purse {
+  align-self: center;
+  margin: 0 0.6em 0 0;
+  font-weight: 500;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+
+.purse strong {
+  font-size: 1.25em;
+}
+
+.purse.short {
+  color: var(--cream-deep);
+}
+
+.page .purse-note {
+  margin-bottom: 0.6em;
+}
+
+.almanac.flock li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 0.5em 0.8em;
+}
+
+.almanac.flock li.unmet {
+  grid-template-rows: auto;
+}
+
+.almanac.flock li.upgraded {
+  box-shadow: inset 0 0 0 2px var(--straw);
+}
+
+.almanac .face {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+.upgrade {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7em;
+  padding-top: 0.45em;
+  border-top: 1px solid rgba(255, 246, 227, 0.14);
+}
+
+.almanac .upgrade p {
+  margin: 0;
+  font-size: 0.86em;
+}
+
+.upgrade strong {
+  display: block;
+  font-weight: 600;
+  color: var(--straw);
+}
+
+.upgrade button {
+  flex: none;
+  min-width: 4.4em;
+  min-height: max(3.1em, 40px);
+  padding: 0.3em 0.9em;
+}
+
+.upgrade button.ghost {
+  font-size: 0.86em;
+}
+
+.almanac .upgrade button:disabled {
+  background: rgba(43, 26, 18, 0.45);
+  color: var(--cream);
+  box-shadow: none;
+  opacity: 0.65;
+}
+
+.upgrade-mark {
+  position: absolute;
+  top: -0.35em;
+  right: -0.35em;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--straw);
+  background: var(--ink);
+}
+
+.pick {
+  position: relative;
+}
+
+.pick .upgrade-mark {
+  top: 0.2em;
+  right: 0.2em;
+  font-size: 0.95em;
+}
+
+.spend-dot {
+  margin-left: 0.5em;
+  font-size: 0.86em;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet .spend-note {
+  color: var(--straw);
+  opacity: 1;
+}

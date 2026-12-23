@@ -1,0 +1,425 @@
+import type { FlockId, Game, RaiderId } from "../../game/core/types";
+import { RAIDERS } from "../../game/raiders/raiders";
+import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
+import { isBoss } from "../../game/raiders/bosses";
+import { costOf, rechargeOf } from "../../game/core/stats";
+import { isStill } from "../../game/puzzles/stand";
+import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
+import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
+import { SEND_PRICE } from "../../game/puzzles/puzzles";
+import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
+import { Ahead } from "./ahead";
+import { BeltView } from "./belt";
+import { BoonRow } from "./boons";
+import { cardBird, cardKey } from "./card";
+import { Coming } from "./coming";
+import { STILL, drawRaider, raiderHeight, raiderLength } from "../figures/critters";
+import { DetailView } from "./detail";
+import { wornBy } from "../figures/hats";
+import { BAR_H, CELL, type Layout, type Rect } from "../layout";
+import { drawLookButton } from "../yard/ping";
+import type { Ui } from "../scene";
+import { fontOf, text } from "../text";
+import { drawCorn, drawGoldCob, drawStar, fillRound, oval, roundRect } from "../yard/things";
+import { Tray } from "./tray";
+
+// Everything over the yard that is not in it: the tray along the top with its cards and buttons, who is coming,
+// how far through the night it is, and the line of advice. What does not move is kept in pictures: see tray.ts.
+
+type Ctx = CanvasRenderingContext2D;
+
+/** A card in the tray: a bird to call out or, in the foxes' turn, a raider to send. */
+interface Card {
+  i: number;
+  r: Rect;
+  bird?: FlockId;
+  raider?: RaiderId;
+  price: number;
+  /** Only being poor turns the price red, but a bird out of breath greys the card just the same. */
+  poor: boolean;
+  grey: boolean;
+  /** How much of her rest a bird has still to have, from 0 to 1. */
+  wait: number;
+  picked: boolean;
+  star: boolean;
+}
+
+/** The buttons, as pieces of the tray. The cards come after them. */
+const CORN = 0;
+const SHOO = 1;
+const EARLY = 2;
+const SPEED = 3;
+const LOOK = 4;
+const CARDS = 5;
+
+/** How big a bird is drawn on a card. */
+const SIZE = { chick: 0.78, hen: 0.55, rooster: 0.46 };
+
+export class Hud {
+  private tray = new Tray(plank);
+  private belt = new BeltView();
+  private coming = new Coming();
+  private ahead = new Ahead();
+  private held = new BoonRow();
+  private details = new DetailView();
+  /** How swollen the corn is, from 1 down to 0. */
+  private pulse = 0;
+  /** A card that was tapped and could not be used: which, and for how much longer it shakes its head. */
+  private nope: { kind: FlockId | RaiderId; t: number } | null = null;
+
+  refuse(kind: FlockId | RaiderId) {
+    this.nope = { kind, t: 18 };
+  }
+
+  /** Corn has gone into the store. */
+  swell() {
+    this.pulse = 1;
+  }
+
+  step() {
+    this.pulse = Math.max(0, this.pulse - 0.08);
+    if (this.nope && --this.nope.t <= 0) this.nope = null;
+  }
+
+  /** `k` is pixels to a unit, and `clock` counts frames for whatever moves. */
+  draw(ctx: Ctx, g: Game, l: Layout, ui: Ui, k: number, clock: number) {
+    const { tray } = this;
+    // While a last stand is being set out, everyone who will ever come is up on the boards, and the button starts it.
+    const still = isStill(g);
+    tray.begin(l, k);
+
+    const swelling = this.pulse > 0;
+    tray.piece(CORN, l.corn, swelling || g.belt ? "" : String(g.corn), (pen) => corn(pen, l, g.corn, 0));
+    // For a few seconds after a bird is put down it is Undo instead, with a line under it that runs out in steps.
+    const back = ui.shooing ? 0 : Math.ceil((undoLeft(g) / UNDO_TICKS) * 12) / 12;
+    const shows = g.nests ? "" : back ? `undo ${back}` : ui.shooing ? "on" : "off";
+    tray.piece(SHOO, l.shoo, shows, (pen) => (back ? undo(pen, l, back) : shoo(pen, l, ui.shooing)));
+    const waiting = g.status === "playing" && !!nextWave(g);
+    const can = canCallEarly(g);
+    const bonus = earlyBonus(g);
+    const sends = !waiting ? "" : still ? "go" : !can ? "wait" : g.belt ? "card" : `+${bonus}`;
+    tray.piece(EARLY, l.early, sends, (pen) => (still ? go(pen, l) : early(pen, l, can, bonus, !!g.belt)));
+    tray.piece(SPEED, l.speed, ui.slow ? "half" : ui.speed > 1 ? "fast" : "slow", (pen) => speed(pen, l, ui.speed > 1, !!ui.slow));
+    if (l.look) {
+      const r = l.look;
+      const rest = !ui.looks?.may(ui.looks.me, performance.now());
+      tray.piece(LOOK, r, ui.looking ? "on" : rest ? "rest" : "off", (pen) => drawLookButton(pen, r, !!ui.looking, rest));
+    }
+    const cards = cardsIn(g, l, ui);
+    // One that is shaking its head is drawn live, and so is a picked bird, since she moves.
+    const shaking = (c: Card) => this.nope?.kind === (c.bird ?? c.raider);
+    const moves = (c: Card) => c.picked && !!c.bird;
+    for (const c of cards) {
+      const hat = c.bird && wornBy(c.bird);
+      const show = `${c.bird ?? c.raider} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.star} ${hat}`;
+      tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
+        cardFace(pen, c, 0);
+        if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);
+      });
+    }
+    tray.show(ctx);
+
+    this.belt.draw(ctx, g, l, ui.selected ? ui.beltPick ?? null : null, ui.keys, k, clock);
+    if (swelling) corn(ctx, l, g.corn, this.pulse);
+    for (const c of cards) {
+      const shake = shaking(c) ? Math.sin(this.nope!.t * 1.4) * 5 : 0;
+      if (shaking(c)) cardFace(ctx, c, shake);
+      if (shaking(c) || moves(c)) cardPicture(ctx, c, shake, ui.keys, clock);
+      if (c.wait > 0) {
+        // The shade that lifts as she gets her breath back.
+        ctx.fillStyle = "rgba(43,26,18,0.5)";
+        topOf(ctx, c.r.x + shake, c.r.y + (c.picked ? 6 : 0), c.r.w, c.r.h, 11, c.r.h * Math.min(1, c.wait));
+        ctx.fill();
+      }
+    }
+
+    if (g.gold > 0) goldButton(ctx, l, g.gold, !!ui.gilding, clock);
+    bossBar(ctx, g, l);
+    nightBar(ctx, g, l);
+    if (g.boons.length) this.held.show(ctx, g.boons, l, k);
+    text(ctx, nameOf(g, ui), l.meter.x - 14, l.meter.y + l.meter.h - 1, 18, CREAM, "right", 600, 2);
+
+    if (still) this.ahead.draw(ctx, g.level, l, k);
+    advice(ctx, g, l, ui, still ? l.sw : this.coming.draw(ctx, g, l, k));
+    if (ui.detail) this.details.draw(ctx, g, l, ui, k);
+  }
+}
+
+function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
+  const out: Card[] = [];
+  l.cards.forEach((r, i) => {
+    const raider = ui.pack?.[i];
+    const bird = ui.pack ? undefined : ui.flock[i];
+    if (raider) {
+      const price = SEND_PRICE[raider]!;
+      const poor = g.corn < price;
+      out.push({ i, r, raider, price, poor, grey: poor, wait: 0, picked: raider === ui.sending, star: false });
+    } else if (bird) {
+      const price = costOf(g, bird);
+      const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
+      const poor = g.corn < price;
+      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, star: g.upgrades.includes(bird) });
+    }
+  });
+  return out;
+}
+
+/** A card without its picture. */
+function cardFace(ctx: Ctx, { r, picked, price, poor }: Card, shake: number) {
+  const x = r.x + shake;
+  const y = r.y + (picked ? 6 : 0);
+  fillRound(ctx, x, y + 3, r.w, r.h, 11, "rgba(20,8,2,0.35)");
+  fillRound(ctx, x, y, r.w, r.h, 11, picked ? STRAW : CREAM_DEEP);
+  fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - 34, 8, CREAM);
+  drawCorn(ctx, x + 22, y + r.h - 15, 10);
+  text(ctx, String(price), x + r.w / 2 + 10, y + r.h - 8, 21, poor ? BARN_DEEP : INK, "center", 700, 0);
+}
+
+/** The bird or the raider on a card, and what goes over it: the number of its key, a star, and the grey. */
+function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: number) {
+  const { r, picked } = c;
+  const x = r.x + shake;
+  const y = r.y + (picked ? 6 : 0);
+  const frame = { x: x + 4, y: y + 4, w: r.w - 8, h: r.h - 34 };
+  if (c.raider) cardRaider(ctx, c.raider, frame);
+  else if (picked) cardBird(ctx, c.bird!, frame, SIZE, clock, c.i);
+  else cardBird(ctx, c.bird!, frame, SIZE);
+  if (keys) cardKey(ctx, x + 12, y + 12, (c.i + 1) % 10);
+  if (c.star) {
+    oval(ctx, x + r.w - 14, y + 14, 11, 11, "rgba(43,26,18,0.75)");
+    drawStar(ctx, x + r.w - 14, y + 14.5, 8, STRAW);
+  }
+  if (c.grey) {
+    fillRound(ctx, x, y, r.w, r.h, 11, "rgba(43,26,18,0.42)");
+  }
+}
+
+function cardRaider(ctx: Ctx, kind: RaiderId, f: Rect) {
+  const flying = kind === "hawk";
+  const z = Math.min(76 / raiderLength(kind), 46 / raiderHeight(kind));
+  const x = f.x + f.w / 2;
+  const y = f.y + f.h;
+  ctx.save();
+  roundRect(ctx, f.x, f.y, f.w, f.h, 8);
+  ctx.clip();
+  oval(ctx, x, y - 2, 38, 8, "#cfe3b4");
+  ctx.translate(x - (raiderLength(kind) * z) / 2, y - 3 + (flying ? 34 : 0));
+  ctx.scale(z, z);
+  drawRaider(ctx, kind, { ...STILL, flying });
+  ctx.restore();
+}
+
+/** The bare plank, with the pause button, which never changes. */
+function plank(ctx: Ctx, l: Layout) {
+  ctx.fillStyle = "#5a3421";
+  ctx.fillRect(0, 0, l.sw, BAR_H);
+  ctx.fillStyle = "#4a2a1a";
+  for (let x = 140; x < l.sw; x += 230) ctx.fillRect(x, 0, 2, BAR_H);
+  ctx.fillStyle = "#3f2316";
+  ctx.fillRect(0, BAR_H - 5, l.sw, 5);
+  ctx.fillStyle = "rgba(20,8,2,0.25)";
+  ctx.fillRect(0, BAR_H, l.sw, 4);
+
+  const cx = l.pause.x + l.pause.w / 2;
+  const cy = l.pause.y + l.pause.h / 2;
+  oval(ctx, cx, cy + 3, l.pause.w / 2, l.pause.h / 2, STRAW_DEEP);
+  oval(ctx, cx, cy, l.pause.w / 2, l.pause.h / 2, STRAW);
+  ctx.fillStyle = INK;
+  ctx.fillRect(cx - 11, cy - 13, 8, 26);
+  ctx.fillRect(cx + 3, cy - 13, 8, 26);
+}
+
+/** Corn in hand, swollen for a moment after a pickup. */
+function corn(ctx: Ctx, l: Layout, n: number, swell: number) {
+  const c = l.corn;
+  fillRound(ctx, c.x, c.y, c.w, c.h, 14, "#3f2316");
+  drawCorn(ctx, c.x + c.w / 2, c.y + 30, 22 * (1 + swell * 0.18));
+  text(ctx, String(n), c.x + c.w / 2, c.y + c.h - 10, 30, CREAM, "center", 700, 2);
+}
+
+function shoo(ctx: Ctx, l: Layout, on: boolean) {
+  const s = l.shoo;
+  fillRound(ctx, s.x, s.y, s.w, s.h, 14, on ? STRAW : "#3f2316");
+  ctx.strokeStyle = on ? INK : CREAM;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(s.x + s.w / 2 + 3, s.y + 28, 13, Math.PI * 0.45, Math.PI * 1.65);
+  ctx.stroke();
+  ctx.fillStyle = on ? INK : CREAM;
+  ctx.beginPath();
+  ctx.moveTo(s.x + s.w / 2 + 4, s.y + 6);
+  ctx.lineTo(s.x + s.w / 2 + 17, s.y + 15);
+  ctx.lineTo(s.x + s.w / 2 + 3, s.y + 23);
+  ctx.closePath();
+  ctx.fill();
+  text(ctx, "Shoo", s.x + s.w / 2, s.y + s.h - 9, 18, on ? INK : CREAM, "center", 600, 0);
+}
+
+/** The same button while there is a bird to take back. */
+function undo(ctx: Ctx, l: Layout, left: number) {
+  const s = l.shoo;
+  fillRound(ctx, s.x, s.y, s.w, s.h, 14, CREAM);
+  const x = s.x + s.w / 2;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x - 12, s.y + 19);
+  ctx.lineTo(x + 5, s.y + 19);
+  ctx.arc(x + 5, s.y + 28, 9, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(x - 7, s.y + 37);
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.moveTo(x - 20, s.y + 19);
+  ctx.lineTo(x - 8, s.y + 10);
+  ctx.lineTo(x - 8, s.y + 28);
+  ctx.closePath();
+  ctx.fill();
+  text(ctx, "Undo", x, s.y + s.h - 16, 18, INK, "center", 600, 0);
+  ctx.fillStyle = BARN;
+  ctx.fillRect(s.x + 12, s.y + s.h - 9, (s.w - 24) * left, 4);
+}
+
+/** Send for the next wave: what it pays, while there is a wave to send for. With a belt that is the next card. */
+function early(ctx: Ctx, l: Layout, can: boolean, bonus: number, card: boolean) {
+  const e = l.early;
+  fillRound(ctx, e.x, e.y + 3, e.w, e.h, 16, can ? STRAW_DEEP : "#3f2316");
+  fillRound(ctx, e.x, e.y, e.w, e.h, 16, can ? STRAW : "#4a2a1a");
+  if (can) {
+    text(ctx, "Send them", e.x + e.w / 2, e.y + (bonus > 0 || card ? 27 : 40), 20, INK, "center", 600, 0);
+    if (card) text(ctx, "+1 card", e.x + e.w / 2, e.y + 52, 21, BARN_DEEP, "center", 700, 0);
+    if (bonus > 0) {
+      drawCorn(ctx, e.x + e.w / 2 - 28, e.y + 44, 10);
+      text(ctx, `+${bonus}`, e.x + e.w / 2 + 8, e.y + 52, 21, BARN_DEEP, "center", 700, 0);
+    }
+  } else text(ctx, "On their way", e.x + e.w / 2, e.y + 40, 18, CREAM_DEEP, "center", 500, 0);
+}
+
+/** The same button while a last stand is being set out: it is what starts it. */
+function go(ctx: Ctx, l: Layout) {
+  const e = l.early;
+  fillRound(ctx, e.x, e.y + 3, e.w, e.h, 16, "#3f7a34");
+  fillRound(ctx, e.x, e.y, e.w, e.h, 16, "#7cc46c");
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.moveTo(e.x + 34, e.y + 18);
+  ctx.lineTo(e.x + 58, e.y + 32);
+  ctx.lineTo(e.x + 34, e.y + 46);
+  ctx.closePath();
+  ctx.fill();
+  text(ctx, "Go", e.x + 90, e.y + 43, 32, INK, "center", 700, 0);
+}
+
+function speed(ctx: Ctx, l: Layout, on: boolean, half: boolean) {
+  const r = l.speed;
+  const cx = r.x + r.w / 2;
+  const cy = r.y + r.h / 2;
+  oval(ctx, cx, cy + 3, r.w / 2, r.h / 2, STRAW_DEEP);
+  oval(ctx, cx, cy, r.w / 2, r.h / 2, on ? CREAM : STRAW);
+  if (half) return text(ctx, "½", cx, cy + 12, 34, INK, "center", 700, 0);
+  ctx.fillStyle = INK;
+  for (const dx of [-12, 2]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx, cy - 12);
+    ctx.lineTo(cx + dx + 13, cy);
+    ctx.lineTo(cx + dx, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** The golden cobs in hand, over the hedge. Drawn live: it is one cob, and it shines. */
+function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) {
+  const r = l.gold;
+  const x = r.x + r.w / 2;
+  const y = r.y + r.h / 2;
+  oval(ctx, x, y + 4, r.w / 2, r.h / 2, "rgba(20,8,2,0.45)");
+  oval(ctx, x, y, r.w / 2, r.h / 2, on ? STRAW : "#3f2316");
+  drawGoldCob(ctx, x - 2, y, 25, clock);
+  oval(ctx, r.x + r.w - 15, r.y + r.h - 16, 15, 15, on ? INK : CREAM);
+  text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
+}
+
+/** A boss gets a bar of its own, opposite the night's. */
+function bossBar(ctx: Ctx, g: Game, l: Layout) {
+  const boss = g.raiders.find((r) => isBoss(r.kind));
+  if (!boss) return;
+  const m = l.meter;
+  const w = 300;
+  fillRound(ctx, l.fx - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
+  fillRound(ctx, l.fx, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, boss.kind === "reynard" ? "#c9582c" : "#7a4f2e");
+  text(ctx, RAIDERS[boss.kind].name, l.fx + w + 16, m.y + m.h - 1, 18, CREAM, "left", 600, 2);
+}
+
+/** What the bar says where there is no night to be part of the way through, or "". */
+function inWords(g: Game): string {
+  if (g.nests) return `Nests ${g.nests.filter(Boolean).length} of ${ROWS}`;
+  if (g.eggs) return g.eggs.length ? `${g.eggs.length} ${g.eggs.length === 1 ? "egg" : "eggs"} left` : "All cracked";
+  return g.level.endless ? `Wave ${Math.max(1, g.wave)}` : "";
+}
+
+/** How far through the night: fills from the right, as the raiders come from the right. */
+function nightBar(ctx: Ctx, g: Game, l: Layout) {
+  const m = l.meter;
+  fillRound(ctx, m.x - 4, m.y - 4, m.w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
+  const words = inWords(g);
+  if (words) return text(ctx, words, m.x + m.w / 2, m.y + m.h - 1, 17, CREAM, "center", 600, 0);
+  const done = progress(g);
+  fillRound(ctx, m.x + m.w * (1 - done), m.y, Math.max(m.h, m.w * done), m.h, 7, BARN);
+  // A flag for each big raid.
+  g.plan.forEach((w, i) => {
+    if (!w.big) return;
+    const x = m.x + m.w * (1 - (i + 0.5) / g.plan.length);
+    ctx.fillStyle = CREAM;
+    ctx.fillRect(x - 1.5, m.y - 16, 3, m.h + 14);
+    ctx.fillStyle = g.wave > i ? CREAM_DEEP : STRAW;
+    ctx.beginPath();
+    ctx.moveTo(x + 1, m.y - 17);
+    ctx.lineTo(x + 17, m.y - 11);
+    ctx.lineTo(x + 1, m.y - 5);
+    ctx.closePath();
+    ctx.fill();
+  });
+  oval(ctx, m.x + m.w * (1 - done), m.y + m.h / 2, 11, 11, "#e2742f");
+  oval(ctx, m.x + m.w * (1 - done) - 4, m.y + m.h / 2 + 2, 5, 3.4, CREAM);
+}
+
+/** What the night is called, and, with two playing, what the other one has in the store. */
+function nameOf(g: Game, ui: Ui): string {
+  const { level } = g;
+  const name = nightLabel(level);
+  if (ui.pal && g.mate) return `${name} · ${ui.pal} has ${g.mate.corn}`;
+  // The rest have no bales because of what they are, and not because anyone asked for it harder.
+  return level.hard && !level.eggs && !level.own && !level.stand ? `${name}, hard` : name;
+}
+
+/** A line of advice, in the strip between the tray and the grass. It keeps to the left of `edge`. */
+function advice(ctx: Ctx, g: Game, l: Layout, ui: Ui, edge: number) {
+  const wait = lullLeft(g);
+  const line = ui.hint || (wait > 0 && wait < 12 ? `Raiders in ${Math.ceil(wait)}` : "");
+  if (!line) return;
+  const y = Math.min(BAR_H + 30, l.fy - 6);
+  ctx.font = fontOf(600, 22);
+  const w = ctx.measureText(line).width + 36;
+  const x = Math.max(w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * CELL) / 2));
+  fillRound(ctx, x - w / 2, y - 23, w, 32, 16, "rgba(43,26,18,0.82)");
+  text(ctx, line, x, y, 22, CREAM, "center", 600, 0);
+}
+
+/** The top `cut` of a rounded rectangle, as a path. Much cheaper than clipping to the whole of it. */
+function topOf(ctx: Ctx, x: number, y: number, w: number, h: number, r: number, cut: number) {
+  // How far round the corners the cut comes: past the start of the top ones, and into the bottom ones.
+  const up = Math.asin(Math.max(0, r - cut) / r);
+  const down = Math.asin(Math.max(0, cut - h + r) / r);
+  ctx.beginPath();
+  ctx.arc(x + r, y + r, r, Math.PI + up, Math.PI * 1.5);
+  ctx.arc(x + w - r, y + r, r, Math.PI * 1.5, Math.PI * 2 - up);
+  if (down > 0) {
+    ctx.arc(x + w - r, y + h - r, r, 0, down);
+    ctx.arc(x + r, y + h - r, r, Math.PI - down, Math.PI);
+  } else if (cut > r) {
+    ctx.lineTo(x + w, y + cut);
+    ctx.lineTo(x, y + cut);
+  }
+  ctx.closePath();
+}

@@ -1,0 +1,744 @@
+import type { Bird, Corn, FlockId, Game, Raider, RaiderId, Shot } from "../game/core/types";
+import { FLOCK } from "../game/birds/flock";
+import { RAIDERS } from "../game/raiders/raiders";
+import { COLS, HZ, ROWS, isPond } from "../game/nights/levels";
+import { BRUIN, REYNARD, scheme } from "../game/raiders/bosses";
+import { birdAt, groundFor } from "../game/core/engine";
+import { WET_TICKS } from "../game/nights/storm";
+import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
+import { LINE, whyNotSend } from "../game/puzzles/puzzles";
+import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
+import { inBarrow, rolling } from "../game/nights/barrow";
+import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
+import { drawChicken, flashPalette } from "./figures/chicken";
+import { wornBy } from "./figures/hats";
+import type { Detail } from "./hud/detail";
+import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critters";
+import { FOG_DRIFT, type Backdrop } from "./yard/field";
+import { canRebuild, drawBaleTag, drawFocus, markFocus, rosetteInFog, type Focus } from "./hud/focus";
+import { Hud } from "./hud/hud";
+import { CELL, cellAt, standX, standY, type Layout } from "./layout";
+import { face } from "./hud/coming";
+import { Mist } from "./yard/mist";
+import { Particles } from "./yard/particles";
+import { drawLooks, type Looks } from "./yard/ping";
+import { idlePose, poseOf } from "./figures/pose";
+import { drawReach, reachOf, type Reached } from "./yard/reach";
+import { drawRain, drawWet } from "./yard/rain";
+import { text } from "./text";
+import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawRipple, drawShot, oval } from "./yard/things";
+
+// One frame of the yard: the painted backdrop, then lane by lane from the back, then whatever
+// is in the air, then the tray along the top.
+
+type Ctx = CanvasRenderingContext2D;
+
+/** What the player is doing, which the yard itself knows nothing about. */
+export interface Ui {
+  flock: readonly FlockId[];
+  selected: FlockId | null;
+  /** On a night with a belt, which card on it is the one selected. */
+  beltPick?: number | null;
+  shooing: boolean;
+  /** Where the pointer is, in the stage's units, or null when there is none (a lifted finger). */
+  pointer: { x: number; y: number } | null;
+  dragging: boolean;
+  speed: number;
+  hint: string;
+  /** Number keys on the cards, for a keyboard. */
+  keys: boolean;
+  /** False on the title screen, where the yard plays itself behind the menu. */
+  hud: boolean;
+  /** A bird or a spent bale that has been tapped, with what can be done about it showing. */
+  focus: Focus | null;
+  /** A golden cob is in hand, waiting for a chicken to be tapped. */
+  gilding?: boolean;
+  /** The bird under the pointer while shooing or giving a cob away, for the line of advice. */
+  shoos?: Bird | null;
+  gilds?: FlockId | null;
+  /** The foxes' turn: the raiders on the cards, and the one picked. */
+  pack?: readonly RaiderId[];
+  sending?: RaiderId | null;
+  /** The yard is running at half speed, because something is in hand. */
+  slow?: boolean;
+  /** The wheelbarrow is in hand, waiting for a lane. While it is dragged, `dragging` too. */
+  wheeling?: boolean;
+  /** With two playing, the other one. */
+  pal?: string;
+  /** The raider or the card there is a panel up about. */
+  detail?: Detail | null;
+  /** The flags the two have planted for each other, and whether one is in hand. */
+  looks?: Looks;
+  looking?: boolean;
+}
+
+/** How big a bird is drawn in the yard. Pecking Order's rig is about a hundred tall; a cell is a hundred too. */
+const BIRD = 0.78;
+/** And a promoted one, on top of that. */
+const PROUD = 1.14;
+/** The light on a square something could go in, and on one it could not. */
+const YES = "rgba(255,246,227,0.38)";
+const NO = "rgba(181,57,44,0.38)";
+const SOIL = "#7a5233";
+const GOLD = "#ffd24a";
+
+interface Gone {
+  kind: RaiderId;
+  x: number;
+  y: number;
+  t: number;
+}
+
+interface Flyer {
+  x: number;
+  y: number;
+  t: number;
+}
+
+/** The sounds a tick's events call for, so the caller can play them (or not). */
+export type Cue =
+  | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
+  | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll";
+
+/** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
+let shakes = true;
+export const setShake = (on: boolean) => void (shakes = on);
+
+export class Stage {
+  private particles = new Particles();
+  private gone: Gone[] = [];
+  private flyers: Flyer[] = [];
+  private banner: { text: string; t: number } | null = null;
+  private shake = 0;
+  /** Counts every step, for the tray and the bird in hand. */
+  private clock = 0;
+  /** Counts steps since the yard stopped, so the winners can go on hopping. */
+  private after = 0;
+  /** How far down the screen each raider is drawn, so one that changes lane walks across rather than jumping. */
+  private ys = new Map<number, number>();
+  /** Bosses that have had their name called out. */
+  private named = new Set<RaiderId>();
+  /** Made the first time it is wanted: the yard in the editor, which is new for every picture, never has one. */
+  private made: Hud | null = null;
+  private mist = new Mist();
+  /** The squares the bird in hand would reach, or none. */
+  private reached: Reached[] = [];
+
+  private get hud(): Hud {
+    return (this.made ??= new Hud());
+  }
+
+  /** A card says no. */
+  refuse(kind: FlockId | RaiderId) {
+    this.hud.refuse(kind);
+  }
+
+  private say(words: string) {
+    this.banner = { text: words, t: 0 };
+  }
+
+  private jolt(size: number) {
+    this.shake = Math.max(this.shake, size);
+  }
+
+  /** Calls out a boss's name, the first time he does something. */
+  private announce(kind: RaiderId) {
+    if (!this.named.has(kind)) this.say(`${RAIDERS[kind].name}!`);
+    this.named.add(kind);
+  }
+
+  /** Turns what happened this tick into things to look at, and returns the sounds that go with them. */
+  consume(g: Game, l: Layout): Cue[] {
+    const cues: Cue[] = [];
+    const P = this.particles;
+    this.mist.step(g);
+    for (const r of g.raiders) {
+      if (r.kind !== "reynard" || r.windup !== 1) continue;
+      // Down on his belly: a scuff of earth, to turn an eye that way.
+      P.dust(l.fx + r.x * CELL + 90, standY(l, r.row), SOIL, 5);
+      cues.push("dirt");
+    }
+    if (g.barrow && rolling(g) && g.tick % 5 === 0) P.dust(standX(l, g.barrow.col), l.fy + g.barrow.at * CELL + 86, CREAM_DEEP, 2);
+    for (const e of g.events) {
+      // Where it happened: on a square, somewhere along a lane, or, for corn, anywhere on the grass.
+      const x = "col" in e ? standX(l, e.col) : "x" in e ? l.fx + e.x * CELL : 0;
+      const y = "row" in e ? standY(l, e.row) : "y" in e ? l.fy + e.y * CELL : 0;
+      switch (e.type) {
+        case "throw":
+          cues.push(e.kind === "boot" ? "throw" : "egg");
+          break;
+        case "hit":
+          if (e.kind === "honey") P.drops(x + 8, y - 44, "#f0b840", 6);
+          else if (e.kind === "quill") P.spark(x + 8, y - 44, 9);
+          else if (e.armor) {
+            P.spark(x + 8, y - 52, 10);
+            P.shards(x + 8, y - 52, [CREAM, CREAM_DEEP], 3);
+          } else if (e.kind === "clod") P.shards(x + 8, y - 44, [SOIL, "#5a3b22"], 6);
+          else {
+            P.splat(x + 14, y - 44, 7);
+            P.shards(x + 8, y - 44, [CREAM, CREAM_DEEP], 3);
+          }
+          cues.push(e.armor ? "guard" : e.kind === "clod" ? "dirt" : "splat");
+          break;
+        case "bite": {
+          const b = birdAt(g, e.row, Math.floor(e.x));
+          P.feathers(x + 14, y - 40, b ? FLOCK[b.kind].colors.body : CREAM, 2, 1.6);
+          cues.push("peck");
+          break;
+        }
+        case "birdDown":
+          P.feathers(x, y - 40, FLOCK[e.kind].colors.body, 12);
+          P.feathers(x, y - 40, FLOCK[e.kind].colors.wing, 5);
+          P.dust(x, y, CREAM_DEEP, 6);
+          cues.push("down");
+          break;
+        case "raiderDown":
+          this.gone.push({ kind: e.kind, x, y: y - (e.flying ? 60 : 0), t: 0 });
+          P.dust(x + 40, y, CREAM_DEEP, 5);
+          P.stars(x + 40, y - 30, STRAW, 5);
+          cues.push("pop");
+          break;
+        case "bucketOff":
+          P.shards(x + 20, y - 62, ["#9aa3ab", "#c3cad0", "#6d767e"], 8, 5);
+          P.ring(x + 20, y - 62, 30, "#c3cad0");
+          cues.push("crack");
+          break;
+        case "blast":
+          if (e.size === 0) {
+            P.thump(x, y - 4, 46, SOIL);
+            this.jolt(4);
+            cues.push("thump");
+          } else if (e.size === 1) {
+            P.boom(x, y - 20, 84, SOIL, true);
+            this.jolt(8);
+            cues.push("boom");
+          } else {
+            P.boom(x, y - 20, 150, "#dc5038", false);
+            for (const [dx, dy] of [[-90, 60], [90, 60], [-90, -100], [90, -100]]) P.boom(x + dx, y + dy, 60, "#f2a03d", false);
+            this.jolt(14);
+            cues.push("bigBoom");
+          }
+          break;
+        case "crow":
+          for (let i = 0; i < 4; i++) P.ring(x + 30 + i * 26, y - 80, 50 + i * 34, i % 2 ? CREAM : STRAW, 5 + i * 1.5, 26 + i * 4);
+          cues.push("crow");
+          break;
+        case "clear":
+          // Shreds of it, blown back the way the raiders came.
+          for (const row of e.rows) for (let i = 0; i < 3; i++) P.ring(l.fx + (6.3 + i * 0.9) * CELL, standY(l, row) - 34, 34, "#cdd6ec", 5, 22);
+          break;
+        case "lay":
+          P.stars(x, y, STRAW, 4);
+          cues.push("cheep");
+          break;
+        case "collect":
+          this.flyers.push({ x, y, t: 0 });
+          cues.push("crate");
+          break;
+        case "place":
+          P.dust(x, y, CREAM_DEEP, 7);
+          cues.push("land");
+          break;
+        case "shoo":
+          P.feathers(x, y - 40, CREAM, 6);
+          P.dust(x, y, CREAM_DEEP, 5);
+          if (e.back > 0) P.word(x, y - 70, `+${e.back}`, STRAW, 24);
+          cues.push("flap");
+          break;
+        case "undo":
+          // Off the way she came: up, and no harm done.
+          P.dust(x, y, CREAM_DEEP, 7);
+          if (e.back > 0) P.word(x, y - 70, `+${e.back}`, STRAW, 24);
+          cues.push("flap");
+          break;
+        case "goldDrop":
+          P.stars(x, y, GOLD, 9);
+          cues.push("crate");
+          break;
+        case "golden":
+          P.ring(x, y - 40, 70, GOLD, 0, 26);
+          P.ring(x, y - 40, 110, CREAM, 0, 32);
+          P.stars(x, y - 40, GOLD, 14);
+          P.word(Math.max(l.fx + 90, x), y - 102, GOLDEN_NAME[e.kind], GOLD, 26);
+          cues.push("super");
+          break;
+        case "mend":
+          P.stars(x, y - 46, "#9ed58a", 1);
+          break;
+        case "hatch":
+          P.shards(x, y - 30, [CREAM, CREAM_DEEP], 12, 4);
+          P.stars(x, y - 30, e.bird ? STRAW : "#c9582c", 6);
+          if (e.bird) P.word(x, y - 70, FLOCK[e.bird].name, STRAW, 22);
+          cues.push("crack", e.bird ? "cheep" : "yip");
+          break;
+        case "send":
+          P.dust(x + 30, y, CREAM_DEEP, 8);
+          cues.push("yip");
+          break;
+        case "wheel":
+          cues.push("roll");
+          break;
+        case "parked":
+          P.dust(x, y, CREAM_DEEP, 5);
+          cues.push("land");
+          break;
+        case "nest":
+          P.stars(l.fx - 130, y - 20, STRAW, 10);
+          P.word(l.fx - 60, y - 50, "Eggs!", STRAW, 26);
+          cues.push("round");
+          break;
+        case "armed":
+          P.spark(x + 22, y - 9, 9);
+          cues.push("tick");
+          break;
+        case "land":
+          P.dust(x + 30, y, CREAM_DEEP, 5);
+          cues.push("flap");
+          break;
+        case "bale":
+          P.dust(l.fx - 50, y, STRAW, 8);
+          this.jolt(5);
+          cues.push("wallop");
+          break;
+        case "wave":
+          if (e.last) this.say("The last of them!");
+          else if (e.big) this.say("A big raid is coming!");
+          else if (e.n === 1) this.say("Here they come!");
+          cues.push(e.big || e.last ? "bell3" : e.n === 1 ? "bell" : "dig");
+          break;
+        case "early":
+          if (e.bonus > 0) P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, `+${e.bonus}`, STRAW, 24);
+          cues.push("bell");
+          break;
+        case "deal":
+          cues.push("tick");
+          break;
+        case "mud":
+          P.drops(x, y - 30, "#80593a", 9);
+          P.ring(x, y - 26, 40, "#946c47");
+          cues.push("dirt");
+          break;
+        case "steal":
+          P.feathers(x, y - 50, "#1d1b22", 3, 1.4);
+          P.word(x + 10, y - 60, e.fromStore ? "From the store!" : "Stolen!", CREAM, 18);
+          cues.push("dizzy");
+          break;
+        case "surface":
+          P.thump(x + 20, y, 34, SOIL);
+          cues.push("dirt");
+          break;
+        case "roar": {
+          // Only the bosses do, and there is never more than one of them.
+          const fox = g.raiders.some((r) => r.kind === "reynard");
+          for (let i = 0; i < (fox ? 3 : 4); i++) P.ring(x + 20 - i * 26, y - 80, 60 + i * 40, i % 2 ? CREAM : "#c9a27a", -5 - i * 1.5, 26 + i * 4);
+          this.announce(fox ? "reynard" : "bruin");
+          if (!fox) this.jolt(8);
+          cues.push(fox ? "yip" : "wallop");
+          break;
+        }
+        case "dash":
+          P.dust(x + 110, y, CREAM_DEEP, 9);
+          P.ring(x + 110, y - 30, 34, CREAM_DEEP, 3, 14);
+          this.announce("reynard");
+          cues.push("swingHeavy");
+          break;
+        case "swat":
+          P.spark(x, y - 40, 18);
+          this.jolt(7);
+          cues.push("wallop");
+          break;
+        case "promote":
+          P.ring(x, y - 40, 58, STRAW, 0, 22);
+          P.stars(x, y - 40, STRAW, 9);
+          P.stars(x, y - 40, CREAM, 5);
+          P.feathers(x, y - 40, FLOCK[e.kind].colors.body, 5, 1.8);
+          P.word(x, y - 96, "Promoted", STRAW, 22);
+          cues.push("round");
+          break;
+        case "rebuild":
+          P.thump(l.fx - 62, y, 40, STRAW_DEEP);
+          P.shards(l.fx - 62, y - 24, [STRAW, STRAW_DEEP], 9);
+          cues.push("thump", "land");
+          break;
+        case "offer":
+          cues.push("bell");
+          break;
+        case "getUp":
+          P.stars(x, y - 60, CREAM, 6);
+          P.dust(x, y, CREAM_DEEP, 6);
+          cues.push("flap");
+          break;
+        case "won":
+          for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
+          break;
+        case "lost":
+          this.shake = 10;
+          break;
+      }
+    }
+    return cues;
+  }
+
+  /** Moves the bits that are only for show. Call once per tick; `running` is whether the yard itself moved. */
+  step(running = true) {
+    this.clock++;
+    if (!running) this.after++;
+    this.particles.step();
+    if (this.shake > 0) this.shake *= 0.86;
+    if (this.shake < 0.3) this.shake = 0;
+    this.made?.step();
+    if (this.banner && ++this.banner.t > 170) this.banner = null;
+    for (const f of this.flyers) f.t++;
+    const before = this.flyers.length;
+    this.flyers = this.flyers.filter((f) => f.t < 26);
+    if (this.flyers.length < before) this.hud.swell();
+    for (const d of this.gone) d.t++;
+    this.gone = this.gone.filter((d) => d.t < 34);
+  }
+
+  draw(ctx: Ctx, g: Game, l: Layout, ui: Ui, backdrop: Backdrop, sharp: number) {
+    const k = l.u * sharp;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(backdrop.back, 0, 0);
+    const shake = shakes ? this.shake : 0;
+    const sx = shake && (Math.random() - 0.5) * shake;
+    const sy = shake && (Math.random() - 0.5) * shake;
+    ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    if (g.nests) this.line(ctx, l);
+    if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
+    const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
+    this.marks(ctx, g, l, ui, hover);
+    if (ui.focus) markFocus(ctx, l, ui.focus);
+    const now = ui.looks ? performance.now() : 0;
+    const looks = ui.looks?.live(now);
+    if (looks?.length) drawLooks(ctx, l, looks, now, false);
+
+    const mood = g.status === "playing" ? "play" : g.status;
+    const tick = g.tick + this.after;
+    for (let row = 0; row < ROWS; row++) {
+      const bale = g.bales[row];
+      const y = standY(l, row);
+      if (bale.state === "ready") drawBale(ctx, l.fx - 62, y + 4, 30, 0);
+      else if (ui.hud && canRebuild(g, row)) drawBaleTag(ctx, g, l, row);
+      if (g.nests?.[row]) this.robbed(ctx, l, row);
+      if (g.eggs) for (const e of g.eggs) if (e.row === row) {
+        // Now and then one rocks, as if somebody inside had turned over.
+        const t = (this.clock + e.id * 97) % 420;
+        drawEgg(ctx, standX(l, e.col), y, e.sure, t < 40 ? Math.sin(t * 0.5) * 0.1 * (1 - t / 40) : 0);
+      }
+      this.glow(ctx, g, l, row);
+      const cart = g.barrow?.row === row ? barrowNow(g, l) : null;
+      if (cart) drawBarrowBack(ctx, cart.x, cart.y);
+      for (const b of g.birds) if (b.row === row) this.bird(ctx, g, l, b, mood, tick);
+      if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
+      // Furthest back first, so the one in front is drawn over the one behind.
+      const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
+      for (const r of here) this.raider(ctx, g, l, r, tick);
+      if (bale.state === "rolling") drawBale(ctx, l.fx + bale.x * CELL, y + 4, 34, (bale.x * CELL) / 34);
+      for (const s of g.shots) if (s.row === row) this.shot(ctx, l, s, y, g.tick);
+    }
+
+    for (const d of this.gone) {
+      // Seen off: up, back the way it came, and gone.
+      const u = d.t / 34;
+      ctx.save();
+      ctx.globalAlpha = 1 - u * u;
+      ctx.translate(d.x + raiderLength(d.kind) / 2 + u * 120, d.y - Math.sin(u * Math.PI) * 70 - raiderHeight(d.kind) / 2);
+      ctx.rotate(u * 3.4);
+      ctx.translate(-raiderLength(d.kind) / 2, raiderHeight(d.kind) / 2);
+      drawRaider(ctx, d.kind, { ...STILL, stride: d.t * 0.8, bucket: 0, tick: d.t });
+      ctx.restore();
+    }
+
+    if (this.ys.size > g.raiders.length + 24) {
+      const live = new Set(g.raiders.map((r) => r.id));
+      for (const id of this.ys.keys()) if (!live.has(id)) this.ys.delete(id);
+    }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const { front, fog } = backdrop;
+    ctx.drawImage(front.canvas, front.x, front.y);
+    // The fog drifts a little, so it does not look painted on. Whole pixels only, or the browser resamples it every frame.
+    if (fog) this.mist.draw(ctx, l, k, fog, fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
+    ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
+    if (fog) drawReach(ctx, l, this.reached, true);
+    for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * FLOCK[b.kind].size);
+    // The bubble goes over the birds and under the corn, which is always there to be picked up.
+    if (ui.focus) drawFocus(ctx, g, l, ui.focus);
+
+    for (const d of g.drops) this.drop(ctx, l, d, g.tick);
+    if (g.level.storm) drawRain(ctx, l, this.clock);
+    this.particles.draw(ctx);
+    if (looks?.length) drawLooks(ctx, l, looks, now, true);
+    this.ghost(ctx, g, l, ui, hover);
+
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    this.callOut(ctx, l);
+    if (ui.hud) this.hud.draw(ctx, g, l, ui, k, this.clock);
+    for (const f of this.flyers) {
+      const u = f.t / 26;
+      const e = u * u * (3 - 2 * u);
+      const tx = l.corn.x + 30;
+      const ty = l.corn.y + l.corn.h / 2;
+      drawCorn(ctx, f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(u * Math.PI) * 40, 19 - u * 5, -0.5 + u * 3);
+    }
+  }
+
+  private shot(ctx: Ctx, l: Layout, s: Shot, y: number, tick: number) {
+    const x = l.fx + s.x * CELL;
+    ctx.save();
+    if (s.lob) {
+      const up = Math.sin((s.lob.t / s.lob.dur) * Math.PI);
+      oval(ctx, x, y + 2, 14 - up * 6, 5 - up * 2, "rgba(20,8,2,0.25)");
+      ctx.translate(x, y - 50 - up * 170);
+      drawShot(ctx, s.kind, 12, tick);
+    } else {
+      ctx.translate(x, y - 46);
+      drawShot(ctx, s.kind, s.kind === "quill" ? 7 : 8.5, tick + s.id * 7);
+    }
+    ctx.restore();
+  }
+
+  /** Corn on the grass, or on its way there. It flickers when it is about to go. */
+  private drop(ctx: Ctx, l: Layout, d: Corn, tick: number) {
+    const x = l.fx + d.x * CELL;
+    const y = l.fy + d.y * CELL;
+    const bob = d.landed ? Math.sin((tick + d.id * 9) * 0.08) * 3 : 0;
+    ctx.globalAlpha = d.landed && d.life < 2.5 * HZ ? 0.35 + 0.65 * Math.abs(Math.sin(d.life * 0.16)) : 1;
+    oval(ctx, x, y + 14, 16, 5, "rgba(20,8,2,0.22)");
+    oval(ctx, x, y - 6 + bob, 27, 27, "rgba(255,246,200,0.5)");
+    oval(ctx, x, y - 6 + bob, 21, 21, "rgba(255,250,225,0.65)");
+    if (d.gold) drawGoldCob(ctx, x, y - 6 + bob, 23, this.clock);
+    else drawCorn(ctx, x, y - 6 + bob, 19, -0.5 + Math.sin((tick + d.id * 5) * 0.05) * 0.12);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Whatever there is to say, in large letters across the yard. */
+  private callOut(ctx: Ctx, l: Layout) {
+    if (!this.banner) return;
+    const { t } = this.banner;
+    const size = 0.7 + Math.min(1, t / 10) * 0.3;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (170 - t) / 30);
+    ctx.translate(l.fx + (COLS * CELL) / 2, l.fy + ROWS * CELL * 0.42);
+    ctx.scale(size, size);
+    ctx.rotate(-0.03);
+    text(ctx, this.banner.text, 0, 0, 62, STRAW, "center", 700, 5);
+    ctx.restore();
+  }
+
+  /** The light of any lantern in a lane, on the grass under everybody's feet. By day it would not show. */
+  private glow(ctx: Ctx, g: Game, l: Layout, row: number) {
+    if (g.level.time === "day") return;
+    for (const b of g.birds) if (b.kind === "dot" && b.row === row) oval(ctx, standX(l, b.col) + 46, feetY(g, l, b) - 4, 118, 26, "rgba(255,226,140,0.26)");
+  }
+
+  /** Which square a bird would go in, or be shooed from, and what she would reach from it. */
+  private marks(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null) {
+    this.reached = [];
+    if (ui.looking) {
+      // The lane that would be shown, or a hint of all of them.
+      ctx.fillStyle = `rgba(255,232,150,${hover ? 0.3 : 0.12 + Math.sin(this.clock * 0.1) * 0.04})`;
+      ctx.fillRect(l.fx, l.fy + (hover ? hover.row * CELL : 0), COLS * CELL, hover ? CELL : ROWS * CELL);
+    }
+    if (ui.selected && !hover) {
+      // Nothing pointed at yet (a finger is up): light the whole grid a little, to say "somewhere here".
+      ctx.fillStyle = `rgba(255,246,227,${0.07 + Math.sin(this.clock * 0.1) * 0.03})`;
+      ctx.fillRect(l.fx, l.fy, COLS * CELL, ROWS * CELL);
+    }
+    if (g.barrow) {
+      // Dragged, it is only how far down the rail the finger is that counts.
+      const over = ui.wheeling && ui.pointer ? cellAt(l, ui.dragging ? l.fx + (g.barrow.col + 0.5) * CELL : ui.pointer.x, ui.pointer.y) : null;
+      this.reached = markBarrow(ctx, g, l, !!ui.wheeling, over?.col === g.barrow.col ? over : null, this.clock);
+      drawReach(ctx, l, this.reached, false);
+    }
+    if (ui.gilding) {
+      // Everyone who could have it, lit.
+      ctx.fillStyle = `rgba(255,210,74,${0.3 + Math.sin(this.clock * 0.12) * 0.1})`;
+      for (const b of g.birds) if (!whyNotGild(g, b)) ctx.fillRect(l.fx + b.col * CELL, l.fy + b.row * CELL, CELL, CELL);
+    }
+    if (ui.sending) {
+      ctx.fillStyle = `rgba(255,246,227,${0.12 + Math.sin(this.clock * 0.1) * 0.04})`;
+      for (let row = 0; row < ROWS; row++) if (!g.nests![row]) ctx.fillRect(l.fx + LINE * CELL, l.fy + row * CELL, (COLS - LINE) * CELL, CELL);
+    }
+    if (!hover) return;
+    const here = birdAt(g, hover.row, hover.col);
+    const light = (color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(l.fx + hover.col * CELL, l.fy + hover.row * CELL, CELL, CELL);
+    };
+    if (ui.gilding) {
+      if (here && !whyNotGild(g, here)) light("rgba(255,210,74,0.5)");
+    } else if (ui.sending) light(whyNotSend(g, ui.sending, hover.row, hover.col) ? NO : YES);
+    else if (ui.shooing) {
+      if (here) light("rgba(181,57,44,0.4)");
+    } else if (ui.selected) {
+      const free = !groundFor(g, ui.selected, hover.row, hover.col);
+      if (free) this.reached = reachOf(g, ui.selected, hover.row, hover.col);
+      drawReach(ctx, l, this.reached, false);
+      light(free ? YES : NO);
+    }
+  }
+
+  /** The chalk line the foxes start behind. */
+  private line(ctx: Ctx, l: Layout) {
+    ctx.strokeStyle = "rgba(255,246,227,0.75)";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([22, 16]);
+    ctx.beginPath();
+    ctx.moveTo(l.fx + LINE * CELL, l.fy + 8);
+    ctx.lineTo(l.fx + LINE * CELL, l.fy + ROWS * CELL - 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /** A nest the foxes have been to: dark, and signed. */
+  private robbed(ctx: Ctx, l: Layout, row: number) {
+    const x = l.fx - 135;
+    const y = l.fy + row * CELL + 66;
+    oval(ctx, x, y, 21, 21, "#2b1a12");
+    face(ctx, "fox", x, y - 4);
+  }
+
+  /** The bird in hand: see-through, in the square under the pointer, or following a dragging finger. */
+  private ghost(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null) {
+    if (ui.sending && hover && g.nests && !whyNotSend(g, ui.sending, hover.row, hover.col)) {
+      ctx.save();
+      ctx.globalAlpha = 0.6;
+      ctx.translate(l.fx + (hover.col + 0.3) * CELL, standY(l, hover.row));
+      drawRaider(ctx, ui.sending, { ...STILL, flying: ui.sending === "hawk", tick: this.clock });
+      ctx.restore();
+    }
+    if (ui.wheeling && ui.dragging && ui.pointer && g.barrow) {
+      // The barrow and whoever is in it, held to the rail and following the finger.
+      const x = standX(l, g.barrow.col);
+      const y = Math.max(standY(l, 0), Math.min(standY(l, ROWS - 1), ui.pointer.y + 30));
+      const rider = inBarrow(g);
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      drawBarrowBack(ctx, x, y);
+      if (rider) {
+        const size = BIRD * FLOCK[rider.kind].size;
+        ctx.save();
+        ctx.translate(x, y - liftOf(rider));
+        ctx.scale(size, size);
+        drawChicken(ctx, FLOCK[rider.kind], idlePose(this.clock, 3), undefined, rider.rank);
+        ctx.restore();
+      }
+      drawBarrowFront(ctx, x, y, ui.pointer.y * 0.07, 1);
+      ctx.restore();
+    }
+    if (!ui.selected || !ui.pointer) return;
+    const def = FLOCK[ui.selected];
+    const free = hover && !groundFor(g, ui.selected, hover.row, hover.col);
+    if (!free && !ui.dragging) return;
+    ctx.save();
+    ctx.globalAlpha = free ? 0.6 : 0.85;
+    if (free) ctx.translate(standX(l, hover.col), standY(l, hover.row));
+    else ctx.translate(ui.pointer.x, ui.pointer.y + 30);
+    ctx.scale(BIRD * def.size, BIRD * def.size);
+    drawChicken(ctx, def, idlePose(this.clock, 3));
+    ctx.restore();
+  }
+
+  private bird(ctx: Ctx, g: Game, l: Layout, b: Bird, mood: "play" | "won" | "lost", tick: number) {
+    const def = FLOCK[b.kind];
+    const size = def.size * (b.rank ? PROUD : 1);
+    const x = standX(l, b.col);
+    const feet = feetY(g, l, b);
+    // In the barrow she sits up out of the grass, behind its near side.
+    const aboard = g.barrow?.col === b.col;
+    const y = aboard ? barrowNow(g, l).y - liftOf(b) : feet;
+    const pose = poseOf(b, tick, mood);
+    const flash = b.hurt > 4 || (b.kind === "pepper" && tick % 8 < 4);
+    const afloat = isPond(g.level, b.row);
+    if (afloat) drawPad(ctx, x, y + 2);
+    else if (!aboard) oval(ctx, x, y + 2, 30 * size, 8, "rgba(20,8,2,0.22)");
+    ctx.save();
+    if (b.kind === "shelly" || afloat) {
+      // Shelly sinks into the earth as she digs, and only the shell shows once she is in. On water, a bird sits down on her pad.
+      const sink = afloat ? 13 : b.armed ? 17 : Math.min(12, b.age / 16);
+      ctx.beginPath();
+      ctx.rect(x - 70, y - 160, 140, 163);
+      ctx.clip();
+      ctx.translate(x, y + sink);
+    } else ctx.translate(x, y);
+    ctx.scale(BIRD * size, BIRD * size);
+    drawChicken(ctx, def, pose, flash ? flashPalette(def) : undefined, b.rank, wornBy(b.kind, b.by !== g.who));
+    ctx.restore();
+    if (b.proof > 0 || b.fury > 0) this.halo(ctx, x, y - 36 * size, 46 * size, b.proof > 0 ? Math.min(1, b.proof / 60) : 1);
+    if (b.rally > 0) for (let i = 0; i < 2; i++) {
+      // Hurried along: two small dashes off her tail.
+      const u = ((tick + i * 9) % 18) / 18;
+      ctx.fillStyle = `rgba(240,194,79,${0.8 * (1 - u)})`;
+      ctx.fillRect(x - 34 - u * 16, y - 46 + i * 16, 13, 4);
+    }
+    if (b.kind === "shelly") drawMound(ctx, x, y, b.armed, tick);
+    if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, b.hp / b.maxHp > 0.4 ? LEAF : BARN);
+  }
+
+  /** The shine on a bird with a golden cob in her. */
+  private halo(ctx: Ctx, x: number, y: number, r: number, a: number) {
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([12, 9]);
+    ctx.lineDashOffset = -this.clock * 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+
+  private raider(ctx: Ctx, g: Game, l: Layout, r: Raider, tick: number) {
+    const def = RAIDERS[r.kind];
+    const x = l.fx + r.x * CELL;
+    const want = standY(l, r.row) + 2;
+    let y = this.ys.get(r.id) ?? want;
+    y = Math.abs(want - y) < 0.6 ? want : y + (want - y) * 0.12;
+    this.ys.set(r.id, y);
+    const len = raiderLength(r.kind);
+    const mid = r.fleeing ? x - len / 2 : x + len / 2;
+    const wet = isPond(g.level, r.row) && !r.flying;
+    const every = Math.max(1, def.biteEvery * HZ);
+    // Reynard stretches out to change lane as well as to dash, and while he is down he looks where he means to go.
+    const sly = r.kind === "reynard";
+    const plan = sly && r.windup > 0 ? scheme(g, r) : null;
+    const look = plan && "row" in plan ? (plan.row < r.row ? -1 : 1) : 0;
+    if (!r.under && !wet) oval(ctx, mid, y + 1, len * 0.4, 7, "rgba(20,8,2,0.22)");
+    ctx.save();
+    if (wet) {
+      // Wading: legs under the water, a ring round the body.
+      ctx.beginPath();
+      ctx.rect(x - len, y - 300, len * 3, 296);
+      ctx.clip();
+      ctx.translate(x, y + 9);
+    } else ctx.translate(x, y);
+    drawRaider(ctx, r.kind, {
+      stride: r.stride,
+      bite: r.eating && r.kind !== "bruin" ? 1 - Math.min(1, r.biteCd / every) : -1,
+      flash: r.hurt > 4, stuck: r.slow > 0 && !r.flying && !wet, flying: r.flying,
+      // Late in the endless night a bucket starts out thicker than a whole one, and is drawn whole until it is worn down to that.
+      bucket: def.armor ? Math.min(1, r.armor / def.armor) : 0,
+      tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
+      windup: r.windup / (sly ? REYNARD.crouch : BRUIN.swat),
+      dash: sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze)),
+      look,
+    });
+    ctx.restore();
+    if (wet) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
+    if (r.daze > 0 && !r.under) {
+      // Crowed at: stars round its head.
+      for (let i = 0; i < 3; i++) {
+        const a = tick * 0.16 + (i * Math.PI * 2) / 3;
+        oval(ctx, x + 22 + Math.cos(a) * 18, y - raiderHeight(r.kind) - 6 + Math.sin(a) * 6, 3.4, 3.4, STRAW);
+      }
+    }
+    if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
+    if ((r.kind === "badger" || r.kind === "wolf") && r.hp < r.maxHp) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, BARN);
+  }
+}

@@ -1,0 +1,152 @@
+/* How to play: each tab is one screen on a phone, so the cards share out whatever height there is. */
+.how-tabs {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.how-tabs button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.how-tabs .how-tutorial {
+  margin-right: 0.7em;
+  padding: 0.35em 1.2em;
+}
+
+/* Cream, so that the tab that is open is not taken for another button like the tutorial's. */
+.how-tabs .chip.on {
+  background: var(--cream);
+  box-shadow: 0 0.19em 0 var(--cream-deep);
+}
+
+.howto {
+  height: 100%;
+  max-width: 66em;
+  margin: 0 auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.how-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Up to what the pictures would like, and an equal share of less than that on a phone. */
+  grid-auto-rows: minmax(0, auto);
+  align-content: start;
+  gap: 0.7em;
+  height: 100%;
+  min-height: 20em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-cards li {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.9em;
+  background: var(--panel);
+}
+
+.how-cards h3 {
+  margin: 0;
+  font-size: 1.15em;
+  line-height: 1.2;
+  color: var(--straw);
+}
+
+.how-cards p {
+  margin: 0;
+  line-height: 1.25;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
+.how-cards li > div {
+  flex: none;
+  padding: 0.4em 0.75em 0.55em;
+}
+
+.how-pic {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  /* Any narrower than this for its height, and the ends of the pictures would be lost. */
+  aspect-ratio: 2.2;
+}
+
+.how-pic canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* What is under More: a small picture beside its line, and not over it. */
+.how-cards.small {
+  grid-auto-rows: minmax(0, 1fr);
+  max-height: 27em;
+}
+
+.how-cards.small li {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.5em 0.3em 0.5em 0.8em;
+}
+
+.how-cards.small li > div {
+  flex: 1;
+}
+
+.how-cards.small .how-pic {
+  flex: none;
+  aspect-ratio: auto;
+  width: 3.6em;
+  height: 3.6em;
+}
+
+.howto table {
+  width: 100%;
+  max-width: 54em;
+  margin: 0 auto;
+  border-collapse: collapse;
+}
+
+.howto th,
+.howto td {
+  padding: 0.16em 0.8em 0.16em 0;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.3;
+  border-bottom: 1px solid rgba(255, 246, 227, 0.14);
+}
+
+.howto tbody th {
+  font-weight: 600;
+}
+
+.howto thead th {
+  padding-top: 0;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: var(--straw);
+}
+
+.howto tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.howto kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0 0.45em;
+  border-radius: 0.35em;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink);
+  background: var(--cream-deep);
+}

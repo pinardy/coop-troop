@@ -1,0 +1,117 @@
+/* The codes that link two devices, and what is said when the link falters. */
+.qr {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: auto;
+  border-radius: 0.6em;
+}
+
+/* The picture to scan on the left, as large as the screen's height allows, and what to do with it on the right. */
+.swap {
+  display: grid;
+  grid-template-columns: 24em minmax(0, 1fr);
+  align-items: start;
+  gap: 1.4em;
+  width: 100%;
+  text-align: left;
+}
+
+.swap.plain {
+  display: block;
+}
+
+.swap > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+.swap h3 {
+  margin: 0;
+  font-size: 1.05em;
+  color: var(--straw);
+}
+
+.swap .row {
+  justify-content: flex-start;
+  margin: 0;
+}
+
+/* A thumb's height, whatever the size of the letters. */
+.swap button,
+.paste button,
+.sheet.rejoin button,
+.link-line button {
+  min-height: 40px;
+}
+
+.together:has(.swap) {
+  width: 100%;
+  max-width: 56em;
+}
+
+.paste {
+  display: flex;
+  align-items: stretch;
+  gap: 0.6em;
+  width: 100%;
+}
+
+/* These are only to be looked at or copied, so they may be small. */
+.code[readonly]:is(.swap *, .reply-tab *) {
+  font-size: 13px;
+}
+
+/* One line of a code, and the rest of it by scrolling. */
+.code[rows="1"] {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 9px 12px;
+  line-height: normal;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sheet.rejoin {
+  width: min(100%, 34em);
+}
+
+.sheet.rejoin:has(.swap) {
+  width: min(100%, 60em);
+  padding: 0.8em 1.2em 1em;
+}
+
+.sheet.rejoin .swap {
+  grid-template-columns: 20em minmax(0, 1fr);
+}
+
+/* Where the yard's own line of advice goes. */
+.link-line {
+  position: absolute;
+  left: 50%;
+  top: 5.6em;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  width: max-content;
+  max-width: calc(100% - 2em);
+  padding: 0.5em 0.6em 0.5em 1.1em;
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--ink);
+  z-index: 5;
+}
+
+.link-line span {
+  padding: 0.25em 0.5em 0.25em 0;
+}
+
+.reply-tab {
+  display: grid;
+  place-items: center;
+  padding: 1em;
+}

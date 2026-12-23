@@ -1,0 +1,127 @@
+/* One bird, opened from the flock page: who she is on the left, what the yard can do for her on the right. */
+.sheet.bird-sheet {
+  width: min(100%, 50em);
+  gap: 0.7em;
+  padding: 1em 1.3em;
+}
+
+.almanac.bird-cols {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 0.6em 1.6em;
+  width: 100%;
+  text-align: left;
+}
+
+.bird-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-bottom: 0.5em;
+}
+
+.bird-head .tag {
+  font-size: 0.5em;
+}
+
+.bird-cols section > h3 {
+  margin: 0.1em 0 0.35em;
+  font-size: 0.9em;
+  color: var(--cream-deep);
+}
+
+.bird-cols section > .fine {
+  margin-bottom: 0.7em;
+}
+
+.extra {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-bottom: 0.4em;
+  padding: 0.35em 0.6em;
+  border-radius: 0.7em;
+  background: var(--panel);
+}
+
+.extra strong {
+  display: block;
+  font-weight: 600;
+  color: var(--straw);
+}
+
+.almanac .extra p {
+  margin: 0;
+}
+
+.badge {
+  flex: none;
+}
+
+.bird-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+}
+
+.bird-foot .purse {
+  flex: 1;
+  text-align: left;
+}
+
+.bird-foot button {
+  min-width: 3.4em;
+  min-height: 40px;
+}
+
+/* Over the buttons on the cards, which are raised themselves. */
+.bird-wrap {
+  z-index: 2;
+}
+
+/* On the flock page the whole card opens her, but for the button that buys. */
+.almanac.flock li {
+  position: relative;
+}
+
+.almanac h3 .open-bird {
+  padding: 0;
+  border-radius: 0.3em;
+  color: inherit;
+  background: none;
+  box-shadow: none;
+}
+
+.almanac h3 .open-bird:active {
+  transform: none;
+}
+
+.open-bird::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.9em;
+  cursor: pointer;
+}
+
+.open-bird:focus-visible {
+  outline: none;
+}
+
+.open-bird:focus-visible::after {
+  outline: 3px solid var(--cream);
+}
+
+.almanac.flock .upgrade button {
+  position: relative;
+  z-index: 1;
+}
+
+.bird-marks {
+  position: absolute;
+  top: 0.6em;
+  right: 0.7em;
+  display: flex;
+  align-items: center;
+  gap: 0.1em;
+}

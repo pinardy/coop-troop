@@ -1,0 +1,342 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { FLOCK, type FlockId, type RaiderId } from "../../game";
+import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
+import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
+import { STILL, drawRaider } from "../../render/figures/critters";
+import { text } from "../../render/text";
+import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
+import { Icon } from "../common/Icon";
+import { Page } from "./Menus";
+import "../../styles/howto.css";
+
+// How to play, to be taken in at a glance: the whole basic game on one screen, in pictures, and two
+// more tabs for what the yard does not explain where it happens.
+
+type Ctx = CanvasRenderingContext2D;
+/** Draws a picture 100 units high and `w` wide, whatever shape its box is. */
+type Draw = (ctx: Ctx, w: number) => void;
+
+/** A picture that fills its box, drawn again only when the box changes. */
+function Pic({ draw }: { draw: Draw }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const canvas = ref.current!;
+    const paint = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const sharp = Math.min(3, window.devicePixelRatio || 1);
+      canvas.width = Math.round(w * sharp);
+      canvas.height = Math.round(h * sharp);
+      const ctx = canvas.getContext("2d")!;
+      ctx.scale((h * sharp) / 100, (h * sharp) / 100);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      draw(ctx, (w * 100) / h);
+    };
+    paint();
+    const ro = new ResizeObserver(paint);
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, [draw]);
+  return <span className="how-pic" aria-hidden="true"><canvas ref={ref} /></span>;
+}
+
+/** The yard's own two greens, in squares counted from the middle of the picture. */
+function grass(ctx: Ctx, w: number, rows: number) {
+  const s = 100 / rows;
+  const n = Math.ceil(w / 2 / s);
+  for (let row = 0; row < rows; row++) for (let col = -n; col < n; col++) {
+    ctx.fillStyle = (row + col) & 1 ? "#7cc46c" : "#70b962";
+    // A hair over, or the seams show.
+    ctx.fillRect(w / 2 + col * s, row * s, s + 0.4, s + 0.4);
+  }
+}
+
+function hen(ctx: Ctx, kind: FlockId, x: number, y: number, z: number, pose: Partial<Pose> = {}) {
+  ctx.save();
+  oval(ctx, x, y, 26 * z, 6 * z, "rgba(20,8,2,0.2)");
+  ctx.translate(x, y);
+  ctx.scale(z, z);
+  drawChicken(ctx, FLOCK[kind], { ...REST, rot: 0.05, hx: 2, ...pose });
+  ctx.restore();
+}
+
+/** `x` is where its nose is. It faces left. */
+function raider(ctx: Ctx, kind: RaiderId, x: number, y: number, z: number, tip = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tip);
+  ctx.scale(z, z);
+  drawRaider(ctx, kind, STILL);
+  ctx.restore();
+}
+
+function egg(ctx: Ctx, x: number, y: number, z: number, t: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  drawShot(ctx, "egg", z, t);
+  ctx.restore();
+}
+
+/** Strokes behind something that is moving. */
+function speed(ctx: Ctx, x: number, y: number, lens: readonly number[], gap: number) {
+  ctx.strokeStyle = "rgba(255,246,227,0.85)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  lens.forEach((len, i) => {
+    ctx.moveTo(x, y + i * gap);
+    ctx.lineTo(x - len, y + i * gap);
+  });
+  ctx.stroke();
+}
+
+/** A pop-hole in the henhouse wall, with the nest in it. `y` is its sill. */
+function nest(ctx: Ctx, x: number, y: number) {
+  for (const [r, fill] of [[29, CREAM_DEEP], [23, "#3f2316"]] as const) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y);
+    ctx.arc(x, y - 36, r, Math.PI, 0);
+    ctx.lineTo(x + r, y);
+    ctx.fill();
+  }
+  oval(ctx, x, y - 5, 23, 8, STRAW_DEEP);
+  for (const [dx, dy] of [[-10, -14], [10, -13], [0, -17]]) {
+    oval(ctx, x + dx, y + dy, 7, 9, CREAM);
+    oval(ctx, x + dx + 1, y + dy + 3.4, 4.4, 3.4, CREAM_DEEP);
+  }
+  ctx.fillStyle = STRAW;
+  ctx.beginPath();
+  ctx.ellipse(x, y - 5, 24, 9, 0, 0, Math.PI);
+  ctx.fill();
+}
+
+const henhouse: Draw = (ctx, w) => {
+  grass(ctx, w, 1);
+  const wall = w / 2 - 38;
+  ctx.fillStyle = BARN;
+  ctx.fillRect(0, 0, wall, 100);
+  ctx.fillStyle = BARN_DEEP;
+  for (let y = 18; y < 100; y += 20) ctx.fillRect(0, y, wall, 1.6);
+  ctx.fillStyle = CREAM_DEEP;
+  ctx.fillRect(wall - 6, 0, 6, 100);
+  nest(ctx, wall - 42, 86);
+  raider(ctx, "fox", w / 2 + 4, 82, 0.95);
+};
+
+const corn: Draw = (ctx, w) => {
+  grass(ctx, w, 1);
+  const x = w / 2;
+  hen(ctx, "goldie", x - 58, 86, 0.8, { wing: 0.9, beak: 0.6, eye: "happy" });
+  drawCorn(ctx, x + 2, 70, 19, -0.5);
+  drawCorn(ctx, x + 78, 72, 19, -0.35);
+  ctx.save();
+  ctx.translate(x + 42, 0);
+  ctx.rotate(Math.PI / 2);
+  speed(ctx, 16, -8, [10, 14, 10], 8);
+  ctx.restore();
+  drawCorn(ctx, x + 42, 39, 19, -0.6);
+};
+
+const placing: Draw = (ctx, w) => {
+  grass(ctx, w, 1);
+  const x = w / 2;
+  // Her card, as it is on the tray.
+  const cx = x - 92, cy = 8;
+  ctx.fillStyle = "rgba(20,8,2,0.35)";
+  roundRect(ctx, cx, cy + 3, 66, 84, 10);
+  ctx.fill();
+  ctx.fillStyle = STRAW;
+  roundRect(ctx, cx, cy, 66, 84, 10);
+  ctx.fill();
+  ctx.fillStyle = CREAM;
+  roundRect(ctx, cx + 4, cy + 4, 58, 54, 7);
+  ctx.fill();
+  hen(ctx, "henrietta", cx + 31, cy + 56, 0.5);
+  drawCorn(ctx, cx + 17, cy + 71, 9);
+  text(ctx, String(FLOCK.henrietta.cost), cx + 41, cy + 77, 18, "#2b1a12", "center", 700, 0);
+  // The square she is to go in, and the way there.
+  ctx.fillStyle = "rgba(255,246,227,0.4)";
+  roundRect(ctx, x + 10, 9, 82, 82, 8);
+  ctx.fill();
+  ctx.globalAlpha = 0.6;
+  hen(ctx, "henrietta", x + 48, 84, 0.72);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = ctx.fillStyle = CREAM;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x - 19, 50);
+  ctx.lineTo(x - 5, 50);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 6, 50);
+  ctx.lineTo(x - 6, 41);
+  ctx.lineTo(x - 6, 59);
+  ctx.fill();
+};
+
+const lanes: Draw = (ctx, w) => {
+  grass(ctx, w, 3);
+  const x = w / 2;
+  ([["henrietta", 20, 58], ["pip", 34, 70], ["henrietta", 6, 44]] as const).forEach(([kind, at, nose], i) => {
+    const y = i * (100 / 3) + 29;
+    hen(ctx, kind, x - 80, y, kind === "pip" ? 0.4 : 0.29, { beak: 0.5 });
+    egg(ctx, x + at - 62, y - 13, 4.6, i * 2);
+    egg(ctx, x + at - 18, y - 13, 4.6, i * 2 + 3);
+    raider(ctx, "fox", x + nose - 8, y, 0.46);
+  });
+};
+
+const bale: Draw = (ctx, w) => {
+  grass(ctx, w, 1);
+  const x = w / 2;
+  speed(ctx, x - 62, 42, [24, 36, 24], 15);
+  oval(ctx, x - 22, 87, 32, 6, "rgba(20,8,2,0.2)");
+  drawBale(ctx, x - 22, 88, 33, 0.6);
+  raider(ctx, "fox", x + 16, 66, 0.85, 0.5);
+  for (const [dx, y, r] of [[18, 26, 7], [92, 22, 5], [36, 88, 5]]) drawStar(ctx, x + dx, y, r, STRAW);
+};
+
+const starry: Draw = (ctx, w) => {
+  grass(ctx, w, 1);
+  const x = w / 2;
+  for (let i = -2; i <= 2; i++) {
+    oval(ctx, x + i * 40, 91, 17, 4, "rgba(20,8,2,0.2)");
+    drawBale(ctx, x + i * 40, 92, 17, 0);
+  }
+  for (const [dx, y, r] of [[-44, 32, 19], [0, 27, 23], [44, 32, 19]]) {
+    drawStar(ctx, x + dx, y + 3, r, "#2b1a12");
+    drawStar(ctx, x + dx, y, r, STRAW);
+  }
+};
+
+const BASICS: [string, string, Draw][] = [
+  ["Guard the henhouse", "One raider inside ends the night.", henhouse],
+  ["Pick up corn", "Goldies at the back scratch up more.", corn],
+  ["Place chickens", "Tap a card, then a square.", placing],
+  ["A thrower in every lane", "She only throws down her own.", lanes],
+  ["Bales save a lane once", "After that, it is open.", bale],
+  ["Hold every wave", "All five bales left is three stars.", starry],
+];
+
+/** A curved arrow back round to where it started. */
+const back: Draw = (ctx) => {
+  hen(ctx, "pip", 46, 94, 0.9);
+  ctx.strokeStyle = ctx.fillStyle = CREAM;
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(50, 48, 41, -Math.PI * 0.72, Math.PI * 0.12);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(6, 30);
+  ctx.lineTo(30, 3);
+  ctx.lineTo(37, 33);
+  ctx.fill();
+};
+
+const MORE: [string, string, Draw][] = [
+  ["Wrong square?", "For three seconds, Shoo is Undo. After that, half her corn back.", back],
+  ["Promotions", "Tap a chicken. Pay twice her price, and pick one of two.", (ctx) => {
+    drawRosette(ctx, 31, 34, 25, 1);
+    drawRosette(ctx, 70, 42, 25, 2);
+  }],
+  ["Golden cobs", "See off the raider with one, then give it to a chicken.", (ctx) => drawGoldCob(ctx, 50, 50, 33, 0)],
+  ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
+  ["Upgrades", "Stars buy them on The flock page. Return them any time.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
+  ["The hard way", "Three stars on a night opens it: no bales.", (ctx) => {
+    // Two arcs through the same two points, the second from a circle off to the right.
+    ctx.fillStyle = STRAW;
+    ctx.beginPath();
+    ctx.arc(48, 50, 42, -Math.PI * 0.3, Math.PI * 0.3, true);
+    ctx.arc(79.4, 50, 34.6, Math.PI * 0.56, -Math.PI * 0.56);
+    ctx.fill();
+  }],
+  ["Puzzles", "Crack eggs, play the foxes, make a last stand, or build a yard.", (ctx) => {
+    ctx.translate(50, 86);
+    ctx.scale(1.25, 1.25);
+    drawEgg(ctx, 0, 0, true, 0);
+  }],
+  ["Two players", "Side by side, scan each other's codes. Further apart, send links.", (ctx) => {
+    hen(ctx, "rusty", 32, 92, 0.6);
+    hen(ctx, "henrietta", 68, 95, 0.6);
+  }],
+  ["Leaving", "The night waits on the title, until you start another.", (ctx) => {
+    ctx.fillStyle = BARN;
+    roundRect(ctx, 6, 8, 88, 88, 14);
+    ctx.fill();
+    nest(ctx, 50, 90);
+  }],
+];
+
+const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
+
+/** What to do, how with a finger or a mouse alike, what only a mouse can do, and the key. */
+const CONTROLS: [string, string, string, ReactNode][] = [
+  ["Pick up corn", "Tap it, or swipe", "", null],
+  ["Place a chicken", "Card, then square. Or drag", "", <><Key>1</Key> to <Key>9</Key></>],
+  ["Put a card down", "Tap it again", "Right-click", <Key>Esc</Key>],
+  ["Ask about a card", "Hold it", "Rest on it", null],
+  ["Ask about a raider", "Tap it", "", null],
+  ["Promote", "Tap her", "", <><Key>U</Key> or <Key>I</Key></>],
+  ["Shoo", "Shoo, then her", "", <Key>S</Key>],
+  ["Undo", "The same button", "", <Key>Z</Key>],
+  ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
+  ["Send the next wave", "Send them", "", <Key>Space</Key>],
+  ["Double speed", "The arrows", "", <Key>F</Key>],
+  ["Pause", "The bars", "", <Key>P</Key>],
+  ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
+];
+
+const TABS = ["Basics", "More", "Controls"] as const;
+
+const Cards = ({ of, small }: { of: typeof BASICS; small?: boolean }) => (
+  <ul className={small ? "how-cards small" : "how-cards"}>
+    {of.map(([head, line, draw]) => (
+      <li key={head}>
+        <Pic draw={draw} />
+        <div>
+          <h3>{head}</h3>
+          <p>{line}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+);
+
+export function HowTo({ onBack, onTutorial }: { onBack(): void; onTutorial(): void }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Basics");
+  return (
+    <Page
+      title="How to play" icon="how"
+      onBack={onBack}
+      aside={
+        <div className="row how-tabs">
+          <button className="how-tutorial" onClick={onTutorial}><Icon name="tutorial" />Play the tutorial</button>
+          {TABS.map((t) => <button key={t} className={tab === t ? "chip on" : "chip"} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+        </div>
+      }
+    >
+      <div className="howto">
+        {tab === "Basics" && <Cards of={BASICS} />}
+        {tab === "More" && <Cards of={MORE} small />}
+        {tab === "Controls" && (
+          <table>
+            <thead>
+              <tr><td /><th scope="col">Tap or click</th><th scope="col">Mouse only</th><th scope="col">Key</th></tr>
+            </thead>
+            <tbody>
+              {CONTROLS.map(([what, tap, mouse, key]) => (
+                <tr key={what}>
+                  <th scope="row">{what}</th>
+                  <td>{tap}</td>
+                  <td>{mouse}</td>
+                  <td>{key}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </Page>
+  );
+}

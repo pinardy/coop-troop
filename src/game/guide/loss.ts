@@ -1,0 +1,133 @@
+import type { FlockId, Game, RaiderId } from "../core/types";
+import { inBarrow } from "../nights/barrow";
+import { isBoss } from "../raiders/bosses";
+import { rebuildPrice } from "../birds/grow";
+import { ROWS, isPond } from "../nights/levels";
+import { GOLDIE_PAYS } from "../puzzles/puzzles";
+import { RAIDERS } from "../raiders/raiders";
+import { THROWS } from "../core/yard";
+
+// What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
+// doing about it. It goes by what the yard recorded and nothing else.
+
+export interface LossReport {
+  /** Who got through, for the picture. */
+  who: RaiderId;
+  head: string;
+  /** What had become of the bale, or of the eggs that are left. */
+  then: string;
+  facts: { name: string; value: string }[];
+  advice: string;
+}
+
+const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
+export const laneName = (row: number) => `the ${LANES[row] ?? "last"} lane`;
+
+const WORDS = ["No", "One", "Two", "Three", "Four"] as const;
+const some = (n: number) => WORDS[n] ?? String(n);
+/** Fewer Goldies than this by the wave after it, and the corn was never going to stretch. */
+const FEW_GOLDIES = 3;
+const GOLDIES_BY = 4;
+/** Corn that had no business being left over. */
+const PLENTY = 300;
+/** The same in a last stand, where it is enough for one more that throws. */
+const UNSPENT = 100;
+
+const named = (kind: RaiderId, a = "A") => (isBoss(kind) ? RAIDERS[kind].name : `${a} ${RAIDERS[kind].name.toLowerCase()}`);
+
+/** A few names one after another, as they are said. */
+const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
+
+/** What had become of the bale in the lane that was lost. */
+function baleWords(g: Game): string {
+  if (g.eggs) return "There are no bales in a yard of eggs.";
+  if (g.level.hard) return "With no bales, one is all it takes.";
+  const { wave, rebuilt } = g.bales[g.lostRow];
+  if (!wave) return "There was no bale left there.";
+  return `The bale ${rebuilt ? "built back up " : ""}there had gone ${wave === g.wave ? "earlier in the same wave" : `on wave ${wave}`}.`;
+}
+
+export function lossReport(g: Game, hand: readonly FlockId[]): LossReport {
+  const { tally, level } = g;
+  const count = (n: number) => n.toLocaleString("en-GB");
+  const lost = { name: "Chickens lost", value: count(tally.lost) };
+  const downed = { name: "Raiders seen off", value: count(tally.downed) };
+  const advice = lossAdvice(g, hand);
+  if (g.nests) {
+    const left = g.nests.flatMap((robbed, row) => (robbed ? [] : [LANES[row]]));
+    const where = left.length === ROWS ? "every lane" : `the ${listed(left)} lane${left.length > 1 ? "s" : ""}`;
+    const facts = [
+      { name: "Nests robbed", value: `${ROWS - left.length} of ${ROWS}` },
+      { name: "Chickens eaten", value: lost.value },
+      { name: "Raiders lost", value: downed.value },
+      { name: "Corn left", value: count(g.corn) },
+    ];
+    return { who: level.den!.pack[0], head: "Nobody left to send.", then: `Eggs still in ${where}.`, facts, advice };
+  }
+  const who = g.lostTo ?? "fox";
+  const head = `${named(who)} got through ${laneName(g.lostRow)}.`;
+  const then = baleWords(g);
+  if (g.eggs) return { who, head, then, facts: [{ name: "Eggs left", value: count(g.eggs.length) }, lost, downed], advice };
+  const facts = [{ name: "Wave", value: level.endless ? String(g.wave) : `${g.wave} of ${g.plan.length}` }, lost, downed];
+  if (level.stand) facts.push({ name: "Corn left", value: count(g.corn) });
+  else if (!g.belt) facts.push({ name: "Corn gathered", value: count(tally.corn) });
+  return { who, head, then, facts, advice };
+}
+
+/** One line of advice that follows from what happened. The first that fits is the one, so the plainest mistakes come first. `hand` is the cards there were. */
+export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
+  const { tally } = g;
+  const has = (k: FlockId) => hand.includes(k);
+  if (g.nests) {
+    const goldies = g.birds.filter((b) => b.kind === "goldie").length;
+    if (goldies) return `${goldies === 1 ? "One Goldie was" : `${some(goldies)} Goldies were`} never reached. Each one eaten pays ${GOLDIE_PAYS} corn, so go for those first.`;
+    return "Every Goldie paid up. Try the cheaper raiders where a lane will let them through.";
+  }
+  const row = g.lostRow;
+  const who = g.lostTo ?? "fox";
+  const lane = laneName(row);
+  const throwing = g.birds.filter((b) => b.row === row && THROWS[b.kind]).length;
+  const never = !throwing && !tally.eaten[row];
+  const waiting = g.belt?.length ?? 0;
+  if (g.eggs) {
+    if (never) return `Nothing in ${lane} could throw. Put a chicken in a lane before cracking the eggs there.`;
+    const out = g.raiders.filter((r) => r.hp > 0).length;
+    if (out >= 4) return `There were ${out} raiders out at once. Crack an egg, see to what comes out, then crack the next.`;
+    if (waiting >= 2) return `There were ${waiting} chickens still waiting on the belt. Set them down before cracking any more.`;
+    return "Crack the furthest out first, and in a lane with something in it that throws.";
+  }
+  if (never && isPond(g.level, row)) {
+    if (has("puddles")) return "There was no Puddles in the flooded lane, and nobody else can stand on water.";
+    // Some yards deal the cards, and it is no use asking for others.
+    return `Only Puddles can stand in the flooded lane${g.level.given ? ", and she was not among the cards dealt." : ". Take her next time."}`;
+  }
+  if (never && g.barrow) {
+    const rider = inBarrow(g);
+    if (!rider) return `Nothing in ${lane} could throw, and the wheelbarrow was empty. A thrower in it can be in whichever lane needs her.`;
+    if (THROWS[rider.kind]) return `Nothing in ${lane} could throw. The wheelbarrow holds one lane at a time, so wheel it to whoever is furthest along.`;
+  }
+  if (never) return !g.belt && g.corn >= 100 ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.` : `Nothing in ${lane} could throw. Put one thrower in every lane before a second in any.`;
+  if (g.level.stand && isBoss(who) && has("pepper") && (tally.calls.pepper ?? 0) < 2) return `Two or three Peppers, one after another, take most of ${named(who)}. Keep the corn back for them.`;
+  if (g.level.stand && g.corn >= UNSPENT) return `There were ${g.corn} corn unspent, and there is no tomorrow to keep it for.`;
+  if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
+  if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
+  if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
+  if (who === "mole") {
+    if (has("shelly")) return "Moles come up behind the throwers. A Shelly in the second square of a lane is waiting for them.";
+    if (has("rusty")) return "Moles come up behind the throwers. Rusty's crow brings them up early, in front of him.";
+    return "Moles come up in the second square. A thrower in the first one still gets a go at them.";
+  }
+  if (who === "hawk") return has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
+  const goldies = tally.calls.goldie ?? 0;
+  if (!g.belt && has("goldie") && g.wave >= GOLDIES_BY && goldies < FEW_GOLDIES) return `${some(goldies)} ${goldies === 1 ? "Goldie" : "Goldies"} all night. Five or six, early on, pay for everyone else.`;
+  if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
+  if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
+  if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
+  if (who === "reynard") return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";
+  if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;
+  if ((who === "wolf" || who === "badger") && has("pepper")) return `Keep a Pepper back for ${named(who, "a")}. She does more to one than a whole lane of eggs.`;
+  if (g.level.stand) return "The raids are the same every time. A lane with few raiders can spare a chicken for this one.";
+  if (tally.early >= 3) return `You sent ${tally.early} waves early. The corn is good, but only once every lane is holding.`;
+  if (!g.belt && !tally.promoted) return "Nobody was promoted. Tap a thrower to make her worth nearly two, in one square.";
+  return "It was close. A little more in every lane before the big raids.";
+}

@@ -1,0 +1,158 @@
+import {
+  FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, inBarrow, isPuzzle, isStill, nightLabel, railOf, refundOf, whyNotPromote,
+  type FlockId, type Game, type Level,
+} from "../../game";
+import type { Ui } from "../../render/scene";
+import type { Outcome, Own, Pair } from "./Battle";
+
+// What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
+
+/** What kind of night it is, for the sheets. */
+export interface About {
+  level: Level;
+  /** Played the hard way, by choice. */
+  hard: boolean;
+  /** Which yard this is of a run, from 0, and the bales kept over the nights before it. */
+  streak?: number;
+  kept: number;
+  own?: Own;
+  pair?: Pair;
+}
+
+// ---- Under the tray ----
+
+/** Ticks the line about promoting stays up, if nobody takes it up on it. */
+const LESSON = 12 * HZ;
+
+/** What the player has still to be shown: the tick at which there was first corn to spare for promoting, whether they have got the idea, and whether a golden cob wants explaining. */
+export interface Lesson {
+  from: number;
+  learnt: boolean;
+  gold: boolean;
+}
+
+/** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
+export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
+  if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
+  if (ui.shooing) {
+    const b = ui.pointer && ui.shoos;
+    return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : "half"} her corn.`;
+  }
+  if (ui.wheeling) {
+    const b = inBarrow(g);
+    const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";
+    return `${ui.dragging ? "Let go in" : "Tap"} a lane to wheel ${b ? FLOCK[b.kind].name : "it"} there.${more}`;
+  }
+  if (ui.gilding) return ui.gilds ? `${FLOCK[ui.gilds].name}: ${GOLDEN_LINE[ui.gilds]}` : "Tap a chicken to give her the golden cob.";
+  if (g.nests) {
+    if (g.status !== "playing") return "";
+    if (ui.sending) return `Tap past the chalk line to send the ${RAIDERS[ui.sending].name.toLowerCase()}.`;
+    return g.tally.lost || g.nests.some(Boolean) ? "" : `Pick a raider. Each Goldie eaten pays ${GOLDIE_PAYS} corn.`;
+  }
+  if (g.eggs?.length && !ui.selected && g.eggs.length > g.level.eggs!.from + 6 && !g.raiders.length) return "Tap an egg to crack it. The speckled ones have a chicken in.";
+  if (ui.selected) {
+    // She can be in hand before she can go down, when her number was pressed with another bird held.
+    const { name, tip } = FLOCK[ui.selected];
+    if (!g.belt && g.recharge[ui.selected] > 0) return `${name} is not ready yet.`;
+    if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
+    return `${tip} Tap a square.`;
+  }
+  const playing = g.status === "playing";
+  if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
+  // Until it has been done once, where there has not been a barrow before or the night hangs on it.
+  if (playing && g.barrow && !g.barrow.trips && boundFor(g.barrow) === g.barrow.row && g.wave < 3 && inBarrow(g)) return "Drag the wheelbarrow to another lane, or tap it and then a lane.";
+  if (isStill(g)) {
+    if (ui.focus) return "";
+    return g.birds.length ? "Press Go when the yard is set out. Until then Shoo gives back every cob." : "That is all the corn there is. The boards by the hedge show who is coming.";
+  }
+  if (g.gold > 0 && lesson.gold) return "Tap the golden cob, then a chicken to give it to.";
+  if (g.belt && !g.level.eggs && g.tally.placed === 0) return "Tap a card on the belt, then a square.";
+  return playing && g.level.id === 1 ? firstNight(g) : "";
+}
+
+function firstNight(g: Game): string {
+  const has = (k: FlockId) => g.birds.some((b) => b.kind === k);
+  if (g.drops.some((d) => d.landed) && g.tally.corn === 0) return "Tap the corn to pick it up.";
+  if (!has("goldie")) return g.corn >= 50 ? "Tap Goldie's card, then a square by the henhouse." : "";
+  if (!has("henrietta")) return g.corn >= 100 ? "Now Henrietta, a few squares out. She throws eggs." : "Corn buys chickens. Pick up every piece.";
+  if (g.wave <= 2) return "A fox in a lane with no egg-thrower walks straight in.";
+  return g.wave <= 4 ? "Ready early? Send them: the sooner, the more corn." : "";
+}
+
+// ---- On the sheets ----
+
+/** What to say about the ground, before the night starts. */
+export function groundNotes(level: Level): string[] {
+  const t = level.terrain ?? {};
+  const notes: string[] = [];
+  if (t.pond?.length) notes.push(`${t.pond.length > 1 ? "Flooded lanes" : "A flooded lane"}: only Puddles can go on water.`);
+  if (level.stand) notes.push("Nothing moves until you press Go. No corn falls, there are no bales, and the raids are the same every time.");
+  if (level.belt && !level.eggs) notes.push("Every card is free. Send a wave early and the next card comes at once.");
+  if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");
+  if (t.mud?.length) notes.push("Mud: no chicken stands in it, and raiders wade.");
+  if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
+  if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
+  if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
+  return notes;
+}
+
+/** The small line over a sheet's heading. */
+export function eyebrowOf({ level, own, streak, pair }: About): string {
+  if (own) return own.eyebrow;
+  if (level.leg) return `One long night: ${level.leg} of ${LEVELS.length}`;
+  if (level.stand) return "Last stand";
+  if (streak !== undefined) return `Yard ${streak + 1}`;
+  if (level.eggs) return "Crack the eggs";
+  if (level.den) return "The foxes' turn";
+  if (pair) return `Night ${level.id}, for two`;
+  if (level.endless) return "The endless night";
+  if (level.daily) return `Daily yard, ${level.daily}`;
+  return level.special ? "A night off the main road" : `Night ${level.id} of ${LEVELS.length}`;
+}
+
+export function heldHead({ level, hard, own }: About, stars: number): string {
+  if (hard || (own && level.hard)) return "Held with nothing to spare";
+  if (level.leg === LEVELS.length) return "All ten in one long night";
+  if (level.stand) return "Held to the last cob";
+  if (level.den) return "Every egg in the valley";
+  if (level.eggs) return "Not one bad egg left";
+  return stars === 3 ? "Not a feather out of place" : stars === 2 ? "The eggs are safe" : "Held, just";
+}
+
+const FEW = ["None", "One", "Two", "Three", "Four"] as const;
+
+/** How well it was held, or "" for an ordinary night, which has its stars to say so. */
+export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; hardDone: boolean }, hasNext: boolean): string {
+  if (hard) return before.hardDone ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
+  if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
+  if (level.leg) return `${kept + r.bales} of ${level.leg * ROWS} bales kept${hasNext ? " so far. On to the next, with a clear yard and new cards." : "."}`;
+  if (level.den) return `${r.corn} corn left${streak !== undefined ? ", and it goes on with you." : " over."}`;
+  if (level.eggs) return streak !== undefined ? "The next one is worse." : "All cracked, and nothing got through.";
+  if (own && level.hard) return "No bales, and nothing got through.";
+  if (own) return r.stars === 3 ? "Every bale still standing." : `${FEW[r.bales]} of the five bales still standing.`;
+  if (!level.daily) return "";
+  const { best } = before;
+  const beside = r.score <= best ? `. Best today ${best.toLocaleString()}` : best > 0 ? `, up from ${best.toLocaleString()}` : "";
+  return `Score ${r.score.toLocaleString()}${beside}.`;
+}
+
+/** The top of the sheet for a night that was lost. */
+export function lostWords(about: About, r: Outcome, best: number): { eyebrow: string; head: string; line?: string } {
+  const { level, streak } = about;
+  const beaten = (n: number) => (n > best ? "That is your best yet." : `Your best is ${best}.`);
+  if (level.endless) return { eyebrow: "The endless night", head: `${r.waves} ${r.waves === 1 ? "wave" : "waves"} turned back`, line: beaten(r.waves) };
+  if (level.leg) {
+    const held = level.leg - 1;
+    return {
+      eyebrow: "One long night",
+      head: held === 0 ? "No nights held" : held === 1 ? "One night held" : `${held} nights held`,
+      line: best > held ? `Your best is ${best}.` : held ? "You have never got further." : "It ends at the first one lost, and that was the first.",
+    };
+  }
+  if (streak !== undefined) return { eyebrow: eyebrowOf(about), head: `${streak} ${streak === 1 ? "yard" : "yards"} ${level.den ? "robbed" : "cleared"}`, line: beaten(streak) };
+  if (isPuzzle(level)) return { eyebrow: eyebrowOf(about), head: level.den ? "Home hungry" : "They got the eggs" };
+  return {
+    eyebrow: nightLabel(level), head: "They got the eggs",
+    line: level.daily && `Score ${r.score.toLocaleString()}.${best > r.score ? ` Best today ${best.toLocaleString()}.` : ""}`,
+  };
+}

@@ -1,0 +1,334 @@
+import type { FlockId, Game, Raider, RaiderId } from "../../game/core/types";
+import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
+import { FLOCK } from "../../game/birds/flock";
+import { ROWS } from "../../game/nights/levels";
+import { SEND_PRICE } from "../../game/puzzles/puzzles";
+import { RAIDERS } from "../../game/raiders/raiders";
+import { fogAt } from "../../game/core/sight";
+import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
+import { UPGRADES } from "../../game/birds/upgrades";
+import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
+import { beltCardAt } from "./belt";
+import { face } from "./coming";
+import { raiderHeight, raiderLength } from "../figures/critters";
+import { BAR_H, CELL, inRect, standY, type Layout } from "../layout";
+import type { Ui } from "../scene";
+import { fontOf, text } from "../text";
+import { drawCorn, drawStar, fillRound } from "../yard/things";
+import { Kept } from "./tray";
+
+// The panel about a raider that has been tapped, or about a card that is held still: what it is, how it is
+// doing, and what to do about it or with it. It is kept as a picture and painted again only when it changes.
+
+type Ctx = CanvasRenderingContext2D;
+
+export interface CardRef {
+  /** Which card, so that moving to the next one is noticed. */
+  key: string;
+  bird?: FlockId;
+  raider?: RaiderId;
+  /** The middle of it, across the stage. */
+  x: number;
+}
+
+export type Detail =
+  /** `until` is on the clock on the wall, in milliseconds: it closes by itself. */
+  | { kind: "raider"; id: number; until: number }
+  | { kind: "card"; card: CardRef; hover: boolean; until: number };
+
+// ---- What to say ----
+
+/** A line about a raider, and the birds it is about. Without any of those in hand it is not worth saying. */
+type Tip = [line: string, ...needs: FlockId[]];
+
+const DEAL: Record<RaiderId, readonly Tip[]> = {
+  fox: [["Anything that throws will see it off."], ["Nine of Henrietta's eggs do it.", "henrietta"]],
+  bucket: [["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."]],
+  weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
+  magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"]],
+  hawk: [["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"], ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."]],
+  badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants three throwers in the lane."]],
+  mole: [["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"], ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."]],
+  wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants everything you have in the lane."]],
+  reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
+  bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
+};
+
+/** One or two lines on what to do about a raider, as it is just now, with the cards there are. */
+export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot">, hand: readonly FlockId[]): string[] {
+  if (r.kind === "magpie" && r.fleeing) return [r.loot > 0 ? "It has your corn. Knock it down to get it back." : "On its way home with nothing."];
+  if (r.kind === "mole" && !r.under) return ["Up, and behind your throwers.", hand.includes("tom") ? "Tom in the first square holds it up." : "A thrower in the first square can still hit it."];
+  if (r.kind === "hawk" && !r.flying) return ["Down on the grass, and no tougher than a fox."];
+  const [first, ...rest] = DEAL[r.kind];
+  const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1);
+  return next ? [first[0], next[0]] : [first[0]];
+}
+
+/** What a bird is for, where the almanac takes longer over it. */
+const JOB: Record<FlockId, string> = {
+  goldie: "Put her at the back, early, and often.",
+  henrietta: "Throws at the nearest raider in her lane.",
+  tom: "Stand him in front. Hawks cannot fly over him.",
+  shelly: "Goes off under the first raider to step on her.",
+  pepper: "Goes off at once, on every raider near her.",
+  clover: "Raiders in honey walk and bite at half speed.",
+  puddles: "Each stone skips on to a second raider. She floats.",
+  pip: "Two eggs for every one of Henrietta's.",
+  rusty: "Shoves raiders back in three lanes, moles and hawks too.",
+  ziggy: "Goes through every raider in the lane, buckets and all.",
+  duke: "Jolts everything near where it lands, moles too.",
+  dot: "Lights her lane in fog. A clod brings down a hawk.",
+};
+const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod" } as const;
+
+const secs = (s: number) => String(Math.round(s * 10) / 10);
+
+/** What she throws or does, and how often, with her upgrade and any boons counted in. */
+export function doesWhat(g: Game, k: FlockId): string {
+  const m = modsFor(g, k);
+  const t = THROWS[k];
+  if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${secs(t.every * m.pace)} seconds, ${Math.round(t.dmg * m.dmg)} each.`;
+  if (k === "goldie") return `${cobValue(g)} corn every ${Math.round(GOLDIE_EVERY * m.pace)} seconds.`;
+  if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
+  if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
+  if (k === "rusty") return `Crows every ${RUSTY_EVERY} seconds, with raiders about.`;
+  return "Throws nothing.";
+}
+
+/** The foxes' side of it: what each raider is good for, when it is the player who sends them. */
+const ERRAND: Partial<Record<RaiderId, string>> = {
+  fox: "Cheap. Anything that throws will stop one.",
+  weasel: "Quick enough to get past one thrower.",
+  bucket: "The bucket takes the eggs. Quills go through it.",
+  hawk: "Flies over the first chicken, but not over Tom.",
+  mole: "Under the whole lane, and up by the henhouse.",
+  badger: "Takes a lot of eggs, and eats through anyone.",
+};
+const paceWord = (kind: RaiderId) => (RAIDERS[kind].speed >= 0.4 ? "Quick" : RAIDERS[kind].speed >= 0.2 ? "Steady" : "Slow");
+
+// ---- What was tapped ----
+
+/** How far off the grass something in the air is drawn. */
+const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : 0);
+/** Half of the least there is to hit, for a thumb: about forty pixels on the smallest phone. */
+const THUMB = 35;
+
+/** The middle of a raider, as it is drawn. */
+const middle = (l: Layout, r: Raider) => ({
+  x: l.fx + r.x * CELL + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2),
+  y: standY(l, r.row) - aloft(r) - (r.under ? 6 : raiderHeight(r.kind) / 2),
+});
+
+/** The raider under a point: the nearest, if there are several. Not one that is lost in the fog. */
+export function raiderAt(g: Game, l: Layout, x: number, y: number): Raider | null {
+  let best: Raider | null = null;
+  let near = Infinity;
+  for (const r of g.raiders) {
+    if (r.hp <= 0 || r.x + 0.3 > fogAt(g, r.row)) continue;
+    const at = middle(l, r);
+    const dx = Math.max(0, Math.abs(x - at.x) - Math.max(0, raiderLength(r.kind) / 2 - THUMB));
+    const dy = Math.max(0, Math.abs(y - at.y) - Math.max(0, raiderHeight(r.kind) / 2 - THUMB));
+    if (dx > THUMB + 4 || dy > THUMB + 8) continue;
+    const far = Math.hypot(x - at.x, y - at.y);
+    if (far < near) {
+      near = far;
+      best = r;
+    }
+  }
+  return best;
+}
+
+/** The card under a point, of whichever kind the night has. */
+export function cardAt(g: Game, l: Layout, ui: Ui, x: number, y: number): CardRef | null {
+  if (y > BAR_H) return null;
+  const c = beltCardAt(g, l, x, y);
+  if (c) return { key: `belt ${c.id}`, bird: c.kind, x };
+  const i = l.cards.findIndex((r) => inRect(r, x, y, 2));
+  if (i < 0) return null;
+  const at = l.cards[i].x + l.cards[i].w / 2;
+  if (ui.pack) return ui.pack[i] ? { key: ui.pack[i], raider: ui.pack[i], x: at } : null;
+  return ui.flock[i] ? { key: ui.flock[i], bird: ui.flock[i], x: at } : null;
+}
+
+// ---- The panel ----
+
+const PAD = 16;
+const TITLE = 27;
+const LINE = 21;
+const EDGE = 8;
+/** It is made wider, up to this, to save a line running over. */
+const WIDEST = 480;
+const STEEL = "#7f8a93";
+const SOFT = "#6b5544";
+
+interface Content {
+  key: string;
+  /** The least it is wide. */
+  w: number;
+  title: string;
+  side: string;
+  /** Small things in a row under the title. The first may be a price. */
+  facts: string[];
+  price: number | null;
+  lines: string[];
+  star: string;
+  face: RaiderId | null;
+  bars: { now: number; full: number; color: string; word: string }[];
+}
+
+function content(g: Game, ui: Ui, d: Detail): Content | null {
+  const blank = { side: "", facts: [], price: null, star: "", face: null, bars: [] };
+  if (d.kind === "raider") {
+    const r = g.raiders.find((o) => o.id === d.id);
+    if (!r || r.hp <= 0) return null;
+    const def = RAIDERS[r.kind];
+    const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
+    const lines = g.nests ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
+    if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
+    const hp = Math.ceil(r.hp);
+    const armor = Math.ceil(r.armor);
+    const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
+    // The bucket goes first, so it is the bar on top.
+    if (armor > 0) bars.unshift({ now: armor, full: Math.max(def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
+    return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: def.name, lines, face: r.kind, bars };
+  }
+  const { bird, raider } = d.card;
+  if (raider) {
+    const def = RAIDERS[raider];
+    const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
+    return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: SEND_PRICE[raider] ?? null, facts, lines: [ERRAND[raider] ?? ""] };
+  }
+  if (!bird) return null;
+  const def = FLOCK[bird];
+  const up = g.upgrades.includes(bird) ? `${UPGRADES[bird].name}: ${UPGRADES[bird].line}` : "";
+  const price = g.belt ? null : costOf(g, bird);
+  const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
+  const lines = [doesWhat(g, bird), JOB[bird]];
+  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${up}`, w: 410, title: def.name, side: def.role, price, facts, lines, star: up };
+}
+
+/** Breaks a line to fit. */
+function wrap(pen: Ctx, s: string, w: number): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (const word of s.split(" ")) {
+    const more = line ? `${line} ${word}` : word;
+    if (line && pen.measureText(more).width > w) {
+      out.push(line);
+      line = word;
+    } else line = more;
+  }
+  return line ? [...out, line] : out;
+}
+
+export class DetailView {
+  private picture = new Kept();
+  private w = 0;
+  private h = 0;
+  /** Which raider it is about, and where the panel was put: it stays there to be read, and moves only when its raider walks out from under it. */
+  private about = -1;
+  private x = 0;
+
+  /** `k` is pixels to a unit. */
+  draw(ctx: Ctx, g: Game, l: Layout, ui: Ui, k: number) {
+    const d = ui.detail!;
+    const c = content(g, ui, d);
+    if (!c) return;
+    if (this.picture.stale(c.key, l, k)) this.paint(c, k);
+    const { w, h } = this;
+    const most = l.sw - EDGE - w;
+    let tip: number;
+    let y: number;
+    let under = true;
+    if (d.kind === "card") {
+      this.about = -1;
+      tip = d.card.x;
+      this.x = Math.max(EDGE, Math.min(most, tip - w / 2));
+      y = BAR_H + 14;
+    } else {
+      const r = g.raiders.find((o) => o.id === d.id)!;
+      tip = middle(l, r).x;
+      if (this.about !== d.id) this.x = tip - w / 2;
+      this.about = d.id;
+      this.x = Math.max(EDGE, Math.min(most, Math.max(tip - w + 34, Math.min(tip - 34, this.x))));
+      const above = standY(l, r.row) - aloft(r) - raiderHeight(r.kind) - 26 - h;
+      // Under it in the top lanes, where there is no room above, and never over its own lane.
+      under = r.row < ROWS - 2 && above < BAR_H + 40;
+      y = under ? l.fy + (r.row + 1) * CELL + 14 : Math.max(BAR_H + 6, above);
+    }
+    const x = Math.round(this.x * k) / k;
+    y = Math.round(y * k) / k;
+    const tx = Math.max(x + 26, Math.min(x + w - 26, tip));
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    const edge = under ? y + 2 : y + h - 2;
+    ctx.moveTo(tx - 13, edge);
+    ctx.lineTo(tx, edge + (under ? -15 : 15));
+    ctx.lineTo(tx + 13, edge);
+    ctx.closePath();
+    ctx.fill();
+    this.picture.show(ctx, Math.round(x * k), Math.round(y * k));
+  }
+
+  private paint(c: Content, k: number) {
+    const { pen } = this.picture;
+    const left = c.face ? 60 : 0;
+    pen.font = fontOf(500, LINE);
+    const w = (this.w = Math.min(WIDEST, Math.max(c.w, ...c.lines.map((s) => Math.ceil(pen.measureText(s).width) + PAD * 2 + 2))));
+    const inner = w - PAD * 2;
+    const lines = c.lines.flatMap((s) => wrap(pen, s, inner));
+    const star = c.star ? wrap(pen, c.star, inner - 26) : [];
+    const head = c.face ? 38 + c.bars.length * 21 : 40;
+    const facts = c.facts.length ? 30 : 0;
+    this.h = PAD - 4 + head + facts + lines.length * 26 + (star.length ? star.length * 26 + 8 : 0) + 10;
+    // The five below are the shadow.
+    this.picture.wipe(w * k, (this.h + 5) * k, k);
+    fillRound(pen, 0, 5, w, this.h, 18, "rgba(20,8,2,0.3)");
+    fillRound(pen, 0, 0, w, this.h, 18, CREAM);
+
+    let y = PAD - 4;
+    if (c.face) {
+      pen.save();
+      pen.translate(PAD + 23, PAD + 24);
+      pen.scale(1.2, 1.2);
+      face(pen, c.face, 0, 0);
+      pen.restore();
+    }
+    text(pen, c.title, PAD + left, y + 25, TITLE, INK, "left", 700, 0);
+    if (c.side) text(pen, c.side, w - PAD, y + 24, LINE, BARN, "right", 600, 0);
+    c.bars.forEach((b, i) => {
+      const by = y + 38 + i * 21;
+      const long = inner - left - 118;
+      fillRound(pen, PAD + left, by, long, 11, 5.5, CREAM_DEEP);
+      fillRound(pen, PAD + left, by, Math.max(11, long * Math.min(1, b.now / b.full)), 11, 5.5, b.color);
+      text(pen, b.word, w - PAD, by + 12, 19, INK, "right", 600, 0);
+    });
+    y += head;
+    if (facts) {
+      let x = PAD;
+      const say = (s: string) => {
+        text(pen, s, x, y + 18, LINE, SOFT, "left", 600, 0);
+        x += pen.measureText(s).width + 20;
+      };
+      if (c.price !== null) {
+        drawCorn(pen, x + 9, y + 11, 11);
+        x += 25;
+        say(String(c.price));
+      }
+      c.facts.forEach(say);
+      y += facts;
+    }
+    for (const s of lines) {
+      text(pen, s, PAD, y + 18, LINE, INK, "left", 500, 0);
+      y += 26;
+    }
+    if (star.length) {
+      y += 6;
+      drawStar(pen, PAD + 9, y + 12, 9, STRAW_DEEP);
+      for (const s of star) {
+        text(pen, s, PAD + 26, y + 18, LINE, INK, "left", 500, 0);
+        y += 26;
+      }
+    }
+  }
+}

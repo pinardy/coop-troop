@@ -1,0 +1,82 @@
+import type { FlockId, Game } from "../../game/core/types";
+import { COLS, ROWS } from "../../game/nights/levels";
+import { BOOT_REACH, PEPPER_REACH, RUSTY_REACH, THROWS } from "../../game/core/engine";
+import { fogAt, seesTo } from "../../game/core/sight";
+import { modsFor } from "../../game/core/stats";
+import { CELL, type Layout } from "../layout";
+
+// Which squares a bird would reach from a square, lit up while she is in hand. It is worked out from
+// what the engine goes by, so the squares are never a guess.
+
+type Ctx = CanvasRenderingContext2D;
+
+export interface Reached {
+  row: number;
+  col: number;
+  /** 1 for what she does there in full, 0.5 where only the edge of it, or a jolt, gets to. */
+  strength: 1 | 0.5;
+  /** Lost in the fog just now, so it has to be drawn over it. */
+  fog: boolean;
+}
+
+/** The squares `kind` would reach if she stood on this one. */
+export function reachOf(g: Game, kind: FlockId, row: number, col: number): Reached[] {
+  const out: Reached[] = [];
+  const mid = col + 0.5;
+  const { reach } = modsFor(g, kind);
+  /** Adds the squares of a lane that lie between two points on it, unless they are there already. */
+  const lane = (r: number, from: number, to: number, most: 1 | 0.5 = 1) => {
+    if (r < 0 || r >= ROWS) return;
+    for (let c = Math.max(0, Math.floor(from)); c < Math.min(COLS, to); c++) {
+      const part = Math.min(to, c + 1) - Math.max(from, c);
+      // A sliver of a square is not worth promising.
+      if (part < 0.3 || out.some((o) => o.row === r && o.col === c)) continue;
+      out.push({ row: r, col: c, strength: part < 0.75 ? 0.5 : most, fog: c >= fogAt(g, r) });
+    }
+  };
+  if (kind === "pepper") {
+    for (const r of [row, row - 1, row + 1]) lane(r, mid - PEPPER_REACH - reach, mid + PEPPER_REACH + reach);
+  } else if (kind === "rusty") {
+    for (const r of [row, row - 1, row + 1]) lane(r, col + 0.1, mid + RUSTY_REACH + reach);
+  } else if (THROWS[kind]) {
+    // Her lantern comes with her, so Dot sees all of a lane that is still dark.
+    const far = seesTo(g, row, col, kind === "dot");
+    lane(row, col + 0.15, far);
+    // A boot lands a little short of what it is thrown at, and jolts either side of where it lands.
+    if (kind === "duke") for (const r of [row, row - 1, row + 1]) lane(r, col, far - 0.3 + BOOT_REACH + reach, 0.5);
+  } else lane(row, col, col + 1);
+  return out;
+}
+
+const EDGE = 3;
+
+/** Lights the squares, with a line round the outside of them. `fog` picks which: those on the grass go under the birds, and those in the fog over it. */
+export function drawReach(ctx: Ctx, l: Layout, cells: readonly Reached[], fog: boolean) {
+  const has = (row: number, col: number) => cells.some((c) => c.row === row && c.col === col && c.strength === 1);
+  const mine = cells.filter((c) => c.fog === fog);
+  if (!mine.length) return;
+  // Cream shows up on grass, mud and water. Fog is nearly as pale, so there it is straw.
+  const [full, part] = fog ? ["rgba(240,194,79,0.42)", "rgba(240,194,79,0.2)"] : ["rgba(255,246,227,0.26)", "rgba(255,246,227,0.17)"];
+  for (const c of mine) {
+    ctx.fillStyle = c.strength === 1 ? full : part;
+    ctx.fillRect(l.fx + c.col * CELL, l.fy + c.row * CELL, CELL, CELL);
+  }
+  ctx.beginPath();
+  for (const c of mine) {
+    if (c.strength !== 1) continue;
+    const x0 = l.fx + c.col * CELL + EDGE / 2;
+    const y0 = l.fy + c.row * CELL + EDGE / 2;
+    const x1 = x0 + CELL - EDGE;
+    const y1 = y0 + CELL - EDGE;
+    // Joined to its neighbour, a side has no line and those next to it run right up to the edge.
+    const left = has(c.row, c.col - 1) ? x0 - EDGE / 2 : x0;
+    const right = has(c.row, c.col + 1) ? x1 + EDGE / 2 : x1;
+    if (left === x0) { ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); }
+    if (right === x1) { ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); }
+    if (!has(c.row - 1, c.col)) { ctx.moveTo(left, y0); ctx.lineTo(right, y0); }
+    if (!has(c.row + 1, c.col)) { ctx.moveTo(left, y1); ctx.lineTo(right, y1); }
+  }
+  ctx.strokeStyle = fog ? "rgba(255,246,227,0.85)" : "rgba(255,246,227,0.7)";
+  ctx.lineWidth = EDGE;
+  ctx.stroke();
+}

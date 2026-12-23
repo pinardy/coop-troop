@@ -1,0 +1,59 @@
+/* Linking up two devices. */
+.together {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  max-width: 44em;
+  margin: 0 auto;
+}
+
+.together p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.together h3 {
+  margin: 0.3em 0 0;
+  font-size: 1.05em;
+  color: var(--straw);
+}
+
+.together .name {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-weight: 500;
+}
+
+.together input {
+  padding: 0.5em 0.7em;
+  border: 2px solid rgba(255, 246, 227, 0.35);
+  border-radius: 0.6em;
+  /* As for a code. */
+  font: 500 16px var(--font);
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.55);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.together input::placeholder {
+  color: rgba(255, 246, 227, 0.55);
+}
+
+.together .stars {
+  margin: 0;
+}
+
+.pair-nights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4em 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coming.pal {
+  color: var(--straw);
+}

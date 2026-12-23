@@ -1,0 +1,82 @@
+import type { Game, Level, RaiderId, FlockId, BoonId, Who } from "../core/types";
+import { callEarly, collectNear, place, shoo } from "../core/engine";
+import { wheel } from "../nights/barrow";
+import { placeFromBelt } from "../nights/belt";
+import { takeBoon } from "../nights/boons";
+import { gild } from "../nights/golden";
+import { promote, rebuild } from "../birds/grow";
+import { crack, send } from "../puzzles/puzzles";
+import { undo } from "../core/undo";
+
+// Everything a player can do to a yard, as plain data, and what it takes for two of them to do it to the same
+// yard from two devices. Each has corn and cards of their own, and either's corn comes to both.
+
+export type Act =
+  | { k: "place"; bird: FlockId; row: number; col: number }
+  | { k: "card"; id: number; row: number; col: number }
+  | { k: "shoo"; row: number; col: number }
+  | { k: "undo" }
+  | { k: "corn"; x: number; y: number; r: number }
+  | { k: "early" }
+  | { k: "promote"; row: number; col: number; rank: 1 | 2 }
+  | { k: "rebuild"; row: number }
+  | { k: "gild"; row: number; col: number }
+  | { k: "crack"; id: number }
+  | { k: "send"; raider: RaiderId; row: number; col: number }
+  | { k: "wheel"; row: number }
+  | { k: "boon"; id: BoonId };
+
+/** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
+export function as<T>(g: Game, who: Who, run: () => T): T {
+  if (!g.mate || g.who === who) return run();
+  const was = g.who;
+  swap(g, who);
+  try {
+    return run();
+  } finally {
+    swap(g, was);
+  }
+}
+
+/** Leaves one player's corn and cards uppermost, for the device that player is at. */
+export function sitAs(g: Game, who: Who) {
+  if (g.mate && g.who !== who) swap(g, who);
+}
+
+function swap(g: Game, who: Who) {
+  const other = g.mate!;
+  g.mate = { corn: g.corn, recharge: g.recharge };
+  g.corn = other.corn;
+  g.recharge = other.recharge;
+  g.who = who;
+}
+
+/** Does it, if it can be done. An act that has come from another device is checked just as a tap here would be. */
+export function act(g: Game, a: Act, who: Who = 0): boolean {
+  // Only one chicken can be on the rail, so she is the one that is meant, though the other player may have wheeled her off in the meantime.
+  if (g.barrow && (a.k === "shoo" || a.k === "promote" || a.k === "gild") && a.col === g.barrow.col) a = { ...a, row: g.barrow.row };
+  return as(g, who, () => {
+    switch (a.k) {
+      case "place": return place(g, a.bird, a.row, a.col);
+      case "card": return placeFromBelt(g, a.id, a.row, a.col);
+      case "shoo": return shoo(g, a.row, a.col);
+      case "undo": return undo(g);
+      case "corn": return collectNear(g, a.x, a.y, a.r) > 0;
+      case "early": return callEarly(g) >= 0;
+      case "promote": return promote(g, a.row, a.col, a.rank);
+      case "rebuild": return rebuild(g, a.row);
+      case "gild": return gild(g, a.row, a.col);
+      case "crack": return crack(g, a.id);
+      case "send": return send(g, a.raider, a.row, a.col);
+      case "wheel": return wheel(g, a.row);
+      case "boon": return takeBoon(g, a.id);
+      default: return false;
+    }
+  });
+}
+
+/** How many cards each player takes. */
+export const PAIR_CARDS = 4;
+
+/** A night for two: the same raiders, and more of them. */
+export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * 1.75 });

@@ -1,0 +1,58 @@
+import type { Bird, Game, RaiderId, Wave } from "./types";
+import { isBoss } from "../raiders/bosses";
+import { HZ, NOWHERE, ROWS, fogFrom } from "../nights/levels";
+import { RAIDER_ORDER } from "../raiders/raiders";
+
+// What the throwers can see, and what lifts the fog: a crow, for a few seconds, and Dot's lantern
+// for as long as she stands there.
+
+/** The furthest a chicken will throw at a raider. */
+const THROW_TO = 9.45;
+/** Even in fog a bird sees what is nearly on top of her: this far past the middle of her square. */
+const CLOSE = 1.6;
+/** How long a crow keeps the fog off, in ticks. */
+export const CLEAR_TICKS = 4 * HZ;
+/** How far into the fog Rusty can hear a raider, in squares. */
+const EARSHOT = 1.5;
+/** A crow that carries this far into the fog does enough by itself. */
+const FAR_ENOUGH = 1;
+
+/** The first column lost in the fog in this lane just now, or a number past the end of it when the lane is clear. */
+export function fogAt(g: Game, row: number): number {
+  const from = fogFrom(g.level);
+  if (from >= NOWHERE || g.clear[row] > 0) return NOWHERE;
+  return g.birds.some((b) => b.kind === "dot" && Math.abs(b.row - row) <= (b.rank === 2 ? 1 : 0)) ? NOWHERE : from;
+}
+
+/** How far along lane `row` a bird in column `col` can throw at anything. `lit` is for asking about a lane as if it had a lantern. */
+export const seesTo = (g: Game, row: number, col: number, lit = false): number =>
+  Math.min(THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
+
+/**
+ * Whether Rusty should crow at the fog, with nobody in his reach. Out in front his crow carries into it, and it is
+ * better kept for shoving. From further back it does not, so there he crows when someone is just inside it.
+ */
+export function hearsFog(g: Game, b: Bird, reachesTo: number): boolean {
+  const from = fogFrom(g.level);
+  if (from >= NOWHERE || reachesTo >= from + FAR_ENOUGH) return false;
+  return g.raiders.some((r) => !r.under && r.kind !== "magpie" && Math.abs(r.row - b.row) <= 1 && r.x > fogAt(g, r.row) && r.x <= from + EARSHOT);
+}
+
+/** Blows the fog off the lanes a crow covers. Nothing happens on a night without any. */
+export function blowClear(g: Game, row: number) {
+  if (fogFrom(g.level) >= NOWHERE) return;
+  const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < ROWS);
+  for (const r of rows) g.clear[r] = CLEAR_TICKS;
+  g.events.push({ type: "clear", rows });
+}
+
+/** One tick of fog drifting back. */
+export function sightStep(g: Game) {
+  for (let row = 0; row < g.clear.length; row++) if (g.clear[row] > 0) g.clear[row]--;
+}
+
+/** Who is in a wave, and how many of each: a boss first, then the rest in the order they are met. */
+export function whoComes(w: Wave): { kind: RaiderId; n: number }[] {
+  const out = RAIDER_ORDER.map((kind) => ({ kind, n: w.spawns.filter((s) => s.kind === kind).length })).filter((o) => o.n > 0);
+  return [...out.filter((o) => isBoss(o.kind)), ...out.filter((o) => !isBoss(o.kind))];
+}

@@ -1,0 +1,198 @@
+import {
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS,
+  basketYard, denRun, hardLevel, isStill, levelById, longNight, makeRaider, newGame, nightLabel, settle, todayKey,
+  type FlockId, type Game, type Level, type RaiderId,
+} from "../../game";
+import { PUZZLE_YARDS, STARRED } from "./save";
+import { store, stored } from "./store";
+
+// A night in progress, kept so that it is still there after the page has been closed. A yard is plain
+// data, so what is kept is the yard itself and what it takes to put the screen back round it.
+// There is one of these at most. Like the save, it may fail to be written or read, and one that does not
+// fit the game as it is now is dropped.
+
+/** A yard to play: which, and for one of the runs, how far along it is and the corn or the count of bales brought to it. */
+export interface Yard {
+  level: number;
+  go: number;
+  streak?: number;
+  corn?: number;
+  bales?: number;
+  /** Opens on the hard way. */
+  hard?: boolean;
+}
+
+/** What the yard's own screen knows about the night. */
+export interface Going {
+  g: Game;
+  hard: boolean;
+  /** The cards taken, and the raiders met so far. */
+  loadout: FlockId[];
+  met: RaiderId[];
+}
+
+export interface Night extends Going {
+  yard: Yard;
+  /** One long night, stopped between two nights. The yard is the one that comes next, with nothing done in it yet. */
+  between?: boolean;
+}
+
+/** Corn a run of the foxes' yards starts with. */
+const RUN_CORN = 250;
+
+export function yardFor({ level, go, streak = 0, corn = RUN_CORN }: Yard): Level {
+  if (level === BASKET_ID) return basketYard(streak);
+  if (level === DEN_ID) return denRun(streak, go & 0x7fffffff, corn);
+  if (level === LONG_ID) return longNight(streak);
+  return levelById(level);
+}
+
+const KEY = "coop-troop/night";
+/** Goes up when what is kept changes in a way the checks below would not notice. */
+const VERSION = 1;
+
+/** The night, where the browser would not store it: it then lasts as long as the page does. */
+let memory: string | null = null;
+
+/** The night in progress as text, for the page's host to hold across a reload as well. */
+export const nightText = () => memory ?? stored(KEY);
+/** Takes that back, if the browser has none of its own. */
+export function adoptNight(text: unknown) {
+  if (typeof text === "string" && nightText() === null) memory = text;
+}
+
+export function keepNight(yard: Yard, { g, hard, loadout, met }: Going) {
+  const { level, go, streak, corn, bales } = yard;
+  // The level is worked out again from its number, and what happened this tick has been seen already.
+  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales }, day: g.level.daily, hard, loadout, met, g: { ...g, level: undefined, events: [] } }));
+}
+
+/** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. */
+export function keepBetween({ level, go, streak, bales }: Yard) {
+  write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales } }));
+}
+
+function write(text: string) {
+  memory = store(KEY, text) ? null : text;
+  // Full, perhaps. An older night must not be left there to come back in place of this one.
+  if (memory) store(KEY, null);
+}
+
+export function forgetNight() {
+  memory = null;
+  store(KEY, null);
+}
+
+/** The night there is to go back to, if there is one. */
+export function waitingNight(): Night | null {
+  const text = nightText();
+  if (text === null) return null;
+  const night = readNight(text);
+  if (!night) forgetNight();
+  return night;
+}
+
+type Loose = Record<string, unknown>;
+const kindOf = (x: unknown) => (x === null || x === undefined ? "none" : Array.isArray(x) ? "list" : typeof x);
+const isThing = (x: unknown): x is Loose => kindOf(x) === "object";
+const whole = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
+const among = (list: readonly string[]) => (k: unknown) => list.includes(k as string);
+
+/** Whether everything `model` has is there in `x` and of the same kind. Where the model has nothing, anything goes. */
+const like = (x: unknown, model: object): x is Loose => isThing(x) && Object.entries(model).every(([k, m]) => kindOf(m) === "none" || kindOf(x[k]) === kindOf(m));
+const allOf = (list: unknown, ok: (x: unknown) => boolean) => Array.isArray(list) && list.every(ok);
+
+const isBird = among(FLOCK_ORDER);
+const isRaider = among(Object.keys(RAIDERS));
+const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod"]);
+const isBale = among(["ready", "rolling", "gone"]);
+const isRow = (n: unknown) => whole(n, 0, ROWS - 1);
+const onGrass = (x: Loose) => isRow(x.row) && whole(x.col, 0, COLS - 1);
+
+/** Whether `x` could be a yard of this level. It is held up against a new one, so that whatever a yard comes to be made of is looked for here too. */
+function fits(x: unknown, level: Level): x is Game {
+  const model = newGame(level, 1);
+  if (!like(x, model)) return false;
+  // Whether there is a belt, eggs or nests goes by the level. A mate is only for two.
+  for (const k of ["belt", "eggs", "nests", "barrow", "mate"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
+  if (!like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
+  // One of each, to hold the rest up against.
+  const spare = newGame(LEVELS[0], 1);
+  settle(spare, "goldie", 0, 0);
+  const bird = spare.birds[0];
+  const raider = makeRaider(spare, "fox", 0, 9);
+  const spawn = (s: unknown) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && isRow(s.row);
+  const wave = (w: unknown) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, spawn);
+  const lob = (l: unknown) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
+  const shot = (s: unknown) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && lob(s.lob);
+  const drop = (d: unknown) => like(d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 });
+  const bale = (b: unknown) => like(b, model.bales[0]) && isBale(b.state);
+  const card = (c: unknown) => like(c, { id: 0, kind: "", x: 0 }) && isBird(c.kind);
+  const egg = (e: unknown) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
+  const square = (m: unknown) => Array.isArray(m) && isRow(m[0]) && whole(m[1], 0, COLS - 1);
+  const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
+  return ["playing", "won", "lost"].includes(x.status as string)
+    && allOf(x.birds, (b) => like(b, bird) && isBird(b.kind) && onGrass(b))
+    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row))
+    && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
+    && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
+    && allOf(x.queue, spawn) && (model.upcoming ? wave(x.upcoming) : true)
+    && allOf(x.upgrades, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
+    && boons(x.boons) && (x.offer === null || boons(x.offer))
+    && allOf(x.mud, square) && (x.wet === null || square(x.wet))
+    && allOf(x.clear, Number.isFinite) && (x.clear as unknown[]).length === ROWS
+    && (!model.belt || allOf(x.belt, card))
+    // One in the barrow at most, in the lane it is in, and nobody on the rail.
+    && (!model.barrow || (like(x.barrow, model.barrow) && fitsRail(x.barrow, model.barrow.col, x.birds as Game["birds"])))
+    && (!model.eggs || allOf(x.eggs, egg))
+    && (!model.nests || (allOf(x.nests, (n) => typeof n === "boolean") && (x.nests as unknown[]).length === ROWS));
+}
+
+function fitsRail(b: Loose, col: number, birds: Game["birds"]): boolean {
+  const on = birds.filter((o) => o.col === col);
+  return b.col === col && isRow(b.row) && isRow(b.to) && whole(b.want, -1, ROWS - 1) && whole(b.rest, 0, BARROW_REST)
+    && Math.round(b.at as number) === b.row && on.length < 2 && on.every((o) => o.row === b.row);
+}
+
+const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
+
+/** Makes a night out of what was kept, or nothing at all if any of it is not as it should be. */
+export function readNight(text: string, today = todayKey()): Night | null {
+  try {
+    const o = JSON.parse(text) as Loose;
+    if (!isThing(o) || o.v !== VERSION || !isThing(o.yard)) return null;
+    const { level: id, go, streak, corn, bales } = o.yard;
+    if (!YARDS.includes(id as number) || !Number.isFinite(go)) return null;
+    const run = id === BASKET_ID || id === DEN_ID || id === LONG_ID;
+    if (run ? !whole(streak, 0, id === LONG_ID ? LEVELS.length - 1 : 1e5) : streak !== undefined) return null;
+    if (corn !== undefined && !Number.isFinite(corn)) return null;
+    if (id === LONG_ID ? !whole(bales, 0, (streak as number) * ROWS) : bales !== undefined) return null;
+    if (o.between === true) {
+      if (id !== LONG_ID || !streak) return null;
+      const yard = { level: id, go, streak, bales } as Yard;
+      return { yard, g: newGame(yardFor(yard), 1), hard: false, loadout: [], met: [], between: true };
+    }
+    // Yesterday's daily yard is over.
+    if (id === DAILY_ID && o.day !== today) return null;
+    if (!allOf(o.loadout, isBird) || (o.loadout as unknown[]).length > LOADOUT || !Array.isArray(o.met)) return null;
+    const yard = { level: id, go, streak, corn, bales } as Yard;
+    const hard = o.hard === true;
+    const plain = yardFor(yard);
+    const level = hard ? hardLevel(plain) : plain;
+    const g: unknown = { ...(o.g as object), level, events: [] };
+    if (!fits(g, level)) return null;
+    return { yard, g, hard, loadout: o.loadout as FlockId[], met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) };
+  } catch {
+    return null;
+  }
+}
+
+/** What a kept night is called, and how far it had got. */
+export function nightWords({ yard, g, hard, between }: Night): string {
+  if (g.level.leg) return `One long night, night ${g.level.leg}, ${between ? "not begun" : g.wave ? `wave ${g.wave}` : "before the first wave"}`;
+  const name = `${nightLabel(g.level)}${hard ? ", the hard way" : ""}`;
+  if (yard.streak !== undefined) return `${name}, yard ${yard.streak + 1}`;
+  if (g.eggs || g.nests) return name;
+  if (isStill(g)) return `${name}, still being set out`;
+  return `${name}, ${g.wave ? `wave ${g.wave}` : "before the first wave"}`;
+}
