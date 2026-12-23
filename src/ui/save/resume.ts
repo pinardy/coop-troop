@@ -137,7 +137,7 @@ function fits(x: unknown, level: Level): x is Game {
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && allOf(x.queue, spawn) && (model.upcoming ? wave(x.upcoming) : true)
-    && allOf(x.upgrades, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
+    && allOf(x.upgrades, isBird) && allOf(x.second, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
     && boons(x.boons) && (x.offer === null || boons(x.offer))
     && allOf(x.mud, square) && (x.wet === null || square(x.wet))
     && allOf(x.clear, Number.isFinite) && (x.clear as unknown[]).length === ROWS
@@ -179,7 +179,8 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const hard = o.hard === true;
     const plain = yardFor(yard);
     const level = hard ? hardLevel(plain) : plain;
-    const g: unknown = { ...(o.g as object), level, events: [] };
+    // A night kept from before a bird had two upgrades to pick from has only firsts.
+    const g: unknown = { ...(o.g as object), second: (o.g as Loose | null)?.second ?? [], level, events: [] };
     if (!fits(g, level)) return null;
     return { yard, g, hard, loadout: o.loadout as FlockId[], met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) };
   } catch {

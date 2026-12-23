@@ -1,13 +1,15 @@
 import type { FlockId } from "../core/types";
 import type { Mods } from "../core/stats";
 
-// One upgrade for each bird, bought between nights with stars. Each is worth about a third or less on the
-// thing she is for, so it is felt in the yard but does not hold a night by itself.
+// Two upgrades for each bird, of which she has one at most, bought between nights with stars. Each is worth
+// about a third or less on the thing she is for, so it is felt in the yard but does not hold a night by itself.
+// The two pull different ways, so that one flock is not built like another.
 
 export interface Upgrade {
   name: string;
   /** What it does, with its number, for the almanac. */
   line: string;
+  /** Where it is only numbers. What the second of Henrietta's, Puddles' and Rusty's do is in the engine. */
   mods: Partial<Mods>;
 }
 
@@ -26,12 +28,52 @@ export const UPGRADES: Record<FlockId, Upgrade> = {
   dot: { name: "Cheap candles", line: "Costs 50 corn, not 75.", mods: { cost: 2 / 3 } },
 };
 
+/** The other one each could have instead. */
+export const SECOND: Record<FlockId, Upgrade> = {
+  goldie: { name: "Up with the lark", line: "Costs 35 corn, not 50.", mods: { cost: 0.7 } },
+  henrietta: { name: "Hard-boiled", line: "Her eggs go through the first raider and hit the one behind half as hard.", mods: {} },
+  tom: { name: "Light sleeper", line: "Ready again in 14 seconds, not 22.", mods: { recharge: 14 / 22 } },
+  shelly: { name: "A bigger bang", line: "Her blast reaches half a square further, front and back.", mods: { reach: 0.5 } },
+  pepper: { name: "Second helping", line: "Ready again in 25 seconds, not 35.", mods: { recharge: 25 / 35 } },
+  clover: { name: "Bees in the pot", line: "Her honey stings: 24 a pot, not 12.", mods: { dmg: 2 } },
+  puddles: { name: "Flat stones", line: "Stones skip on to a third raider, and lose a fifth of their weight each skip, not two fifths.", mods: {} },
+  rusty: { name: "A new tune", line: "Raiders are slower to get used to his crow: each one they hear moves them 15% less, not 25%.", mods: {} },
+  pip: { name: "A good arm", line: "Eggs hit a quarter harder.", mods: { dmg: 1.25 } },
+  ziggy: { name: "Spare quills", line: "Costs 175 corn, not 225.", mods: { cost: 7 / 9 } },
+  duke: { name: "A size twelve", line: "The boot's jolt reaches half a square further.", mods: { reach: 0.5 } },
+  dot: { name: "Flint in the clods", line: "Clods hit a third harder.", mods: { dmg: 4 / 3 } },
+};
+
+/** Both of a bird's, the first first. */
+export const branchesOf = (kind: FlockId): readonly [Upgrade, Upgrade] => [UPGRADES[kind], SECOND[kind]];
+
+/** How much of a hard-boiled egg's weight is left for the raider behind. */
+export const BOILED = 0.5;
+/** How much of a flat stone's weight is left after each skip. */
+export const FLAT_SKIP = 0.8;
+/** What is left of a new tune's shove each time the same raider hears one. */
+export const NEW_TUNE = 0.85;
+
+/** Who has an upgrade and which: those with one, and those of them whose one is the second. A yard and a save both keep it so. */
+export interface Upgraded {
+  upgrades: readonly FlockId[];
+  second: readonly FlockId[];
+}
+
+/** Whether a bird has the second of her two. */
+export const hasSecond = (of: Upgraded, kind: FlockId) => of.upgrades.includes(kind) && of.second.includes(kind);
+/** The one she has, if she has one. */
+export const upgradeOf = (of: Upgraded, kind: FlockId): Upgrade | null => (of.upgrades.includes(kind) ? branchesOf(kind)[Number(of.second.includes(kind))] : null);
+
 /** What an upgrade costs. Every star is worth 1, and so is every challenge met. */
 export const UPGRADE_COST = 3;
 
-export const upgradeMods = (kind: FlockId): Partial<Mods> => UPGRADES[kind].mods;
+export const upgradeMods = (kind: FlockId, second = false): Partial<Mods> => (second ? SECOND : UPGRADES)[kind].mods;
 
 /** The upgrades out of `want` that there is a bird for and the money for, first bought first. */
 export function fitUpgrades(want: readonly FlockId[], flock: readonly FlockId[], money: number): FlockId[] {
   return [...new Set(want)].filter((k) => flock.includes(k)).slice(0, Math.max(0, Math.floor(money / UPGRADE_COST)));
 }
+
+/** Those out of `want` who have an upgrade for it to be the second of. */
+export const fitSecond = (want: readonly FlockId[], upgrades: readonly FlockId[]): FlockId[] => upgrades.filter((k) => want.includes(k));

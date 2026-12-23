@@ -1,11 +1,13 @@
-import { FLOCK, UPGRADES, UPGRADE_COST, upgradeMods, type FlockId } from "../../game";
+import { FLOCK, UPGRADE_COST, branchesOf, upgradeOf, type FlockId } from "../../game";
 import { canUpgrade, type Save } from "../save/save";
 import "../../styles/upgrades.css";
 
 // The parts of the menus that have to do with spending stars on the flock.
 
-/** What her card says she costs, on the fives like the rest. */
-export const priceOf = (k: FlockId, upgraded: boolean) => Math.round((FLOCK[k].cost * ((upgraded && upgradeMods(k).cost) || 1)) / 5) * 5;
+/** What her card says she costs, on the fives like the rest, and how long before she is ready again, with the upgrade she has. */
+export const priceOf = (k: FlockId, save: Save) => Math.round((FLOCK[k].cost * (upgradeOf(save, k)?.mods.cost ?? 1)) / 5) * 5;
+export const readyOf = (k: FlockId, save: Save) => Math.round(FLOCK[k].recharge * (upgradeOf(save, k)?.mods.recharge ?? 1));
+export const healthOf = (k: FlockId, save: Save) => Math.round(FLOCK[k].hp * (upgradeOf(save, k)?.mods.hp ?? 1));
 
 /** The small star on a bird who has her upgrade. */
 export const UpgradeMark = () => <span className="upgrade-mark" role="img" aria-label="Upgraded">★</span>;
@@ -18,25 +20,33 @@ export const Purse = ({ n }: { n: number }) => (
   </p>
 );
 
-/** A bird's upgrade, with the button that buys it or takes it back. It is one button throughout, so the keyboard stays on it. */
-export function UpgradeRow({ save, bird, onBuy, onReturn }: { save: Save; bird: FlockId; onBuy(k: FlockId): void; onReturn(k: FlockId): void }) {
-  const has = save.upgrades.includes(bird);
+/** A bird's two upgrades, each with the button that buys it, swaps to it or takes it back. Each is one button throughout, so the keyboard stays on it. */
+export function UpgradeRow({ save, bird, onBuy, onReturn }: { save: Save; bird: FlockId; onBuy(k: FlockId, second?: boolean): void; onReturn(k: FlockId): void }) {
+  const has = upgradeOf(save, bird);
   const can = canUpgrade(save, bird);
-  const { name, line } = UPGRADES[bird];
+  const who = FLOCK[bird].name;
   return (
-    <div className="upgrade">
-      <p>
-        <strong>{name}</strong>
-        {line}
-      </p>
-      <button
-        className={has ? "ghost" : ""}
-        disabled={!has && !can}
-        aria-label={has ? `Take ${name} back from ${FLOCK[bird].name}` : `Give ${FLOCK[bird].name} ${name} for ${UPGRADE_COST} stars`}
-        onClick={() => (has ? onReturn(bird) : onBuy(bird))}
-      >
-        {has ? "Take back" : `${UPGRADE_COST} ★`}
-      </button>
+    <div className="upgrade" role="group" aria-label={`${who}: one or the other`}>
+      <h3 className="upgrade-head">An upgrade, one or the other, for {UPGRADE_COST} ★</h3>
+      {branchesOf(bird).map((u, i) => {
+        const on = has === u;
+        return (
+          <div key={u.name} className={on ? "branch on" : has ? "branch off" : "branch"}>
+            <p>
+              <strong>{u.name}{on && <span className="chosen"> ★ hers</span>}</strong>
+              {u.line}
+            </p>
+            <button
+              className={on || has ? "ghost" : ""}
+              disabled={!has && !can}
+              aria-label={on ? `Take ${u.name} back from ${who}` : has ? `Give ${who} ${u.name} in place of ${has.name}` : `Give ${who} ${u.name} for ${UPGRADE_COST} stars`}
+              onClick={() => (on ? onReturn(bird) : onBuy(bird, i === 1))}
+            >
+              {on ? "Take back" : has ? "Swap" : `${UPGRADE_COST} ★`}
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

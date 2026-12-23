@@ -5,7 +5,7 @@ import { drawGoldCob } from "../../render/yard/things";
 import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { flockOf, toSpend, type Save } from "../save/save";
-import { Purse, UpgradeMark, UpgradeRow, priceOf } from "./Upgrade";
+import { Purse, UpgradeMark, UpgradeRow, healthOf, priceOf, readyOf } from "./Upgrade";
 import "../../styles/birdsheet.css";
 
 // All there is to know about one bird: what the flock page has room for, and what can be done for her in the yard.
@@ -35,7 +35,7 @@ const Extra = ({ of, name, line }: { of: 1 | 2 | "cob"; name: string; line: stri
   </div>
 );
 
-export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }: { save: Save; bird: FlockId; onHat(): void; onTurn(k: FlockId): void; onBuy(k: FlockId): void; onReturn(k: FlockId): void; onBack(): void }) {
+export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }: { save: Save; bird: FlockId; onHat(): void; onTurn(k: FlockId): void; onBuy(k: FlockId, second?: boolean): void; onReturn(k: FlockId): void; onBack(): void }) {
   const def = FLOCK[bird];
   const upgraded = save.upgrades.includes(bird);
   const ranks = RANKS[bird];
@@ -66,10 +66,10 @@ export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }
               <h2>{def.name} <span className="tag">{def.role}</span></h2>
             </div>
             <p>{def.blurb}</p>
-            <p className="fine">{priceOf(bird, upgraded)} corn · ready again in {def.recharge}s · health {def.hp.toLocaleString()}</p>
+            <p className="fine">{priceOf(bird, save)} corn · ready again in {readyOf(bird, save)}s · health {healthOf(bird, save).toLocaleString()}</p>
           </section>
           <section>
-            <h3>{ranks ? `Promote in the yard, one way or the other, for ${priceOf(bird, upgraded) * 2} corn` : "No promotions"}</h3>
+            <h3>{ranks ? `Promote in the yard, one way or the other, for ${priceOf(bird, save) * 2} corn` : "No promotions"}</h3>
             {ranks ? ranks.map((r, i) => <Extra key={r.name} of={(i + 1) as 1 | 2} name={r.name} line={`${r.line}.`} />) : <p className="fine">{def.name} goes off once and is gone.</p>}
             <h3>Give a golden cob</h3>
             {GOLDEN_LINE[bird] ? <Extra of="cob" name={GOLDEN_NAME[bird]} line={GOLDEN_LINE[bird]} /> : <p className="fine">Gone too soon to eat one.</p>}

@@ -152,7 +152,7 @@ function PlayYard({ save, flock, sketch, theirs, back, keep, settings, onFast, o
   onDone(o: Outcome): void;
   onExit(): void;
 }) {
-  const [start] = useState(() => ({ level: levelOf(sketch, theirs ? "Somebody made this one, and thinks it can be held." : "You made it. Now hold it."), flock, loadout: save.loadout, upgrades: save.upgrades }));
+  const [start] = useState(() => ({ level: levelOf(sketch, theirs ? "Somebody made this one, and thinks it can be held." : "You made it. Now hold it."), flock, loadout: save.loadout, upgrades: save.upgrades, second: save.second }));
   return (
     <Battle
       level={start.level}
@@ -161,6 +161,7 @@ function PlayYard({ save, flock, sketch, theirs, back, keep, settings, onFast, o
       flock={start.flock}
       saved={start.loadout}
       upgrades={start.upgrades}
+      second={start.second}
       auto={save.auto}
       fast={save.fast}
       slow={save.slow}

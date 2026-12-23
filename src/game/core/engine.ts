@@ -8,6 +8,7 @@ import { beltStep } from "../nights/belt";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
+import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
@@ -64,7 +65,7 @@ const BALE_ON_BOSS = 0.423;
 /** Corn for each second a wave is sent early. */
 const EARLY_RATE = 2;
 
-export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[] } = {}): Game {
+export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[] } = {}): Game {
   const recharge = Object.fromEntries(FLOCK_ORDER.map((id) => [id, 0])) as Record<FlockId, number>;
   const lanes = <T>(fill: () => T) => Array.from({ length: ROWS }, fill);
   const g: Game = {
@@ -75,6 +76,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     plan: makePlan(level, seed), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
+    second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
     belt: level.belt ? [] : null, beltClock: 0, dealt: [], eggs: null, nests: null, barrow: newBarrow(level),
     mud: (level.terrain?.mud ?? []).map(([r, c]) => [r, c]), wet: null, stormClock: level.storm ? sec(level.storm.every) : 0, clear: lanes(() => 0),
     tally: { placed: 0, lost: 0, downed: 0, corn: 0, early: 0, promoted: 0, refund: 0, used: [], calls: {}, eaten: lanes(() => 0) },
@@ -268,7 +270,7 @@ function crow(g: Game, b: Bird, mods: Mods) {
     hurt(g, r, 18 * mods.dmg, true);
     // A magpie does not wait to hear it twice.
     if (r.kind === "magpie") r.fleeing = true;
-    else wake(g, r, RUSTY_PUSH, RUSTY_DAZE, RAIDERS[r.kind].give * Math.pow(USED_TO, r.heard++));
+    else wake(g, r, RUSTY_PUSH, RUSTY_DAZE, RAIDERS[r.kind].give * Math.pow(hasSecond(g, "rusty") ? NEW_TUNE : USED_TO, r.heard++));
   }
   blowClear(g, b.row);
   if (b.rank === 2) for (const o of g.birds) if (Math.abs(o.row - b.row) <= 1 && THROWS[o.kind]) o.rally = RALLY_TICKS;
@@ -288,6 +290,8 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   if (b.cd > 0) return;
   // The second promotion is something new, and not only numbers.
   const special = b.rank === 2;
+  // And so is the second upgrade, for some.
+  const second = hasSecond(g, b.kind);
   const beside = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => row >= 0 && row < ROWS) : [];
   const aim = target(g, b.row, b.col) ?? beside.map((row) => target(g, row, b.col)).find(Boolean);
   if (!aim) return;
@@ -307,7 +311,9 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
     heavy: special && b.kind === "henrietta",
     thick: special && b.kind === "clover",
     bust: special && b.kind === "ziggy",
-    skips: special && b.kind === "puddles" ? 4 : 1,
+    skips: (special && b.kind === "puddles" ? 4 : 1) + (second && b.kind === "puddles" ? 1 : 0),
+    keep: second && b.kind === "puddles" ? FLAT_SKIP : undefined,
+    through: second && b.kind === "henrietta" ? BOILED : undefined,
   });
   for (const row of beside) loose(g, b, dmg, row);
 }
@@ -426,9 +432,14 @@ function shots(g: Game) {
     strike(g, s, struck);
     s.hit.push(struck.id);
     if (s.kind === "quill") return true;
+    // A hard-boiled egg goes through the first it hits, with less behind it, and no further.
+    if (s.through && s.hit.length === 1) {
+      s.dmg *= s.through;
+      return true;
+    }
     // A skimmed stone skips on, with less behind it.
     if (s.kind !== "stone" || s.hit.length > (s.skips ?? 1)) return false;
-    s.dmg *= SKIP;
+    s.dmg *= s.keep ?? SKIP;
     return true;
   });
 }

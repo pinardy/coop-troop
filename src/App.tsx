@@ -186,8 +186,8 @@ export default function App({ first }: { first: Save }) {
         return (
           <Almanac
             save={save}
-            onBuy={(k) => {
-              setSave((s) => buyUpgrade(s, k));
+            onBuy={(k, second) => {
+              setSave((s) => buyUpgrade(s, k, second));
               play("pick");
             }}
             onReturn={(k) => {
@@ -263,7 +263,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
     // A night on the main road has another after it, a puzzle the next of its kind, and a run always one more, but for the long night's ten.
     const hasNext = level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < LEVELS.length);
     return {
-      level, hasNext, saved: save.loadout, upgrades: save.upgrades, money: toSpend(save), best: bestAt(save, level),
+      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, money: toSpend(save), best: bestAt(save, level),
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], hardDone: !!save.hard[id],

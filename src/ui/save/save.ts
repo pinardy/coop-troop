@@ -1,6 +1,6 @@
 import {
   BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
-  fitUpgrades, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
+  fitSecond, fitUpgrades, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -28,6 +28,8 @@ export interface Save {
   hats: Worn;
   /** Birds whose upgrade has been bought, in the order they were. What is left to spend is worked out from the stars, so it can never drift. */
   upgrades: FlockId[];
+  /** Those of them whose upgrade is the second of her two. From before there were two, nobody: what was bought then was the first. */
+  second: FlockId[];
   /** The cards last taken into a night. */
   loadout: FlockId[];
   sfx: boolean;
@@ -99,6 +101,7 @@ export function readSave(from?: unknown): Save {
     streakBest: Math.max(count(o.streak), count(o.streakBest)),
     hats: {},
     upgrades: Array.isArray(o.upgrades) ? (o.upgrades as FlockId[]).filter((k) => FLOCK_ORDER.includes(k)) : [],
+    second: Array.isArray(o.second) ? (o.second as FlockId[]) : [],
     loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT) : [],
     sfx: o.sfx !== false,
     music: o.music !== false,
@@ -119,7 +122,8 @@ export function readSave(from?: unknown): Save {
     taught: o.taught === true,
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
-  return { ...save, upgrades: fitUpgrades(save.upgrades, flockOf(save), earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
+  const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
+  return { ...save, upgrades, second: fitSecond(save.second, upgrades), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
 }
 
 /** Where there is no storage the game still plays. It just forgets. */
@@ -202,9 +206,17 @@ export const canUpgrade = (save: Save, k: FlockId) => toSpend(save) >= UPGRADE_C
 /** Whether there is anything on the flock's page that could be bought now. */
 export const canUpgradeAny = (save: Save) => FLOCK_ORDER.some((k) => canUpgrade(save, k));
 
-/** Gives a bird her upgrade, or takes it back for all it cost. Asking for what cannot be done changes nothing. */
-export const buyUpgrade = (save: Save, k: FlockId): Save => (canUpgrade(save, k) ? { ...save, upgrades: [...save.upgrades, k] } : save);
-export const returnUpgrade = (save: Save, k: FlockId): Save => (save.upgrades.includes(k) ? { ...save, upgrades: save.upgrades.filter((x) => x !== k) } : save);
+/**
+ * Gives a bird one of her two upgrades, or takes it back for all it cost. One who has the other hands that back for this one,
+ * which comes to the same price, so it can be done with nothing to spend. Asking for what cannot be done changes nothing.
+ */
+export function buyUpgrade(save: Save, k: FlockId, second = false): Save {
+  const others = save.second.filter((x) => x !== k);
+  if (save.upgrades.includes(k)) return save.second.includes(k) === second ? save : { ...save, second: second ? [...others, k] : others };
+  return canUpgrade(save, k) ? { ...save, upgrades: [...save.upgrades, k], second: second ? [...others, k] : others } : save;
+}
+export const returnUpgrade = (save: Save, k: FlockId): Save =>
+  save.upgrades.includes(k) ? { ...save, upgrades: save.upgrades.filter((x) => x !== k), second: save.second.filter((x) => x !== k) } : save;
 
 /**
  * Everything is open from the start. These are where the yards off the main road were made to come on it, which is who they
