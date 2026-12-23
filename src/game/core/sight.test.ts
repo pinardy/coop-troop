@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CLEAR_TICKS, COLS, FLOCK, FLOCK_ORDER, HZ, LEVELS, RAIDERS, ROWS, dailyLevel, fogAt, newGame, nextWave, settle, whoComes,
+  CLEAR_TICKS, COLS, FLOCK, FLOCK_ORDER, HZ, LEVELS, RAIDERS, ROWS, dealtLevel, fogAt, newGame, nextWave, settle, whoComes,
   type FlockId, type RaiderId, type Terrain,
 } from "../index";
 import { raider, run, yard } from "../testkit";
@@ -212,7 +212,7 @@ describe("the fog on the screen", () => {
 describe("the daily yard", () => {
   const year = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
 
-  it("is what it always was on a day without fog", () => {
+  it("is what it always was on a day without fog, before its twist", () => {
     const was: Record<string, [FlockId[], number, Terrain, RaiderId[]]> = {
       "2026-12-27": [["goldie", "shelly", "pepper", "puddles", "pip", "duke"], 13, { pond: [2], mud: [[0, 4], [4, 6], [0, 6], [3, 6]] }, ["fox", "mole", "hawk", "weasel", "badger"]],
       "2026-12-28": [["goldie", "henrietta", "tom", "puddles", "rusty", "duke"], 13, { pond: [2], mud: [[3, 5], [3, 6], [4, 5], [3, 3]] }, ["fox", "weasel", "bucket", "hawk", "wolf"]],
@@ -221,14 +221,14 @@ describe("the daily yard", () => {
       "2027-01-03": [["goldie", "tom", "shelly", "puddles", "pip", "ziggy"], 12, { pond: [2], mud: [[3, 5], [3, 3], [0, 5], [4, 6], [3, 4]] }, ["fox", "weasel", "hawk", "magpie", "wolf"]],
     };
     for (const [key, [given, to, terrain, pool]] of Object.entries(was)) {
-      const l = dailyLevel(key);
+      const l = dealtLevel(key);
       expect([l.given, l.to, l.terrain, Object.keys(l.pool)]).toEqual([given, to, terrain, pool]);
     }
   });
 
   it("deals Dot on some foggy days, and never on others", () => {
-    const foggy = year.map(dailyLevel).filter((l) => l.terrain?.fog !== undefined);
-    const clear = year.map(dailyLevel).filter((l) => l.terrain?.fog === undefined);
+    const foggy = year.map(dealtLevel).filter((l) => l.terrain?.fog !== undefined);
+    const clear = year.map(dealtLevel).filter((l) => l.terrain?.fog === undefined);
     const dealt = foggy.filter((l) => l.given!.includes("dot")).length;
     expect(dealt / foggy.length).toBeGreaterThan(0.3);
     expect(dealt / foggy.length).toBeLessThan(0.7);

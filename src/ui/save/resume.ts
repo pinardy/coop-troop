@@ -1,6 +1,6 @@
 import {
   BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS,
-  basketYard, denRun, draftPicking, draftYard, handicapped, hardLevel, isStill, levelById, longNight, makeRaider, newDraft, newGame, nightLabel, readDraft, settle, todayKey,
+  atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, nightLabel, readDraft, settle, todayKey,
   type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
@@ -18,7 +18,7 @@ export interface Yard {
   streak?: number;
   corn?: number;
   bales?: number;
-  /** Opens on the hard way. */
+  /** Opens on Hard, or if this is false on Normal. Not given, it is whichever was played last. */
   hard?: boolean;
   /** A run with a scratch flock, as it stands. One that has only just begun has yet to be given this. */
   draft?: Draft;
@@ -27,6 +27,7 @@ export interface Yard {
 /** What the yard's own screen knows about the night. */
 export interface Going {
   g: Game;
+  /** Played on Hard. One on Easy has that on its level. */
   hard: boolean;
   /** The handicaps it is played with, if any. */
   handicaps?: readonly HandicapId[];
@@ -71,8 +72,8 @@ export function adoptNight(text: unknown) {
 
 export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met }: Going) {
   const { level, go, streak, corn, bales, draft } = yard;
-  // The level is worked out again from its number, and what happened this tick has been seen already.
-  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft }, day: g.level.daily, hard, handicaps: handicaps?.length ? handicaps : undefined, loadout, met, g: { ...g, level: undefined, events: [] } }));
+  // The level is worked out again from its number and its difficulty, and what happened this tick has been seen already.
+  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft }, day: g.level.daily, hard, easy: g.level.easy, handicaps: handicaps?.length ? handicaps : undefined, loadout, met, g: { ...g, level: undefined, events: [] } }));
 }
 
 /** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. A scratch flock is kept so too, with what it has picked up. */
@@ -191,7 +192,7 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const hard = o.hard === true;
     const plain = yardFor(yard);
     // Handicaps the night does not take are dropped, and what is left is done to it again.
-    const level = handicapped(hard ? hardLevel(plain) : plain, o.handicaps as HandicapId[] | undefined);
+    const level = handicapped(atDifficulty(plain, hard ? "hard" : o.easy === true ? "easy" : "normal"), o.handicaps as HandicapId[] | undefined);
     const handicaps = level.handicaps ?? [];
     // A night kept from before a bird had two upgrades to pick from has only firsts.
     const g: unknown = { ...(o.g as object), second: (o.g as Loose | null)?.second ?? [], level, events: [] };
@@ -210,7 +211,7 @@ export function nightWords({ yard, g, hard, between }: Night): string {
   }
   if (g.level.leg) return `One long night, night ${g.level.leg}, ${between ? "not begun" : g.wave ? `wave ${g.wave}` : "before the first wave"}`;
   const n = g.level.handicaps?.length ?? 0;
-  const name = `${nightLabel(g.level)}${hard ? ", the hard way" : ""}${n ? `, ${n} ${n === 1 ? "handicap" : "handicaps"}` : ""}`;
+  const name = `${nightLabel(g.level)}${hard ? ", on Hard" : g.level.easy ? ", on Easy" : ""}${n ? `, ${n} ${n === 1 ? "handicap" : "handicaps"}` : ""}`;
   if (yard.streak !== undefined) return `${name}, yard ${yard.streak + 1}`;
   if (g.eggs || g.nests) return name;
   if (isStill(g)) return `${name}, still being set out`;

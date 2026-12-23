@@ -4,6 +4,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
 import { STAND_YARDS, standPlan } from "../puzzles/stand";
+import { twisted } from "./twists";
 
 // Ten nights, each a little worse than the last, one that does not end, and one a day that is
 // the same yard for everybody.
@@ -105,8 +106,11 @@ function hash(s: string): number {
   return h | 0;
 }
 
-/** The yard for a date: its weather, its ground, who comes, and the six birds everyone is dealt. */
-export function dailyLevel(key: string): Level {
+/** The yard for a date: the one below, with the twist the day has. */
+export const dailyLevel = (key: string): Level => twisted(dealtLevel(key));
+
+/** The yard for a date before its twist: its weather, its ground, who comes, and the six birds everyone is dealt. */
+export function dealtLevel(key: string): Level {
   const box = { seed: hash(`coop-troop ${key}`) };
   const time = (["day", "dusk", "night"] as const)[Math.floor(next(box) * 3)];
   // Three or four kinds of raider besides foxes, the tougher ones arriving later in the night.
@@ -176,12 +180,6 @@ export const SPECIALS: readonly Level[] = [
 
 export const levelById = (id: number): Level =>
   id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...LEVELS, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS].find((l) => l.id === id)!;
-
-/** The same night with no bales, for anyone who has held it with every bale standing. The early nights, where few bales are ever needed, are bigger too. */
-export const hardLevel = (level: Level): Level => {
-  const more = level.special || level.id > 6 ? 1 : level.id > 4 ? 1.25 : 1.6;
-  return { ...level, hard: true, challenge: undefined, from: level.from * more, to: level.to * more };
-};
 
 /** What a night is called in passing: its number, or its name if it has none. */
 export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : LEVELS.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);

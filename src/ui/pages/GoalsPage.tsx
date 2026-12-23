@@ -10,7 +10,7 @@ import "../../styles/draft.css";
 // Everything there is to do, on one page: a line for each kind of thing with a square for every night, and the runs
 // that have no end beside the puzzles. A square starts what it stands for, or says why it cannot yet.
 
-const MARK: Partial<Record<GoalRow["id"], string>> = { feats: "✦", hard: "☾", handicaps: "✚" };
+const MARK: Partial<Record<GoalRow["id"], string>> = { feats: "✦", hard: "●", handicaps: "✚" };
 /** What each line is about. */
 const PICTURE: Record<GoalRow["id"], IconName> = { stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap" };
 /** The heads of the thirteen columns: ten nights, and the three off the main road by their signs on the Nights page. */

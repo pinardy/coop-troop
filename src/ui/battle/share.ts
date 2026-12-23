@@ -1,7 +1,7 @@
-import { ROWS, scoreOf, stars, type Game } from "../../game";
+import { ROWS, scoreOf, stars, twistWords, type Game } from "../../game";
 
 // The daily yard's result as a few lines of plain text, to paste wherever the player likes.
-// It says how it went and nothing about who came or what was dealt, so it spoils nothing.
+// It says how it went and what the day's twist was, and nothing more about who came or what was dealt, so it spoils nothing.
 
 export interface DailyResult {
   /** The date, as the yard is known by. */
@@ -13,6 +13,9 @@ export interface DailyResult {
   bales: number;
   wave: number;
   waves: number;
+  /** The day's twist, if it had one, and whether it had bales to keep. */
+  twist?: string;
+  bare?: boolean;
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -31,12 +34,13 @@ export function shareLines(r: DailyResult): string {
   const waves = Math.max(1, whole(r.waves, 1, 999));
   return [
     `Coop Troop, daily yard, ${dateWords(r.key)}`,
-    `${r.won ? row(r.stars, 3, "★", "☆") : "Not held"}, score ${score}`,
+    ...(r.twist ? [`Today: ${r.twist}`] : []),
+    `${!r.won ? "Not held" : r.bare ? "Held" : row(r.stars, 3, "★", "☆")}, score ${score}`,
     // How many bales, but not down which lanes: that would give away where the trouble is.
-    `Bales ${row(r.bales, ROWS, "●", "○")}, wave ${whole(r.wave, 0, waves)} of ${waves}`,
+    `${r.bare ? "Wave" : `Bales ${row(r.bales, ROWS, "●", "○")}, wave`} ${whole(r.wave, 0, waves)} of ${waves}`,
   ].join("\n");
 }
 
 /** The text for a daily yard that has just ended. */
 export const shareText = (key: string, g: Game) =>
-  shareLines({ key, won: g.status === "won", stars: stars(g), score: scoreOf(g), bales: g.bales.filter((b) => b.state === "ready").length, wave: g.wave, waves: g.plan.length });
+  shareLines({ key, won: g.status === "won", stars: stars(g), score: scoreOf(g), bales: g.bales.filter((b) => b.state === "ready").length, wave: g.wave, waves: g.plan.length, twist: twistWords(g.level)?.name, bare: g.level.hard });

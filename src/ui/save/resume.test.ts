@@ -46,7 +46,7 @@ const whole = ({ level, ...rest }: Game) => JSON.stringify([level, { ...rest, ev
 const YARDS: [string, Yard, boolean][] = [
   ["a night with fog and moles", { level: 8, go: 1 }, false],
   ["the last night, with its boss", { level: 10, go: 1 }, false],
-  ["a night the hard way", { level: 5, go: 1 }, true],
+  ["a night on Hard", { level: 5, go: 1 }, true],
   ["Market day", { level: 101, go: 1 }, false],
   ["a cloudburst", { level: 102, go: 1 }, false],
   ["a night with a wheelbarrow", { level: 103, go: 1 }, false],
@@ -274,7 +274,7 @@ describe("what it is called", () => {
   it("says which, and how far", () => {
     const say = (yard: Yard, hard = false) => nightWords({ yard, hard, g: start(yard, hard), loadout: [], met: [] });
     expect(say({ level: 8, go: 1 })).toBe("Night 8, before the first wave");
-    expect(say({ level: 8, go: 1 }, true)).toBe("Night 8, the hard way, before the first wave");
+    expect(say({ level: 8, go: 1 }, true)).toBe("Night 8, on Hard, before the first wave");
     expect(say({ level: 202, go: 1 })).toBe("Mixed grill");
     expect(say({ level: DEN_ID, go: 1, streak: 2 })).toBe("All night long, yard 3");
     expect(say({ level: LONG_ID, go: 1, streak: 4 })).toBe("One long night, night 5, before the first wave");

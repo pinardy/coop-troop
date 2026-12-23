@@ -243,13 +243,11 @@ const MORE: [string, string, Draw][] = [
   ["Golden cobs", "See off the raider with one, then give it to a chicken.", (ctx) => drawGoldCob(ctx, 50, 50, 33, 0)],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. Swap or return any time.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
-  ["The hard way", "Three stars on a night opens it: no bales.", (ctx) => {
-    // Two arcs through the same two points, the second from a circle off to the right.
-    ctx.fillStyle = STRAW;
-    ctx.beginPath();
-    ctx.arc(48, 50, 42, -Math.PI * 0.3, Math.PI * 0.3, true);
-    ctx.arc(79.4, 50, 34.6, Math.PI * 0.56, -Math.PI * 0.56);
-    ctx.fill();
+  ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
+    ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
+      oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 20, 20, "#2b1a12");
+      oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 16, 16, fill);
+    });
   }],
   ["Puzzles", "Crack eggs, play the foxes, make a last stand, or build a yard.", (ctx) => {
     ctx.translate(50, 86);

@@ -9,7 +9,7 @@ export type Worn = Partial<Record<FlockId, HatId | "none">>;
 
 /** All that has been done, as plain numbers. */
 export interface Deeds {
-  /** Stars, challenges met and nights held the hard way, everywhere. */
+  /** Stars, challenges met and nights held on Hard, everywhere. */
   stars: number;
   feats: number;
   hard: number;
@@ -44,14 +44,14 @@ export const HATS: readonly Hat[] = [
   { id: "cap", name: "Flat cap", how: "Earn 10 stars", far: (d) => [d.stars, 10] },
   { id: "bobble", name: "Bobble hat", how: "Hold a night with someone", far: (d) => [d.together, 1] },
   { id: "daisies", name: "Daisy chain", how: "Meet 3 challenges", far: (d) => [d.feats, 3] },
-  { id: "nightcap", name: "Nightcap", how: "Hold a night the hard way", far: (d) => [d.hard, 1] },
+  { id: "nightcap", name: "Nightcap", how: "Hold a night on Hard", far: (d) => [d.hard, 1] },
   { id: "party", name: "Party hat", how: "Hold the daily yard 5 days running", far: (d) => [d.days, 5] },
   { id: "nest", name: "Nest", how: "Crack every yard of eggs", far: (d) => [d.eggs, d.eggYards] },
   { id: "ears", name: "Fox ears", how: "Rob every yard as the foxes", far: (d) => [d.den, d.denYards] },
   { id: "wizard", name: "Stargazer's hat", how: "Turn back 20 waves in Until sunrise", far: (d) => [d.waves, 20] },
   { id: "topper", name: "Top hat", how: "Every star on the ten nights", far: (d) => [d.roadStars, d.nights * 3] },
   { id: "crown", name: "Crown", how: "Every challenge on the ten nights", far: (d) => [d.roadFeats, d.nights] },
-  { id: "bucket", name: "Fox's bucket", how: "All ten nights the hard way", far: (d) => [d.roadHard, d.nights] },
+  { id: "bucket", name: "Fox's bucket", how: "All ten nights on Hard", far: (d) => [d.roadHard, d.nights] },
 ];
 
 export const hatById = (id: HatId): Hat => HATS.find((h) => h.id === id)!;

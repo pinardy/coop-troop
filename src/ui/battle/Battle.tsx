@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
-  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame,
+  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -34,8 +34,9 @@ export interface Outcome {
   met: RaiderId[];
   /** The night's challenge was met. */
   feat: boolean;
-  /** The night was held with no bales. */
+  /** The night was played on Hard, or on Easy. */
   hard: boolean;
+  easy?: boolean;
   /** What the handicaps it was held with are worth, if it was held with any. */
   handicaps?: number;
   /** Corn left, which a run of the foxes' yards carries on with. */
@@ -77,13 +78,10 @@ export interface Own {
   extra?: ReactNode;
 }
 
-interface Props extends Omit<Before, "hardDone"> {
+interface Props extends Before {
   level: Level;
-  /** Whether it can be played the hard way, and whether it has been held so. */
-  hardOpen?: boolean;
-  hardDone?: boolean;
-  /** Offered the hard way to begin with. */
-  hardFirst?: boolean;
+  /** The difficulty offered to begin with, on a night that has them. */
+  first?: Difficulty;
   /** The settings sheet, to go over the pause. It is told how to close itself. */
   settings?(close: () => void): ReactNode;
   /** Which yard this is of a run that does not end, from 0. */
@@ -148,24 +146,25 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, flock: joined, upgrades, second, spend, saved, auto, fast, slow,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, flock: joined, upgrades, second, spend, saved, auto, fast, slow,
   best, featDone, handicapBest, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>(from || pair?.kept ? "paused" : "brief");
   const [setting, setSetting] = useState(false);
-  const [hard, setHard] = useState(from ? from.hard : !!hardFirst);
+  const [diff, setDiff] = useState<Difficulty>(!from ? first : from.hard ? "hard" : from.g.level.easy ? "easy" : "normal");
+  const hard = diff === "hard";
   /** The handicaps that are on, where the night takes them. */
   const handicaps = !pair && !own && takesHandicaps(plain);
   const [handi, setHandi] = useState<readonly HandicapId[]>(from?.handicaps ?? []);
-  const level = useMemo(() => handicapped(hard ? hardLevel(plain) : plain, handi), [plain, hard, handi]);
+  const level = useMemo(() => handicapped(atDifficulty(plain, diff), handi), [plain, diff, handi]);
   // A handicap may keep somebody at home.
   const flock = useMemo(() => joined.filter((k) => !level.barred?.includes(k)), [joined, level]);
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Outcome | null>(null);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, featDone, hardDone, handicapBest, prize });
+  const [before, setBefore] = useState<Before>({ best, featDone, medals, handicapBest, prize });
   /** In a versus night the keeper has the yard alone, and takes a full hand. Whoever has the den takes no chickens, and has the pack on the tray. */
   const most = pair && !level.versus ? PAIR_CARDS : LOADOUT;
   const pack = level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : undefined);
@@ -300,7 +299,7 @@ export function Battle({
       const won = g.status === "won";
       const out: Outcome = {
         won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current],
-        feat: challengeMet(g), hard: won && hard, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g),
+        feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g),
       };
       // In a versus night one of them has lost it, whichever way it went.
       const glad = pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && out.waves > 0);
@@ -511,7 +510,7 @@ export function Battle({
     if (result) {
       setBefore((b) => ({
         best: Math.max(b.best, level.endless ? result.waves : result.score),
-        featDone: b.featDone || result.feat, hardDone: b.hardDone || result.hard, prize: result.won ? null : b.prize,
+        featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize,
         handicapBest: Math.max(b.handicapBest ?? 0, result.handicaps ?? 0),
       }));
     }
@@ -525,11 +524,14 @@ export function Battle({
     play("tap");
     setLoadout((cur) => FLOCK_ORDER.filter((x) => cur.includes(x) !== (x === k)));
   };
-  /** Puts a handicap on or takes it off. The cards are looked at again, since Goldie may be staying in or coming back out. */
-  const toggleHandicap = (id: HandicapId) => {
+  /** Sets the difficulty and the handicaps. The cards are looked at again, since Goldie may be staying in or coming back out. */
+  const change = (diff: Difficulty, ids: readonly HandicapId[]) => {
     play("tap");
-    const next = handicapped(plain, handi.includes(id) ? handi.filter((x) => x !== id) : [...handi, id]);
+    const next = handicapped(atDifficulty(plain, diff), ids);
+    setDiff(diff);
+    // Easy takes none, and they are off for good.
     setHandi(next.handicaps ?? []);
+    if (!level.barred && !next.barred) return;
     // Whoever is let back out goes to the front, or with six cards taken already she would be left behind.
     const back = (level.barred ?? []).filter((k) => !next.barred?.includes(k));
     setLoadout(firstLoadout(next, joined.filter((k) => !next.barred?.includes(k)), [...back, ...loadout], most));
@@ -577,11 +579,10 @@ export function Battle({
           other={other}
           ready={ready}
           waiting={run === 0 ? waiting : undefined}
-          hardOpen={hardOpen}
-          handicaps={handicaps ? { on: handi, open: handicapsFor(plain) } : undefined}
-          onHandicap={toggleHandicap}
+          handicaps={handicaps && !level.easy ? { on: handi, open: handicapsFor(plain) } : undefined}
+          onHandicap={(id) => change(diff, handi.includes(id) ? handi.filter((x) => x !== id) : [...handi, id])}
           onToggle={toggle}
-          onHard={() => { play("tap"); setHard(!hard); }}
+          onDifficulty={(d) => change(d, handi)}
           onStart={start}
         />
       )}

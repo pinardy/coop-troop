@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DAILY_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, SPECIALS, challengeText, nightLabel, todayKey, type FlockId, type HatId, type Level } from "../../game";
+import { DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, SPECIALS, challengeText, dailyLevel, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { many, nextGoal } from "./goals";
-import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, reach, streakOn, toSpend, type Save } from "../save/save";
+import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, medalsOf, reach, streakOn, toSpend, type Save } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
+import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
 import "../../styles/nights.css";
@@ -86,13 +87,13 @@ export const Stars = ({ n, label = `${n} of 3 stars` }: { n: number; label?: str
   </span>
 );
 
-/** The marks by a night: whether its challenge has been met, and a moon that is faint once it can be played the hard way and bright once it has been held so. */
+/** The marks by a night: whether its challenge has been met, and the medals it has been held for. */
 function Marks({ save, level: { id, challenge } }: { save: Save; level: Level }) {
   const mark = (sign: string, on: boolean, title: string, label: string) => <span className={on ? "feat on" : "feat"} title={title} aria-label={label}>{sign}</span>;
   return (
     <>
       {challenge && mark("✦", save.feats[id], `Challenge: ${challengeText(challenge)}`, save.feats[id] ? "Challenge met" : "Challenge not met yet")}
-      {save.stars[id] === 3 && mark("☾", save.hard[id], "The hard way: no bales", save.hard[id] ? "Held the hard way" : "Not held the hard way yet")}
+      <MedalRow medals={medalsOf(save, id)} />
       {save.handicaps[id] > 0 && <span className="handicap-best" title="The most it has been held for with handicaps on" aria-label={`Held with ${save.handicaps[id]} in handicaps`}>{HANDICAP_SIGN} {save.handicaps[id]}</span>}
     </>
   );
@@ -125,11 +126,12 @@ export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number
   const count = (of: (id: number) => unknown) => STARRED.filter((l) => of(l.id)).length;
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
   const today = todayKey();
+  const twist = twistWords(dailyLevel(today));
   const played = save.daily?.key === today ? save.daily : null;
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
   return (
-    <Page title="Nights" icon="nights" onBack={onBack} aside={<p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · ☾ {count((id) => save.hard[id])} · <span title={`Handicaps: the best of every night, out of ${HANDICAP_MOST}`} aria-label={`${handicapTotal(save)} in handicaps`}>{HANDICAP_SIGN} {handicapTotal(save)}</span></p>}>
+    <Page title="Nights" icon="nights" onBack={onBack} aside={<p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · {DIFFICULTIES.map((d) => <span key={d} className="tally-medal" aria-label={`${count((id) => medalsOf(save, id)[d])} held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])}</span>)} · <span title={`Handicaps: the best of every night, out of ${HANDICAP_MOST}`} aria-label={`${handicapTotal(save)} in handicaps`}>{HANDICAP_SIGN} {handicapTotal(save)}</span></p>}>
       <ol className="nights">
         {LEVELS.map((level) => {
           const n = save.stars[level.id] ?? 0;
@@ -153,7 +155,7 @@ export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number
           return <Special key={level.id} {...signOf(level)} name={name} onPick={() => onPick(level.id)} />;
         })}
         <Special
-          icon="daily" name="Daily yard" line="Six birds dealt, the same for all." onPick={() => onPick(DAILY_ID)}
+          icon="daily" name="Daily yard" line={twist ? `Today: ${twist.name}.` : "Six birds dealt, the same for all."} onPick={() => onPick(DAILY_ID)}
           best={`${!played ? "Not played today" : `${played.won ? "Held" : "Not held yet"} · ${played.best.toLocaleString()}`}${streak > 1 ? ` · ${streak} days running` : ""}`}
         />
         <Special
@@ -200,7 +202,7 @@ export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save;
         </div>
       }
     >
-      {tab === "flock" && <p className="fine purse-note">Each ★ earned is 1 to spend, and so is each ✦ challenge met and each night held ☾ the hard way. Each chicken has two upgrades and can have one of them. It can be swapped for the other, or taken back for all it cost.</p>}
+      {tab === "flock" && <p className="fine purse-note">Each ★ earned is 1 to spend, and so is each ✦ challenge met and each night held on Hard. Each chicken has two upgrades and can have one of them. It can be swapped for the other, or taken back for all it cost.</p>}
       {tab === "flock" ? (
         <ul className="almanac flock">
           {FLOCK_ORDER.map((k) => {

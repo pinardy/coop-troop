@@ -5,13 +5,14 @@ import {
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
 import type { Outcome, Own, Pair } from "./Battle";
+import type { Medals } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
 
 /** What kind of night it is, for the sheets. */
 export interface About {
   level: Level;
-  /** Played the hard way, by choice. */
+  /** Played on Hard, by choice. */
   hard: boolean;
   /** Which yard this is of a run, from 0, and the bales kept over the nights before it. */
   streak?: number;
@@ -126,7 +127,8 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
 }
 
 export function heldHead({ level, hard, own }: About, stars: number): string {
-  if (hard || (own && level.hard)) return "Held with nothing to spare";
+  if (hard || ((own || level.daily) && level.hard)) return "Held with nothing to spare";
+  if (level.easy) return "The eggs are safe";
   if (level.leg === LEVELS.length) return "All ten in one long night";
   if (level.draft?.held === DRAFT_YARDS - 1) return "A flock made from scratch";
   if (level.stand) return "Held to the last cob";
@@ -138,8 +140,9 @@ export function heldHead({ level, hard, own }: About, stars: number): string {
 const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
-export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; hardDone: boolean }, hasNext: boolean): string {
-  if (hard) return before.hardDone ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
+export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals }, hasNext: boolean): string {
+  if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
+  if (level.easy) return "One star is the most there is on Easy. The rest are for bales, on Normal.";
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
   if (level.leg) return `${kept + r.bales} of ${level.leg * ROWS} bales kept${hasNext ? " so far. On to the next, with a clear yard and new cards." : "."}`;
   if (level.draft) {

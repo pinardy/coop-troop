@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, draftAfter, draftPicking, isPuzzle, todayKey, type Level } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, type Level } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -21,7 +21,7 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyUpgrade, canUpgradeAny, flockFor, held, isNew, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyUpgrade, canUpgradeAny, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -277,20 +277,18 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, money: toSpend(save), best: bestAt(save, level),
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
-      featDone: !!save.feats[id], hardDone: !!save.hard[id], handicapBest: save.handicaps[id] ?? 0,
+      featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
     };
   });
   const { money, ...night } = start;
-  const hardOpen = save.stars[start.level.id] === 3;
   const hats = useNewHats(save);
   return (
     <Battle
       {...night}
       flock={flockFor(save, start.level)}
-      hardOpen={hardOpen}
       newHats={hats.fresh}
       settings={settings}
-      hardFirst={at.hard && hardOpen}
+      first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
       streak={at.streak}
       kept={at.bales}
       auto={save.auto}

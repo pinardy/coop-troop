@@ -6,9 +6,9 @@ import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 
 /** Which parts of a save are what the player has done, and go with the code. The rest are how this device is set up, and stay. */
 const GOES: Record<keyof Save, boolean> = {
-  stars: true, feats: true, hard: true, handicaps: true, together: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
+  stars: true, feats: true, hard: true, easy: true, owed: true, handicaps: true, together: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
   upgrades: true, second: true, loadout: true, puzzles: true, basket: true, long: true, den: true, draft: true, met: true, name: true, taught: true,
-  sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
+  diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
 };
 const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof Save)[];
 
@@ -59,7 +59,8 @@ export function compare(here: Save, there: Save): Line[] {
     line("Nights held", held, LEVELS.length),
     line("Stars", (s) => sum(s.stars), STARRED.length * 3),
     line("Challenges met", (s) => yes(s.feats)),
-    line("Held the hard way", (s) => yes(s.hard), STARRED.length),
+    line("Held on Hard", (s) => yes(s.hard), STARRED.length),
+    line("Held on Easy", (s) => yes(s.easy), STARRED.length),
     line("Handicap points", (s) => sum(s.handicaps)),
     line("Held by two", (s) => yes(s.together)),
     line("Puzzles done", (s) => s.puzzles.length, PUZZLE_YARDS.length),

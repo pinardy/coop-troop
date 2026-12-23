@@ -639,6 +639,12 @@ function bales(g: Game) {
     }
     if (b.x > ENTRY + 1.2) b.state = "gone";
   });
+  if (g.level.easy) g.bales.forEach((b, row) => {
+    // The first one a lane spends is put back for nothing. Like one that is paid for, it guards the lane and is not counted.
+    if (b.state !== "gone" || b.rebuilt) return;
+    g.bales[row] = { ...READY, rebuilt: 1 };
+    g.events.push({ type: "rebuild", row });
+  });
 }
 
 function drops(g: Game) {
@@ -718,8 +724,9 @@ export function step(g: Game) {
 /** Bales that have stood all night. One built back up guards its lane but is not counted, for stars or for the score. */
 export const keptBales = (g: Game) => g.bales.filter((b) => b.state === "ready" && !b.rebuilt).length;
 
-/** Bales kept all night: three stars for all five, two for three or four, one otherwise. */
+/** Bales kept all night: three stars for all five, two for three or four, one otherwise. One is all there is on Easy. */
 export function stars(g: Game): number {
+  if (g.level.easy) return 1;
   const left = keptBales(g);
   return left === ROWS ? 3 : left >= 3 ? 2 : 1;
 }

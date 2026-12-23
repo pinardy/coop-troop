@@ -390,8 +390,9 @@ function nameOf(g: Game, ui: Ui): string {
   const { level } = g;
   const name = nightLabel(level);
   if (ui.pal && g.mate) return `${name} · ${ui.pal} has ${g.mate.corn}`;
+  if (level.easy) return `${name}, easy`;
   // The rest have no bales because of what they are, and not because anyone asked for it harder.
-  return level.hard && !level.eggs && !level.own && !level.stand ? `${name}, hard` : name;
+  return level.hard && !level.eggs && !level.own && !level.stand && !level.daily ? `${name}, hard` : name;
 }
 
 /** A line of advice, in the strip between the tray and the grass. It keeps to the left of `edge`. */
