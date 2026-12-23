@@ -25,7 +25,9 @@ const FIELDS = ["dmg", "pace", "hp", "cost", "recharge"] as const;
 /** Everything that applies to a kind of bird, or to one bird if she is given. */
 export function modsFor(g: Game, kind: FlockId, b?: Bird): Mods {
   const out: Mods = { dmg: 1, pace: 1, hp: 1, cost: 1, recharge: 1, reach: 0 };
-  for (const m of [g.upgrades.includes(kind) ? upgradeMods(kind, g.second.includes(kind)) : null, b?.rank ? rankMods(kind, b.rank) : null, g.boons.length ? boonMods(g.boons, kind) : null]) {
+  const has = g.upgrades.includes(kind);
+  const second = g.second.includes(kind);
+  for (const m of [has ? upgradeMods(kind, second) : null, has && g.both.includes(kind) ? upgradeMods(kind, !second) : null, b?.rank ? rankMods(kind, b.rank) : null, g.boons.length ? boonMods(g.boons, kind) : null]) {
     if (!m) continue;
     for (const f of FIELDS) out[f] *= m[f] ?? 1;
     out.reach += m.reach ?? 0;

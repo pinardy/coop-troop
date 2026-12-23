@@ -78,7 +78,7 @@ describe("a scratch flock's offers", () => {
     }
     // Corn or peace that is over at once has no yard to be had in.
     expect(seen.has("sack") || seen.has("lull")).toBe(false);
-    expect([...seen].sort()).toEqual(["bale", "brambles", "chilli", "cobs", "feathers", "honey", "laces", "quick", "spade", "yolks"]);
+    expect([...seen].sort()).toEqual(["bale", "brambles", "chilli", "cobs", "feathers", "honey", "laces", "quick", "ribbons", "spade", "wings", "yolks"]);
     const full = { ...newDraft(1), held: 5, picked: 4, boons: ["quick", "feathers", "feathers", "cobs", "cobs"] as BoonId[] };
     expect(["quick", "feathers", "cobs"].some((id) => draftBoonUseful(full, id as BoonId))).toBe(false);
   });

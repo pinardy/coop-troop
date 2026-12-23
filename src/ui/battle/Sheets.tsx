@@ -178,7 +178,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
                   <Portrait bird={k} size={40} />
                   <span>{FLOCK[k].name}</span>
                   <small>{FLOCK[k].role} · {costOf(game, k)}</small>
-                  {better && <UpgradeMark />}
+                  {better && <UpgradeMark both={game.both.includes(k)} />}
                 </button>
               );
             })}

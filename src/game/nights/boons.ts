@@ -2,7 +2,8 @@ import type { Bird, BoonId, FlockId, Game, Raider } from "../core/types";
 import type { Mods } from "../core/stats";
 import { HZ, ROWS } from "./levels";
 import { next } from "../core/rng";
-import { READY } from "../core/yard";
+import { READY, THROWS } from "../core/yard";
+import { RANKS } from "../birds/grow";
 
 // Every few waves of the endless night there is a choice of three boons, each lasting the rest of the run.
 // Most change how a run is played. A few can be taken more than once, so there are always three to offer
@@ -34,6 +35,8 @@ export const BOONS: Record<BoonId, BoonDef> = {
   sack: { name: "A full sack", line: "500 corn, now.", again: "Another 500 corn, now.", spent: true },
   lull: { name: "A quiet spell", line: "Half a minute's peace before the next wave.", again: "Another half minute's peace before the next wave.", spent: true },
   bale: { name: "Fresh straw", line: "One spent bale is put back, where the raiders are nearest.", again: "Another spent bale is put back, where the raiders are nearest.", spent: true },
+  ribbons: { name: "Cheap ribbons", line: "Promoting a chicken costs a quarter less.", again: "Promoting a chicken costs another quarter less.", most: 2, sum: () => "Promoting a chicken costs half as much." },
+  wings: { name: "Limber wings", line: "Everyone who throws does it a sixth faster." },
 };
 
 /** A choice comes after every this many waves, and is of this many. */
@@ -41,6 +44,10 @@ const BOON_EVERY = 5;
 const BOON_CHOICE = 3;
 
 const COB_EXTRA = 10;
+/** What each lot of cheap ribbons takes off a promotion. */
+const RIBBON_OFF = 0.25;
+/** The time between throws with limber wings: a sixth more of them in the same time. */
+const LIMBER = 6 / 7;
 const SACK = 500;
 const PEACE = 30 * HZ;
 /** With this much corn in hand a sack of it is no use to anyone. */
@@ -67,11 +74,15 @@ export function boonMods(boons: readonly BoonId[], kind: FlockId): Partial<Mods>
     if (kind === "henrietta" || kind === "pip") out.dmg = 1.5;
     if (kind === "goldie") out.pace = 2;
   }
+  if (THROWS[kind] && boons.includes("wings")) out.pace = LIMBER;
   return out;
 }
 
 /** Corn added to what each cob is worth. */
 export const cornBonus = (boons: readonly BoonId[]): number => held(boons, "cobs") * COB_EXTRA;
+
+/** What is left of the price of a promotion. */
+export const ribbonsOff = (boons: readonly BoonId[]): number => 1 - held(boons, "ribbons") * RIBBON_OFF;
 
 /** The raiders a pot of honey sticks to: the one it hits, and with runny honey those round it. */
 export function honeyed(g: Game, struck: Raider): Raider[] {
@@ -121,6 +132,8 @@ export function boonUseful(g: Game, id: BoonId): boolean {
     case "yolks": return uses("henrietta", "pip");
     case "sack": return g.corn < FLUSH;
     case "bale": return spentBale(g) >= 0;
+    case "ribbons": return g.tally.used.some((k) => RANKS[k]);
+    case "wings": return g.tally.used.some((k) => THROWS[k]);
     default: return true;
   }
 }

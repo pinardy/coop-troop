@@ -40,7 +40,7 @@ export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "cl
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "reynard" | "bruin";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** What can be picked in the endless night: see boons.ts. */
-export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale";
+export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
 
 export interface FlockDef extends ChickenDef {
   id: FlockId;
@@ -424,6 +424,8 @@ export interface Game {
   upgrades: readonly FlockId[];
   /** Those of them whose upgrade is the second of her two, not the first. */
   second: readonly FlockId[];
+  /** And those who have the other one as well. */
+  both: readonly FlockId[];
   /** Boons picked so far in the endless night, and the three on offer. The yard stands still while there is an offer. */
   boons: BoonId[];
   offer: BoonId[] | null;

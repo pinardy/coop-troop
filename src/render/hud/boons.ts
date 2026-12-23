@@ -3,7 +3,7 @@ import { boonsHeld } from "../../game/nights/boons";
 import { ROWS } from "../../game/nights/levels";
 import type { BoonId, FlockId } from "../../game/core/types";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
-import { REST, drawChicken, type Pose } from "../figures/chicken";
+import { REST, drawChicken, drawRosette, type Pose } from "../figures/chicken";
 import { CELL, type Layout } from "../layout";
 import { text } from "../text";
 import { drawBale, drawCorn, drawMound, drawShot, oval } from "../yard/things";
@@ -195,6 +195,18 @@ const PICTURES: Record<BoonId, (ctx: Ctx) => void> = {
   },
   bale(ctx) {
     drawBale(ctx, 50, 88, 38, -0.25);
+  },
+  ribbons(ctx) {
+    drawRosette(ctx, 36, 34, 25, 1);
+    drawRosette(ctx, 70, 46, 21, 2);
+  },
+  wings(ctx) {
+    // Pip, in full swing, with three eggs hard on the heels of one another.
+    bird(ctx, "pip", 27, 90, 1.15, { wing: 1, beak: 0.5 });
+    for (const [x, y] of [[88, 26], [70, 46], [86, 66]]) {
+      oval(ctx, x, y, 9, 7, "#d9a873");
+      for (const dy of [-3.5, 3.5]) line(ctx, STRAW_DEEP, 3, [x - 14, y + dy], [x - 21, y + dy]);
+    }
   },
 };
 

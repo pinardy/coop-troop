@@ -65,15 +65,29 @@
 
 .bird-sheet .upgrade-head {
   display: block;
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   margin: 0;
   font-size: 0.9em;
   color: var(--cream-deep);
 }
 
 .bird-sheet .upgrade {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.3em 0.6em;
+}
+
+.bird-sheet .branch {
+  flex: 1 1 0;
+}
+
+/* The one with two buttons has them in a row here, and more room for it. */
+.bird-sheet .branch.off {
+  flex-grow: 1.6;
+}
+
+.bird-sheet .branch-ways {
+  grid-auto-flow: column;
 }
 
 .branch.on {
@@ -101,8 +115,14 @@
   color: var(--straw);
 }
 
-.upgrade button {
+/* The button for having this one, and once she has the other, a second for having both. */
+.branch-ways {
   flex: none;
+  display: grid;
+  gap: 0.3em;
+}
+
+.upgrade button {
   min-width: 4.4em;
   min-height: max(3.1em, 40px);
   padding: 0.3em 0.9em;
@@ -134,11 +154,21 @@
   background: var(--ink);
 }
 
+/* One over the other, so that the second does not hide her head. */
+.upgrade-mark.both {
+  right: -0.75em;
+  height: 2.5em;
+  border-radius: 0.75em;
+  line-height: 0.95;
+  align-content: center;
+}
+
 .pick {
   position: relative;
 }
 
-.pick .upgrade-mark {
+.pick .upgrade-mark,
+.pick .upgrade-mark.both {
   top: 0.2em;
   right: 0.2em;
   font-size: 0.95em;

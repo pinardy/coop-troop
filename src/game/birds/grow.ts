@@ -3,6 +3,7 @@ import type { Mods } from "../core/stats";
 import { FLOCK } from "./flock";
 import { HZ, ROWS } from "../nights/levels";
 import { costOf, modsFor } from "../core/stats";
+import { ribbonsOff } from "../nights/boons";
 import { spoil } from "../core/undo";
 import { READY, birdAt } from "../core/yard";
 
@@ -74,8 +75,8 @@ export const THORNY = 11;
 
 export const rankMods = (kind: FlockId, rank: Rank = 1): Partial<Mods> => (rank && RANKS[kind]?.[rank - 1].mods) || {};
 
-/** Two of her, at tonight's price. */
-export const promotePrice = (g: Game, b: Bird) => costOf(g, b.kind) * 2;
+/** Two of her, at tonight's price, less whatever ribbons have been marked down by. */
+export const promotePrice = (g: Game, b: Bird) => Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons)) / 5) * 5;
 
 /** Why a bird cannot be promoted, or "" when she can: there is no corn on a belt night, some are used up in one go, once is all, or it costs too much. */
 export function whyNotPromote(g: Game, b: Bird): "" | "over" | "belt" | "once" | "done" | "corn" {

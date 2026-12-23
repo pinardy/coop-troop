@@ -21,7 +21,7 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyUpgrade, canUpgradeAny, flockFor, held, isNew, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyBoth, buyUpgrade, canUpgradeAny, flockFor, held, isNew, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -201,8 +201,12 @@ export default function App({ first }: { first: Save }) {
               setSave((s) => buyUpgrade(s, k, second));
               play("pick");
             }}
-            onReturn={(k) => {
-              setSave((s) => returnUpgrade(s, k));
+            onBoth={(k) => {
+              setSave((s) => buyBoth(s, k));
+              play("pick");
+            }}
+            onReturn={(k, second) => {
+              setSave((s) => returnUpgrade(s, k, second));
               play("tap");
             }}
             onWear={(k, hat) => setSave((s) => ({ ...s, hats: { ...s.hats, [k]: hat } }))}
@@ -274,7 +278,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
     // A night on the main road has another after it, a puzzle the next of its kind, and a run always one more, but for the long night's ten.
     const hasNext = level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < LEVELS.length);
     return {
-      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, money: toSpend(save), best: bestAt(save, level),
+      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, money: toSpend(save), best: bestAt(save, level),
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], hardDone: !!save.hard[id], handicapBest: save.handicaps[id] ?? 0,
