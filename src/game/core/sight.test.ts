@@ -222,7 +222,9 @@ describe("the daily yard", () => {
     };
     for (const [key, [given, to, terrain, pool]] of Object.entries(was)) {
       const l = dailyLevel(key);
-      expect([l.given, l.to, l.terrain, Object.keys(l.pool)]).toEqual([given, to, terrain, pool]);
+      // From the first of these on there can also be one of the raiders with tricks, which come out of a box of their own.
+      const known = Object.keys(l.pool).filter((k) => !["coat", "hedgehog", "newt"].includes(k));
+      expect([l.given, l.to, l.terrain, known]).toEqual([given, to, terrain, pool]);
     }
   });
 

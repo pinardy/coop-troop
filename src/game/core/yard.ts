@@ -2,6 +2,7 @@ import type { Bale, Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, ShotKind 
 import { BRUIN, REYNARD } from "../raiders/bosses";
 import { COLS, ROWS, isPond, sec, toughness } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
+import { NEWT } from "../raiders/tricks";
 import { next } from "./rng";
 import { cobValue, hpOf } from "./stats";
 
@@ -102,7 +103,7 @@ export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Rai
     slow: 0, thick: 0, knock: 0, gold: false, biteCd: sec(def.biteEvery), eating: false,
     flying: kind === "hawk" || kind === "magpie", landAt: null, hurt: 0, push: 0, daze: 0, heard: 0, stride: next(g) * 6,
     under: kind === "mole", fleeing: false, loot: 0, fled: false,
-    roar: sec(BRUIN.roarEvery * 0.6), shift: sec(kind === "reynard" ? REYNARD.first : BRUIN.shiftEvery), windup: 0,
+    roar: sec(BRUIN.roarEvery * 0.6), shift: sec(kind === "reynard" ? REYNARD.first : kind === "newt" || kind === "hedgehog" ? 0 : BRUIN.shiftEvery), windup: 0,
   };
 }
 
@@ -120,6 +121,7 @@ export function spawn(g: Game, kind: RaiderId, row: number, gold = false) {
 /** Hurts a raider. Buckets take it first, unless it goes straight through. Returns whether the bucket took it. */
 export function hurt(g: Game, r: Raider, dmg: number, through = false): boolean {
   r.hurt = 8;
+  if (r.kind === "newt") r.shift = sec(NEWT.rest);
   if (r.armor > 0 && !through) {
     r.armor -= dmg;
     if (r.armor <= 0) {

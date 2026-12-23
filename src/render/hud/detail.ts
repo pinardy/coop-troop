@@ -1,6 +1,8 @@
 import type { FlockId, Game, Raider, RaiderId } from "../../game/core/types";
 import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
+import { bendOf, endsIn } from "../../game/nights/crossing";
+import { laneName } from "../../game/guide/loss";
 import { ROWS } from "../../game/nights/levels";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
@@ -50,6 +52,11 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants three throwers in the lane."]],
   mole: [["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"], ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."]],
   wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants everything you have in the lane."]],
+  coat: [["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."]],
+  rats: [["Two of them. See it off and there are two rats."], ["Ziggy's quills go through both.", "ziggy"], ["Tom holds them while the eggs land.", "tom"]],
+  rat: [["Quick, and two eggs see it off."]],
+  hedgehog: [["Patches up every raider near it, but not itself."], ["Ziggy's quills go through to it.", "ziggy"], ["Duke's boots land on it.", "duke"], ["Dizzy from Rusty's crow, it can do nothing.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See off whoever is in front, and it is next."]],
+  newt: [["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."]],
   reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
 };
@@ -115,9 +122,9 @@ const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : 0);
 const THUMB = 35;
 
 /** The middle of a raider, as it is drawn. */
-const middle = (l: Layout, r: Raider) => ({
+const middle = (g: Game, l: Layout, r: Raider) => ({
   x: l.fx + r.x * CELL + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2),
-  y: standY(l, r.row) - aloft(r) - (r.under ? 6 : raiderHeight(r.kind) / 2),
+  y: standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - aloft(r) - (r.under ? 6 : raiderHeight(r.kind) / 2),
 });
 
 /** The raider under a point: the nearest, if there are several. Not one that is lost in the fog. */
@@ -126,7 +133,7 @@ export function raiderAt(g: Game, l: Layout, x: number, y: number): Raider | nul
   let near = Infinity;
   for (const r of g.raiders) {
     if (r.hp <= 0 || r.x + 0.3 > fogAt(g, r.row)) continue;
-    const at = middle(l, r);
+    const at = middle(g, l, r);
     const dx = Math.max(0, Math.abs(x - at.x) - Math.max(0, raiderLength(r.kind) / 2 - THUMB));
     const dy = Math.max(0, Math.abs(y - at.y) - Math.max(0, raiderHeight(r.kind) / 2 - THUMB));
     if (dx > THUMB + 4 || dy > THUMB + 8) continue;
@@ -186,6 +193,9 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
     const lines = g.nests || ui.pack ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
+    // Where the paths cross, what most wants knowing is where this one will come out.
+    const end = endsIn(g.level.terrain, r);
+    if (end !== r.row) lines.push(`Its path crosses into ${laneName(end)}.`);
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
     const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
@@ -249,7 +259,7 @@ export class DetailView {
       y = BAR_H + 14;
     } else {
       const r = g.raiders.find((o) => o.id === d.id)!;
-      tip = middle(l, r).x;
+      tip = middle(g, l, r).x;
       if (this.about !== d.id) this.x = tip - w / 2;
       this.about = d.id;
       this.x = Math.max(EDGE, Math.min(most, Math.max(tip - w + 34, Math.min(tip - 34, this.x))));

@@ -1,4 +1,4 @@
-import type { Bird, Corn, FlockId, Game, Raider, RaiderId, Shot } from "../game/core/types";
+import type { Bird, Corn, FlockId, Game, GameEvent, Raider, RaiderId, Shot } from "../game/core/types";
 import { FLOCK } from "../game/birds/flock";
 import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, ROWS, isPond } from "../game/nights/levels";
@@ -10,6 +10,8 @@ import { LINE } from "../game/puzzles/puzzles";
 import { cannotSend } from "../game/together/versus";
 import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { inBarrow, rolling } from "../game/nights/barrow";
+import { bendAt, bendOf } from "../game/nights/crossing";
+import { HEDGEHOG, isMending } from "../game/raiders/tricks";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
 import { drawChicken, flashPalette } from "./figures/chicken";
 import { wornBy } from "./figures/hats";
@@ -85,6 +87,8 @@ const PROUD = 1.14;
 const YES = "rgba(255,246,227,0.38)";
 const NO = "rgba(181,57,44,0.38)";
 const SOIL = "#7a5233";
+/** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
+const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf"]);
 const GOLD = "#ffd24a";
 
 interface Gone {
@@ -103,7 +107,7 @@ interface Flyer {
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll";
+  | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "squeak" | "leaves";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -163,11 +167,12 @@ export class Stage {
       P.dust(l.fx + r.x * CELL + 90, standY(l, r.row), SOIL, 5);
       cues.push("dirt");
     }
+    for (const r of g.raiders) if (isMending(r) && (g.tick + r.id * 7) % 16 === 0) P.mending(l.fx + r.x * CELL + 60, standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - 26, 1);
     if (g.barrow && rolling(g) && g.tick % 5 === 0) P.dust(standX(l, g.barrow.col), l.fy + g.barrow.at * CELL + 86, CREAM_DEEP, 2);
     for (const e of g.events) {
       // Where it happened: on a square, somewhere along a lane, or, for corn, anywhere on the grass.
       const x = "col" in e ? standX(l, e.col) : "x" in e ? l.fx + e.x * CELL : 0;
-      const y = "row" in e ? standY(l, e.row) : "y" in e ? l.fy + e.y * CELL : 0;
+      const y = "row" in e ? standY(l, e.row) + (BENDS.has(e.type) && "x" in e ? bendAt(g.level.terrain, e.row, e.x) * CELL : 0) : "y" in e ? l.fy + e.y * CELL : 0;
       switch (e.type) {
         case "throw":
           cues.push(e.kind === "boot" ? "throw" : "egg");
@@ -373,6 +378,19 @@ export class Stage {
           P.dust(x, y, CREAM_DEEP, 6);
           cues.push("flap");
           break;
+        case "split":
+          // Whoever was in it, out all ways at once.
+          P.ring(x + 40, y - 30, 40, CREAM_DEEP);
+          if (e.kind === "coat") P.shards(x + 40, y - 50, [STRAW, STRAW_DEEP], 8);
+          cues.push(e.kind === "coat" ? "flap" : "squeak");
+          break;
+        case "leaves":
+          P.ring(x + 40, y - 30, HEDGEHOG.reach * CELL, "#cfe08a", 0, 26);
+          cues.push("leaves");
+          break;
+        case "leaf":
+          P.mending(x + raiderLength(e.kind) / 2, y - raiderHeight(e.kind) * 0.7, 3);
+          break;
         case "won":
           for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
           break;
@@ -455,7 +473,7 @@ export class Stage {
       ctx.translate(d.x + raiderLength(d.kind) / 2 + u * 120, d.y - Math.sin(u * Math.PI) * 70 - raiderHeight(d.kind) / 2);
       ctx.rotate(u * 3.4);
       ctx.translate(-raiderLength(d.kind) / 2, raiderHeight(d.kind) / 2);
-      drawRaider(ctx, d.kind, { ...STILL, stride: d.t * 0.8, bucket: 0, tick: d.t });
+      drawRaider(ctx, d.kind, { ...STILL, stride: d.t * 0.8, bucket: 0, tick: d.t, empty: true });
       ctx.restore();
     }
 
@@ -707,7 +725,7 @@ export class Stage {
   private raider(ctx: Ctx, g: Game, l: Layout, r: Raider, tick: number) {
     const def = RAIDERS[r.kind];
     const x = l.fx + r.x * CELL;
-    const want = standY(l, r.row) + 2;
+    const want = standY(l, r.row) + 2 + bendOf(g.level.terrain, r) * CELL;
     let y = this.ys.get(r.id) ?? want;
     y = Math.abs(want - y) < 0.6 ? want : y + (want - y) * 0.12;
     this.ys.set(r.id, y);
@@ -737,7 +755,7 @@ export class Stage {
       tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
       windup: r.windup / (sly ? REYNARD.crouch : BRUIN.swat),
       dash: sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze)),
-      look,
+      look, whole: r.kind === "newt" ? r.hp / r.maxHp : 1, leaf: r.kind === "hedgehog" && r.shift < HZ && !r.daze,
     });
     ctx.restore();
     if (wet) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
@@ -749,6 +767,7 @@ export class Stage {
       }
     }
     if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
-    if ((r.kind === "badger" || r.kind === "wolf") && r.hp < r.maxHp) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, BARN);
+    // While a newt grows back the bar is green, and going the wrong way.
+    if (["badger", "wolf", "coat", "newt"].includes(r.kind) && r.hp < r.maxHp) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
   }
 }

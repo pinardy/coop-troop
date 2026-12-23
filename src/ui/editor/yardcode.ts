@@ -52,6 +52,7 @@ export const BUILDS = [
 /** The raiders there may be any number of, with how often each is drawn when there are some, and how far into the night the first may come. */
 const COMES: [RaiderId, number, number][] = [
   ["fox", 1, 0], ["bucket", 0.5, 0.15], ["weasel", 0.5, 0.1], ["magpie", 0.22, 0.15], ["hawk", 0.4, 0.2], ["badger", 0.4, 0.3], ["mole", 0.35, 0.25], ["wolf", 0.3, 0.6],
+  ["coat", 0.35, 0.3], ["hedgehog", 0.25, 0.35], ["newt", 0.3, 0.35],
 ];
 export const CROWD: readonly RaiderId[] = COMES.map(([k]) => k);
 export const BOSSES: readonly BossId[] = ["reynard", "bruin"];
@@ -180,9 +181,13 @@ export function levelOf(x: unknown, line = "A yard of your own."): Level {
 // ---- The code ----
 
 const MARK = "CY1";
+/** A yard with any of the newer raiders in it has more to say, and says so by its mark. One without is written as it always was, so it can still be opened by a copy of the game from before them. */
+const MARK_2 = "CY2";
 /** The order the birds and raiders have in a code. It must never change: anyone new goes on the end. */
 export const BIRD_BITS: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot"];
 const RAIDER_BITS: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf"];
+/** These come after everything else but the name, and only in a code with the second mark. */
+const RAIDER_BITS_2: readonly RaiderId[] = ["coat", "hedgehog", "newt"];
 
 export function codeOfYard(x: unknown): string {
   const s = tidy(x);
@@ -203,23 +208,27 @@ export function codeOfYard(x: unknown): string {
   for (const k of RAIDER_BITS) put(s.raiders[k] ?? 0, 2);
   for (const k of BIRD_BITS) put(s.deal.includes(k) ? 1 : 0, 1);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) put(s.mud.some(([a, b]) => a === r && b === c) ? 1 : 0, 1);
+  const more = RAIDER_BITS_2.some((k) => s.raiders[k]);
+  if (more) for (const k of RAIDER_BITS_2) put(s.raiders[k] ?? 0, 2);
   while (bits.length % 8) bits.push(0);
   const bytes = [];
   for (let i = 0; i < bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8).join(""), 2));
   // The name is whatever is left, so it goes last.
-  return seal(MARK, toB64(Uint8Array.from([...bytes, ...new TextEncoder().encode(s.name)])));
+  return seal(more ? MARK_2 : MARK, toB64(Uint8Array.from([...bytes, ...new TextEncoder().encode(s.name)])));
 }
 
 /** Why a code was no good: there is not one there, or some of it is missing. */
 export type Unread = "none" | "torn";
 export const WHY: Record<Unread, string> = {
-  none: "There is no yard in that. A code starts with CY1.",
+  none: "There is no yard in that. A code starts with CY1 or CY2.",
   torn: "Part of that code is missing. Copy all of it and try again.",
 };
 
 /** Reads a code back, out of a link or a message or on its own. */
 export function readYard(text: string): Sketch | Unread {
-  const code = unseal(MARK, text);
+  const first = unseal(MARK, text);
+  const second = unseal(MARK_2, text);
+  const code = typeof first === "string" && second !== "none" ? second : first;
   if (typeof code === "string") return code;
   try {
     const bytes = fromB64(code.body);
@@ -247,6 +256,7 @@ export function readYard(text: string): Sketch | Unread {
     const deal = BIRD_BITS.filter(() => take(1));
     const mud: [number, number][] = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (take(1)) mud.push([r, c]);
+    if (code === second) for (const k of RAIDER_BITS_2) raiders[k] = take(2);
     if (bytes.length * 8 < at) return "none";
     return tidy({ time, bales, boss, sky, corn, waves, build, fog, rail, pond, raiders, deal, mud, name: new TextDecoder().decode(bytes.subarray(Math.ceil(at / 8))) });
   } catch {

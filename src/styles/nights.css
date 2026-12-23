@@ -81,7 +81,7 @@
   opacity: 0.6;
 }
 
-/* Six more off the main road, three to a row under the ten. They take what height there is, so the page fits a phone without scrolling. */
+/* Eight more off the main road, three to a row under the ten. They take what height there is, so the page fits a phone without scrolling. */
 .specials {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -143,6 +143,10 @@
   background: linear-gradient(90deg, #7d2a22, #3a4a78);
 }
 
+.night-special.cross {
+  background: linear-gradient(90deg, #80593a, #3f6b45);
+}
+
 .night-special.endless {
   background: linear-gradient(90deg, var(--barn-deep), #2f3f68);
 }
@@ -152,15 +156,15 @@
 }
 
 /* The dark ones. */
-.night:is(.at-night, .wet, .rail, .endless, .long) {
+.night:is(.at-night, .wet, .rail, .cross, .endless, .long) {
   color: var(--cream);
 }
 
-.night:is(.at-night, .wet, .rail) .stars {
+.night:is(.at-night, .wet, .rail, .cross) .stars {
   color: rgba(255, 246, 227, 0.25);
 }
 
-.night:is(.at-night, .wet, .rail) .feat.on {
+.night:is(.at-night, .wet, .rail, .cross) .feat.on {
   color: var(--straw);
 }
 

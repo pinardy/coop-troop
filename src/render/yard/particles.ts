@@ -6,7 +6,7 @@ import { text } from "../text";
 // afterwards is decided here. Nothing in this file affects the yard, so it is free to use Math.random.
 
 type Ctx = CanvasRenderingContext2D;
-type Kind = "spark" | "ring" | "feather" | "dust" | "smoke" | "splat" | "star" | "word" | "clod" | "drop" | "shell" | "flash";
+type Kind = "spark" | "ring" | "feather" | "dust" | "smoke" | "splat" | "star" | "word" | "clod" | "drop" | "shell" | "flash" | "plus";
 
 interface Particle {
   kind: Kind;
@@ -89,6 +89,14 @@ function drawParticle(ctx: Ctx, p: Particle) {
       ctx.globalAlpha = 1 - u;
       ctx.fillStyle = p.color;
       burst(ctx, 4, p.size, p.size * 0.4);
+      break;
+    case "plus":
+      ctx.globalAlpha = Math.min(1, (p.life - p.t) / 12);
+      for (const [d, fill] of [[1.35, CREAM], [1, p.color]] as const) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(-p.size * d, (-p.size / 3) * d * 1.15, p.size * 2 * d, (p.size / 1.5) * d * 1.15);
+        ctx.fillRect((-p.size / 3) * d * 1.15, -p.size * d, (p.size / 1.5) * d * 1.15, p.size * 2 * d);
+      }
       break;
     case "dust":
     case "smoke":
@@ -188,6 +196,11 @@ export class Particles {
       const a = rnd() * Math.PI * 2;
       this.add("star", x, y, { vx: Math.cos(a) * (1 + rnd() * 2), vy: Math.sin(a) * (1 + rnd() * 2), life: 20 + rnd() * 14, size: 3 + rnd() * 3, color, rot: rnd() * 6, vr: spread(0.3) });
     }
+  }
+
+  /** Somebody is on the mend: small green crosses, going up. */
+  mending(x: number, y: number, count: number) {
+    for (let i = 0; i < count; i++) this.add("plus", x + spread(20), y - rnd() * 14, { vy: -0.7 - rnd() * 0.5, life: 34 + rnd() * 14, size: 5 + rnd() * 2.5, color: "#2f8a4a" });
   }
 
   dust(x: number, y: number, color: string, count: number) {

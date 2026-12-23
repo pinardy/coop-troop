@@ -37,7 +37,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot";
-export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "reynard" | "bruin";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "reynard" | "bruin";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale";
@@ -144,6 +144,7 @@ export interface Raider {
   /**
    * Bruin: ticks to the next roar and the next change of lane, and how far into a swat he is.
    * Reynard: above 0 until he has called his weasels, ticks to the next crouch, and how far into one he is.
+   * `shift` is also a hedgehog's ticks to its next round of leaves, and a newt's before it starts to mend.
    */
   roar: number;
   shift: number;
@@ -251,6 +252,8 @@ export interface Terrain {
   barrow?: number;
   /** The first column lost in the fog. Throwers cannot see into it, except just in front of their own beaks. */
   fog?: number;
+  /** Where paths cross and two neighbouring lanes change places, as [the upper of the two, how far along]: see crossing.ts. */
+  cross?: [number, number][];
 }
 
 /** Something extra to try for on a night, beyond holding it. */
@@ -397,6 +400,9 @@ export type GameEvent =
   | { type: "nest"; row: number }
   | { type: "wheel"; row: number; col: number }
   | { type: "parked"; row: number; col: number }
+  | { type: "split"; row: number; x: number; kind: RaiderId }
+  | { type: "leaves"; row: number; x: number }
+  | { type: "leaf"; row: number; x: number; kind: RaiderId }
   | { type: "won" }
   | { type: "lost"; row: number };
 

@@ -235,6 +235,14 @@ const PICTURES = {
       <circle cx="17.3" cy="18" r="1.7" fill={CUT} />
     </>
   ),
+  /** Two paths that cross, one over the other. */
+  cross: (
+    <>
+      <path d="M1.5 17.5h4c5 0 8-11 13-11h4" {...line(SHADE, 4.6)} />
+      <path d="M1.5 6.5h4c5 0 8 11 13 11h4" {...line(CUT, 7)} />
+      <path d="M1.5 6.5h4c5 0 8 11 13 11h4" {...line(GOLD, 4.6)} />
+    </>
+  ),
   endless: <path d="M12 12C9.8 8.7 8.3 7.2 6.2 7.2a4.8 4.8 0 0 0 0 9.6c2.1 0 3.6-1.5 5.8-4.8s3.7-4.8 5.8-4.8a4.8 4.8 0 0 1 0 9.6c-2.1 0-3.6-1.5-5.8-4.8z" {...line(BODY, 3.2)} />,
 
   /** Three moons, one after another. */
