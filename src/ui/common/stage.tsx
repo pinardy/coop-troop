@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { useSize } from "./hooks";
+import { useSteadyBox } from "./steady";
 
 // The game is laid out sideways-on, like the yard: lanes run left to right. On a phone held
 // upright the whole stage is turned a quarter, so it fills the screen once the phone is turned,
@@ -21,7 +21,9 @@ const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: c
 
 export function Viewport({ children }: { children: ReactNode }) {
   const fit = useRef<HTMLDivElement>(null);
-  const size = useSize(fit);
+  const room = useRef<HTMLDivElement>(null);
+  const notch = useRef<HTMLDivElement>(null);
+  const size = useSteadyBox(room, notch, coarse);
   const [nudge, setNudge] = useState(false);
 
   const turned = size.h > size.w * 1.05 && coarse();
@@ -35,6 +37,8 @@ export function Viewport({ children }: { children: ReactNode }) {
   const w = turned ? size.h : size.w;
   const h = turned ? size.w : size.h;
   const fontSize = Math.max(11, Math.min(20, 16 * Math.min(w / 860, h / 500)));
+  // For styles that depend on the stage's shape. The window's own is no use to them: it changes with a phone's bars, and is upright when the stage is not.
+  const shape = `stage${h <= 480 ? " short" : ""}${w >= h * 2 ? " wide" : ""}`;
   const box: StageBox = {
     w, h, turned,
     local(e) {
@@ -45,9 +49,11 @@ export function Viewport({ children }: { children: ReactNode }) {
 
   return (
     <div className="viewport">
-      <div className="fit" ref={fit}>
+      <div className="room" ref={room} />
+      <div className="notch" ref={notch} />
+      <div className="fit" ref={fit} style={{ left: size.x, top: size.y, width: size.w, height: size.h }}>
         {w > 0 && (
-          <div className="stage" style={{ width: w, height: h, fontSize, transform: turned ? `translateX(${h}px) rotate(90deg)` : undefined }}>
+          <div className={shape} style={{ width: w, height: h, fontSize, transform: turned ? `translateX(${h}px) rotate(90deg)` : undefined }}>
             <Ctx.Provider value={box}>{children}</Ctx.Provider>
           </div>
         )}

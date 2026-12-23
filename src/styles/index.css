@@ -61,17 +61,33 @@ body {
   }
 }
 
-/* The screen, less its notches; the stage inside it, turned a quarter on an upright phone. */
+/* The screen; the room on it, less its notches, which is only there to be measured; and the stage, turned a quarter on an upright phone. The stage keeps its size while a phone's own bars are showing (see steady.ts). */
 .viewport {
   position: fixed;
   inset: 0;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
-.fit {
-  position: relative;
-  width: 100%;
+.room {
   height: 100%;
+}
+
+.notch {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: env(safe-area-inset-left, 0px);
+  height: env(safe-area-inset-top, 0px);
+}
+
+.room,
+.notch {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.fit {
+  position: absolute;
   overflow: hidden;
 }
 
