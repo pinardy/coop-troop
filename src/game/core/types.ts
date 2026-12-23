@@ -166,6 +166,9 @@ export interface Shot {
   thick?: boolean;
   bust?: boolean;
   skips?: number;
+  /** What an upgrade does besides. Of a stone's weight, how much is left after a skip, where that is not the usual; of an egg's, how much goes through to one raider more. */
+  keep?: number;
+  through?: number;
   /** How far either side a boot jolts when it lands, or runny honey splashes. */
   reach?: number;
   /** The bird who threw it, so that taking her back takes back what is still in the air. */
@@ -384,6 +387,8 @@ export interface Game {
   skyClock: number;
   /** Birds with their upgrade, bought with stars. Fixed for the night. */
   upgrades: readonly FlockId[];
+  /** Those of them whose upgrade is the second of her two, not the first. */
+  second: readonly FlockId[];
   /** Boons picked so far in the endless night, and the three on offer. The yard stands still while there is an offer. */
   boons: BoonId[];
   offer: BoonId[] | null;

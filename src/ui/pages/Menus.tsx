@@ -6,7 +6,7 @@ import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { many, nextGoal } from "./goals";
 import { STARRED, canUpgradeAny, flockOf, held, reach, streakOn, toSpend, type Save } from "../save/save";
-import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf } from "../flock/Upgrade";
+import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
 import "../../styles/nights.css";
 
@@ -167,7 +167,7 @@ export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number
   );
 }
 
-export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save; onBuy(k: FlockId): void; onReturn(k: FlockId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void }) {
+export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save; onBuy(k: FlockId, second?: boolean): void; onReturn(k: FlockId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void }) {
   const [tab, setTab] = useState<"flock" | "raiders">("flock");
   /** The bird that is open. */
   const [bird, setBird] = useState<FlockId | null>(null);
@@ -194,7 +194,7 @@ export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save;
         </div>
       }
     >
-      {tab === "flock" && <p className="fine purse-note">Each ★ earned is 1 to spend, and so is each ✦ challenge met and each night held ☾ the hard way. An upgrade can be taken back for all it cost.</p>}
+      {tab === "flock" && <p className="fine purse-note">Each ★ earned is 1 to spend, and so is each ✦ challenge met and each night held ☾ the hard way. Each chicken has two upgrades and can have one of them. It can be swapped for the other, or taken back for all it cost.</p>}
       {tab === "flock" ? (
         <ul className="almanac flock">
           {FLOCK_ORDER.map((k) => {
@@ -214,7 +214,7 @@ export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save;
                   {have ? (
                     <>
                       <p>{def.blurb}</p>
-                      <p className="fine">{priceOf(k, upgraded)} corn · ready again in {def.recharge}s</p>
+                      <p className="fine">{priceOf(k, save)} corn · ready again in {readyOf(k, save)}s</p>
                     </>
                   ) : (
                     <p className="fine">Joins when {joinsAfter(k)} is held.</p>

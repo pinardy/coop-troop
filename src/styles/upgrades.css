@@ -42,12 +42,52 @@
 
 .upgrade {
   grid-column: 1 / -1;
+  display: grid;
+  gap: 0.3em;
+  padding-top: 0.45em;
+  border-top: 1px solid rgba(255, 246, 227, 0.14);
+}
+
+/* One of a bird's two: the one she has is ringed, and the one she passed over stands back. */
+.branch {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.7em;
-  padding-top: 0.45em;
-  border-top: 1px solid rgba(255, 246, 227, 0.14);
+  padding: 0.25em 0.3em 0.25em 0.55em;
+  border-radius: 0.7em;
+}
+
+/* On a bird's own sheet there is room to say so, and to set the two side by side. */
+.upgrade-head {
+  display: none;
+}
+
+.bird-sheet .upgrade-head {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--cream-deep);
+}
+
+.bird-sheet .upgrade {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3em 0.6em;
+}
+
+.branch.on {
+  background: rgba(240, 194, 79, 0.12);
+  box-shadow: inset 0 0 0 1.5px var(--straw);
+}
+
+.branch.off p {
+  opacity: 0.7;
+}
+
+.branch .chosen {
+  font-size: 0.86em;
+  font-weight: 500;
 }
 
 .almanac .upgrade p {

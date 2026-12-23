@@ -89,6 +89,8 @@ interface Props extends Omit<Before, "hardDone"> {
   flock: readonly FlockId[];
   /** Those with their upgrade. */
   upgrades: readonly FlockId[];
+  /** Those of them whose upgrade is the second of her two. */
+  second?: readonly FlockId[];
   /** Stars to spend on the flock, once this night has brought in enough for an upgrade, or 0. */
   spend: number;
   /** The cards taken last time. */
@@ -139,7 +141,7 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, flock, upgrades, spend, saved, auto, fast, slow,
+  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, flock, upgrades, second, spend, saved, auto, fast, slow,
   best, featDone, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas();
@@ -180,7 +182,7 @@ export function Battle({
   // A new night, or the same one again.
   useMemo(() => {
     const old = run === 0 ? from : undefined;
-    const g = old ? Object.assign(old.g, { level }) : newGame(level, pair ? pair.seed : (Date.now() & 0x7fffffff) ^ (run * 7919), { upgrades });
+    const g = old ? Object.assign(old.g, { level }) : newGame(level, pair ? pair.seed : (Date.now() & 0x7fffffff) ^ (run * 7919), { upgrades, second });
     if (level.stand && !old) for (const a of yard.stood) act(g, a);
     if (pair) {
       sitAs(g, pair.me);

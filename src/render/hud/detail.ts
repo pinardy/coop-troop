@@ -6,7 +6,7 @@ import { SEND_PRICE } from "../../game/puzzles/puzzles";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { fogAt } from "../../game/core/sight";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
-import { UPGRADES } from "../../game/birds/upgrades";
+import { upgradeOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
@@ -200,7 +200,8 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   }
   if (!bird) return null;
   const def = FLOCK[bird];
-  const up = g.upgrades.includes(bird) ? `${UPGRADES[bird].name}: ${UPGRADES[bird].line}` : "";
+  const has = upgradeOf(g, bird);
+  const up = has ? `${has.name}: ${has.line}` : "";
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   const lines = [doesWhat(g, bird), JOB[bird]];
