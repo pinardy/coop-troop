@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { FLOCK, type FlockId, type RaiderId } from "../../game";
+import { FLOCK, PAIRINGS, type FlockId, type Pairing, type RaiderId } from "../../game";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { STILL, drawRaider } from "../../render/figures/critters";
@@ -268,6 +268,35 @@ const MORE: [string, string, Draw][] = [
   }],
 ];
 
+/** The squares of a pairing: straw for the one who gives it, cream for where it reaches. */
+function squares(ctx: Ctx, cells: readonly [x: number, y: number, fill: string][]) {
+  for (const [x, y, fill] of cells) {
+    ctx.fillStyle = fill;
+    roundRect(ctx, x, y, 30, 30, 6);
+    ctx.fill();
+  }
+}
+
+/** The two it is between, standing as they have to stand: one over the other, or one behind the other. */
+const pairPic = (p: Pairing): Draw => (ctx) => {
+  const to = p.to === "throwers" ? "henrietta" : p.to === "others" ? "pip" : p.to[0];
+  if (p.where === "beside") {
+    hen(ctx, p.from, 50, 47, 0.42);
+    hen(ctx, to, 50, 97, 0.42);
+  } else {
+    hen(ctx, to, 26, 80, 0.55);
+    hen(ctx, p.from, 72, 80, 0.55);
+  }
+};
+
+/** What is under Neighbours: what next to means, and then each pairing once. */
+const PAIRS: [string, string, Draw][] = [
+  ["Next to", "Above and below: the same column, one lane over. Behind: one square nearer the henhouse.", (ctx) => {
+    squares(ctx, [[35, 35, STRAW], [35, 2, CREAM], [35, 68, CREAM], [2, 35, CREAM_DEEP]]);
+  }],
+  ...PAIRINGS.filter((p, i) => PAIRINGS.findIndex((o) => o.name === p.name) === i).map((p): [string, string, Draw] => [p.name, p.line, pairPic(p)]),
+];
+
 const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 
 /** What to do, how with a finger or a mouse alike, what only a mouse can do, and the key. */
@@ -287,7 +316,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
 ];
 
-const TABS = ["Basics", "More", "Controls"] as const;
+const TABS = ["Basics", "More", "Neighbours", "Controls"] as const;
 
 const Cards = ({ of, small }: { of: typeof BASICS; small?: boolean }) => (
   <ul className={small ? "how-cards small" : "how-cards"}>
@@ -319,6 +348,7 @@ export function HowTo({ onBack, onTutorial }: { onBack(): void; onTutorial(): vo
       <div className="howto">
         {tab === "Basics" && <Cards of={BASICS} />}
         {tab === "More" && <Cards of={MORE} small />}
+        {tab === "Neighbours" && <Cards of={PAIRS} small />}
         {tab === "Controls" && (
           <table>
             <thead>

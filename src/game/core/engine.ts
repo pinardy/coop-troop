@@ -13,7 +13,7 @@ import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
-import { cobValue, costOf, modsFor, rechargeOf, type Mods } from "./stats";
+import { biteOn, cobValue, costOf, modsFor, rechargeOf, withNeighbours, type Mods } from "./stats";
 import { stormStep } from "../nights/storm";
 import { putDown, spoil } from "./undo";
 import { pitch, versusStep } from "../together/versus";
@@ -283,11 +283,10 @@ function crow(g: Game, b: Bird, mods: Mods) {
 /** Anyone who throws, when there is something to throw at. */
 function throwAt(g: Game, b: Bird, mods: Mods) {
   const { kind, dmg: weight, every } = THROWS[b.kind]!;
-  const dmg = weight * mods.dmg;
   // Pip's second egg follows the first.
   if (b.volley > 0 && b.act === 10) {
     b.volley--;
-    loose(g, b, dmg);
+    loose(g, b, weight * withNeighbours(g, b, mods, true).dmg);
   }
   if (b.cd > 0) return;
   // The second promotion is something new, and not only numbers.
@@ -297,6 +296,9 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   const beside = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => row >= 0 && row < ROWS) : [];
   const aim = target(g, b.row, b.col) ?? beside.map((row) => target(g, row, b.col)).find(Boolean);
   if (!aim) return;
+  // Now that she has something to throw at, whoever is standing next to her counts.
+  mods = withNeighbours(g, b, mods, true);
+  const dmg = weight * mods.dmg;
   b.cd = sec(every * mods.pace);
   b.act = 0;
   if (b.kind === "pip") b.volley = 1;
@@ -343,7 +345,7 @@ function birds(g: Game) {
         if (g.nests) break;
         if (b.rank === 2 && b.age % MEND_EVERY === 0) mend(g, b);
         if (b.cd > 0) break;
-        b.cd = sec(GOLDIE_EVERY * mods.pace * between(g, 0.92, 1.08));
+        b.cd = sec(GOLDIE_EVERY * withNeighbours(g, b, mods, true).pace * between(g, 0.92, 1.08));
         b.act = 0;
         dropCorn(g, mid + 0.1, b.row + 0.35, b.row + between(g, 0.62, 0.86), between(g, -0.5, 0.5) / HZ, -2.4 / HZ);
         g.events.push({ type: "lay", x: mid, y: b.row + 0.4 });
@@ -546,7 +548,7 @@ function walk(g: Game, r: Raider, stuck: number) {
     g.events.push({ type: "swat", row: meal.row, col: meal.col });
   } else if (--r.biteCd <= 0) {
     r.biteCd = Math.round(sec(def.biteEvery) / stuck);
-    if (!meal.proof) meal.hp -= def.bite;
+    if (!meal.proof) meal.hp -= biteOn(g, meal, def.bite);
     meal.hurt = 8;
     spoil(g, meal.id);
     if (meal.kind === "tom" && g.boons.includes("brambles")) hurt(g, r, THORNS);

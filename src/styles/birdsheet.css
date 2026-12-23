@@ -49,6 +49,18 @@
   color: var(--straw);
 }
 
+/* What she does for whoever stands next to her, or they for her. */
+.almanac .pairing {
+  margin: 0 0 0.3em;
+  line-height: 1.25;
+}
+
+.pairing strong {
+  margin-right: 0.4em;
+  font-weight: 600;
+  color: var(--straw);
+}
+
 .almanac .extra p {
   margin: 0;
 }

@@ -20,7 +20,7 @@ import { LinkLine } from "../together/Rejoin";
 import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import type { Going, Night } from "../save/resume";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
-import { hintFor } from "./words";
+import { hintFor, pairsUnder } from "./words";
 import "../../styles/resume.css";
 
 // A night in the yard: the canvas, the loop that runs it, keeping two devices together, and which sheet is up.
@@ -370,6 +370,7 @@ export function Battle({
       const bird = under ? birdAt(g, under.row, under.col) : undefined;
       ui.shoos = bird ?? null;
       ui.gilds = bird && !whyNotGild(g, bird) ? bird.kind : null;
+      ui.pairs = pairsUnder(g, ui, l);
       const { lesson, note } = yard;
       if (lesson.from < 0 && (level.id === 2 || level.id === 3) && timeToPromote(g)) lesson.from = g.tick;
       ui.hint = phase !== "play" || ui.detail?.kind === "card" ? "" : now < note.until ? note.text : hintFor(g, ui, lesson);

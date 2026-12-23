@@ -6,7 +6,7 @@ import { inBarrow, rolling, wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
-import { costOf, modsFor } from "./stats";
+import { costOf, modsFor, withNeighbours } from "./stats";
 import { COLS, HZ, ROWS, isPond } from "../nights/levels";
 import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
 import { THROWS, groundFor } from "./yard";
@@ -104,7 +104,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const can = (k: FlockId) => flock.includes(k) && g.recharge[k] <= 0 && g.corn >= costOf(g, k) && (!capped || k === "pepper");
   const count = (k: FlockId, row = -1) => g.birds.filter((b) => b.kind === k && (row < 0 || b.row === row)).length;
   const deals = (b: Bird) => {
-    const m = modsFor(g, b.kind, b);
+    const m = withNeighbours(g, b);
     return ((DPS[b.kind] ?? 0) * m.dmg) / m.pace;
   };
   // Whoever is in the barrow is only passing through, so no lane counts on her.
