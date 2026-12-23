@@ -5,7 +5,7 @@ import { drawGoldCob } from "../../render/yard/things";
 import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { flockOf, toSpend, type Save } from "../save/save";
-import { Purse, UpgradeMark, UpgradeRow, healthOf, priceOf, readyOf } from "./Upgrade";
+import { Purse, UpgradeMark, UpgradeRow, healthOf, priceOf, readyOf, type Buying } from "./Upgrade";
 import "../../styles/birdsheet.css";
 
 // All there is to know about one bird: what the flock page has room for, and what can be done for her in the yard.
@@ -35,7 +35,7 @@ const Extra = ({ of, name, line }: { of: 1 | 2 | "cob"; name: string; line: stri
   </div>
 );
 
-export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }: { save: Save; bird: FlockId; onHat(): void; onTurn(k: FlockId): void; onBuy(k: FlockId, second?: boolean): void; onReturn(k: FlockId): void; onBack(): void }) {
+export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onBoth, onReturn, onBack }: { save: Save; bird: FlockId; onHat(): void; onTurn(k: FlockId): void; onBack(): void } & Buying) {
   const def = FLOCK[bird];
   const upgraded = save.upgrades.includes(bird);
   const ranks = RANKS[bird];
@@ -62,7 +62,7 @@ export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }
             <div className="bird-head">
               <span className="face">
                 <Portrait bird={bird} size={72} />
-                {upgraded && <UpgradeMark />}
+                {upgraded && <UpgradeMark both={save.both.includes(bird)} />}
               </span>
               <h2>{def.name} <span className="tag">{def.role}</span></h2>
             </div>
@@ -77,7 +77,7 @@ export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }
             <h3>Give a golden cob</h3>
             {GOLDEN_LINE[bird] ? <Extra of="cob" name={GOLDEN_NAME[bird]} line={GOLDEN_LINE[bird]} /> : <p className="fine">Gone too soon to eat one.</p>}
           </section>
-          <UpgradeRow save={save} bird={bird} onBuy={onBuy} onReturn={onReturn} />
+          <UpgradeRow save={save} bird={bird} onBuy={onBuy} onBoth={onBoth} onReturn={onReturn} />
         </div>
         <div className="bird-foot">
           <Purse n={toSpend(save)} />

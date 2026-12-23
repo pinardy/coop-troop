@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DAILY_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, SPECIALS, challengeText, nightLabel, todayKey, type FlockId, type HatId, type Level } from "../../game";
+import { BOTH_COST, DAILY_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, SPECIALS, UPGRADE_COST, challengeText, nightLabel, todayKey, type FlockId, type HatId, type Level } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { Icon, type IconName } from "../common/Icon";
@@ -7,7 +7,7 @@ import { Portrait } from "../common/Portrait";
 import { many, nextGoal } from "./goals";
 import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, reach, streakOn, toSpend, type Save } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
-import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf } from "../flock/Upgrade";
+import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
 import "../../styles/nights.css";
 
@@ -173,7 +173,7 @@ export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number
   );
 }
 
-export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save; onBuy(k: FlockId, second?: boolean): void; onReturn(k: FlockId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void }) {
+export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { save: Save; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void } & Buying) {
   const [tab, setTab] = useState<"flock" | "raiders">("flock");
   /** The bird that is open. */
   const [bird, setBird] = useState<FlockId | null>(null);
@@ -200,7 +200,7 @@ export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save;
         </div>
       }
     >
-      {tab === "flock" && <p className="fine purse-note">Each ★ earned is 1 to spend, and so is each ✦ challenge met and each night held ☾ the hard way. Each chicken has two upgrades and can have one of them. It can be swapped for the other, or taken back for all it cost.</p>}
+      {tab === "flock" && <p className="fine purse-note">Each ★ earned is 1 to spend, and so is each ✦ challenge met and each night held ☾ the hard way. Each chicken has two upgrades. {UPGRADE_COST} ★ gives her one or the other, and you can swap them. Then a third step, for {BOTH_COST} ★ more, adds the one she is missing, so that she has both. Anything can be taken back for all it cost.</p>}
       {tab === "flock" ? (
         <ul className="almanac flock">
           {FLOCK_ORDER.map((k) => {
@@ -211,7 +211,7 @@ export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save;
               <li key={k} className={!have ? "unmet" : upgraded ? "upgraded" : ""}>
                 <span className="face">
                   <Portrait bird={k} size={64} dim={!have} />
-                  {upgraded && <UpgradeMark />}
+                  {upgraded && <UpgradeMark both={save.both.includes(k)} />}
                 </span>
                 <div>
                   <h3>
@@ -233,7 +233,7 @@ export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save;
                     {GOLDEN_LINE[k] && <Badge of="cob" size={18} />}
                   </span>
                 )}
-                {have && <UpgradeRow save={save} bird={k} onBuy={onBuy} onReturn={onReturn} />}
+                {have && <UpgradeRow save={save} bird={k} onBuy={onBuy} onBoth={onBoth} onReturn={onReturn} />}
               </li>
             );
           })}
@@ -255,7 +255,7 @@ export function Almanac({ save, onBuy, onReturn, onWear, onBack }: { save: Save;
           })}
         </ul>
       )}
-      {bird && <BirdSheet save={save} bird={bird} onHat={() => setHats({ bird })} onTurn={setBird} onBuy={onBuy} onReturn={onReturn} onBack={() => { setBird(null); opener.current?.focus({ preventScroll: true }); }} />}
+      {bird && <BirdSheet save={save} bird={bird} onHat={() => setHats({ bird })} onTurn={setBird} onBuy={onBuy} onBoth={onBoth} onReturn={onReturn} onBack={() => { setBird(null); opener.current?.focus({ preventScroll: true }); }} />}
     </Page>
   );
 }

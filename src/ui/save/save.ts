@@ -1,6 +1,6 @@
 import {
   BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
-  fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
+  BOTH_COST, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -30,6 +30,8 @@ export interface Save {
   upgrades: FlockId[];
   /** Those of them whose upgrade is the second of her two. From before there were two, nobody: what was bought then was the first. */
   second: FlockId[];
+  /** And those of them who have been given the other one as well, in the order they were. */
+  both: FlockId[];
   /** The cards last taken into a night. */
   loadout: FlockId[];
   sfx: boolean;
@@ -107,6 +109,7 @@ export function readSave(from?: unknown): Save {
     hats: {},
     upgrades: Array.isArray(o.upgrades) ? (o.upgrades as FlockId[]).filter((k) => FLOCK_ORDER.includes(k)) : [],
     second: Array.isArray(o.second) ? (o.second as FlockId[]) : [],
+    both: Array.isArray(o.both) ? (o.both as FlockId[]) : [],
     loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT) : [],
     sfx: o.sfx !== false,
     music: o.music !== false,
@@ -130,7 +133,7 @@ export function readSave(from?: unknown): Save {
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
-  return { ...save, upgrades, second: fitSecond(save.second, upgrades), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
+  return { ...save, upgrades, second: fitSecond(save.second, upgrades), both: fitBoth(save.both, upgrades, earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
 }
 
 /** The handicap points kept for each night: whole, no more than the night can be worth, and only for a night that has been held. */
@@ -204,7 +207,7 @@ export function flockFor(save: Save, level: Level): FlockId[] {
 
 /** What there has ever been to spend on the flock: 1 for each star, for each challenge met and for each night held the hard way. */
 export const earned = (save: Save) => STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0) + (save.feats[l.id] ? 1 : 0) + (save.hard[l.id] ? 1 : 0), 0);
-export const toSpend = (save: Save) => earned(save) - UPGRADE_COST * save.upgrades.length;
+export const toSpend = (save: Save) => earned(save) - UPGRADE_COST * save.upgrades.length - BOTH_COST * save.both.length;
 
 /** The hats won so far. */
 export const hatsOf = (save: Save): HatId[] => hatsWon(deeds(save));
@@ -225,8 +228,10 @@ export function deeds(save: Save): Deeds {
 }
 
 export const canUpgrade = (save: Save, k: FlockId) => toSpend(save) >= UPGRADE_COST && flockOf(save).includes(k) && !save.upgrades.includes(k);
+/** Whether a bird who has one of her two could be given the other as well. */
+export const canBoth = (save: Save, k: FlockId) => toSpend(save) >= BOTH_COST && save.upgrades.includes(k) && !save.both.includes(k);
 /** Whether there is anything on the flock's page that could be bought now. */
-export const canUpgradeAny = (save: Save) => FLOCK_ORDER.some((k) => canUpgrade(save, k));
+export const canUpgradeAny = (save: Save) => FLOCK_ORDER.some((k) => canUpgrade(save, k) || canBoth(save, k));
 
 /**
  * Gives a bird one of her two upgrades, or takes it back for all it cost. One who has the other hands that back for this one,
@@ -234,11 +239,21 @@ export const canUpgradeAny = (save: Save) => FLOCK_ORDER.some((k) => canUpgrade(
  */
 export function buyUpgrade(save: Save, k: FlockId, second = false): Save {
   const others = save.second.filter((x) => x !== k);
+  if (save.both.includes(k)) return save;
   if (save.upgrades.includes(k)) return save.second.includes(k) === second ? save : { ...save, second: second ? [...others, k] : others };
   return canUpgrade(save, k) ? { ...save, upgrades: [...save.upgrades, k], second: second ? [...others, k] : others } : save;
 }
-export const returnUpgrade = (save: Save, k: FlockId): Save =>
-  save.upgrades.includes(k) ? { ...save, upgrades: save.upgrades.filter((x) => x !== k), second: save.second.filter((x) => x !== k) } : save;
+/** The third step: gives a bird the other of her two as well as the one she has. */
+export const buyBoth = (save: Save, k: FlockId): Save => (canBoth(save, k) ? { ...save, both: [...save.both, k] } : save);
+
+/** Takes back all a bird has, for all it cost. Told which of the two, from one who has both, it takes that one back and leaves her with the other. */
+export function returnUpgrade(save: Save, k: FlockId, which?: boolean): Save {
+  if (!save.upgrades.includes(k)) return save;
+  const second = save.second.filter((x) => x !== k);
+  const both = save.both.filter((x) => x !== k);
+  if (which !== undefined && save.both.includes(k)) return { ...save, second: which ? second : [...second, k], both };
+  return { ...save, upgrades: save.upgrades.filter((x) => x !== k), second, both };
+}
 
 /**
  * Everything is open from the start. These are where the yards off the main road were made to come on it, which is who they

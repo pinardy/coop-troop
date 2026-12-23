@@ -146,7 +146,7 @@ function fits(x: unknown, level: Level): x is Game {
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && allOf(x.queue, spawn) && (model.upcoming ? wave(x.upcoming) : true)
-    && allOf(x.upgrades, isBird) && allOf(x.second, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
+    && allOf(x.upgrades, isBird) && allOf(x.second, isBird) && allOf(x.both, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
     && Object.entries((x.tally as Loose).did as Loose).every(([k, d]) => isBird(k) && did(d))
     && (!model.pop || (like(x.pop, model.pop) && whole(x.pop.seed, -0x80000000, 0x7fffffff) && whole(x.pop.n, 1, 1e6)))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
@@ -209,8 +209,8 @@ export function readNight(text: string, today = todayKey()): Night | null {
     // Handicaps the night does not take are dropped, and what is left is done to it again.
     const level = handicapped(hard ? hardLevel(plain) : plain, o.handicaps as HandicapId[] | undefined);
     const handicaps = level.handicaps ?? [];
-    // A night kept from before a bird had two upgrades to pick from has only firsts.
-    const g: unknown = { ...(o.g as object), second: (o.g as Loose | null)?.second ?? [], level, events: [], ...sinceKept(o.g, level) };
+    // A night kept from before a bird had two upgrades to pick from has only firsts, and one from before she could have both has nobody with both.
+    const g: unknown = { ...(o.g as object), second: (o.g as Loose | null)?.second ?? [], both: (o.g as Loose | null)?.both ?? [], level, events: [], ...sinceKept(o.g, level) };
     if (!fits(g, level)) return null;
     return { yard, g, hard, handicaps, loadout: (o.loadout as FlockId[]).filter((k) => !level.barred?.includes(k)), met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) };
   } catch {

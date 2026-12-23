@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOONS, ENDLESS, FLOCK, FLOCK_ORDER, HZ, LEVELS, birdAt, boonUseful, cobValue, costOf, newGame, rechargeOf, spawn, step, takeBoon,
+  BOONS, ENDLESS, FLOCK, FLOCK_ORDER, HZ, LEVELS, THROWS, birdAt, boonUseful, cobValue, costOf, modsFor, newGame, promote, promotePrice, rechargeOf, spawn, step, takeBoon,
   type BoonId, type FlockId, type Game, type Level,
 } from "../index";
 import { put, raider, run } from "../testkit";
@@ -120,9 +120,10 @@ describe("what is offered", () => {
     g.corn = 200;
     for (const id of ALL) expect(boonUseful(g, id), id).toBe(true);
     g.boons.push(...ALL);
-    expect(ALL.filter((id) => boonUseful(g, id))).toEqual(["feathers", "cobs", "sack", "lull", "bale"]);
-    g.boons.push("feathers");
+    expect(ALL.filter((id) => boonUseful(g, id))).toEqual(["feathers", "cobs", "sack", "lull", "bale", "ribbons"]);
+    g.boons.push("feathers", "ribbons");
     expect(boonUseful(g, "feathers")).toBe(false);
+    expect(boonUseful(g, "ribbons")).toBe(false);
   });
 
   it("still makes three when only two would be any use", () => {
@@ -227,6 +228,47 @@ describe("what each boon does", () => {
       step(g);
       expect(!!birdAt(g, 4, 3)).toBe(saved > 0);
     }
+  });
+
+  it("cheap ribbons: a promotion costs a quarter less, and half with two of them", () => {
+    const price = (...boons: BoonId[]) => {
+      const g = yard(...boons);
+      const b = put(g, "henrietta", 0, 0);
+      const before = g.corn;
+      const asked = promotePrice(g, b);
+      expect(promote(g, 0, 0)).toBe(true);
+      expect([before - g.corn, b.paid]).toEqual([asked, FLOCK.henrietta.cost + asked]);
+      return asked;
+    };
+    expect([price(), price("ribbons"), price("ribbons", "ribbons")]).toEqual([200, 150, 100]);
+    // On the fives, like every other price.
+    const g = yard("ribbons");
+    for (const k of FLOCK_ORDER) expect(promotePrice(g, put(g, k, FLOCK_ORDER.indexOf(k) % 5, FLOCK_ORDER.indexOf(k) % 7)) % 5).toBe(0);
+    // Calling her out costs what it did.
+    expect(costOf(g, "henrietta")).toBe(FLOCK.henrietta.cost);
+  });
+
+  it("cheap ribbons and limber wings: only once somebody who can be promoted, or who throws, has been called out", () => {
+    const g = yard();
+    g.tally.used.push("pepper", "shelly");
+    expect([boonUseful(g, "ribbons"), boonUseful(g, "wings")]).toEqual([false, false]);
+    g.tally.used.push("tom");
+    expect([boonUseful(g, "ribbons"), boonUseful(g, "wings")]).toEqual([true, false]);
+    g.tally.used.push("clover");
+    expect(boonUseful(g, "wings")).toBe(true);
+  });
+
+  it("limber wings: everyone who throws does it a sixth faster, and nobody else changes", () => {
+    const [plain, quick] = [yard(), yard("wings")];
+    for (const k of FLOCK_ORDER) expect(modsFor(plain, k).pace / modsFor(quick, k).pace, k).toBeCloseTo(THROWS[k] ? 7 / 6 : 1);
+    const thrown = (g: Game) => {
+      put(g, "henrietta", 0, 0);
+      raider(g, "badger", 0, 6, { daze: 1e6, hp: 1e6, maxHp: 1e6 });
+      let n = 0;
+      run(g, 70, () => void (n += g.events.filter((e) => e.type === "throw").length));
+      return n;
+    };
+    expect(thrown(quick) / thrown(plain)).toBeCloseTo(7 / 6, 1);
   });
 
   it("fat cobs: ten more corn a cob, each time it is taken", () => {

@@ -69,7 +69,7 @@ const BALE_ON_BOSS = 0.423;
 /** Corn for each second a wave is sent early. */
 const EARLY_RATE = 2;
 
-export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[] } = {}): Game {
+export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[]; both?: readonly FlockId[] } = {}): Game {
   const recharge = Object.fromEntries(FLOCK_ORDER.map((id) => [id, 0])) as Record<FlockId, number>;
   const lanes = <T>(fill: () => T) => Array.from({ length: ROWS }, fill);
   const g: Game = {
@@ -81,6 +81,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
     second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
+    both: level.daily || level.stand ? [] : fitSecond(opts.both ?? [], opts.upgrades ?? []),
     belt: level.belt ? [] : null, beltClock: 0, dealt: [], eggs: null, nests: null, barrow: newBarrow(level), pop: newPopcorn(level, seed),
     mud: (level.terrain?.mud ?? []).map(([r, c]) => [r, c]), wet: null, stormClock: level.storm ? sec(level.storm.every) : 0, clear: lanes(() => 0),
     tally: { placed: 0, lost: 0, downed: 0, corn: 0, early: 0, promoted: 0, refund: 0, used: [], calls: {}, eaten: lanes(() => 0), did: {} },

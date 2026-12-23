@@ -6,7 +6,7 @@ import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { fogAt } from "../../game/core/sight";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
-import { upgradeOf } from "../../game/birds/upgrades";
+import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
@@ -82,12 +82,13 @@ const JOB: Record<FlockId, string> = {
 const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod" } as const;
 
 const secs = (s: number) => String(Math.round(s * 10) / 10);
+const gap = (s: number) => (secs(s) === "1" ? "second" : `${secs(s)} seconds`);
 
 /** What she throws or does, and how often, with her upgrade and any boons counted in. */
 export function doesWhat(g: Game, k: FlockId): string {
   const m = modsFor(g, k);
   const t = THROWS[k];
-  if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${secs(t.every * m.pace)} seconds, ${Math.round(t.dmg * m.dmg)} each.`;
+  if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${gap(t.every * m.pace)}, ${Math.round(t.dmg * m.dmg)} each.`;
   if (k === "goldie") return `${cobValue(g)} corn every ${Math.round(GOLDIE_EVERY * m.pace)} seconds.`;
   if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
   if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
@@ -172,13 +173,14 @@ interface Content {
   facts: string[];
   price: number | null;
   lines: string[];
-  star: string;
+  /** A line with a star to it for each upgrade she has. */
+  stars: string[];
   face: RaiderId | null;
   bars: { now: number; full: number; color: string; word: string }[];
 }
 
 function content(g: Game, ui: Ui, d: Detail): Content | null {
-  const blank = { side: "", facts: [], price: null, star: "", face: null, bars: [] };
+  const blank = { side: "", facts: [], price: null, stars: [], face: null, bars: [] };
   if (d.kind === "raider") {
     const r = g.raiders.find((o) => o.id === d.id);
     if (!r || r.hp <= 0) return null;
@@ -201,12 +203,11 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   }
   if (!bird) return null;
   const def = FLOCK[bird];
-  const has = upgradeOf(g, bird);
-  const up = has ? `${has.name}: ${has.line}` : "";
+  const stars = upgradesOf(g, bird).map((u) => `${u.name}: ${u.line}`);
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   const lines = [doesWhat(g, bird), JOB[bird]];
-  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${up}`, w: 410, title: def.name, side: def.role, price, facts, lines, star: up };
+  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars };
 }
 
 /** Breaks a line to fit. */
@@ -279,10 +280,11 @@ export class DetailView {
     const w = (this.w = Math.min(WIDEST, Math.max(c.w, ...c.lines.map((s) => Math.ceil(pen.measureText(s).width) + PAD * 2 + 2))));
     const inner = w - PAD * 2;
     const lines = c.lines.flatMap((s) => wrap(pen, s, inner));
-    const star = c.star ? wrap(pen, c.star, inner - 26) : [];
+    const stars = c.stars.map((s) => wrap(pen, s, inner - 26));
+    const starred = stars.reduce((n, s) => n + s.length * 26, 0);
     const head = c.face ? 38 + c.bars.length * 21 : 40;
     const facts = c.facts.length ? 30 : 0;
-    this.h = PAD - 4 + head + facts + lines.length * 26 + (star.length ? star.length * 26 + 8 : 0) + 10;
+    this.h = PAD - 4 + head + facts + lines.length * 26 + (starred ? starred + 8 : 0) + 10;
     // The five below are the shadow.
     this.picture.wipe(w * k, (this.h + 5) * k, k);
     fillRound(pen, 0, 5, w, this.h, 18, "rgba(20,8,2,0.3)");
@@ -324,8 +326,8 @@ export class DetailView {
       text(pen, s, PAD, y + 18, LINE, INK, "left", 500, 0);
       y += 26;
     }
-    if (star.length) {
-      y += 6;
+    if (starred) y += 6;
+    for (const star of stars) {
       drawStar(pen, PAD + 9, y + 12, 9, STRAW_DEEP);
       for (const s of star) {
         text(pen, s, PAD + 26, y + 18, LINE, INK, "left", 500, 0);

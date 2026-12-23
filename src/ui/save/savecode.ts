@@ -7,7 +7,7 @@ import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 /** Which parts of a save are what the player has done, and go with the code. The rest are how this device is set up, and stay. */
 const GOES: Record<keyof Save, boolean> = {
   stars: true, feats: true, hard: true, handicaps: true, together: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
-  upgrades: true, second: true, loadout: true, puzzles: true, basket: true, long: true, den: true, draft: true, met: true, name: true, taught: true,
+  upgrades: true, second: true, both: true, loadout: true, puzzles: true, basket: true, long: true, den: true, draft: true, met: true, name: true, taught: true,
   sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
 };
 const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof Save)[];

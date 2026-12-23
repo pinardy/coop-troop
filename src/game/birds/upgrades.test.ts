@@ -4,7 +4,7 @@ import {
   place, rechargeOf, type FlockId,
 } from "../index";
 import { QUIET, raider, run } from "../testkit";
-import { buyUpgrade, canUpgrade, canUpgradeAny, earned, flockOf, readSave, returnUpgrade, toSpend } from "../../ui/save/save";
+import { buyBoth, buyUpgrade, canUpgrade, canUpgradeAny, earned, flockOf, readSave, returnUpgrade, toSpend } from "../../ui/save/save";
 
 const yard = (...upgrades: FlockId[]) => newGame(QUIET, 1, { upgrades });
 
@@ -63,12 +63,15 @@ describe("what there is to spend", () => {
     expect(returnUpgrade(poor, "tom")).toBe(poor);
   });
 
-  it("is enough in the end for the whole flock, and then there is nothing to offer", () => {
+  it("is enough in the end for one each for the whole flock, and then for both for some of them, until there is nothing to offer", () => {
     const all = Object.fromEntries([...LEVELS.map((l) => l.id), 101, 102].map((id) => [id, 3]));
     let s = readSave({ stars: all, feats: Object.fromEntries(LEVELS.map((l) => [l.id, true])) });
     for (const k of FLOCK_ORDER) s = buyUpgrade(s, k);
     expect(s.upgrades).toHaveLength(FLOCK_ORDER.length);
     expect(toSpend(s)).toBeGreaterThanOrEqual(0);
+    expect(canUpgradeAny(s)).toBe(true);
+    for (const k of FLOCK_ORDER) s = buyBoth(s, k);
+    expect(s.both.length).toBeLessThan(FLOCK_ORDER.length);
     expect(canUpgradeAny(s)).toBe(false);
   });
 });

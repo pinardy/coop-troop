@@ -2,6 +2,7 @@ import type { FlockId, Game, RaiderId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
 import { isBoss } from "../../game/raiders/bosses";
+import { upgradesOf } from "../../game/birds/upgrades";
 import { costOf, rechargeOf } from "../../game/core/stats";
 import { isStill } from "../../game/puzzles/stand";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
@@ -41,7 +42,8 @@ interface Card {
   /** How much of her rest a bird has still to have, from 0 to 1. */
   wait: number;
   picked: boolean;
-  star: boolean;
+  /** How many of her two upgrades she has. */
+  stars: number;
 }
 
 /** The buttons, as pieces of the tray. The cards come after them. */
@@ -111,7 +113,7 @@ export class Hud {
     const moves = (c: Card) => c.picked && !!c.bird;
     for (const c of cards) {
       const hat = c.bird && wornBy(c.bird);
-      const show = `${c.bird ?? c.raider} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.star} ${hat}`;
+      const show = `${c.bird ?? c.raider} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${hat}`;
       tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
         cardFace(pen, c, 0);
         if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);
@@ -153,12 +155,12 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
     if (raider) {
       const price = sendPrice(g, raider)!;
       const poor = g.corn < price;
-      out.push({ i, r, raider, price, poor, grey: poor, wait: 0, picked: raider === ui.sending, star: false });
+      out.push({ i, r, raider, price, poor, grey: poor, wait: 0, picked: raider === ui.sending, stars: 0 });
     } else if (bird) {
       const price = costOf(g, bird);
       const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
       const poor = g.corn < price;
-      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, star: g.upgrades.includes(bird) });
+      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length });
     }
   });
   return out;
@@ -185,9 +187,10 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   else if (picked) cardBird(ctx, c.bird!, frame, SIZE, clock, c.i);
   else cardBird(ctx, c.bird!, frame, SIZE);
   if (keys) cardKey(ctx, x + 12, y + 12, (c.i + 1) % 10);
-  if (c.star) {
-    oval(ctx, x + r.w - 14, y + 14, 11, 11, "rgba(43,26,18,0.75)");
-    drawStar(ctx, x + r.w - 14, y + 14.5, 8, STRAW);
+  // One star in the corner for each of her upgrades, one under the other to keep off her head.
+  if (c.stars) {
+    fillRound(ctx, x + r.w - 25, y + 3, 22, 22 + (c.stars - 1) * 17, 11, "rgba(43,26,18,0.75)");
+    for (let n = 0; n < c.stars; n++) drawStar(ctx, x + r.w - 14, y + 14.5 + n * 17, 8, STRAW);
   }
   if (c.grey) {
     fillRound(ctx, x, y, r.w, r.h, 11, "rgba(43,26,18,0.42)");
