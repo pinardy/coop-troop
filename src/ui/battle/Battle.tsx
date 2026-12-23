@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
   COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
-  pickLoadout, place, scoreOf, sitAs, stars, step, takesHandicaps, timeToPromote, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
+  pickLoadout, place, scoreOf, sitAs, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -17,6 +17,7 @@ import { BoonSheet } from "./BoonSheet";
 import { cuePlayer, fine, useYardCanvas } from "./canvas";
 import { handFor, type LiveYard, type Phase } from "./hand";
 import { LinkLine } from "../together/Rejoin";
+import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import type { Going, Night } from "../save/resume";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
 import { hintFor } from "./words";
@@ -63,6 +64,8 @@ export interface Pair {
   kept: Kept | null;
   /** Filled in here: what there is to carry on with, should the link go. Null once the night is over, and `kept` is null before it has begun. */
   hold: MutableRefObject<(() => { kept: Kept | null } | null) | null>;
+  /** In a versus night: nights won so far by the host and by the guest, and how the host asks for another with the sides swapped. */
+  vs?: { score: readonly [number, number]; onSwap(): void };
 }
 
 /** A yard somebody made: what it is called over its name, the way out of it, and a button to go beside the others. */
@@ -161,8 +164,10 @@ export function Battle({
   const [result, setResult] = useState<Outcome | null>(null);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
   const [before, setBefore] = useState<Before>({ best, featDone, hardDone, handicapBest, prize });
-  const most = pair ? PAIR_CARDS : LOADOUT;
-  const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? firstLoadout(level, flock, saved, most));
+  /** In a versus night the keeper has the yard alone, and takes a full hand. Whoever has the den takes no chickens, and has the pack on the tray. */
+  const most = pair && !level.versus ? PAIR_CARDS : LOADOUT;
+  const pack = level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : undefined);
+  const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
   /** With two: whether this player is ready, and what the other has said. */
   const [ready, setReady] = useState(false);
@@ -202,15 +207,16 @@ export function Battle({
     yard.g = g;
     yard.stage = new Stage();
     yard.ui = {
-      flock: loadout, pack: level.den?.pack, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
+      flock: loadout, pack, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
       speed: fast ? 2 : 1, hint: "", keys: fine(), hud: true, pal: pair?.pal, looks: pair && new Looks(pair.me),
     };
     yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5 };
     met.current = new Set(old?.met ?? pair?.kept?.met);
   }, [level, run]);
   useMemo(() => {
-    const l = makeLayout(w, h, level.den?.pack.length ?? loadout.length);
-    if (pair) l.look = lookRect(l);
+    const l = makeLayout(w, h, pack?.length ?? loadout.length);
+    // Whoever has the den has no use for Shoo, so the flag goes where that would be.
+    if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
     yard.layout = level.belt ? beltLayout(l, level.belt.holds) : l;
   }, [w, h, loadout.length, level]);
   yard.phase = phase;
@@ -294,7 +300,9 @@ export function Battle({
         won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current],
         feat: challengeMet(g), hard: won && hard, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [],
       };
-      play(won || (level.endless && out.waves > 0) ? "win" : "lose");
+      // In a versus night one of them has lost it, whichever way it went.
+      const glad = pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && out.waves > 0);
+      play(glad ? "win" : "lose");
       setResult(out);
       // Said at once as well, so that a page closed this instant does not keep a night that is over.
       yard.phase = won ? "won" : "lost";
@@ -467,7 +475,7 @@ export function Battle({
           heard.current = true;
           yard.redraw();
         }
-        setOther({ cards: FLOCK_ORDER.filter((k) => Array.isArray(m.cards) && m.cards.includes(k)).slice(0, PAIR_CARDS), ready: m.ready === true });
+        setOther({ cards: FLOCK_ORDER.filter((k) => Array.isArray(m.cards) && m.cards.includes(k)).slice(0, most), ready: m.ready === true });
         if (m.ask) say(false);
       }
     });
@@ -551,7 +559,10 @@ export function Battle({
         aria-label={`${level.name}: a yard of five lanes. Chickens on the left hold off raiders coming from the right.`}
       />
 
-      {phase === "brief" && (
+      {phase === "brief" && level.versus && pair && (
+        <VersusBrief about={told.about} game={g} flock={flock} loadout={loadout} other={other} ready={ready} onToggle={toggle} onStart={start} onExit={onExit} />
+      )}
+      {phase === "brief" && !level.versus && (
         <Brief
           {...told}
           flock={flock}
@@ -576,8 +587,9 @@ export function Battle({
         <Paused {...told} reunited={reunited.current} stays={!!onKeep} onGo={() => hand.pause(false)} onSettings={settings && (() => { play("tap"); setSetting(true); })} />
       )}
       {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} onPick={pickBoon} />}
-      {phase === "won" && result && <Won {...told} result={result} newHats={newHats} spend={spend} hasNext={hasNext} onNext={onNext} />}
-      {phase === "lost" && result && <Lost {...told} result={result} newHats={newHats} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
+      {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
+      {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} spend={spend} hasNext={hasNext} onNext={onNext} />}
+      {phase === "lost" && result && !level.versus && <Lost {...told} result={result} newHats={newHats} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
 
       {pair && !pair.gone && phase !== "won" && phase !== "lost" && (pair.shaky || quiet) && <LinkLine pal={pair.pal} shaky={pair.shaky} onStop={pair.onStop} />}
       {pair?.gone && g.status === "playing" && pair.sheet}

@@ -6,7 +6,7 @@ import { costOf, rechargeOf } from "../../game/core/stats";
 import { isStill } from "../../game/puzzles/stand";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
-import { SEND_PRICE } from "../../game/puzzles/puzzles";
+import { dawnWords, sendPrice } from "../../game/together/versus";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { Ahead } from "./ahead";
 import { BeltView } from "./belt";
@@ -92,7 +92,7 @@ export class Hud {
     tray.piece(CORN, l.corn, swelling || g.belt ? "" : String(g.corn), (pen) => corn(pen, l, g.corn, 0));
     // For a few seconds after a bird is put down it is Undo instead, with a line under it that runs out in steps.
     const back = ui.shooing ? 0 : Math.ceil((undoLeft(g) / UNDO_TICKS) * 12) / 12;
-    const shows = g.nests ? "" : back ? `undo ${back}` : ui.shooing ? "on" : "off";
+    const shows = g.nests || ui.pack ? "" : back ? `undo ${back}` : ui.shooing ? "on" : "off";
     tray.piece(SHOO, l.shoo, shows, (pen) => (back ? undo(pen, l, back) : shoo(pen, l, ui.shooing)));
     const waiting = g.status === "playing" && !!nextWave(g);
     const can = canCallEarly(g);
@@ -151,7 +151,7 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
     const raider = ui.pack?.[i];
     const bird = ui.pack ? undefined : ui.flock[i];
     if (raider) {
-      const price = SEND_PRICE[raider]!;
+      const price = sendPrice(g, raider)!;
       const poor = g.corn < price;
       out.push({ i, r, raider, price, poor, grey: poor, wait: 0, picked: raider === ui.sending, star: false });
     } else if (bird) {
@@ -354,6 +354,7 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
 /** What the bar says where there is no night to be part of the way through, or "". */
 function inWords(g: Game): string {
   if (g.nests) return `Nests ${g.nests.filter(Boolean).length} of ${ROWS}`;
+  if (g.vs) return dawnWords(g);
   if (g.eggs) return g.eggs.length ? `${g.eggs.length} ${g.eggs.length === 1 ? "egg" : "eggs"} left` : "All cracked";
   return g.level.endless ? `Wave ${Math.max(1, g.wave)}` : "";
 }

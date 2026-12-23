@@ -6,7 +6,8 @@ import { BRUIN, REYNARD, scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor } from "../game/core/engine";
 import { WET_TICKS } from "../game/nights/storm";
 import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
-import { LINE, whyNotSend } from "../game/puzzles/puzzles";
+import { LINE } from "../game/puzzles/puzzles";
+import { cannotSend } from "../game/together/versus";
 import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { inBarrow, rolling } from "../game/nights/barrow";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
@@ -562,7 +563,9 @@ export class Stage {
     }
     if (ui.sending) {
       ctx.fillStyle = `rgba(255,246,227,${0.12 + Math.sin(this.clock * 0.1) * 0.04})`;
-      for (let row = 0; row < ROWS; row++) if (!g.nests![row]) ctx.fillRect(l.fx + LINE * CELL, l.fy + row * CELL, (COLS - LINE) * CELL, CELL);
+      // In a versus night they come in at the hedge, and any square of a lane will do to say which.
+      const from = g.nests ? LINE : COLS - 1;
+      for (let row = 0; row < ROWS; row++) if (!g.nests?.[row]) ctx.fillRect(l.fx + from * CELL, l.fy + row * CELL, (COLS - from) * CELL, CELL);
     }
     if (!hover) return;
     const here = birdAt(g, hover.row, hover.col);
@@ -572,7 +575,7 @@ export class Stage {
     };
     if (ui.gilding) {
       if (here && !whyNotGild(g, here)) light("rgba(255,210,74,0.5)");
-    } else if (ui.sending) light(whyNotSend(g, ui.sending, hover.row, hover.col) ? NO : YES);
+    } else if (ui.sending) light(cannotSend(g, ui.sending, hover.row, hover.col) ? NO : YES);
     else if (ui.shooing) {
       if (here) light("rgba(181,57,44,0.4)");
     } else if (ui.selected) {
@@ -605,10 +608,10 @@ export class Stage {
 
   /** The bird in hand: see-through, in the square under the pointer, or following a dragging finger. */
   private ghost(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null) {
-    if (ui.sending && hover && g.nests && !whyNotSend(g, ui.sending, hover.row, hover.col)) {
+    if (ui.sending && hover && (g.nests || g.vs) && !cannotSend(g, ui.sending, hover.row, hover.col)) {
       ctx.save();
       ctx.globalAlpha = 0.6;
-      ctx.translate(l.fx + (hover.col + 0.3) * CELL, standY(l, hover.row));
+      ctx.translate(l.fx + ((g.vs ? COLS - 1 : hover.col) + 0.3) * CELL, standY(l, hover.row));
       drawRaider(ctx, ui.sending, { ...STILL, flying: ui.sending === "hawk", tick: this.clock });
       ctx.restore();
     }

@@ -16,6 +16,7 @@ import { isStill } from "../puzzles/stand";
 import { cobValue, costOf, modsFor, rechargeOf, type Mods } from "./stats";
 import { stormStep } from "../nights/storm";
 import { putDown, spoil } from "./undo";
+import { pitch, versusStep } from "../together/versus";
 import { BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, THROWS, birdAt, dropCorn, groundFor, hurt, isMud, land, loose, pay, settle, spawn, surface, wake } from "./yard";
 
 export * from "./yard";
@@ -83,6 +84,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   };
   if (level.eggs) layEggs(g);
   if (level.den) plantDen(g);
+  if (level.versus) pitch(g);
   if (level.rider && g.barrow) settle(g, level.rider, g.barrow.row, g.barrow.col);
   if (level.endless) g.upcoming = makeWave(level, 0, g);
   // Whoever is there to begin with has not just arrived.
@@ -702,6 +704,7 @@ export function step(g: Game) {
   drops(g);
   sweep(g);
   if (g.nests) return denStep(g);
+  if (g.vs) return versusStep(g);
   if (g.status === "playing" && g.wave >= waveCount(g) && !g.queue.length && !g.raiders.length && !g.eggs?.length) {
     g.status = "won";
     g.events.push({ type: "won" });

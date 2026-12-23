@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FLOCK, FLOCK_ORDER, LEVELS, PAIR_CARDS, RAIDER_ORDER, nightLabel, pairLevel, readWorn, type FlockId } from "../../game";
+import { FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, RAIDER_ORDER, VS_ID, VS_LULL, nightLabel, pairLevel, readWorn, swapSides, versusById, type FlockId } from "../../game";
 import { NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
@@ -11,11 +11,14 @@ import { Rejoin } from "./Rejoin";
 import { NAME_MOST, flockFor, flockOf, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { InvitePanel, PasteBox, ReplyPanel, own } from "./Swap";
+import { Portrait } from "../common/Portrait";
+import { VS_LONG, scoreLine } from "./VersusSheets";
 import "../../styles/puzzles.css";
 import "../../styles/together.css";
+import "../../styles/versus.css";
 
 // Two players on two devices, with no server. One makes an invite and sends it by any messenger; the other
-// opens it and sends a reply back; then the one who invited picks the nights.
+// opens it and sends a reply back; then the one who invited picks the nights, or a side in a versus night.
 
 type Stage = "choose" | "hosting" | "joining" | "nights";
 
@@ -27,9 +30,12 @@ const tidy = (name: unknown) => (typeof name === "string" ? name.trim().slice(0,
 /** The night as another device has sent it, with anything that is not as it should be put right or left out. */
 function readKept(k: Kept | null): Kept | null {
   if (!k || typeof k !== "object" || !k.g) return null;
-  const hand = (i: 0 | 1): FlockId[] => FLOCK_ORDER.filter((x) => Array.isArray(k.cards?.[i]) && k.cards[i].includes(x)).slice(0, PAIR_CARDS);
+  const hand = (i: 0 | 1): FlockId[] => FLOCK_ORDER.filter((x) => Array.isArray(k.cards?.[i]) && k.cards[i].includes(x)).slice(0, LOADOUT);
   return { g: k.g, speed: k.speed === 2 ? 2 : 1, met: RAIDER_ORDER.filter((x) => Array.isArray(k.met) && k.met.includes(x)), cards: [hand(0), hand(1)] };
 }
+
+/** Whether there is such a night for two: one of the ten, or a versus night one way round or the other. */
+const known = (id: number) => LEVELS.some((x) => x.id === id) || !!versusById(id);
 
 /** A night being played: which, from what seed, and, if it is one from before the link dropped, the yard as it was. `round` goes up each time. */
 interface Night {
@@ -52,7 +58,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
   const [shaky, setShaky] = useState(false);
   const [night, setNight] = useState<Night | null>(null);
   // Worked out once a night: a fresh one is a fresh yard, and this screen draws itself again when the result is saved.
-  const level = useMemo(() => (night ? pairLevel(LEVELS[night.id - 1]) : null), [night]);
+  const level = useMemo(() => (night ? versusById(night.id) ?? pairLevel(LEVELS[night.id - 1]) : null), [night]);
+  /** What the host is picking: a night to hold together, or a side in a versus night. And the versus nights won so far, the host's first. */
+  const [mode, setMode] = useState<"together" | "versus">("together");
+  const [score, setScore] = useState<[number, number]>([0, 0]);
   /** What there is to carry on with, as the yard on the screen has it. */
   const hold = useRef<(() => { kept: Kept | null } | null) | null>(null);
   /** The link is only thought to have gone, and is still there should it come back. */
@@ -158,10 +167,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
       } else if (m.k === "back" && whose === "theirs") {
         whose = "";
         sit(m.seat === 0 ? 0 : 1);
-        if (!LEVELS.some((x) => x.id === m.id) || !Number.isInteger(m.seed)) return setNight(null);
+        if (!known(m.id) || !Number.isInteger(m.seed)) return setNight(null);
         carryOn(m.id, m.seed, readKept(m.kept));
         sayMoved(m.seed, seat.current);
-      } else if (m.k === "night" && seat.current === 1) setNight(LEVELS.some((x) => x.id === m.id) && Number.isInteger(m.seed) ? { id: m.id, seed: m.seed, kept: null, round: 0 } : null);
+      } else if (m.k === "night" && seat.current === 1) setNight(known(m.id) && Number.isInteger(m.seed) ? { id: m.id, seed: m.seed, kept: null, round: 0 } : null);
       else if (m.k === "bye") {
         written.current = false;
         setShaky(false);
@@ -273,6 +282,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
     setGone(false);
     setShaky(false);
     setStage("choose");
+    setScore([0, 0]);
   };
   if (night && level) {
     const sheet = (
@@ -297,8 +307,9 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         key={`${night.seed}-${night.round}`}
         level={level}
         settings={settings}
-        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet }}
-        flock={flockFor(save, level)}
+        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet, vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) } }}
+        // In a versus night whoever keeps the coop has the pick of the whole flock, so neither is the better off for what they have held.
+        flock={level.versus ? FLOCK_ORDER : flockFor(save, level)}
         upgrades={[]}
         spend={0}
         saved={save.loadout}
@@ -309,9 +320,11 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         featDone={false}
         newHats={news.fresh}
         prize={null}
-        hasNext={night.id < LEVELS.length}
+        hasNext={!level.versus && night.id < LEVELS.length}
         onFast={() => {}}
         onDone={(o) => {
+          // A versus night is between the two of them, and nothing of it is kept. A night held is the keeper's.
+          if (level.versus) return setScore(([a, b]) => ((level.versus!.keeper === 0) === o.won ? [a + 1, b] : [a, b + 1]));
           news.before();
           onHeld(night.id, o);
         }}
@@ -330,6 +343,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         {stage === "choose" && (
           <>
             <p>Hold a night together, each on your own device. You take four chickens each and have your own corn, and a good many more raiders come.</p>
+            <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
             {!own() && <p className="fine">This looks like a preview of the game. Linking up may be blocked here; it is meant for a copy on its own web address.</p>}
             <label className="name">Your name <input value={save.name} maxLength={NAME_MOST} placeholder="Up to you" onChange={(e) => onName(e.target.value)} /></label>
             <div className="row"><button disabled={busy || !can} onClick={host}>{!busy && <Icon name="invite" />}{busy ? "One moment" : "Invite someone"}</button></div>
@@ -343,9 +357,37 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         {stage === "nights" && (
           <>
             {shaky && !gone && <p className="warn" role="status">Lost touch with {pal}. It may come back by itself.</p>}
-            <p role="status">{gone ? `${pal} has gone.` : me === 0 ? `You and ${pal}. Pick a night.` : `You and ${pal}, who picks the night.`}</p>
+            <p role="status">{gone ? `${pal} has gone.` : me === 0 ? `You and ${pal}. Pick a ${mode === "versus" ? "side" : "night"}.` : `You and ${pal}, who picks what you play.`}</p>
             {gone && <div className="row"><button onClick={leave}><Icon name="again" />Start again</button></div>}
             {!gone && me === 0 && (
+              <div className="row modes" role="group" aria-label="What to play">
+                <button className={mode === "together" ? "chip on" : "chip"} aria-pressed={mode === "together"} onClick={() => { play("tap"); setMode("together"); }}>Together</button>
+                <button className={mode === "versus" ? "chip on" : "chip"} aria-pressed={mode === "versus"} onClick={() => { play("tap"); setMode("versus"); }}>Versus</button>
+              </div>
+            )}
+            {!gone && me === 0 && mode === "versus" && (
+              <>
+                <p>One of you keeps the coop until dawn, {VS_LONG} away. The other has the den, and sends raiders down whichever lanes they like.</p>
+                <div className="vs-sides">
+                  <button className="vs-side" onClick={() => pick(VS_ID + 1)}>
+                    <Portrait bird="henrietta" size={44} />
+                    <strong>Keep the coop</strong>
+                    <span>Six chickens, your own corn, and five bales.</span>
+                  </button>
+                  <button className="vs-side" onClick={() => pick(VS_ID + 2)}>
+                    <Portrait raider="fox" size={44} />
+                    <strong>Have the den</strong>
+                    <span>Corn that comes in by itself, and a pack to spend it on.</span>
+                  </button>
+                </div>
+                {score[0] + score[1] > 0 && <p className="vs-score">{scoreLine(score, 0, pal)}</p>}
+                <p className="fine">
+                  The den wins by getting one raider into the henhouse, which takes a lane whose bale has gone. The keeper wins by lasting the night. Nobody is sent for the first {VS_LULL} seconds.
+                  Whoever keeps the coop has the pick of all twelve chickens. No upgrades.
+                </p>
+              </>
+            )}
+            {!gone && me === 0 && mode === "together" && (
               <ol className="pair-nights">
                 {LEVELS.map((l) => (
                   <li key={l.id}>
@@ -358,7 +400,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
                 ))}
               </ol>
             )}
-            <p className="fine">You bring your own chickens: {flockOf(save).map((k) => FLOCK[k].name).join(", ")}, and whoever the night you pick is made for. No upgrades.</p>
+            {(me === 1 || mode === "together") && <p className="fine">You bring your own chickens: {flockOf(save).map((k) => FLOCK[k].name).join(", ")}, and whoever the night you pick is made for. No upgrades.</p>}
           </>
         )}
       </div>

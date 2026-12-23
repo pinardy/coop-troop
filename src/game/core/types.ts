@@ -321,6 +321,15 @@ export interface Level {
   weary?: number;
   /** Birds who stay at home tonight, whoever has joined. */
   barred?: readonly FlockId[];
+  /** One of two keeps the coop and the other sends the raiders: which of them keeps it. See versus.ts. */
+  versus?: { keeper: Who };
+}
+
+/** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
+export interface Versus {
+  keeper: Who;
+  clock: number;
+  sent: number;
 }
 
 /** A card on the belt. `x` is where it is along it: 0 is the front, where it stops, and 1 a card further back. */
@@ -429,6 +438,8 @@ export interface Game {
   /** With two playing: whose corn and cards `corn` and `recharge` are just now, and the other's. See pair.ts. */
   who: Who;
   mate: Purse | null;
+  /** Only on a versus night: see versus.ts. */
+  vs?: Versus;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

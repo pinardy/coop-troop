@@ -1,0 +1,95 @@
+/* Versus: picking a side on the Two players page, and the sheets before and after a night of it. */
+.modes {
+  justify-content: flex-start;
+}
+
+.vs-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em 0.8em;
+}
+
+.vs-side {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.1em 0.7em;
+  min-height: 4.6em;
+  padding: 0.5em 0.8em;
+  border-radius: 0.9em;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(90deg, #f2a877, #e9d9b8);
+  box-shadow: 0 0.22em 0 rgba(20, 8, 2, 0.45);
+}
+
+.vs-side .portrait {
+  grid-row: 1 / 3;
+}
+
+.vs-side strong {
+  align-self: end;
+  font-size: 1.1em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.vs-side span {
+  align-self: start;
+  font-size: 0.82em;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.vs-score {
+  font-size: 1.15em;
+  font-weight: 700;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The pack, as it is shown to both sides before the night. */
+.vs-pack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em;
+  width: 100%;
+}
+
+.vs-raider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.1em;
+  padding: 0.25em 0.3em 0.3em;
+  border-radius: 0.7em;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.15;
+  background: var(--panel);
+}
+
+.vs-raider .portrait {
+  border-radius: 0.5em;
+}
+
+.vs-raider small {
+  font-size: 0.9em;
+  font-weight: 500;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+
+/* For the keeper it is only to be glanced at, and has to share a column with the rules. */
+.vs-pack.small {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.2em;
+}
+
+.vs-pack.small .vs-raider {
+  min-width: 0;
+  padding: 0.2em 0.1em 0.25em;
+  font-size: 0.68em;
+}

@@ -1,6 +1,6 @@
 import {
-  FLOCK, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, undoLeft,
-  whyNot, whyNotGild, whyNotPromote, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
+  FLOCK, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, undoLeft,
+  whyNot, whyNotGild, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
@@ -96,6 +96,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     yard.note = { text, until: performance.now() + ms };
   };
   const queue = (c: Cmd) => yard.lock!.queue(c);
+  /** In a versus night, this is the one with the den: the corn, the chickens and the bales are none of theirs to touch. */
+  const raiding = () => !!yard.g.vs && !!yard.ui.pack;
   /** Does something to the yard: at once, or, with two playing, once both devices have heard about it. */
   const does = (a: Act): boolean => {
     if (!yard.lock) return act(yard.g, a);
@@ -149,14 +151,14 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   };
   /** A bird in hand gives way to whichever is asked for next, whether or not there is the corn for her yet: the hand goes where the player's eye has. */
   const pickBird = (kind: FlockId) => pick({ selected: kind }, kind, yard.ui.selected === kind, yard.g.recharge[kind] <= 0 && yard.g.corn >= costOf(yard.g, kind), !!yard.ui.selected);
-  const pickRaider = (kind: RaiderId) => pick({ sending: kind }, kind, yard.ui.sending === kind, yard.g.corn >= SEND_PRICE[kind]!);
+  const pickRaider = (kind: RaiderId) => pick({ sending: kind }, kind, yard.ui.sending === kind, yard.g.corn >= sendPrice(yard.g, kind)!);
   const pickSliding = ({ id, kind }: BeltCard) => pick({ selected: kind, beltPick: id }, kind, yard.ui.beltPick === id, true);
 
   // ---- What it does to the yard ----
 
   /** Picks up what corn there is about a point, and says whether there was any. */
   const pickUp = (x: number, y: number, r: number): boolean => {
-    if (!cornNear(yard.g, x, y, r)) return false;
+    if (raiding() || !cornNear(yard.g, x, y, r)) return false;
     if (yard.lock) {
       const now = performance.now();
       if (now - asked < ASK) return true;
@@ -188,6 +190,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   /** Sends the raider in hand, who stays in hand while there is the corn for another. */
   const sendOff = (kind: RaiderId, cell: Cell) => {
     const { g, ui } = yard;
+    if (g.vs) return raidDown(kind, cell.row);
     const why = whyNotSend(g, kind, cell.row, cell.col);
     if (!why) {
       does({ k: "send", raider: kind, ...cell });
@@ -196,6 +199,15 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     }
     if (why === "line") tell("They start from past the chalk line.");
     if (why === "robbed") tell("Those eggs are gone already.");
+    if (why === "corn") yard.stage.refuse(kind);
+    play("guard");
+  };
+  /** The same in a versus night, where it is only the lane that counts. She stays in hand: there will be the corn for another before long. */
+  const raidDown = (kind: RaiderId, row: number) => {
+    const why = whyNotRaid(yard.g, kind, row);
+    if (!why) return void does({ k: "send", raider: kind, row, col: 0 });
+    if (why === "lull") tell("Not yet. Give them a moment to get settled.");
+    if (why === "dawn") tell("It is getting light. Nobody else will go.");
     if (why === "corn") yard.stage.refuse(kind);
     play("guard");
   };
@@ -235,6 +247,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   /** What is at a point that corn could be spent on: a bird who can be promoted, or a spent bale. Says why not, for a bird who never can. */
   const spendable = (p: Point): Focus | null => {
     const { g, layout } = yard;
+    if (raiding()) return null;
     const row = baleAt(g, layout, p.x, p.y);
     if (row >= 0) return { kind: "bale", row };
     const cell = cellAt(layout, p.x, p.y);
@@ -296,7 +309,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       changeSpeed();
     } else if (over(l.early, 4)) sendEarly();
     else if (g.gold > 0 && over(l.gold, 4)) take("gilding");
-    else if (over(l.shoo, 4) && !g.nests) {
+    else if (over(l.shoo, 4) && !g.nests && !raiding()) {
       if (ui.shooing || !takeBack()) take("shooing");
     } else if (l.look && over(l.look, 4)) takeFlag();
     else {
@@ -493,7 +506,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       else if (ui.flock[i]) pickBird(ui.flock[i]);
       return;
     }
-    if (k === "s" && !g.nests) take("shooing");
+    if (k === "s" && !g.nests && !raiding()) take("shooing");
     else if (k === "z") takeBack();
     else if (k === "g" && g.gold > 0) take("gilding");
     else if (k === "l" && ui.looks) takeFlag();
