@@ -65,7 +65,7 @@ describe("handicaps", () => {
     expect(all).toMatchObject({ startCorn: 75, haste: SWIFT, weary: WEARY.cards, barred: ["goldie"], terrain: { pond: [2], fog: 6 } });
   });
 
-  it("go with the hard way, either way round", () => {
+  it("go with Hard, either way round", () => {
     const night = LEVELS[1];
     const both = handicapped(hardLevel(night), ["crowd", "swift"]);
     expect(both).toMatchObject({ hard: true, haste: SWIFT, handicaps: ["swift", "crowd"] });

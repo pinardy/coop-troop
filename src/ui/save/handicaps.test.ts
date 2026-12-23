@@ -56,7 +56,7 @@ describe("what a night held with handicaps leaves behind", () => {
     expect(after(none, night, { handicaps: 0 }).handicaps).toEqual({});
   });
 
-  it("goes with the hard way, which keeps its own mark", () => {
+  it("goes with Hard, which keeps its own mark", () => {
     const held = readSave({ stars: { 5: 3 } });
     expect(after(held, levelById(5), { hard: true, stars: 0, handicaps: 5 })).toMatchObject({ stars: { 5: 3 }, hard: { 5: true }, handicaps: { 5: 5 } });
     expect(after(held, levelById(5), { hard: true, stars: 0 })).toMatchObject({ hard: { 5: true }, handicaps: {} });
@@ -108,7 +108,7 @@ describe("a night with handicaps gone back to", () => {
   const SETS: [number, boolean, HandicapId[]][] = [[3, false, ["swift"]], [8, false, ["fog", "goldie", "lean"]], [5, true, ["crowd", "weary"]], [101, false, ["weary", "fog"]], [103, false, [...HANDICAP_ORDER]], [10, false, [...HANDICAP_ORDER]]];
 
   for (const [id, hard, ids] of SETS) {
-    it(`plays out as it would have: night ${id} with ${ids.join(", ")}${hard ? ", the hard way" : ""}`, () => {
+    it(`plays out as it would have: night ${id} with ${ids.join(", ")}${hard ? ", on Hard" : ""}`, () => {
       const yard: Yard = { level: id, go: 1 };
       const level = handicapped(hard ? hardLevel(levelById(id)) : levelById(id), ids);
       const cards = pickLoadout(FLOCK_ORDER, level, level.barred ?? []);
@@ -135,7 +135,7 @@ describe("a night with handicaps gone back to", () => {
     keepNight({ level: 8, go: 1 }, { g, hard: false, handicaps: level.handicaps, loadout: [], met: [] });
     expect(nightWords(readNight(nightText()!)!)).toBe("Night 8, 2 handicaps, wave 1");
     keepNight({ level: 8, go: 1 }, { g: newGame(handicapped(hardLevel(levelById(8)), ["fog"]), 1), hard: true, handicaps: ["fog"], loadout: [], met: [] });
-    expect(nightWords(readNight(nightText()!)!)).toBe("Night 8, the hard way, 1 handicap, before the first wave");
+    expect(nightWords(readNight(nightText()!)!)).toBe("Night 8, on Hard, 1 handicap, before the first wave");
   });
 
   it("drops what a night does not take, and never lets Goldie out of one she is kept in from", () => {

@@ -1,6 +1,6 @@
 import {
   BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
-  BOTH_COST, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
+  BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -46,8 +46,13 @@ export interface Save {
   fast: boolean;
   /** The yard goes at half speed while there is something in hand to put down. */
   slow: boolean;
-  /** Nights held the hard way. */
+  /** Nights held on Hard, and on Easy. */
   hard: Record<number, boolean>;
+  easy: Record<number, boolean>;
+  /** Those of them that are still to be held on Normal. The star each has says only that it has been held. In a save from before there was Easy it is empty, since every star was won on Normal. */
+  owed: Record<number, boolean>;
+  /** The difficulty last played at, to offer again. */
+  diff: Difficulty;
   /** The most points each night has been held for with handicaps on. */
   handicaps: Record<number, number>;
   /** Puzzle yards done, by number, and the longest runs of the two that do not end. */
@@ -87,13 +92,19 @@ export function readSave(from?: unknown): Save {
     }
   }
   const o = (raw && typeof raw === "object" ? raw : {}) as Partial<Save>;
-  const stars: Save["stars"] = {}, together: Save["together"] = {}, feats: Save["feats"] = {}, hard: Save["hard"] = {};
+  const stars: Save["stars"] = {}, together: Save["together"] = {}, feats: Save["feats"] = {}, hard: Save["hard"] = {}, easy: Save["easy"] = {}, owed: Save["owed"] = {};
   const starsIn = (n: unknown) => (Number(n) >= 1 && Number(n) <= 3 ? Math.floor(Number(n)) : 0);
   for (const { id } of STARRED) {
     if (starsIn(o.stars?.[id])) stars[id] = starsIn(o.stars?.[id]);
     if (starsIn(o.together?.[id])) together[id] = starsIn(o.together?.[id]);
     if (stars[id] && o.feats?.[id] === true) feats[id] = true;
     if (stars[id] && o.hard?.[id] === true) hard[id] = true;
+    if (stars[id] && o.easy?.[id] === true) easy[id] = true;
+    // Held one way or another, and so worth the one star.
+    if ((hard[id] || easy[id]) && o.owed?.[id] === true) {
+      owed[id] = true;
+      stars[id] = 1;
+    }
   }
   const handicaps = readBests(o.handicaps, stars);
   const count = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.floor(n as number)) : 0);
@@ -120,6 +131,9 @@ export function readSave(from?: unknown): Save {
     fast: o.fast === true,
     slow: o.slow !== false,
     hard,
+    easy,
+    owed,
+    diff: DIFFICULTIES.includes(o.diff as Difficulty) ? (o.diff as Difficulty) : "normal",
     handicaps,
     puzzles: Array.isArray(o.puzzles) ? PUZZLE_YARDS.map((l) => l.id).filter((id) => (o.puzzles as unknown[]).includes(id)) : [],
     basket: count(o.basket),
@@ -160,6 +174,10 @@ export function held(save: Save): number {
   while (n < LEVELS.length && save.stars[n + 1]) n++;
   return n;
 }
+
+/** The medals a night has: bronze for Easy, silver for Normal and gold for Hard. Each is for holding it at that difficulty and no other. */
+export type Medals = Record<Difficulty, boolean>;
+export const medalsOf = (save: Save, id: number): Medals => ({ easy: !!save.easy[id], normal: !!save.stars[id] && !save.owed[id], hard: !!save.hard[id] });
 
 /** Someone who has yet to do anything at all, and someone who has still to hold a night: who the tutorial is offered to, and how strongly. */
 export const isNew = (save: Save) => needsTeaching(save) && !save.met.length;
@@ -205,7 +223,7 @@ export function flockFor(save: Save, level: Level): FlockId[] {
   return FLOCK_ORDER.filter((k) => out.includes(k));
 }
 
-/** What there has ever been to spend on the flock: 1 for each star, for each challenge met and for each night held the hard way. */
+/** What there has ever been to spend on the flock: 1 for each star, for each challenge met and for each night held on Hard. */
 export const earned = (save: Save) => STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0) + (save.feats[l.id] ? 1 : 0) + (save.hard[l.id] ? 1 : 0), 0);
 export const toSpend = (save: Save) => earned(save) - UPGRADE_COST * save.upgrades.length - BOTH_COST * save.both.length;
 
@@ -297,9 +315,17 @@ export const afterPair = (save: Save, id: number, o: Outcome): Save => ({
 const afterHandicaps = (save: Save, id: number, o: Outcome): Save =>
   o.won && o.handicaps && o.handicaps > (save.handicaps[id] ?? 0) && STARRED.some((l) => l.id === id) ? { ...save, handicaps: { ...save.handicaps, [id]: o.handicaps } } : save;
 
+const diffOf = (o: Outcome): Difficulty => (o.hard ? "hard" : o.easy ? "easy" : "normal");
+
+/** A night held on Easy or on Hard: its medal, and a star if it has none, since it has been held. The other stars go by bales, on Normal. */
+function afterOther(save: Save, id: number, which: "easy" | "hard"): Save {
+  const out = { ...save, [which]: { ...save[which], [id]: true } };
+  return save.stars[id] ? out : { ...out, stars: { ...save.stars, [id]: 1 }, owed: { ...save.owed, [id]: true } };
+}
+
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, { id, daily, draft }: Level, o: Outcome, run: number, bales: number): Save {
-  const save = afterHandicaps(afterAny(before, o), id, o);
+  const save = afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...before, diff: diffOf(o) } : before, o), id, o);
   const now = run + (o.won ? 1 : 0);
   // A scratch flock scores for the yard it is lost in too.
   if (draft) return draft.score + o.score > save.draft.score ? { ...save, draft: { score: draft.score + o.score, yards: now } } : save;
@@ -313,8 +339,9 @@ export function afterNight(before: Save, { id, daily, draft }: Level, o: Outcome
   if (daily) return afterDaily(save, daily, o);
   if (!o.won) return save;
   if (PUZZLE_YARDS.some((l) => l.id === id)) return { ...save, puzzles: [...new Set([...save.puzzles, id])] };
-  if (o.hard) return { ...save, hard: { ...save.hard, [id]: true } };
-  return { ...save, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
+  if (o.hard || o.easy) return afterOther(save, id, o.hard ? "hard" : "easy");
+  const { [id]: _, ...owed } = save.owed;
+  return { ...save, owed, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
 }
 
 /** The best score of the day, and a day more on the run of days if this is the first time that day it was held. `key` is the yard's own day, which may be over by the time the yard is. */

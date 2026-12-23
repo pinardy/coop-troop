@@ -110,8 +110,8 @@ export function promote(g: Game, row: number, col: number, rank: 1 | 2 = 1): boo
 const REBUILD = 200;
 const REBUILD_MORE = 100;
 
-/** Each bale built back up makes the next one dearer, in whichever lane it is. */
-export const rebuildPrice = (g: Game) => REBUILD + REBUILD_MORE * g.bales.reduce((n, b) => n + (b.rebuilt ?? 0), 0);
+/** Each bale built back up makes the next one dearer, in whichever lane it is. The one Easy puts back in a lane is not counted. */
+export const rebuildPrice = (g: Game) => REBUILD + REBUILD_MORE * g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0);
 
 /** Why a bale cannot be built back up, or "" when it can. A raider whose nose is past the grass is standing where it goes. */
 export function whyNotRebuild(g: Game, row: number): "" | "over" | "belt" | "standing" | "raider" | "corn" {

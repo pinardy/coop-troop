@@ -1,6 +1,7 @@
 import type { Barrow } from "../nights/barrow";
 import type { HandicapId } from "../nights/handicaps";
 import type { Popcorn } from "../nights/popcorn";
+import type { TwistId } from "../nights/twists";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -332,6 +333,12 @@ export interface Level {
   given?: FlockId[];
   /** Hard: there are no bales, and none can be built. */
   hard?: boolean;
+  /** Easy: the first bale each lane spends is put back. See difficulty.ts. */
+  easy?: boolean;
+  /** Cards and promotions cost this many times as much. */
+  price?: number;
+  /** The daily yard's twist for the day, which has already been done to it: see twists.ts. */
+  twist?: TwistId;
   /** Played by two, each with their own corn and cards. */
   pair?: boolean;
   /** A yard of eggs to crack: the first column with any in, who is in them, and how many of the chickens show. */
