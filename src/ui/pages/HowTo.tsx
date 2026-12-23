@@ -251,7 +251,7 @@ const MORE: [string, string, Draw][] = [
     ctx.arc(79.4, 50, 34.6, Math.PI * 0.56, -Math.PI * 0.56);
     ctx.fill();
   }],
-  ["Puzzles", "Crack eggs, play the foxes, make a last stand, or build a yard.", (ctx) => {
+  ["Puzzles", "Crack eggs, play the foxes, make a last stand, or build a yard. Try any setup in the Sandbox.", (ctx) => {
     ctx.translate(50, 86);
     ctx.scale(1.25, 1.25);
     drawEgg(ctx, 0, 0, true, 0);
@@ -313,6 +313,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
+  ["Sandbox: wave, or raiders", "Under the yard", "", <><Key>←</Key> <Key>→</Key> or <Key>R</Key></>],
   ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
 ];
 

@@ -6,7 +6,7 @@ import "../../styles/puzzles.css";
 
 // The yards that are puzzles and not nights: eggs to crack, the foxes' side of it, and the last stands.
 
-export function Puzzles({ save, onPick, onYards, onBack }: { save: Save; onPick(id: number): void; onYards(): void; onBack(): void }) {
+export function Puzzles({ save, onPick, onYards, onSand, onBack }: { save: Save; onPick(id: number): void; onYards(): void; onSand(): void; onBack(): void }) {
   const list = (yards: readonly Level[]) =>
     yards.map((l, i) => {
       const done = save.puzzles.includes(l.id);
@@ -30,7 +30,12 @@ export function Puzzles({ save, onPick, onYards, onBack }: { save: Save; onPick(
     </li>
   );
   return (
-    <Page title="Puzzles" icon="puzzles" onBack={onBack} aside={<button className="chip" onClick={onYards}><Icon name="yards" />Your yards</button>}>
+    <Page title="Puzzles" icon="puzzles" onBack={onBack} aside={
+        <div className="row chips">
+          <button className="chip" onClick={onSand}><Icon name="sand" />Sandbox</button>
+          <button className="chip" onClick={onYards}><Icon name="yards" />Your yards</button>
+        </div>
+      }>
       <div className="puzzles">
         <section>
           <h3><Icon name="puzzles" />Crack the eggs</h3>

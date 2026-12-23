@@ -21,6 +21,7 @@ export * from "./nights/barrow";
 export * from "./guide/loss";
 export * from "./puzzles/yards";
 export * from "./puzzles/stand";
+export * from "./puzzles/sandbox";
 export * from "./nights/longnight";
 export * from "./nights/handicaps";
 export * from "./nights/draft";

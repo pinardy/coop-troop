@@ -237,11 +237,12 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">
         <button onClick={onGo} autoFocus><Icon name="play" />Carry on</button>
-        {pair?.me !== 1 && <button className="ghost" onClick={onAgain}><Icon name="again" />{streak ? "Start the run again" : "Start again"}</button>}
+        {pair?.me !== 1 && !level.sandbox && <button className="ghost" onClick={onAgain}><Icon name="again" />{streak ? "Start the run again" : "Start again"}</button>}
         {onSettings && <button className="ghost" onClick={onSettings}><Icon name="settings" />Settings</button>}
         <button className="ghost" onClick={onExit}><Icon name="leave" />Leave the yard</button>
       </div>
       {stays && <p className="fine">Leave, and the night waits for you on the title.</p>}
+      {level.sandbox && <p className="fine">Your flock will be standing just as it is when you come back.</p>}
       {own && <p className="fine">Leaving ends it. A yard like this one is not kept part way.</p>}
       <BoonList boons={game.boons} lines />
     </Sheet>

@@ -6,6 +6,7 @@ import { takeBoon } from "../nights/boons";
 import { gild } from "../nights/golden";
 import { promote, rebuild } from "../birds/grow";
 import { crack, send } from "../puzzles/puzzles";
+import { clearSand, letIn, pickWave } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
 import { raid, vsMay } from "./versus";
 
@@ -25,7 +26,9 @@ export type Act =
   | { k: "crack"; id: number }
   | { k: "send"; raider: RaiderId; row: number; col: number }
   | { k: "wheel"; row: number }
-  | { k: "boon"; id: BoonId };
+  | { k: "boon"; id: BoonId }
+  | { k: "wave"; n: number }
+  | { k: "clear"; all: boolean };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
 export function as<T>(g: Game, who: Who, run: () => T): T {
@@ -69,9 +72,11 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "rebuild": return rebuild(g, a.row);
       case "gild": return gild(g, a.row, a.col);
       case "crack": return crack(g, a.id);
-      case "send": return g.vs ? raid(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
+      case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
       case "boon": return takeBoon(g, a.id);
+      case "wave": return pickWave(g, a.n);
+      case "clear": return clearSand(g, a.all);
       default: return false;
     }
   });

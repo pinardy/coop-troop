@@ -41,6 +41,8 @@ export interface Layout {
   look?: Rect;
   /** The belt, on a night that has one: see belt.ts. */
   belt?: Rect;
+  /** How far left the tab with the next wave on it may come, where that is not as far as Shoo. */
+  tab?: number;
 }
 
 export function makeLayout(w: number, h: number, cards: number): Layout {

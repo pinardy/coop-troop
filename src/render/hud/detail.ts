@@ -184,7 +184,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     if (!r || r.hp <= 0) return null;
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
-    const lines = g.nests || ui.pack ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
+    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
@@ -197,7 +197,9 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   if (raider) {
     const def = RAIDERS[raider];
     const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
-    return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: sendPrice(g, raider) ?? null, facts, lines: [ERRAND[raider] ?? ""] };
+    // In the sandbox the player is on both sides of it, and wants to know what to do about them.
+    const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
+    return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: g.sand ? null : sendPrice(g, raider) ?? null, facts, lines };
   }
   if (!bird) return null;
   const def = FLOCK[bird];

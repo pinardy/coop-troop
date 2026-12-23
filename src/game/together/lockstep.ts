@@ -54,6 +54,8 @@ const sound = (c: unknown): c is Cmd => {
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
     case "card": case "shoo": case "gild": return whole("row", "col");
     case "rebuild": return whole("row");
+    case "wave": return whole("n");
+    case "clear": return typeof o.all === "boolean";
     default: return true;
   }
 };

@@ -1,0 +1,165 @@
+/* The sandbox: the strip of buttons under the yard, and the sheet a night and a wave are picked on. */
+.sand-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  container-type: inline-size;
+  background: var(--table-deep);
+}
+
+.sand-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  height: 100%;
+  padding: 0 max(0.7em, calc(50% - 38em));
+  /* All of it has to go in one row, so the letters go by the width of that. */
+  font-size: min(1em, 1.6cqw);
+}
+
+/* On a small phone the words have to do without their pictures. By the strip and not the window, which on an upright phone is the other way round. */
+@container (max-width: 760px) {
+  .sand-buttons {
+    font-size: max(10.5px, 1.75cqw);
+    gap: 0.3em;
+    padding: 0 0.4em;
+  }
+
+  .sand-buttons .icon {
+    display: none;
+  }
+
+  .sand-strip .sand-buttons button:not(.sand-turn) {
+    padding: 0.2em 0.6em;
+  }
+
+  .sand-strip .sand-buttons .sand-pick,
+  .sand-strip .sand-buttons .sand-send {
+    min-width: 8.6em;
+  }
+
+  .sand-strip .sand-buttons .sand-turn {
+    width: 34px;
+  }
+}
+
+.sand-strip button {
+  flex: none;
+  min-height: 40px;
+  padding: 0.2em 0.95em;
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+
+.sand-strip .sand-pick {
+  min-width: 11.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sand-pick b {
+  margin-left: 0.5em;
+  color: var(--straw);
+}
+
+.sand-strip .sand-turn,
+.sand-dial .sand-turn {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 1.3em;
+  line-height: 1;
+}
+
+.sand-strip .sand-send {
+  min-width: 9.6em;
+}
+
+.sand-gap {
+  flex: 1;
+}
+
+.sand-sheet .brief-main {
+  align-self: center;
+}
+
+.sand-wave {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  width: 100%;
+  padding: 0.5em 0.7em 0.6em;
+  border-radius: 0.9em;
+  background: var(--panel);
+}
+
+.sand-wave p {
+  margin: 0;
+}
+
+.sand-dial {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.sand-dial input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  accent-color: var(--straw);
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Tall enough for two rows, so that the sheet keeps still while the waves go by. */
+.sand-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.2em 0.6em;
+  min-height: 60px;
+  font-size: 0.9em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sand-who span {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.sand-who .portrait {
+  border-radius: 0.4em;
+}
+
+/* Room for two lines, for the same reason. */
+.sand-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  min-height: 2.9em;
+}
+
+.sand-yards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3em 0.4em;
+  width: 100%;
+}
+
+.sand-yards .night.yard-pick {
+  justify-content: flex-start;
+  height: max(2em, 30px);
+  padding: 0.15em 0.8em;
+  font-size: 0.88em;
+  line-height: 1.1;
+}
+
+.sand-yards b {
+  display: inline-block;
+  min-width: 1.5em;
+}

@@ -14,6 +14,7 @@ import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
+import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
 import { biteOn, cobValue, costOf, modsFor, rechargeOf, withNeighbours, type Mods } from "./stats";
 import { stormStep } from "../nights/storm";
 import { putDown, spoil } from "./undo";
@@ -89,6 +90,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.rider && g.barrow) settle(g, level.rider, g.barrow.row, g.barrow.col);
   if (level.endless) g.upcoming = makeWave(level, 0, g);
   if (level.draft) startDraft(g);
+  if (level.sandbox) openSand(g);
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -109,8 +111,8 @@ export function place(g: Game, kind: FlockId, row: number, col: number): boolean
   if (g.status !== "playing" || whyNot(g, kind, row, col)) return false;
   const price = costOf(g, kind);
   g.corn -= price;
-  // While a last stand is being set out nobody needs to get her breath back.
-  g.recharge[kind] = isStill(g) ? 0 : sec(rechargeOf(g, kind));
+  // While a last stand is being set out nobody needs to get her breath back, and in the sandbox nobody ever does.
+  g.recharge[kind] = isStill(g) || g.sand ? 0 : sec(rechargeOf(g, kind));
   putDown(g, kind, row, col, price);
   return true;
 }
@@ -118,7 +120,7 @@ export function place(g: Game, kind: FlockId, row: number, col: number): boolean
 /** What comes back for a bird sent to the coop: half of all that was spent on her, less for what has been eaten of her. Nothing for a Pepper, who is already going off, and all of it while a last stand is still being set out. */
 export function refundOf(b: Bird, g: Game): number {
   if (isStill(g)) return b.paid;
-  if (b.kind === "pepper") return 0;
+  if (b.kind === "pepper" || g.sand) return 0;
   return Math.floor((b.paid * REFUND * Math.max(0, b.hp)) / b.maxHp / 5) * 5;
 }
 
@@ -171,13 +173,16 @@ export function progress(g: Game): number {
 
 /** Whether the next wave can be sent for now: there is one, the one before is all in, and it has had a third of its time. */
 export function canCallEarly(g: Game): boolean {
-  if (g.status !== "playing" || g.called || g.queue.length > 0 || g.wave >= waveCount(g)) return false;
+  if (g.status !== "playing" || g.called || g.queue.length > 0) return false;
+  // In the sandbox any of them can be sent, as often as anyone likes.
+  if (g.sand) return true;
+  if (g.wave >= waveCount(g)) return false;
   // Otherwise the whole night could be sent for in the first second, for the corn.
   return g.wave === 0 || g.waveClock >= sec(g.level.gap / 3);
 }
 
 /** The corn on offer for sending the next wave now. None on a night with a belt, where it is a card instead, or in a last stand, where there is only the pile. */
-export const earlyBonus = (g: Game): number => (g.belt || g.level.stand ? 0 : timeSaved(g));
+export const earlyBonus = (g: Game): number => (g.belt || g.level.stand || g.sand ? 0 : timeSaved(g));
 
 /** What the time saved by sending the next wave now is worth: two for every second, to the nearest five. */
 function timeSaved(g: Game): number {
@@ -200,7 +205,7 @@ export function callEarly(g: Game): number {
 }
 
 /** The wave that comes next, or null after the last. */
-export const nextWave = (g: Game): Wave | null => (g.level.endless ? g.upcoming : g.plan[g.wave] ?? null);
+export const nextWave = (g: Game): Wave | null => (g.level.endless || g.sand ? g.upcoming : g.plan[g.wave] ?? null);
 
 /** Seconds until the first raiders, while the yard is still quiet. */
 export const lullLeft = (g: Game) => (g.wave === 0 ? Math.max(0, g.level.lull - g.waveClock / HZ) : 0);
@@ -226,6 +231,7 @@ function waves(g: Game) {
     const s = g.queue.shift()!;
     spawn(g, s.kind, s.row, s.gold);
   }
+  if (g.sand) return sandStep(g);
   if (g.wave >= waveCount(g)) return;
   // Waves come on the clock, unless the next one has been sent for.
   const due = g.called || g.waveClock >= sec(waveGap(g));
@@ -576,6 +582,7 @@ function arrive(g: Game, r: Raider) {
     bale.wave = g.wave;
     g.events.push({ type: "bale", row: r.row });
   }
+  if (r.x < LOST && g.sand) return getsIn(g, r);
   if (r.x < LOST && g.status === "playing") {
     g.status = "lost";
     g.lostRow = r.row;
@@ -698,7 +705,8 @@ export function step(g: Game) {
   if (g.offer) return;
   sky(g);
   if (g.belt) beltStep(g);
-  if (g.level.storm) stormStep(g);
+  // In the sandbox it only rains while there is a raid on, or the yard would be all mud before it was set out.
+  if (g.level.storm && (!g.sand || isOut(g))) stormStep(g);
   sightStep(g);
   if (g.barrow) barrowStep(g);
   birds(g);
@@ -709,6 +717,7 @@ export function step(g: Game) {
   sweep(g);
   if (g.nests) return denStep(g);
   if (g.vs) return versusStep(g);
+  if (g.sand) return;
   if (g.status === "playing" && g.wave >= waveCount(g) && !g.queue.length && !g.raiders.length && !g.eggs?.length) {
     g.status = "won";
     g.events.push({ type: "won" });

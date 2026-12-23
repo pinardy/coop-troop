@@ -292,6 +292,12 @@ export class Stage {
           P.word(l.fx - 60, y - 50, "Eggs!", STRAW, 26);
           cues.push("round");
           break;
+        case "inside":
+          P.dust(l.fx - 120, y, CREAM_DEEP, 6);
+          P.word(l.fx - 70, y - 50, "Got in!", CREAM, 24);
+          this.jolt(5);
+          cues.push("dizzy");
+          break;
         case "armed":
           P.spark(x + 22, y - 9, 9);
           cues.push("tick");
@@ -613,10 +619,10 @@ export class Stage {
 
   /** The bird in hand: see-through, in the square under the pointer, or following a dragging finger. */
   private ghost(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null) {
-    if (ui.sending && hover && (g.nests || g.vs) && !cannotSend(g, ui.sending, hover.row, hover.col)) {
+    if (ui.sending && hover && (g.nests || g.vs || g.sand) && !cannotSend(g, ui.sending, hover.row, hover.col)) {
       ctx.save();
       ctx.globalAlpha = 0.6;
-      ctx.translate(l.fx + ((g.vs ? COLS - 1 : hover.col) + 0.3) * CELL, standY(l, hover.row));
+      ctx.translate(l.fx + ((g.nests ? hover.col : COLS - 1) + 0.3) * CELL, standY(l, hover.row));
       drawRaider(ctx, ui.sending, { ...STILL, flying: ui.sending === "hawk", tick: this.clock });
       ctx.restore();
     }

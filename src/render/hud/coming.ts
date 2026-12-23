@@ -67,7 +67,7 @@ export class Coming {
     const right = l.pause.x + l.pause.w;
     const full = PAD * 2 + WORD + (big ? FLAG : 0) + who.length * PITCH;
     // From the right-hand end of the tray as far as Shoo. Nine kinds at once on a narrow stage are drawn a little smaller.
-    const z = Math.min(1, (right - l.shoo.x - l.shoo.w - 10) / full);
+    const z = Math.min(1, (right - (l.tab ?? l.shoo.x + l.shoo.w) - 10) / full);
     this.left = right - full * z;
     this.x = Math.floor(this.left * k);
     this.y = Math.floor(TOP * k);

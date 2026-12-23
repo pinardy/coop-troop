@@ -1,9 +1,10 @@
 import {
   FLOCK, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, undoLeft,
-  whyNot, whyNotGild, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
+  whyNot, whyNotGild, whyNotLet, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
+import { CARD_KEYS } from "../../render/hud/card";
 import { baleAt, onBubble, onButton, type Focus } from "../../render/hud/focus";
 import { BAR_H, CELL, cellAt, inRect, type Layout } from "../../render/layout";
 import type { Stage, Ui } from "../../render/scene";
@@ -191,6 +192,11 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   const sendOff = (kind: RaiderId, cell: Cell) => {
     const { g, ui } = yard;
     if (g.vs) return raidDown(kind, cell.row);
+    if (g.sand) {
+      if (!whyNotLet(g, kind, cell.row)) return void does({ k: "send", raider: kind, ...cell });
+      tell("A mole cannot tunnel under water.");
+      return play("guard");
+    }
     const why = whyNotSend(g, kind, cell.row, cell.col);
     if (!why) {
       does({ k: "send", raider: kind, ...cell });
@@ -498,8 +504,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (phase !== "play") return;
     ui.keys = true;
     ui.detail = null;
-    if (k >= "1" && k <= "9") {
-      const i = Number(k) - 1;
+    if (k.length === 1 && CARD_KEYS.includes(k)) {
+      const i = CARD_KEYS.indexOf(k);
       const sliding = g.belt?.[i];
       if (sliding) pickSliding(sliding);
       else if (ui.pack?.[i]) pickRaider(ui.pack[i]);
@@ -524,5 +530,5 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     }
   };
 
-  return { does, pause, down, move, up, leave, menu, key };
+  return { does, pause, dropAll, down, move, up, leave, menu, key };
 }

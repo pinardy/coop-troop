@@ -1,0 +1,222 @@
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, type Act, type Game, type Level } from "../../game";
+import { play } from "../../audio/sounds";
+import { Battle, type SandAt } from "../battle/Battle";
+import { groundNotes } from "../battle/words";
+import { Icon } from "../common/Icon";
+import { Portrait } from "../common/Portrait";
+import type { Save } from "../save/save";
+import { asItStands, keepSetup, readSetup, type Setup } from "./setup";
+import "../../styles/puzzles.css";
+import "../../styles/sandbox.css";
+
+// The sandbox: the yard itself is played like any other, with a strip of buttons under it for what only this one
+// has, and a sheet to pick the night and the wave on. The rules of it are in game/puzzles/sandbox.ts.
+
+/** Room for the strip, in pixels: buttons a thumb can hit, and a little round them. */
+const STRIP = 50;
+
+/** What the endless night is called where there is no room for its own name, which says nothing about it. */
+const nameOf = (l: Level) => (l.endless ? "Endless" : nightLabel(l));
+
+export function Sandbox({ save, settings, onFast, onExit }: {
+  save: Save;
+  settings(close: () => void): ReactNode;
+  onFast(fast: boolean): void;
+  onExit(): void;
+}) {
+  const [setup, setSetup] = useState(readSetup);
+  const { from, bare } = setup;
+  const source = SAND_YARDS.find((l) => l.id === from)!;
+  const level = useMemo(() => sandboxLevel(source), [from, bare]);
+  const game = useRef<Game | null>(null);
+  const latest = useRef(setup);
+  latest.current = setup;
+
+  // Kept when it is left, however that is: a phone may close a hidden page without another word.
+  useEffect(() => {
+    const keep = () => keepSetup(asItStands(latest.current, game.current));
+    window.addEventListener("pagehide", keep);
+    document.addEventListener("visibilitychange", keep);
+    return () => {
+      window.removeEventListener("pagehide", keep);
+      document.removeEventListener("visibilitychange", keep);
+      keep();
+    };
+  }, []);
+
+  /** Another night, or the flock with or without its upgrades: a new yard, with the same flock standing in it. */
+  const change = (more: Partial<Setup>) => {
+    play("tap");
+    setSetup((s) => ({ ...asItStands(s, game.current), ...more }));
+  };
+  const upgraded = save.upgrades.length > 0;
+  return (
+    <Battle
+      level={level}
+      flock={FLOCK_ORDER}
+      saved={FLOCK_ORDER}
+      upgrades={bare ? [] : save.upgrades}
+      second={bare ? [] : save.second}
+      auto={save.auto}
+      fast={save.fast}
+      slow={save.slow}
+      settings={settings}
+      best={0}
+      spend={0}
+      featDone={false}
+      prize={null}
+      newHats={[]}
+      hasNext={false}
+      sand={{
+        height: STRIP,
+        begin(g) {
+          layOut(g, setup.flock);
+          // The one before may have had more waves than this one.
+          pickWave(g, Math.max(1, Math.min(sandWaves(level), setup.pick)));
+          game.current = g;
+        },
+        show: (at) => (
+          <>
+            <Strip key={from} at={at} name={nameOf(source)} />
+            {at.choosing && <Choose at={at} source={source} bare={bare} onBare={upgraded ? () => change({ bare: !bare }) : undefined} onPick={(id) => change({ from: id })} />}
+          </>
+        ),
+      }}
+      onFast={onFast}
+      onDone={() => {}}
+      onNext={onExit}
+      onExit={onExit}
+    />
+  );
+}
+
+/** Does something to the yard, and has it drawn again even if it is standing still. */
+function useDoes({ hand, yard }: SandAt) {
+  return (a: Act) => {
+    const did = hand.does(a);
+    play(did ? "tap" : "guard");
+    yard.redraw();
+    return did;
+  };
+}
+
+/** The buttons under the yard. */
+function Strip({ at, name }: { at: SandAt; name: string }) {
+  const { yard, phase, raiders, onRaiders, onChoose } = at;
+  const { g } = yard;
+  const does = useDoes(at);
+  const s = g.sand!;
+  const waves = sandWaves(g.level);
+
+  // The yard is not React's, so it is looked at a few times a second, and drawn again only when something here has changed.
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  const seen = () => `${yard.g.sand!.pick} ${canCallEarly(yard.g)} ${isOut(yard.g)} ${yard.g.birds.length > 0}`;
+  const shown = useRef("");
+  shown.current = seen();
+  useEffect(() => {
+    const t = window.setInterval(() => seen() !== shown.current && again(), 150);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const turn = (by: number) => {
+    const n = yard.g.sand!.pick + by;
+    if (n >= 1 && n <= waves) does({ k: "wave", n });
+    again();
+  };
+  const swap = () => {
+    play("tap");
+    onRaiders(!raiders);
+  };
+  const keys = useRef({ turn, swap });
+  keys.current = { turn, swap };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (yard.phase !== "play" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowLeft") keys.current.turn(-1);
+      else if (e.key === "ArrowRight") keys.current.turn(1);
+      else if (e.key.toLowerCase() === "r" && !e.repeat) keys.current.swap();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+
+  const can = canCallEarly(g);
+  /** A button that has been tapped lets go of the keyboard, or the space bar would press it again as well as sending a wave. */
+  const tap = (run: () => void) => (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur();
+    run();
+    again();
+  };
+  return (
+    <div className="sand-strip" style={{ top: at.bottom, height: STRIP }} role="toolbar" aria-label="Sandbox" {...(phase === "play" ? {} : { inert: "" })}>
+      <div className="sand-buttons">
+        <button className="ghost sand-turn" aria-label="The wave before" disabled={s.pick <= 1} onClick={tap(() => turn(-1))}>−</button>
+        <button className="ghost sand-pick" aria-label={`${name}, wave ${s.pick} of ${waves}. Pick another`} onClick={tap(() => { play("tap"); onChoose(); })}>
+          {name}<b>Wave {s.pick}</b>
+        </button>
+        <button className="ghost sand-turn" aria-label="The wave after" disabled={s.pick >= waves} onClick={tap(() => turn(1))}>+</button>
+        <button className="sand-send" disabled={!can} onClick={tap(() => does({ k: "early" }))}><Icon name="play" />{can ? "Send them" : "On their way"}</button>
+        <button className={raiders ? "chip on" : "chip"} aria-pressed={raiders} onClick={tap(swap)}><Icon name="raiders" />One at a time</button>
+        <span className="sand-gap" />
+        <button className="chip" disabled={!isOut(g)} onClick={tap(() => does({ k: "clear", all: false }))}><Icon name="bin" />Clear raiders</button>
+        <button className="chip" disabled={!isOut(g) && !g.birds.length} onClick={tap(() => does({ k: "clear", all: true }))}><Icon name="bin" />Clear yard</button>
+      </div>
+    </div>
+  );
+}
+
+/** Which night, and which wave of it. */
+function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Level; bare: boolean; onBare?: () => void; onPick(id: number): void }) {
+  const { yard: { g }, hand, phase, onStart, onExit } = at;
+  const does = useDoes(at);
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  const waves = sandWaves(g.level);
+  const { pick } = g.sand!;
+  const wave = nextWave(g)!;
+  const who = whoComes(wave);
+  const begun = phase !== "brief";
+  const turn = (n: number) => {
+    if (n !== pick && n >= 1 && n <= waves) does({ k: "wave", n });
+    again();
+  };
+  return (
+    <div className="sheet-wrap">
+      <div className="sheet brief wide sand-sheet" role="dialog" aria-label="Sandbox">
+        <div className="brief-main">
+          <p className="eyebrow">Sandbox</p>
+          <h2>The dust bath</h2>
+          <p>{g.level.line}</p>
+          <p className="fine ground">Nobody comes until you send them, and one that gets in ends nothing. Send any wave, as often as you like. It earns no stars.</p>
+          <div className="sand-wave">
+            <p className="pick-head">{nameOf(source)}, wave {pick}{g.level.endless ? "" : ` of ${waves}`}{wave.big && ", a big one"}</p>
+            <div className="sand-dial">
+              <button className="ghost sand-turn" aria-label="The wave before" disabled={pick <= 1} onClick={() => turn(pick - 1)}>−</button>
+              <input type="range" min={1} max={waves} value={pick} aria-label="Wave" onChange={(e) => turn(Number(e.currentTarget.value))} />
+              <button className="ghost sand-turn" aria-label="The wave after" disabled={pick >= waves} onClick={() => turn(pick + 1)}>+</button>
+            </div>
+            <div className="sand-who" aria-label={`Coming: ${who.map(({ kind, n }) => `${n} ${kind}`).join(", ")}`}>
+              {who.map(({ kind, n }) => <span key={kind}><Portrait raider={kind} size={28} />{n}</span>)}
+            </div>
+          </div>
+        </div>
+        <div className="brief-pick">
+          <p className="pick-head">The ground and the raids of</p>
+          <div className="sand-yards">
+            {SAND_YARDS.map((l) => (
+              <button key={l.id} className={`night yard-pick at-${l.time}${l === source ? " on" : ""}`} aria-pressed={l === source} onClick={() => l !== source && onPick(l.id)}>
+                <span>{nightLabel(l) === l.name ? "" : <b>{l.id}</b>}{l.name}{l.endless && ", without end"}</span>
+              </button>
+            ))}
+          </div>
+          <div className="sand-notes">{groundNotes(source).slice(0, 2).map((n) => <p key={n} className="fine ground">{n}</p>)}</div>
+        </div>
+        <div className="row brief-go">
+          <button className="ghost" onClick={onExit}><Icon name={begun ? "leave" : "back"} />{begun ? "Leave the yard" : "Back"}</button>
+          {onBare && <button className={bare ? "chip" : "chip on"} aria-pressed={!bare} onClick={onBare}><Icon name="star" />{bare ? "Without upgrades" : "With your upgrades"}</button>}
+          <button onClick={begun ? () => hand.pause(false) : onStart} autoFocus><Icon name="play" />{begun ? "Carry on" : "Start"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
