@@ -17,6 +17,8 @@ export * from "./nights/golden";
 export * from "./puzzles/puzzles";
 export * from "./together/pair";
 export * from "./core/undo";
+export * from "./core/doings";
+export * from "./nights/popcorn";
 export * from "./nights/barrow";
 export * from "./guide/loss";
 export * from "./puzzles/yards";

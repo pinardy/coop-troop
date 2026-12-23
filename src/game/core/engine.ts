@@ -1,10 +1,11 @@
 import type { Bird, Challenge, Corn, FlockId, Game, Level, Raider, Shot, ShotKind, Wave } from "./types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { RAIDERS } from "../raiders/raiders";
-import { COLS, HZ, ROWS, makePlan, makeWave, sec, seedFor } from "../nights/levels";
+import { COLS, HZ, NOWHERE, ROWS, fogFrom, makePlan, makeWave, sec, seedFor } from "../nights/levels";
 import { between, next } from "./rng";
 import { barrowStep, inBarrow, newBarrow, rolling } from "../nights/barrow";
 import { beltStep } from "../nights/belt";
+import { popcornStep, newPopcorn } from "../nights/popcorn";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
@@ -16,6 +17,7 @@ import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { biteOn, cobValue, costOf, modsFor, rechargeOf, withNeighbours, type Mods } from "./stats";
 import { stormStep } from "../nights/storm";
+import { credit, litBy, throwerOf, type Doer } from "./doings";
 import { putDown, spoil } from "./undo";
 import { pitch, versusStep } from "../together/versus";
 import { BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, THROWS, birdAt, dropCorn, groundFor, hurt, isMud, land, loose, pay, settle, spawn, surface, wake } from "./yard";
@@ -79,9 +81,9 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
     second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
-    belt: level.belt ? [] : null, beltClock: 0, dealt: [], eggs: null, nests: null, barrow: newBarrow(level),
+    belt: level.belt ? [] : null, beltClock: 0, dealt: [], eggs: null, nests: null, barrow: newBarrow(level), pop: newPopcorn(level, seed),
     mud: (level.terrain?.mud ?? []).map(([r, c]) => [r, c]), wet: null, stormClock: level.storm ? sec(level.storm.every) : 0, clear: lanes(() => 0),
-    tally: { placed: 0, lost: 0, downed: 0, corn: 0, early: 0, promoted: 0, refund: 0, used: [], calls: {}, eaten: lanes(() => 0) },
+    tally: { placed: 0, lost: 0, downed: 0, corn: 0, early: 0, promoted: 0, refund: 0, used: [], calls: {}, eaten: lanes(() => 0), did: {} },
   };
   if (level.eggs) layEggs(g);
   if (level.den) plantDen(g);
@@ -147,7 +149,8 @@ export function collect(g: Game, id: number): boolean {
   if (d.gold) g.gold++;
   pay(g, d.value);
   g.tally.corn += d.value;
-  g.events.push({ type: "collect", x: d.x, y: d.y, value: d.value });
+  credit(g, d.by, "earned", d.value);
+  g.events.push({ type: "collect", x: d.x, y: d.y, value: d.value, ...(d.pop && { pop: true }) });
   return true;
 }
 
@@ -249,8 +252,8 @@ function sky(g: Game) {
   dropCorn(g, between(g, 0.7, COLS - 0.7), -1.1, between(g, 0.7, ROWS - 0.5), 0, 1.25 / HZ);
 }
 
-function blast(g: Game, row: number, x: number, reachX: number, rows: number, dmg: number, size: number) {
-  for (const r of g.raiders) if (Math.abs(r.row - row) <= rows && Math.abs(r.x - x) <= reachX) hurt(g, r, dmg, true);
+function blast(g: Game, row: number, x: number, reachX: number, rows: number, dmg: number, size: number, by: Doer) {
+  for (const r of g.raiders) if (Math.abs(r.row - row) <= rows && Math.abs(r.x - x) <= reachX) hurt(g, r, dmg, true, by);
   g.events.push({ type: "blast", row, x, size });
 }
 
@@ -270,8 +273,9 @@ function crow(g: Game, b: Bird, mods: Mods) {
   if (!near.length && !hearsFog(g, b, reach)) return;
   b.cd = sec(RUSTY_EVERY * mods.pace);
   b.act = 0;
+  credit(g, b, "helped", near.length);
   for (const r of near) {
-    hurt(g, r, 18 * mods.dmg, true);
+    hurt(g, r, 18 * mods.dmg, true, b);
     // A magpie does not wait to hear it twice.
     if (r.kind === "magpie") r.fleeing = true;
     else wake(g, r, RUSTY_PUSH, RUSTY_DAZE, RAIDERS[r.kind].give * Math.pow(hasSecond(g, "rusty") ? NEW_TUNE : USED_TO, r.heard++));
@@ -298,6 +302,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   const beside = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => row >= 0 && row < ROWS) : [];
   const aim = target(g, b.row, b.col) ?? beside.map((row) => target(g, row, b.col)).find(Boolean);
   if (!aim) return;
+  credit(g, litBy(g, b, aim), "helped");
   // Now that she has something to throw at, whoever is standing next to her counts.
   mods = withNeighbours(g, b, mods, true);
   const dmg = weight * mods.dmg;
@@ -349,7 +354,7 @@ function birds(g: Game) {
         if (b.cd > 0) break;
         b.cd = sec(GOLDIE_EVERY * withNeighbours(g, b, mods, true).pace * between(g, 0.92, 1.08));
         b.act = 0;
-        dropCorn(g, mid + 0.1, b.row + 0.35, b.row + between(g, 0.62, 0.86), between(g, -0.5, 0.5) / HZ, -2.4 / HZ);
+        dropCorn(g, mid + 0.1, b.row + 0.35, b.row + between(g, 0.62, 0.86), between(g, -0.5, 0.5) / HZ, -2.4 / HZ, b);
         g.events.push({ type: "lay", x: mid, y: b.row + 0.4 });
         break;
       case "shelly":
@@ -359,13 +364,13 @@ function birds(g: Game) {
         }
         if (b.armed && g.raiders.some((r) => r.row === b.row && !r.flying && !r.under && r.x - mid < 0.5 && r.x - mid > -0.6)) {
           g.birds.splice(g.birds.indexOf(b), 1);
-          blast(g, b.row, mid + 0.2, 1 + mods.reach, 0, BLAST * mods.dmg, 1);
+          blast(g, b.row, mid + 0.2, 1 + mods.reach, 0, BLAST * mods.dmg, 1, b);
         }
         break;
       case "pepper":
         if (b.age >= sec(PEPPER_FUSE)) {
           g.birds.splice(g.birds.indexOf(b), 1);
-          blast(g, b.row, mid, PEPPER_REACH + mods.reach, 1, BLAST * mods.dmg, 2);
+          blast(g, b.row, mid, PEPPER_REACH + mods.reach, 1, BLAST * mods.dmg, 2, b);
         }
         break;
       case "rusty":
@@ -381,35 +386,45 @@ function birds(g: Game) {
 
 /** The boot lands: full weight on whatever is under it, a jolt for everything near. */
 function thud(g: Game, s: Shot) {
+  const by = throwerOf(s);
   for (const r of g.raiders) {
     if (r.kind === "magpie") continue;
     const dx = Math.abs(r.x + 0.15 - s.x);
-    if (r.row === s.row && dx <= 0.6) hurt(g, r, s.dmg);
-    else if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) hurt(g, r, s.dmg * BOOT_SPLASH);
+    if (r.row === s.row && dx <= 0.6) hurt(g, r, s.dmg, false, by);
+    else if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) hurt(g, r, s.dmg * BOOT_SPLASH, false, by);
   }
   if (s.from !== undefined) spoil(g, s.from);
   g.events.push({ type: "blast", row: s.row, x: s.x, size: 0 });
 }
 
+/** Honey on a raider's feet. Only one that had none counts as another slowed. */
+function stick(g: Game, r: Raider, by: Doer | undefined) {
+  if (r.slow <= 0) credit(g, by, "helped");
+  r.slow = HONEY_TICKS;
+}
+
 /** What a shot does to the raider it hits. */
 function strike(g: Game, s: Shot, r: Raider) {
-  const onBucket = hurt(g, r, s.dmg, s.kind === "quill");
+  const by = throwerOf(s);
+  const onBucket = hurt(g, r, s.dmg, s.kind === "quill", by);
   if (s.heavy && r.knock <= 0 && !r.flying && r.landAt === null) {
     r.knock = sec(KNOCK_EVERY);
     r.x = Math.min(ENTRY, r.x + KNOCK * RAIDERS[r.kind].give);
   }
   if (s.bust && r.armor > 0) {
+    credit(g, by, "dealt", Math.min(BUST, r.armor));
     r.armor = Math.max(0, r.armor - BUST);
     if (!r.armor) g.events.push({ type: "bucketOff", row: r.row, x: r.x });
   }
   if (s.kind === "honey") {
     if (s.thick) r.thick = HONEY_TICKS;
-    for (const o of honeyed(g, r)) o.slow = HONEY_TICKS;
+    for (const o of honeyed(g, r)) stick(g, o, by);
     // Runny honey splashes on to whatever is near it in the lane.
-    if (s.reach) for (const o of g.raiders) if (o.row === s.row && !o.under && Math.abs(o.x - r.x) <= s.reach) o.slow = HONEY_TICKS;
+    if (s.reach) for (const o of g.raiders) if (o.row === s.row && !o.under && Math.abs(o.x - r.x) <= s.reach) stick(g, o, by);
   }
   if (s.kind === "clod" && r.flying) {
     // Dirt on the wings: a hawk comes down where it is, and a magpie goes home.
+    if (fogFrom(g.level) >= NOWHERE && !r.fleeing) credit(g, by, "helped");
     if (r.kind === "magpie") r.fleeing = true;
     else land(g, r);
   }
@@ -462,7 +477,7 @@ function magpie(g: Game, r: Raider, stuck: number) {
   let best: Corn | null = null;
   let near = Infinity;
   for (const d of g.drops) {
-    if (!d.landed || d.gold) continue;
+    if (!d.landed || d.gold || d.pop) continue;
     const far = Math.abs(d.x - r.x) + Math.abs(d.y - 0.75 - r.row) * 1.2;
     if (far < near) {
       near = far;
@@ -547,14 +562,16 @@ function walk(g: Game, r: Raider, stuck: number) {
     if (++r.windup < BRUIN.swat) return;
     r.windup = 0;
     if (!meal.proof) meal.hp = 0;
+    if (meal.kind === "tom") credit(g, meal, "helped");
     g.events.push({ type: "swat", row: meal.row, col: meal.col });
   } else if (--r.biteCd <= 0) {
     r.biteCd = Math.round(sec(def.biteEvery) / stuck);
     if (!meal.proof) meal.hp -= biteOn(g, meal, def.bite);
     meal.hurt = 8;
+    if (meal.kind === "tom") credit(g, meal, "helped");
     spoil(g, meal.id);
-    if (meal.kind === "tom" && g.boons.includes("brambles")) hurt(g, r, THORNS);
-    if (meal.kind === "tom" && meal.rank === 2) hurt(g, r, THORNY);
+    if (meal.kind === "tom" && g.boons.includes("brambles")) hurt(g, r, THORNS, false, meal);
+    if (meal.kind === "tom" && meal.rank === 2) hurt(g, r, THORNY, false, meal);
     g.events.push({ type: "bite", row: r.row, x: meal.col + 0.5 });
   }
 }
@@ -651,12 +668,17 @@ function drops(g: Game) {
       if (d.y >= d.restY && d.vy > 0) {
         d.y = d.restY;
         d.landed = true;
+        if (d.pop) g.events.push({ type: "popcorn", x: d.x, y: d.y, gone: false });
       }
       continue;
     }
     d.life--;
-    if (g.autoCollect && d.life <= (d.gold ? GOLD_LIES : sec(11)) - sec(0.5)) collect(g, d.id);
-    else if (d.life <= 0) g.drops.splice(g.drops.indexOf(d), 1);
+    // Popcorn never picks itself up, whatever the setting: tapping it is all there is to it.
+    if (g.autoCollect && !d.pop && d.life <= (d.gold ? GOLD_LIES : sec(11)) - sec(0.5)) collect(g, d.id);
+    else if (d.life <= 0) {
+      g.drops.splice(g.drops.indexOf(d), 1);
+      if (d.pop) g.events.push({ type: "popcorn", x: d.x, y: d.y, gone: true });
+    }
   }
 }
 
@@ -697,6 +719,7 @@ export function step(g: Game) {
   waves(g);
   if (g.offer) return;
   sky(g);
+  if (g.pop) popcornStep(g);
   if (g.belt) beltStep(g);
   if (g.level.storm) stormStep(g);
   sightStep(g);

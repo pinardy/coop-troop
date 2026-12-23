@@ -5,6 +5,7 @@ import { COLS, HZ, ROWS, isPond } from "../game/nights/levels";
 import { BRUIN, REYNARD, scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor } from "../game/core/engine";
 import { WET_TICKS } from "../game/nights/storm";
+import { POP_LIES } from "../game/nights/popcorn";
 import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
 import { LINE } from "../game/puzzles/puzzles";
 import { cannotSend } from "../game/together/versus";
@@ -27,6 +28,7 @@ import { idlePose, poseOf } from "./figures/pose";
 import { drawReach, reachOf, type Reached } from "./yard/reach";
 import { drawBoosted, markPairs } from "./yard/pairs";
 import { boostsOn } from "../game/birds/neighbours";
+import { drawPopcorn } from "./yard/popcorn";
 import { drawRain, drawWet } from "./yard/rain";
 import { text } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawRipple, drawShot, oval } from "./yard/things";
@@ -103,7 +105,7 @@ interface Flyer {
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll";
+  | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -238,7 +240,13 @@ export class Stage {
           break;
         case "collect":
           this.flyers.push({ x, y, t: 0 });
-          cues.push("crate");
+          if (e.pop) {
+            P.shards(x, y - 6, [CREAM, CREAM_DEEP], 9, 4);
+            P.stars(x, y - 6, STRAW, 7);
+            P.ring(x, y - 6, 46, CREAM);
+            P.word(Math.max(l.fx + 40, x), y - 44, `+${e.value}`, STRAW, 28);
+          }
+          cues.push(e.pop ? "popcorn" : "crate");
           break;
         case "place":
           P.dust(x, y, CREAM_DEEP, 7);
@@ -259,6 +267,12 @@ export class Stage {
         case "goldDrop":
           P.stars(x, y, GOLD, 9);
           cues.push("crate");
+          break;
+        case "popcorn":
+          // Down with a bounce to turn an eye that way, or gone off with nobody there to have it.
+          P.ring(x, y - 4, e.gone ? 30 : 62, CREAM, 0, e.gone ? 14 : 24);
+          P.shards(x, y - 8, [CREAM, CREAM_DEEP], e.gone ? 12 : 4, e.gone ? 5 : 3);
+          cues.push(e.gone ? "pop" : "kernels");
           break;
         case "golden":
           P.ring(x, y - 40, 70, GOLD, 0, 26);
@@ -512,6 +526,11 @@ export class Stage {
   private drop(ctx: Ctx, l: Layout, d: Corn, tick: number) {
     const x = l.fx + d.x * CELL;
     const y = l.fy + d.y * CELL;
+    if (d.pop) {
+      oval(ctx, x, l.fy + d.restY * CELL + 14, 18, 5, "rgba(20,8,2,0.22)");
+      drawPopcorn(ctx, x, y - 6, 22, d.landed ? d.life / POP_LIES : 1, tick);
+      return;
+    }
     const bob = d.landed ? Math.sin((tick + d.id * 9) * 0.08) * 3 : 0;
     ctx.globalAlpha = d.landed && d.life < 2.5 * HZ ? 0.35 + 0.65 * Math.abs(Math.sin(d.life * 0.16)) : 1;
     oval(ctx, x, y + 14, 16, 5, "rgba(20,8,2,0.22)");

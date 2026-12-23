@@ -330,6 +330,14 @@ const PICTURES = {
       <circle cx="13.6" cy="10.4" r="1.4" fill={BODY} />
     </>
   ),
+  tally: (
+    <>
+      <path d="M2.5 21.5h19" {...line(BODY, 2.6)} />
+      <rect x="3.6" y="11.5" width="4.4" height="7.4" rx="1.2" fill={RED} />
+      <rect x="9.8" y="3" width="4.4" height="15.9" rx="1.2" fill={GOLD} />
+      <rect x="16" y="7.6" width="4.4" height="11.3" rx="1.2" fill={BODY} />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PICTURES;

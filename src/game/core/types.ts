@@ -1,5 +1,6 @@
 import type { Barrow } from "../nights/barrow";
 import type { HandicapId } from "../nights/handicaps";
+import type { Popcorn } from "../nights/popcorn";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -79,6 +80,13 @@ export type Rank = 0 | 1 | 2;
 /** Whose doing something was. Only with two playing is it ever 1. */
 export type Who = 0 | 1;
 
+/** What a chicken has to show for herself: damage that came off a raider, corn of hers that was picked up, and the one other thing some of them are for. See doings.ts. */
+export interface Doings {
+  dealt: number;
+  earned: number;
+  helped: number;
+}
+
 export interface Bird {
   id: number;
   kind: FlockId;
@@ -106,6 +114,7 @@ export interface Bird {
   /** Throws still to come from a golden cob, and ticks for which nothing can hurt her. */
   fury: number;
   proof: number;
+  did: Doings;
 }
 
 export interface Raider {
@@ -174,6 +183,8 @@ export interface Shot {
   reach?: number;
   /** The bird who threw it, so that taking her back takes back what is still in the air. */
   from?: number;
+  /** What kind she is, as she may be gone by the time it lands. */
+  thrower?: FlockId;
 }
 
 export interface Corn {
@@ -190,6 +201,10 @@ export interface Corn {
   value: number;
   /** A golden cob, which goes to a chicken and not into the store. */
   gold?: boolean;
+  /** Popcorn, which only a tap picks up: see popcorn.ts. */
+  pop?: boolean;
+  /** Who scratched it up. Corn from the sky is nobody's. */
+  by?: { id: number; kind: FlockId };
 }
 
 /** An egg on the grass, in a yard of them, and who is in it. */
@@ -367,7 +382,7 @@ export type GameEvent =
   | { type: "blast"; row: number; x: number; size: number }
   | { type: "crow"; row: number; col: number }
   | { type: "lay"; x: number; y: number }
-  | { type: "collect"; x: number; y: number; value: number }
+  | { type: "collect"; x: number; y: number; value: number; pop?: boolean }
   | { type: "place"; row: number; col: number; kind: FlockId }
   | { type: "shoo"; row: number; col: number; back: number }
   | { type: "undo"; row: number; col: number; back: number }
@@ -390,6 +405,7 @@ export type GameEvent =
   | { type: "clear"; rows: number[] }
   | { type: "dash"; row: number; x: number }
   | { type: "goldDrop"; x: number; y: number }
+  | { type: "popcorn"; x: number; y: number; gone: boolean }
   | { type: "golden"; row: number; col: number; kind: FlockId }
   | { type: "mend"; row: number; col: number }
   | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }
@@ -453,6 +469,8 @@ export interface Game {
   nests: boolean[] | null;
   /** The wheelbarrow, on a yard with a rail: see barrow.ts. */
   barrow: Barrow | null;
+  /** The popcorn still to come, on a night that has any: see popcorn.ts. */
+  pop: Popcorn | null;
   /** With two playing: whose corn and cards `corn` and `recharge` are just now, and the other's. See pair.ts. */
   who: Who;
   mate: Purse | null;
@@ -469,6 +487,6 @@ export interface Game {
   autoCollect: boolean;
   /** What happened this tick, for the renderer and the sounds. Cleared at the start of each step. */
   events: GameEvent[];
-  /** `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. */
-  tally: { placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[]; calls: Partial<Record<FlockId, number>>; eaten: number[] };
+  /** `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. `did` is what each kind has done between them, how many of her there were and the corn spent on them. */
+  tally: { placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[]; calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>> };
 }

@@ -212,6 +212,20 @@ const SFX = {
     tone(c, { wave: "triangle", from: 880, to: 990, dur: 0.1, gain: 0.13 });
     tone(c, { wave: "triangle", from: 1320, to: 1480, at: 0.11, dur: 0.17, gain: 0.13 });
   },
+  // A rattle in a hot pan: popcorn, come down in the yard.
+  kernels: (c) => {
+    [0, 0.07, 0.12, 0.2].forEach((at, i) => {
+      noise(c, { at, dur: 0.035, gain: 0.16, filter: 2400 + i * 350, type: "bandpass" });
+      tone(c, { from: 620 + i * 120, to: 980 + i * 120, at, dur: 0.05, gain: 0.12 });
+    });
+  },
+  // And in the hand: a run of pops going up, and the corn after it.
+  popcorn: (c) => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => {
+      noise(c, { at: i * 0.045, dur: 0.03, gain: 0.14, filter: 3000, type: "bandpass" });
+      tone(c, { wave: "triangle", from: f, to: f * 1.12, at: i * 0.045, dur: 0.09, gain: 0.1 });
+    });
+  },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {
     bok(c, 0, 820);

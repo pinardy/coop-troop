@@ -3,6 +3,7 @@ import { COLS, HZ, ROWS, sec } from "./levels";
 import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS } from "../core/sight";
 import { isBoss } from "../raiders/bosses";
+import { credit } from "../core/doings";
 import { spoil } from "../core/undo";
 import { SHELLY_DIG, THROWS, birdAt, dropCorn, groundFor, hurt, loose, settle, wake } from "../core/yard";
 
@@ -75,7 +76,7 @@ export function gild(g: Game, row: number, col: number): boolean {
   const about = g.raiders.filter((r) => r.hp > 0 && r.kind !== "magpie");
   switch (b.kind) {
     case "goldie":
-      for (let i = 0; i < 6; i++) dropCorn(g, b.col + 0.5, b.row + 0.35, b.row + 0.6 + (i % 3) * 0.12, (i - 2.5) * 0.28 / HZ, -2.6 / HZ);
+      for (let i = 0; i < 6; i++) dropCorn(g, b.col + 0.5, b.row + 0.35, b.row + 0.6 + (i % 3) * 0.12, (i - 2.5) * 0.28 / HZ, -2.6 / HZ, b);
       break;
     case "henrietta":
       b.fury = 16 * GAP;
@@ -99,8 +100,9 @@ export function gild(g: Game, row: number, col: number): boolean {
     }
     case "clover":
       for (const r of about) {
+        if (r.slow <= 0) credit(g, b, "helped");
         r.slow = r.thick = 12 * HZ;
-        hurt(g, r, 50);
+        hurt(g, r, 50, false, b);
       }
       break;
     case "puddles":
@@ -113,7 +115,7 @@ export function gild(g: Game, row: number, col: number): boolean {
       for (const r of about.filter((o) => !o.under).sort((x, y) => y.hp + y.armor - x.hp - x.armor).slice(0, 4)) {
         const from = b.col + 0.6;
         const to = r.x + 0.1 - (r.eating ? 0 : RAIDERS[r.kind].speed * 0.9);
-        g.shots.push({ id: g.nextId++, kind: "boot", row: r.row, x: from, dmg: 380, hit: [], lob: { from, to, t: 0, dur: sec(0.9) } });
+        g.shots.push({ id: g.nextId++, kind: "boot", row: r.row, x: from, dmg: 380, hit: [], lob: { from, to, t: 0, dur: sec(0.9) }, from: b.id, thrower: b.kind });
       }
       break;
     case "rusty":
@@ -124,7 +126,7 @@ export function gild(g: Game, row: number, col: number): boolean {
       break;
     case "dot":
       for (const r of about) {
-        hurt(g, r, 60);
+        hurt(g, r, 60, false, b);
         wake(g, r, 0, 2.5);
       }
       for (const r of g.raiders) if (r.kind === "magpie") r.fleeing = true;

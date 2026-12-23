@@ -13,6 +13,7 @@ import { GuestWaits } from "../together/Rejoin";
 import { shareText } from "./share";
 import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
+import { AskWho } from "./WhoDid";
 import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, type About } from "./words";
 
 // The sheets that go over the yard before a night, while it is paused, and once it is over.
@@ -43,12 +44,10 @@ interface Ended extends Told {
   newHats: readonly HatId[];
 }
 
-function Sheet({ label, className = "sheet", children }: { label: string; className?: string; children: ReactNode }) {
-  return (
-    <div className="sheet-wrap">
-      <div className={className} role="dialog" aria-label={label}>{children}</div>
-    </div>
-  );
+/** With a `game`, who did what in it can be asked for from the corner. */
+function Sheet({ label, className = "sheet", game, children }: { label: string; className?: string; game?: Game; children: ReactNode }) {
+  const inside = (ask?: ReactNode) => <div className={className} role="dialog" aria-label={label}>{children}{ask}</div>;
+  return <div className="sheet-wrap">{game ? <AskWho game={game}>{inside}</AskWho> : inside()}</div>;
 }
 
 /** A row of portraits after a word or two. `say` is the same for a screen reader, if it wants more. */
@@ -229,7 +228,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
 }) {
   const label = nightLabel(level);
   return (
-    <Sheet label="Paused">
+    <Sheet label="Paused" game={game}>
       <h2>{reunited ? "Both back" : "Paused"}</h2>
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", the hard way" : ""}</p>
       {level.challenge && <ChallengeLine>{challengeText(level.challenge)}</ChallengeLine>}
@@ -260,7 +259,7 @@ export function Won({ about, game, result, before, newHats, spend, hasNext, onAg
   const puzzle = isPuzzle(level);
   const line = heldLine(about, result, before, hasNext);
   return (
-    <Sheet label="Night held">
+    <Sheet label="Night held" game={game}>
       <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? ", the hard way" : ""}`}</p>
       <h2>{heldHead(about, stars)}</h2>
       {!hard && !puzzle && !own && (
@@ -297,7 +296,7 @@ export function Lost({ about, game, result, before, hand, newHats, onAgain, onEx
   const { eyebrow, head, line } = lostWords(about, result, before.best);
   const { daily } = about.level;
   return (
-    <Sheet label="Night lost">
+    <Sheet label="Night lost" game={game}>
       <p className="eyebrow">{eyebrow}</p>
       <h2>{head}</h2>
       {line && <p>{line}</p>}

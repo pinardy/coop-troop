@@ -1,5 +1,6 @@
 import type { Bird, FlockId, Game, Put } from "./types";
 import { HZ } from "../nights/levels";
+import { forget } from "./doings";
 import { settle } from "./yard";
 
 // Taking back a chicken put down by mistake. For a few seconds she can go as if she had never come: all her
@@ -41,6 +42,7 @@ export function undo(g: Game): boolean {
   g.corn += b.paid;
   g.recharge[b.kind] = 0;
   g.tally.placed--;
+  forget(g, b);
   if (!--g.tally.calls[b.kind]!) {
     // Nobody of her kind has been called out after all.
     delete g.tally.calls[b.kind];

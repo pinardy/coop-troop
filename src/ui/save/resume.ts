@@ -1,6 +1,6 @@
 import {
   BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS,
-  basketYard, denRun, draftPicking, draftYard, handicapped, hardLevel, isStill, levelById, longNight, makeRaider, newDraft, newGame, nightLabel, readDraft, settle, todayKey,
+  basketYard, denRun, draftPicking, draftYard, handicapped, hardLevel, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey,
   type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
@@ -122,7 +122,7 @@ function fits(x: unknown, level: Level): x is Game {
   const model = newGame(level, 1);
   if (!like(x, model)) return false;
   // Whether there is a belt, eggs or nests goes by the level. A mate is only for two.
-  for (const k of ["belt", "eggs", "nests", "barrow", "mate"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
+  for (const k of ["belt", "eggs", "nests", "barrow", "mate", "pop"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
   if (!like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
   // One of each, to hold the rest up against.
   const spare = newGame(LEVELS[0], 1);
@@ -133,19 +133,22 @@ function fits(x: unknown, level: Level): x is Game {
   const wave = (w: unknown) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, spawn);
   const lob = (l: unknown) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
   const shot = (s: unknown) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && lob(s.lob);
-  const drop = (d: unknown) => like(d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 });
+  const drop = (d: unknown) => like(d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
+  const did = (d: unknown) => like(d, { ...noDoings(), n: 0, spent: 0 });
   const bale = (b: unknown) => like(b, model.bales[0]) && isBale(b.state);
   const card = (c: unknown) => like(c, { id: 0, kind: "", x: 0 }) && isBird(c.kind);
   const egg = (e: unknown) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
   const square = (m: unknown) => Array.isArray(m) && isRow(m[0]) && whole(m[1], 0, COLS - 1);
   const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
   return ["playing", "won", "lost"].includes(x.status as string)
-    && allOf(x.birds, (b) => like(b, bird) && isBird(b.kind) && onGrass(b))
+    && allOf(x.birds, (b) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b))
     && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row))
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && allOf(x.queue, spawn) && (model.upcoming ? wave(x.upcoming) : true)
     && allOf(x.upgrades, isBird) && allOf(x.second, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
+    && Object.entries((x.tally as Loose).did as Loose).every(([k, d]) => isBird(k) && did(d))
+    && (!model.pop || (like(x.pop, model.pop) && whole(x.pop.seed, -0x80000000, 0x7fffffff) && whole(x.pop.n, 1, 1e6)))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
     && allOf(x.mud, square) && (x.wet === null || square(x.wet))
     && allOf(x.clear, Number.isFinite) && (x.clear as unknown[]).length === ROWS
@@ -160,6 +163,19 @@ function fitsRail(b: Loose, col: number, birds: Game["birds"]): boolean {
   const on = birds.filter((o) => o.col === col);
   return b.col === col && isRow(b.row) && isRow(b.to) && whole(b.want, -1, ROWS - 1) && whole(b.rest, 0, BARROW_REST)
     && Math.round(b.at as number) === b.row && on.length < 2 && on.every((o) => o.row === b.row);
+}
+
+/** What a night kept from before there was popcorn, or before anyone counted what each chicken does, is without. Whoever is there already starts from nothing, though how many of each have come is known. */
+function sinceKept(g: unknown, level: Level): Loose {
+  if (!isThing(g) || !Array.isArray(g.birds) || !isThing(g.tally)) return {};
+  const calls = isThing(g.tally.calls) ? g.tally.calls : {};
+  return {
+    ...(g.pop === undefined && { pop: newPopcorn(level, Number(g.seed) | 0) }),
+    ...(!g.tally.did && {
+      birds: g.birds.map((b: object) => ({ ...b, did: noDoings() })),
+      tally: { ...g.tally, did: Object.fromEntries(Object.entries(calls).map(([k, n]) => [k, { ...noDoings(), n, spent: 0 }])) },
+    }),
+  };
 }
 
 const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
@@ -194,7 +210,7 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const level = handicapped(hard ? hardLevel(plain) : plain, o.handicaps as HandicapId[] | undefined);
     const handicaps = level.handicaps ?? [];
     // A night kept from before a bird had two upgrades to pick from has only firsts.
-    const g: unknown = { ...(o.g as object), second: (o.g as Loose | null)?.second ?? [], level, events: [] };
+    const g: unknown = { ...(o.g as object), second: (o.g as Loose | null)?.second ?? [], level, events: [], ...sinceKept(o.g, level) };
     if (!fits(g, level)) return null;
     return { yard, g, hard, handicaps, loadout: (o.loadout as FlockId[]).filter((k) => !level.barred?.includes(k)), met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) };
   } catch {

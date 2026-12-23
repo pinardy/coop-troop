@@ -90,6 +90,43 @@ describe("a night gone back to", () => {
   });
 });
 
+describe("a night kept from before there was popcorn or anyone counted who did what", () => {
+  it("is gone back to, with the counting begun from there", () => {
+    const yard = { level: 8, go: 1 };
+    const g = start(yard);
+    play(g, yard, 60 * HZ);
+    keep(yard, g);
+    const old = JSON.parse(nightText()!);
+    delete old.g.pop;
+    delete old.g.tally.did;
+    for (const b of old.g.birds) delete b.did;
+    for (const s of old.g.shots) delete s.thrower;
+    const back = readNight(JSON.stringify(old))!;
+    expect(back.g.birds.length).toBe(g.birds.length);
+    expect(back.g.pop).not.toBeNull();
+    expect(back.g.tally.did.henrietta).toEqual({ dealt: 0, earned: 0, helped: 0, n: g.tally.calls.henrietta, spent: 0 });
+    play(back.g, yard, 60 * HZ);
+    expect(back.g.tally.did.henrietta!.dealt).toBeGreaterThan(0);
+  });
+
+  it("is dropped if what is kept of either makes no sense", () => {
+    const yard = { level: 8, go: 1 };
+    const g = start(yard);
+    play(g, yard, 60 * HZ);
+    keep(yard, g);
+    const spoilt = (how: (g: Game) => void) => {
+      const o = JSON.parse(nightText()!);
+      how(o.g);
+      return readNight(JSON.stringify(o));
+    };
+    expect(spoilt(() => {})).not.toBeNull();
+    expect(spoilt((o) => { o.pop = null; })).toBeNull();
+    expect(spoilt((o) => { o.pop!.n = -4; })).toBeNull();
+    expect(spoilt((o) => { (o.tally.did as Record<string, unknown>).nobody = o.tally.did.goldie; })).toBeNull();
+    expect(spoilt((o) => { (o.birds[0].did as unknown) = {}; })).toBeNull();
+  });
+});
+
 describe("keeping it", () => {
   const yard = { level: 8, go: 1 };
   const some = () => {

@@ -72,6 +72,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
     if (ui.focus) return "";
     return g.birds.length ? "Press Go when the yard is set out. Until then Shoo gives back every cob." : "That is all the corn there is. The boards by the hedge show who is coming.";
   }
+  if (playing && g.level.id < 5 && g.drops.some((d) => d.pop)) return "Popcorn! Tap it before it goes off.";
   if (g.gold > 0 && lesson.gold) return "Tap the golden cob, then a chicken to give it to.";
   if (g.belt && !g.level.eggs && g.tally.placed === 0) return "Tap a card on the belt, then a square.";
   return playing && g.level.id === 1 ? firstNight(g) : "";

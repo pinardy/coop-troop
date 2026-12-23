@@ -3,6 +3,7 @@ import type { Mods } from "../core/stats";
 import { FLOCK } from "./flock";
 import { HZ, ROWS } from "../nights/levels";
 import { costOf, modsFor } from "../core/stats";
+import { spentOn } from "../core/doings";
 import { spoil } from "../core/undo";
 import { READY, birdAt } from "../core/yard";
 
@@ -93,6 +94,7 @@ export function promote(g: Game, row: number, col: number, rank: 1 | 2 = 1): boo
   const price = promotePrice(g, b);
   g.corn -= price;
   b.paid += price;
+  spentOn(g, b.kind, price);
   b.rank = rank;
   spoil(g, b.id);
   b.maxHp = Math.round(FLOCK[b.kind].hp * modsFor(g, b.kind, b).hp);

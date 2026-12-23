@@ -1,5 +1,5 @@
 import {
-  FLOCK, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, undoLeft,
+  FLOCK, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, undoLeft,
   whyNot, whyNotGild, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
@@ -255,7 +255,10 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (!b) return null;
     const why = whyNotPromote(g, b);
     if (why === "once") tell(`${FLOCK[b.kind].name} goes off once and is gone, so she is not for promoting.`);
-    if (why === "done") tell(`${FLOCK[b.kind].name} is promoted already, and once is all.`);
+    // With no bubble to say it in, what she has done so far goes here.
+    const done = doingWords(g, b.kind, b.did);
+    if (why === "done") tell(`${FLOCK[b.kind].name} is promoted already, and once is all.${done && ` So far: ${done}.`}`, 3200);
+    if (why === "belt" && done) tell(`${FLOCK[b.kind].name} so far: ${done}.`);
     return why === "" || why === "corn" ? { kind: "bird", row: b.row, col: b.col } : null;
   };
   /** Spends the corn. The only ways here are the buttons in the bubble and the U and I keys. `rank` is which of a bird's two promotions. */

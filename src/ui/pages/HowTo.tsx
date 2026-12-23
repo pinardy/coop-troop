@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { FLOCK, PAIRINGS, type FlockId, type Pairing, type RaiderId } from "../../game";
+import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } from "../../game";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { STILL, drawRaider } from "../../render/figures/critters";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
+import { drawPopcorn } from "../../render/yard/popcorn";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -240,7 +241,10 @@ const MORE: [string, string, Draw][] = [
     drawRosette(ctx, 31, 34, 25, 1);
     drawRosette(ctx, 70, 42, 25, 2);
   }],
-  ["Golden cobs", "See off the raider with one, then give it to a chicken.", (ctx) => drawGoldCob(ctx, 50, 50, 33, 0)],
+  ["Two odd cobs", "Golden: a raider drops it. Give it to a chicken. Red: popcorn, so tap it fast for " + POP_PAYS + " corn.", (ctx) => {
+    drawGoldCob(ctx, 28, 34, 22, 0);
+    drawPopcorn(ctx, 68, 64, 19, 0.72, 0);
+  }],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. Swap or return any time.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["The hard way", "Three stars on a night opens it: no bales.", (ctx) => {

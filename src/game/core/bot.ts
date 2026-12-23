@@ -50,6 +50,8 @@ export interface BotOptions {
   rank?: 1 | 2;
   /** Leave the wheelbarrow where it is. */
   still?: boolean;
+  /** Tap popcorn too. It leaves it alone otherwise, so that what it can hold is what a player can without. */
+  popcorn?: boolean;
   /** Cards to leave on the belt. */
   leave?: readonly FlockId[];
 }
@@ -95,7 +97,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     takeBoon(g, g.offer[0]);
     return;
   }
-  for (const d of [...g.drops]) if (d.landed && d.life < 600) collect(g, d.id);
+  for (const d of [...g.drops]) if (d.landed && d.life < 600 && (!d.pop || opts.popcorn)) collect(g, d.id);
   if (g.tick % 20 !== 0) return;
   if (g.eggs?.length) crackOne(g);
   if (g.gold > 0) spendGold(g);
