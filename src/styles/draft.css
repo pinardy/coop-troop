@@ -29,11 +29,9 @@
   background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
 }
 
-/* On a screen much wider than it is tall, a phone on its side, the ten give up a little height for that row, so the page still fits without scrolling. */
-@media (min-aspect-ratio: 2 / 1) {
-  .nights .night {
-    min-height: 5.6em;
-  }
+/* On a stage much wider than it is tall, a phone on its side, the ten give up a little height for that row, so the page still fits without scrolling. */
+:where(.stage.wide) .nights .night {
+  min-height: 5.6em;
 }
 
 /* Dusk over the grass, for a choice that is made with no yard behind it. */
