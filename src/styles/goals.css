@@ -1,7 +1,7 @@
-/* The goals page: fourteen columns, a name and a square for each of thirteen nights, sized so all of it fits a phone. */
+/* The goals page: fifteen columns, a name and a square for each of fourteen nights, sized so all of it fits a phone. */
 .goals {
   display: grid;
-  grid-template-columns: 8.6em repeat(13, minmax(0, 1fr));
+  grid-template-columns: 8.6em repeat(14, minmax(0, 1fr));
   gap: 0.3em;
   align-items: stretch;
   min-width: 46em;

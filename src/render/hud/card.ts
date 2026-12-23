@@ -32,8 +32,11 @@ export function cardBird(ctx: Ctx, kind: FlockId, f: Rect, size: Record<Breed, n
   ctx.restore();
 }
 
+/** The keys that pick the cards, from the first along: the number row, right to the end. */
+export const CARD_KEYS = "1234567890-=";
+
 /** The number of a card's key, in the corner of it. */
-export function cardKey(ctx: Ctx, x: number, y: number, n: number) {
+export function cardKey(ctx: Ctx, x: number, y: number, n: number | string) {
   oval(ctx, x, y, 9, 9, "rgba(43,26,18,0.75)");
   text(ctx, String(n), x, y + 5, 14, CREAM, "center", 600, 0);
 }

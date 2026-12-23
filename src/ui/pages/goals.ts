@@ -3,10 +3,11 @@ import { STARRED, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
 
-/** What a goal opens: a yard, and whether the hard way, or the screen for two. */
+/** What a goal opens: a yard, and at what difficulty, or the screen for two. */
 export interface Start {
   /** The yard's number, or null for the screen where two get together. */
   level: number | null;
+  /** On Hard, or if this is false on Normal. Left out where any will do, or there is none. */
   hard?: boolean;
 }
 
@@ -52,13 +53,13 @@ const count = (list: Goal[]) => list.filter((g) => g.done).length;
 export function goalRows(save: Save): GoalRow[] {
   const stars = STARRED.map((l): Goal => {
     const n = save.stars[l.id] ?? 0;
-    return { id: l.id, line: n ? `Hold ${nightLabel(l)} with every bale` : `Hold ${nightLabel(l)}`, done: n === 3, stars: n, shut: "", start: { level: l.id } };
+    return { id: l.id, line: n ? `Hold ${nightLabel(l)} with every bale` : `Hold ${nightLabel(l)}`, done: n === 3, stars: n, shut: "", start: n ? { level: l.id, hard: false } : { level: l.id } };
   });
   const feats = STARRED.filter((l) => l.challenge).map((l): Goal => ({
-    id: l.id, line: `${nightLabel(l)}: ${lower(challengeText(l.challenge!))}`, done: !!save.feats[l.id], shut: "", start: { level: l.id },
+    id: l.id, line: `${nightLabel(l)}: ${lower(challengeText(l.challenge!))}`, done: !!save.feats[l.id], shut: "", start: { level: l.id, hard: false },
   }));
   const hard = STARRED.map((l): Goal => ({
-    id: l.id, line: `Hold ${nightLabel(l)} the hard way`, done: !!save.hard[l.id], shut: save.stars[l.id] === 3 ? "" : "Hold it with three stars first", start: { level: l.id, hard: true },
+    id: l.id, line: `Hold ${nightLabel(l)} on Hard`, done: !!save.hard[l.id], shut: "", start: { level: l.id, hard: true },
   }));
   const together = LEVELS.map((l): Goal => {
     const n = save.together[l.id] ?? 0;
@@ -70,14 +71,14 @@ export function goalRows(save: Save): GoalRow[] {
   // Done is every handicap the night takes, all at once. Anything short of that is so many points towards it.
   const handicaps = STARRED.map((l): Goal => {
     const n = save.handicaps[l.id] ?? 0, most = handicapMost(l);
-    return { id: l.id, line: `Hold ${nightLabel(l)} with handicaps on`, done: n >= most, points: n, most, shut: "", start: { level: l.id } };
+    return { id: l.id, line: `Hold ${nightLabel(l)} with handicaps on`, done: n >= most, points: n, most, shut: "", start: { level: l.id, hard: false } };
   });
   const eggs = yards(EGG_YARDS, "Crack the eggs");
   const den = yards(DEN_YARDS, "The foxes' turn");
   return [
     { id: "stars", name: "Stars", have: stars.reduce((n, g) => n + g.stars!, 0), want: stars.length * 3, goals: stars },
     { id: "feats", name: "Challenges", have: count(feats), want: feats.length, goals: feats },
-    { id: "hard", name: "The hard way", have: count(hard), want: hard.length, goals: hard },
+    { id: "hard", name: "On Hard", have: count(hard), want: hard.length, goals: hard },
     { id: "together", name: "Held by two", have: count(together), want: together.length, goals: together },
     { id: "eggs", name: "Crack the eggs", have: count(eggs), want: eggs.length, goals: eggs },
     { id: "den", name: "The foxes' turn", have: count(den), want: den.length, goals: den },
@@ -110,8 +111,8 @@ export function runs(save: Save, today: string): Run[] {
 }
 
 /**
- * The one thing to offer next. The ten nights come first, then the three off the main road, then stars, puzzles, challenges
- * and the hard way, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
+ * The one thing to offer next. The ten nights come first, then the four off the main road, then stars, puzzles, challenges
+ * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */
 export function nextGoal(save: Save, today: string): { line: string; start: Start } {

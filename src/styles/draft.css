@@ -1,7 +1,7 @@
 /* A run with a scratch flock: its card on the Nights page, its line on the Goals page, and the choice of three between two yards. */
-/* The seventh of them has a row to itself, so it is all on one line. */
+/* The last of them has what the seventh leaves of its row, so it is all on one line. */
 .night-special.draft {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   display: flex;
   align-items: center;
   gap: 0.7em;
@@ -24,10 +24,8 @@
   gap: 1em;
 }
 
-/* Among the runs on the Goals page it has the two columns the eggs leave. */
+/* Among the runs on the Goals page it has as much as any of them. */
 .goal.run.draft {
-  grid-column: span 2;
-  padding-inline: 0.5em;
   background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
 }
 

@@ -58,6 +58,24 @@ describe("a yard somebody made", () => {
     expect(codeOfYard(full)).toBe("CY1.kGSkcGNtvhDAQAAAgARHcsO2w59lIDcsIMOmICYgPGI-.gsgu");
   });
 
+  it("has a mark of its own for a yard with the newer raiders in it, and for no other", () => {
+    // Made before there were any.
+    const old = "CY1.Kg9BcEIBxBQIAACAAABPbGQgeWFyZA.9vd4";
+    const was = readYard(old) as Sketch;
+    expect(was).toMatchObject({ name: "Old yard", pond: [1], mud: [[0, 3], [2, 5]], fog: 6, boss: "reynard" });
+    expect([was.raiders.fox, was.raiders.badger, was.raiders.mole]).toEqual([1, 3, 2]);
+    expect(codeOfYard(was)).toBe(old);
+    for (const k of ["coat", "hedgehog", "newt"] as const) {
+      const s = tidy({ ...was, raiders: { ...was.raiders, [k]: 2 } });
+      const code = codeOfYard(s);
+      expect(code).toMatch(/^CY2\./);
+      sound(s);
+      expect(readYard(`Try this: ${code} good luck`)).toEqual(s);
+      expect(readYard(code.slice(0, -2))).toBe("torn");
+    }
+    sound({ ...full, raiders: { ...full.raiders, coat: 3, hedgehog: 1, newt: 2 } });
+  });
+
   it("does not mind what a message does to its code, and knows a torn one", () => {
     const code = codeOfYard(full);
     for (const text of [` ${code}\n`, `Try this: ${code} good luck`, code.replace(/(.{20})/g, "$1\n> "), `https://example.com/#yard=${code}`]) expect(readYard(text)).toEqual(full);

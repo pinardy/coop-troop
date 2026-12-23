@@ -5,7 +5,9 @@ import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
 import { gild } from "../nights/golden";
 import { promote, rebuild } from "../birds/grow";
+import { doPower } from "../birds/powers";
 import { crack, send } from "../puzzles/puzzles";
+import { clearSand, letIn, pickWave } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
 import { raid, vsMay } from "./versus";
 
@@ -22,10 +24,13 @@ export type Act =
   | { k: "promote"; row: number; col: number; rank: 1 | 2 }
   | { k: "rebuild"; row: number }
   | { k: "gild"; row: number; col: number }
+  | { k: "power"; row: number; col: number }
   | { k: "crack"; id: number }
   | { k: "send"; raider: RaiderId; row: number; col: number }
   | { k: "wheel"; row: number }
-  | { k: "boon"; id: BoonId };
+  | { k: "boon"; id: BoonId }
+  | { k: "wave"; n: number }
+  | { k: "clear"; all: boolean };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
 export function as<T>(g: Game, who: Who, run: () => T): T {
@@ -55,7 +60,7 @@ function swap(g: Game, who: Who) {
 /** Does it, if it can be done. An act that has come from another device is checked just as a tap here would be. */
 export function act(g: Game, a: Act, who: Who = 0): boolean {
   // Only one chicken can be on the rail, so she is the one that is meant, though the other player may have wheeled her off in the meantime.
-  if (g.barrow && (a.k === "shoo" || a.k === "promote" || a.k === "gild") && a.col === g.barrow.col) a = { ...a, row: g.barrow.row };
+  if (g.barrow && (a.k === "shoo" || a.k === "promote" || a.k === "gild" || a.k === "power") && a.col === g.barrow.col) a = { ...a, row: g.barrow.row };
   if (g.vs && !vsMay(g, a, who)) return false;
   return as(g, who, () => {
     switch (a.k) {
@@ -68,10 +73,13 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "promote": return promote(g, a.row, a.col, a.rank);
       case "rebuild": return rebuild(g, a.row);
       case "gild": return gild(g, a.row, a.col);
+      case "power": return doPower(g, a.row, a.col);
       case "crack": return crack(g, a.id);
-      case "send": return g.vs ? raid(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
+      case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
       case "boon": return takeBoon(g, a.id);
+      case "wave": return pickWave(g, a.n);
+      case "clear": return clearSand(g, a.all);
       default: return false;
     }
   });

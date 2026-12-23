@@ -11,7 +11,7 @@ const one = (level: Level, id: HandicapId) => handicapped(level, [id]);
 const raiders = (level: Level) => makePlan(level, 77).reduce((n, w) => n + w.spawns.length, 0);
 
 describe("handicaps", () => {
-  it("are for the ten nights and the three off the main road, played alone", () => {
+  it("are for the ten nights and the four off the main road, played alone", () => {
     for (const l of NIGHTS) expect(takesHandicaps(l)).toBe(true);
     for (const l of [levelById(0), dailyLevel("2027-01-01"), levelById(204), levelById(304), longNight(2), { ...LEVELS[2], pair: true }, { ...LEVELS[2], own: true }]) {
       expect(handicapsFor(l)).toEqual([]);
@@ -65,7 +65,7 @@ describe("handicaps", () => {
     expect(all).toMatchObject({ startCorn: 75, haste: SWIFT, weary: WEARY.cards, barred: ["goldie"], terrain: { pond: [2], fog: 6 } });
   });
 
-  it("go with the hard way, either way round", () => {
+  it("go with Hard, either way round", () => {
     const night = LEVELS[1];
     const both = handicapped(hardLevel(night), ["crowd", "swift"]);
     expect(both).toMatchObject({ hard: true, haste: SWIFT, handicaps: ["swift", "crowd"] });
@@ -84,7 +84,7 @@ describe("handicaps", () => {
     expect(handicapPoints()).toBe(0);
     expect(handicapPoints(["fog", "goldie"])).toBe(4);
     expect(handicapPoints(handicapped(LEVELS[0], HANDICAP_ORDER).handicaps)).toBe(11);
-    expect(NIGHTS.map(handicapMost)).toEqual([11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 6, 11, 10]);
+    expect(NIGHTS.map(handicapMost)).toEqual([11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 6, 11, 10, 11]);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { FlockId, Game, RaiderId } from "../core/types";
 import { inBarrow } from "../nights/barrow";
+import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/bosses";
 import { rebuildPrice } from "../birds/grow";
 import { ROWS, isPond } from "../nights/levels";
@@ -106,6 +107,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (!rider) return `Nothing in ${lane} could throw, and the wheelbarrow was empty. A thrower in it can be in whichever lane needs her.`;
     if (THROWS[rider.kind]) return `Nothing in ${lane} could throw. The wheelbarrow holds one lane at a time, so wheel it to whoever is furthest along.`;
   }
+  const cross = crossingIn(g.level.terrain, row);
+  if (never && cross) return `Nothing in ${lane} could throw. Whoever starts in ${laneName(cross.to)} comes out there, past the crossing.`;
   if (never) return !g.belt && g.corn >= 100 ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.` : `Nothing in ${lane} could throw. Put one thrower in every lane before a second in any.`;
   if (g.level.stand && isBoss(who) && has("pepper") && (tally.calls.pepper ?? 0) < 2) return `Two or three Peppers, one after another, take most of ${named(who)}. Keep the corn back for them.`;
   if (g.level.stand && g.corn >= UNSPENT) return `There were ${g.corn} corn unspent, and there is no tomorrow to keep it for.`;
@@ -118,12 +121,19 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return "Moles come up in the second square. A thrower in the first one still gets a go at them.";
   }
   if (who === "hawk") return has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
+  if (who === "coat" || who === "rats" || who === "rat") {
+    if (has("pepper")) return "Rats come out of the coat two at a time. A Pepper while it still has the coat on gets every one of them.";
+    if (has("shelly")) return "Rats come out of the coat two at a time. A Shelly under the coat gets every one of them.";
+    return `There are four rats to a coat, and they all have to be seen off. ${has("ziggy") ? "Ziggy's quills go through them all." : "Two throwers to a lane will keep up with them."}`;
+  }
   const goldies = tally.calls.goldie ?? 0;
   if (!g.belt && has("goldie") && g.wave >= GOLDIES_BY && goldies < FEW_GOLDIES) return `${some(goldies)} ${goldies === 1 ? "Goldie" : "Goldies"} all night. Five or six, early on, pay for everyone else.`;
   if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
   if (who === "reynard") return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";
+  if (who === "newt") return `A great newt mends as soon as it is let alone. ${has("pepper") ? "A Pepper gets it in one, and" : "Any"} two throwers in a lane keep it from it.`;
+  if (g.raiders.some((r) => r.kind === "hedgehog" && r.hp > 0)) return `There was a hedgehog about, patching up the rest. ${has("ziggy") ? "Ziggy's quills go through to it." : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next."}`;
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;
   if ((who === "wolf" || who === "badger") && has("pepper")) return `Keep a Pepper back for ${named(who, "a")}. She does more to one than a whole lane of eggs.`;
   if (g.level.stand) return "The raids are the same every time. A lane with few raiders can spare a chicken for this one.";

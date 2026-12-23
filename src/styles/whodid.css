@@ -1,0 +1,140 @@
+/* Who did what: the button in the corner of a sheet about a night, and the sheet behind it. */
+.sheet {
+  position: relative;
+}
+
+button.who-ask {
+  position: absolute;
+  top: 0.7em;
+  right: 0.7em;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1em;
+}
+
+.who-ask .icon {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+/* Nothing at the top of the sheet runs under it. */
+.sheet:has(> .who-ask) > :is(h2, .eyebrow) {
+  max-width: calc(100% - 72px);
+}
+
+.sheet.who-did {
+  width: min(100%, 46em);
+  gap: 0.4em;
+  padding: 0.8em 1.2em 0.9em;
+}
+
+.who-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.who-head h2 {
+  font-size: 1.5em;
+}
+
+.who-head button {
+  min-height: 40px;
+  padding: 0.35em 1.1em;
+}
+
+.who-did table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.who-did th,
+.who-did td {
+  padding: 0.12em 0.8em 0.12em 0;
+  font-size: 0.95em;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.who-did tbody tr + tr > * {
+  border-top: 1px solid rgba(255, 246, 227, 0.12);
+}
+
+.who-did thead th {
+  padding-bottom: 0.35em;
+  font-size: 0.8em;
+}
+
+.who-did thead b {
+  font-weight: 600;
+}
+
+.who-did thead .of-damage {
+  color: #f0846e;
+}
+
+.who-did thead .of-corn {
+  color: var(--straw);
+}
+
+.who-did tbody th {
+  font-weight: 600;
+}
+
+.who-did small {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.who-did tbody td:first-child {
+  width: 30px;
+  padding-right: 0.5em;
+}
+
+.who-did .portrait {
+  display: block;
+}
+
+.who-did .who-bar {
+  width: 100%;
+  min-width: 7em;
+  padding-right: 0.5em;
+}
+
+.who-bar span {
+  display: block;
+  border-radius: 0.3em;
+  background: var(--panel);
+}
+
+.who-bar i {
+  display: block;
+  min-width: 2px;
+  height: 0.75em;
+  border-radius: 0.3em;
+}
+
+.who-bar .of-damage {
+  background: #dc5038;
+}
+
+.who-bar .of-corn {
+  background: var(--straw);
+}
+
+.who-did .who-share {
+  text-align: right;
+}
+
+.who-did .who-paid,
+.who-did thead th:nth-child(4) {
+  padding-right: 0;
+}

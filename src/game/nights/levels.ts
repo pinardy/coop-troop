@@ -4,6 +4,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
 import { STAND_YARDS, standPlan } from "../puzzles/stand";
+import { twisted } from "./twists";
 
 // Ten nights, each a little worse than the last, one that does not end, and one a day that is
 // the same yard for everybody.
@@ -79,19 +80,24 @@ export const LEVELS: readonly Level[] = [
 export const ENDLESS: Level = {
   id: 0, name: "Until sunrise", line: "No last wave, and a boon to pick after every fifth.", time: "night",
   startCorn: 250, sky: 11, lull: 26, gap: 24, waves: 999, from: 2, to: 0, bigEvery: 5,
-  pool: { fox: [1, 0], bucket: [0.45, 0], weasel: [0.4, 0], magpie: [0.15, 0], hawk: [0.35, 0], badger: [0.35, 0], mole: [0.25, 0], wolf: [0.06, 0] },
+  pool: { fox: [1, 0], bucket: [0.45, 0], weasel: [0.4, 0], magpie: [0.15, 0], hawk: [0.35, 0], badger: [0.35, 0], mole: [0.25, 0], wolf: [0.06, 0], coat: [0.14, 0], hedgehog: [0.12, 0], newt: [0.14, 0] },
   terrain: { mud: [[1, 4], [3, 4], [2, 6]] },
   endless: true,
 };
 
 /** The wave each raider first joins the endless night in. */
-const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, reynard: 999, bruin: 999 };
+const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, reynard: 999, bruin: 999, rats: 999, rat: 999 };
 
 export const DAILY_ID = -1;
 /** The first day a daily yard may have a wheelbarrow in it, so that those before it are as they were. How many do, and where the rail goes. */
 const BARROW_FROM = "2026-12-24";
 const BARROW_DAYS = 0.3;
 const BARROW_COL = 2;
+
+/** The first day one may have the raiders with tricks in it, how many do, and how each comes. */
+const TRICKS_FROM = "2026-12-27";
+const TRICKS_DAYS = 0.45;
+const TRICKS: readonly [RaiderId, number, number][] = [["coat", 0.25, 0.3], ["hedgehog", 0.25, 0.35], ["newt", 0.25, 0.3]];
 
 /** Today, as the daily yard knows it: the player's own calendar date. */
 export function todayKey(now = new Date()): string {
@@ -105,8 +111,11 @@ function hash(s: string): number {
   return h | 0;
 }
 
-/** The yard for a date: its weather, its ground, who comes, and the six birds everyone is dealt. */
-export function dailyLevel(key: string): Level {
+/** The yard for a date: the one below, with the twist the day has. */
+export const dailyLevel = (key: string): Level => twisted(dealtLevel(key));
+
+/** The yard for a date before its twist: its weather, its ground, who comes, and the six birds everyone is dealt. */
+export function dealtLevel(key: string): Level {
   const box = { seed: hash(`coop-troop ${key}`) };
   const time = (["day", "dusk", "night"] as const)[Math.floor(next(box) * 3)];
   // Three or four kinds of raider besides foxes, the tougher ones arriving later in the night.
@@ -140,6 +149,12 @@ export function dailyLevel(key: string): Level {
   if (terrain.fog !== undefined && next(box) < 0.5) given[called + Math.floor(next(box) * (LOADOUT - called))] = "dot";
   // After that comes the wheelbarrow, for the same reason. The mud never reaches its column.
   if (key >= BARROW_FROM && !terrain.pond && next(box) < BARROW_DAYS) terrain.barrow = BARROW_COL;
+  // These have a box of their own, so that nothing else about any yard has to be drawn before or after them.
+  const more = { seed: hash(`coop-troop tricks ${key}`) };
+  if (key >= TRICKS_FROM && next(more) < TRICKS_DAYS) {
+    const [kind, weight, from] = TRICKS[Math.floor(next(more) * TRICKS.length)];
+    pool[kind] = [weight, from];
+  }
   given.sort((a, b) => FLOCK_ORDER.indexOf(a) - FLOCK_ORDER.indexOf(b));
   return {
     id: DAILY_ID, name: "Daily yard", line: "One yard a day, the same for everyone, with the birds you are dealt.", time,
@@ -172,16 +187,17 @@ export const SPECIALS: readonly Level[] = [
     terrain: { barrow: 2 }, rider: "pip",
     challenge: { kind: "maxBirds", n: 20 },
   },
+  {
+    id: 104, name: "Crossroads", line: "The paths cross. Look where one of them is going, and not where it is.", time: "dusk", special: true, after: 8,
+    startCorn: 200, sky: 10, lull: 26, gap: 25, waves: 11, from: 1.5, to: 18, bigEvery: 4,
+    pool: { fox: [1, 0], weasel: [0.3, 0.1], coat: [0.3, 0.2], hedgehog: [0.22, 0.4], newt: [0.2, 0.55] }, meet: "coat",
+    terrain: { cross: [[0, 5], [3, 5]] },
+    challenge: { kind: "without", birds: ["pepper", "shelly"] },
+  },
 ];
 
 export const levelById = (id: number): Level =>
   id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...LEVELS, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS].find((l) => l.id === id)!;
-
-/** The same night with no bales, for anyone who has held it with every bale standing. The early nights, where few bales are ever needed, are bigger too. */
-export const hardLevel = (level: Level): Level => {
-  const more = level.special || level.id > 6 ? 1 : level.id > 4 ? 1.25 : 1.6;
-  return { ...level, hard: true, challenge: undefined, from: level.from * more, to: level.to * more };
-};
 
 /** What a night is called in passing: its number, or its name if it has none. */
 export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : LEVELS.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);

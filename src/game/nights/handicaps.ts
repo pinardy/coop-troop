@@ -2,7 +2,7 @@ import type { Level } from "../core/types";
 import { LEVELS, SPECIALS } from "./levels";
 
 // Handicaps: ways to make a night harder that the player takes on by choice, as many at once as they like. Each is
-// something done to the night before it starts, as the hard way is, and each is worth points if the night is held.
+// something done to the night before it starts, as Hard is, and each is worth points if the night is held.
 
 export type HandicapId = "lean" | "swift" | "crowd" | "fog" | "weary" | "goldie";
 
@@ -19,7 +19,7 @@ export interface Handicap {
 }
 
 /** Corn stays on the fives. */
-const fives = (n: number) => Math.round(n / 5) * 5;
+export const fives = (n: number) => Math.round(n / 5) * 5;
 /** Where the fog starts on a night that has none of its own, and the nearest it ever comes. */
 const FOG_FROM = 6;
 const FOG_NEAREST = 4;
@@ -72,9 +72,9 @@ export const HANDICAP_ORDER: readonly HandicapId[] = ["fog", "weary", "lean", "s
 /** The order they are done in. Goldie staying in sets how often corn falls, so it goes before what slows it. */
 const DONE_IN: readonly HandicapId[] = ["goldie", "lean", "fog", "weary", "swift", "crowd"];
 
-/** The ten nights and the three off the main road take handicaps, played alone. Nothing else does. */
+/** The ten nights and the four off the main road take handicaps, played alone. Nothing else does, and nor does a night on Easy: points are for making a night harder. */
 export const takesHandicaps = (level: Level) =>
-  [...LEVELS, ...SPECIALS].some((l) => l.id === level.id) && !level.pair && !level.own && !level.leg && !level.daily;
+  [...LEVELS, ...SPECIALS].some((l) => l.id === level.id) && !level.pair && !level.own && !level.leg && !level.daily && !level.easy;
 
 /** The handicaps there are to take on a night. */
 export const handicapsFor = (level: Level): HandicapId[] => (takesHandicaps(level) ? HANDICAP_ORDER.filter((id) => HANDICAPS[id].fits(level)) : []);

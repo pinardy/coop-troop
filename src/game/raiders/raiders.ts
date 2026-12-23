@@ -35,6 +35,26 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     id: "wolf", name: "Wolf", blurb: "Comes last, when the yard is already busy. Honey and crowing only half work on it.",
     hp: 2600, armor: 0, speed: 0.13, bite: 45, biteEvery: 0.5, weight: 13, give: 0.4,
   },
+  coat: {
+    id: "coat", name: "Coatful of rats", blurb: "Nobody that tall is that shape. See the coat off and two pairs of rats fall out of it, and each pair comes apart into two, quicker every time. A Pepper or a Shelly gets the lot at once.",
+    hp: 260, armor: 0, speed: 0.2, bite: 14, biteEvery: 0.5, weight: 3.4, give: 1,
+  },
+  rats: {
+    id: "rats", name: "Pair of rats", blurb: "One up on the other's shoulders, out of the same coat. There are two of them, so see them off twice.",
+    hp: 100, armor: 0, speed: 0.28, bite: 10, biteEvery: 0.5, weight: 1.2, give: 1,
+  },
+  rat: {
+    id: "rat", name: "Rat", blurb: "The last of the coat. Quick, and two eggs see it off.",
+    hp: 40, armor: 0, speed: 0.4, bite: 8, biteEvery: 0.4, weight: 0.4, give: 1,
+  },
+  hedgehog: {
+    id: "hedgehog", name: "Hedgehog", blurb: "Hangs back with a satchel of dock leaves and patches up every raider round it, but never itself. Ziggy's quills go through to it, Duke's boots land on it, and it cannot do a thing while it is dizzy from a crow.",
+    hp: 240, armor: 0, speed: 0.19, bite: 8, biteEvery: 0.5, weight: 2, give: 1,
+  },
+  newt: {
+    id: "newt", name: "Great newt", blurb: "Grows back whatever it loses, tail and all, as soon as it is let alone for a moment. Two throwers in the lane hardly give it one.",
+    hp: 480, armor: 0, speed: 0.17, bite: 14, biteEvery: 0.5, weight: 3, give: 0.8,
+  },
   reynard: {
     id: "reynard", name: "Reynard", blurb: "The oldest fox in the valley. Crouches, then dashes, or slips into the next lane if less is thrown down it. Tom stops a dash, Rusty's crow spoils the crouch, and honey makes the dash a short one. Calls in two weasels at half health.",
     hp: 3300, armor: 0, speed: 0.16, bite: 30, biteEvery: 0.5, weight: 0, give: 0.4,
@@ -45,4 +65,5 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
   },
 };
 
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "reynard", "bruin"];
+/** In the order they are met. What falls out of a coat is not here: nobody meets it any other way, and the coat speaks for it. */
+export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "reynard", "bruin"];

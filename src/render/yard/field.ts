@@ -2,6 +2,7 @@ import type { Daylight, Terrain } from "../../game/core/types";
 import { COLS, ROWS } from "../../game/nights/levels";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { railOf } from "../../game/nights/barrow";
+import { bendAt } from "../../game/nights/crossing";
 import { paintRail } from "./barrow";
 import { CELL, type Layout } from "../layout";
 import { oval } from "./things";
@@ -253,6 +254,73 @@ function mud(ctx: Ctx, l: Layout, row: number, col: number) {
   ctx.stroke();
 }
 
+/** The two earths the paths of a crossing are made of, so that each can be told from the other on both sides of it: edge, middle and wheel marks. */
+const EARTH = [["#a97f4c", "#d3aa72", "#bd9058"], ["#6f4d33", "#97704c", "#7d5a3b"]] as const;
+
+/** Two worn paths that change lanes. Each is the line raiders walk, so it is traced from what the engine goes by. */
+function crossing(ctx: Ctx, l: Layout, upper: number, x: number) {
+  const cross: Terrain = { cross: [[upper, x]] };
+  const rnd = scatter(700 + upper);
+  const left = l.fx - 4;
+  /** The path that starts in lane `row` by the hedge, in units, a little below the middle of the lane, where feet go. */
+  const line = (row: number, lift = 0) => {
+    ctx.beginPath();
+    for (let px = l.sw; px >= left; px -= 5) {
+      const c = (px - l.fx) / CELL;
+      const now = c > x ? row : upper * 2 + 1 - row;
+      ctx.lineTo(px, l.fy + (now + bendAt(cross, now, c)) * CELL + 80 + lift);
+    }
+  };
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "round";
+  for (const [i, [edge, middle, mark]] of EARTH.entries()) {
+    const row = upper + i;
+    for (const [w, color] of [[44, edge], [36, middle]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      line(row);
+      ctx.stroke();
+    }
+    // Ruts, broken here and there.
+    ctx.strokeStyle = mark;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([46, 14, 22, 18]);
+    for (const lift of [-8, 9]) {
+      line(row, lift);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  for (let i = 0; i < 26; i++) {
+    const c = rnd() * COLS;
+    const row = upper + (i % 2);
+    const which = EARTH[c > x ? i % 2 : 1 - (i % 2)];
+    oval(ctx, l.fx + c * CELL, l.fy + (row + bendAt(cross, row, c)) * CELL + 66 + rnd() * 28, 2 + rnd() * 3, 1.4 + rnd() * 1.4, which[i % 4 < 2 ? 0 : 2]);
+  }
+  // A signpost in the angle between them, with a board for each.
+  const px = l.fx + (x + 0.06) * CELL;
+  const py = l.fy + (upper + 1) * CELL - 4;
+  oval(ctx, px + 2, py + 1, 11, 4, "rgba(20,8,2,0.22)");
+  rect(ctx, px - 3, py - 62, 6, 62, "#6a4829");
+  rect(ctx, px - 3, py - 62, 2, 62, "#8a6238");
+  for (const [y, tilt, fill] of [[-54, -0.2, EARTH[1][1]], [-38, 0.2, EARTH[0][1]]] as const) {
+    ctx.save();
+    ctx.translate(px, py + y);
+    ctx.rotate(tilt);
+    ctx.fillStyle = "#4a321e";
+    ctx.beginPath();
+    for (const [bx, by] of [[12, -7], [-24, -7], [-34, 0], [-24, 7], [12, 7]]) ctx.lineTo(bx, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (const [bx, by] of [[10, -5], [-23, -5], [-30, 0], [-23, 5], [10, 5]]) ctx.lineTo(bx, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 /** How far the fog drifts to either side, in units. */
 export const FOG_DRIFT = 14;
 
@@ -358,6 +426,7 @@ function paintBack(ctx: Ctx, l: Layout, time: Daylight, terrain: Terrain, rain: 
   }
   for (const row of terrain.pond ?? []) pond(ctx, l, row);
   for (const [row, col] of terrain.mud ?? []) mud(ctx, l, row, col);
+  for (const [upper, x] of terrain.cross ?? []) crossing(ctx, l, upper, x);
   if (railOf(terrain) >= 0) paintRail(ctx, l, railOf(terrain));
   // A darker edge under the far fence and along the near side.
   rect(ctx, l.fx, l.fy - 3, COLS * CELL, 3, "#5c9f58");

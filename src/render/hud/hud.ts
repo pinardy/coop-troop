@@ -2,8 +2,10 @@ import type { FlockId, Game, RaiderId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
 import { isBoss } from "../../game/raiders/bosses";
+import { upgradesOf } from "../../game/birds/upgrades";
 import { costOf, rechargeOf } from "../../game/core/stats";
 import { isStill } from "../../game/puzzles/stand";
+import { isOut } from "../../game/puzzles/sandbox";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
 import { dawnWords, sendPrice } from "../../game/together/versus";
@@ -11,7 +13,7 @@ import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../.
 import { Ahead } from "./ahead";
 import { BeltView } from "./belt";
 import { BoonRow } from "./boons";
-import { cardBird, cardKey } from "./card";
+import { CARD_KEYS, cardBird, cardKey } from "./card";
 import { Coming } from "./coming";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../figures/critters";
 import { DetailView } from "./detail";
@@ -41,7 +43,8 @@ interface Card {
   /** How much of her rest a bird has still to have, from 0 to 1. */
   wait: number;
   picked: boolean;
-  star: boolean;
+  /** How many of her two upgrades she has. */
+  stars: number;
 }
 
 /** The buttons, as pieces of the tray. The cards come after them. */
@@ -54,6 +57,8 @@ const CARDS = 5;
 
 /** How big a bird is drawn on a card. */
 const SIZE = { chick: 0.78, hen: 0.55, rooster: 0.46 };
+/** How tall the picture is on a card of the usual size, which is what that is for. */
+const TALL = BAR_H - 46;
 
 export class Hud {
   private tray = new Tray(plank);
@@ -89,10 +94,11 @@ export class Hud {
     tray.begin(l, k);
 
     const swelling = this.pulse > 0;
-    tray.piece(CORN, l.corn, swelling || g.belt ? "" : String(g.corn), (pen) => corn(pen, l, g.corn, 0));
+    const store = g.sand ? ENDLESS_CORN : String(g.corn);
+    tray.piece(CORN, l.corn, swelling || g.belt ? "" : store, (pen) => corn(pen, l, store, 0));
     // For a few seconds after a bird is put down it is Undo instead, with a line under it that runs out in steps.
     const back = ui.shooing ? 0 : Math.ceil((undoLeft(g) / UNDO_TICKS) * 12) / 12;
-    const shows = g.nests || ui.pack ? "" : back ? `undo ${back}` : ui.shooing ? "on" : "off";
+    const shows = g.nests || (ui.pack && !g.sand) ? "" : back ? `undo ${back}` : ui.shooing ? "on" : "off";
     tray.piece(SHOO, l.shoo, shows, (pen) => (back ? undo(pen, l, back) : shoo(pen, l, ui.shooing)));
     const waiting = g.status === "playing" && !!nextWave(g);
     const can = canCallEarly(g);
@@ -111,7 +117,7 @@ export class Hud {
     const moves = (c: Card) => c.picked && !!c.bird;
     for (const c of cards) {
       const hat = c.bird && wornBy(c.bird);
-      const show = `${c.bird ?? c.raider} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.star} ${hat}`;
+      const show = `${c.bird ?? c.raider} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${hat}`;
       tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
         cardFace(pen, c, 0);
         if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);
@@ -120,7 +126,7 @@ export class Hud {
     tray.show(ctx);
 
     this.belt.draw(ctx, g, l, ui.selected ? ui.beltPick ?? null : null, ui.keys, k, clock);
-    if (swelling) corn(ctx, l, g.corn, this.pulse);
+    if (swelling) corn(ctx, l, store, this.pulse);
     for (const c of cards) {
       const shake = shaking(c) ? Math.sin(this.nope!.t * 1.4) * 5 : 0;
       if (shaking(c)) cardFace(ctx, c, shake);
@@ -153,26 +159,38 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
     if (raider) {
       const price = sendPrice(g, raider)!;
       const poor = g.corn < price;
-      out.push({ i, r, raider, price, poor, grey: poor, wait: 0, picked: raider === ui.sending, star: false });
+      out.push({ i, r, raider, price, poor, grey: poor, wait: 0, picked: raider === ui.sending, stars: 0 });
     } else if (bird) {
       const price = costOf(g, bird);
       const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
       const poor = g.corn < price;
-      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, star: g.upgrades.includes(bird) });
+      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length });
     }
   });
   return out;
 }
 
+/** A name, as big as there is room for. */
+function named(ctx: Ctx, name: string, x: number, y: number, w: number) {
+  ctx.font = fontOf(700, 20);
+  text(ctx, name, x, y, Math.min(20, (20 * w) / ctx.measureText(name).width), INK, "center", 700, 0);
+}
+
+/** What a card calls a raider whose first word does not say what it is. */
+const SHORT: Partial<Record<RaiderId, string>> = { coat: "Rats", newt: "Newt" };
+
 /** A card without its picture. */
-function cardFace(ctx: Ctx, { r, picked, price, poor }: Card, shake: number) {
+function cardFace(ctx: Ctx, { r, raider, picked, price, poor }: Card, shake: number) {
   const x = r.x + shake;
   const y = r.y + (picked ? 6 : 0);
   fillRound(ctx, x, y + 3, r.w, r.h, 11, "rgba(20,8,2,0.35)");
   fillRound(ctx, x, y, r.w, r.h, 11, picked ? STRAW : CREAM_DEEP);
   fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - 34, 8, CREAM);
-  drawCorn(ctx, x + 22, y + r.h - 15, 10);
-  text(ctx, String(price), x + r.w / 2 + 10, y + r.h - 8, 21, poor ? BARN_DEEP : INK, "center", 700, 0);
+  // Letting one in costs nothing in the sandbox, so there it is who it is that goes under the picture.
+  if (raider && !price) return named(ctx, SHORT[raider] ?? RAIDERS[raider].name.split(" ")[0], x + r.w / 2, y + r.h - 9, r.w - 10);
+  // Twelve cards on a square screen leave each of them no room to spare.
+  drawCorn(ctx, x + (r.w < 80 ? 14 : 22), y + r.h - 15, 10);
+  text(ctx, String(price), x + r.w / 2 + 10, y + r.h - 8, r.w < 80 ? 19 : 21, poor ? BARN_DEEP : INK, "center", 700, 0);
 }
 
 /** The bird or the raider on a card, and what goes over it: the number of its key, a star, and the grey. */
@@ -181,13 +199,17 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   const x = r.x + shake;
   const y = r.y + (picked ? 6 : 0);
   const frame = { x: x + 4, y: y + 4, w: r.w - 8, h: r.h - 34 };
+  // In the sandbox the cards are not as tall, and nobody should lose her comb over it.
+  const z = Math.min(1, frame.h / TALL);
+  const size = { chick: SIZE.chick * z, hen: SIZE.hen * z, rooster: SIZE.rooster * z };
   if (c.raider) cardRaider(ctx, c.raider, frame);
-  else if (picked) cardBird(ctx, c.bird!, frame, SIZE, clock, c.i);
-  else cardBird(ctx, c.bird!, frame, SIZE);
-  if (keys) cardKey(ctx, x + 12, y + 12, (c.i + 1) % 10);
-  if (c.star) {
-    oval(ctx, x + r.w - 14, y + 14, 11, 11, "rgba(43,26,18,0.75)");
-    drawStar(ctx, x + r.w - 14, y + 14.5, 8, STRAW);
+  else if (picked) cardBird(ctx, c.bird!, frame, size, clock, c.i);
+  else cardBird(ctx, c.bird!, frame, size);
+  if (keys && CARD_KEYS[c.i]) cardKey(ctx, x + 12, y + 12, CARD_KEYS[c.i]);
+  // One star in the corner for each of her upgrades, one under the other to keep off her head.
+  if (c.stars) {
+    fillRound(ctx, x + r.w - 25, y + 3, 22, 22 + (c.stars - 1) * 17, 11, "rgba(43,26,18,0.75)");
+    for (let n = 0; n < c.stars; n++) drawStar(ctx, x + r.w - 14, y + 14.5 + n * 17, 8, STRAW);
   }
   if (c.grey) {
     fillRound(ctx, x, y, r.w, r.h, 11, "rgba(43,26,18,0.42)");
@@ -195,7 +217,7 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
 }
 
 function cardRaider(ctx: Ctx, kind: RaiderId, f: Rect) {
-  const flying = kind === "hawk";
+  const flying = kind === "hawk" || kind === "magpie";
   const z = Math.min(76 / raiderLength(kind), 46 / raiderHeight(kind));
   const x = f.x + f.w / 2;
   const y = f.y + f.h;
@@ -230,11 +252,26 @@ function plank(ctx: Ctx, l: Layout) {
 }
 
 /** Corn in hand, swollen for a moment after a pickup. */
-function corn(ctx: Ctx, l: Layout, n: number, swell: number) {
+function corn(ctx: Ctx, l: Layout, n: string, swell: number) {
   const c = l.corn;
   fillRound(ctx, c.x, c.y, c.w, c.h, 14, "#3f2316");
   drawCorn(ctx, c.x + c.w / 2, c.y + 30, 22 * (1 + swell * 0.18));
-  text(ctx, String(n), c.x + c.w / 2, c.y + c.h - 10, 30, CREAM, "center", 700, 2);
+  if (n === ENDLESS_CORN) return endless(ctx, c.x + c.w / 2, c.y + c.h - 21);
+  text(ctx, n, c.x + c.w / 2, c.y + c.h - 10, 30, CREAM, "center", 700, 2);
+}
+
+/** What stands for the corn in hand where it never runs out, and the sign for it, drawn because the font has none. */
+const ENDLESS_CORN = "endless";
+function endless(ctx: Ctx, x: number, y: number) {
+  ctx.strokeStyle = CREAM;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x + 9, y - 13, x + 25, y - 13, x + 25, y);
+  ctx.bezierCurveTo(x + 25, y + 13, x + 9, y + 13, x, y);
+  ctx.bezierCurveTo(x - 9, y - 13, x - 25, y - 13, x - 25, y);
+  ctx.bezierCurveTo(x - 25, y + 13, x - 9, y + 13, x, y);
+  ctx.stroke();
 }
 
 function shoo(ctx: Ctx, l: Layout, on: boolean) {
@@ -355,6 +392,10 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
 function inWords(g: Game): string {
   if (g.nests) return `Nests ${g.nests.filter(Boolean).length} of ${ROWS}`;
   if (g.vs) return dawnWords(g);
+  if (g.sand) {
+    const got = g.sand.inside.reduce((a, b) => a + b, 0);
+    return `${g.sand.on ? `Wave ${g.wave}` : isOut(g) ? "Let loose" : got ? "Quiet again" : "All quiet"}${got ? `: ${got} got in` : ""}`;
+  }
   if (g.eggs) return g.eggs.length ? `${g.eggs.length} ${g.eggs.length === 1 ? "egg" : "eggs"} left` : "All cracked";
   return g.level.endless ? `Wave ${Math.max(1, g.wave)}` : "";
 }
@@ -390,8 +431,9 @@ function nameOf(g: Game, ui: Ui): string {
   const { level } = g;
   const name = nightLabel(level);
   if (ui.pal && g.mate) return `${name} · ${ui.pal} has ${g.mate.corn}`;
+  if (level.easy) return `${name}, easy`;
   // The rest have no bales because of what they are, and not because anyone asked for it harder.
-  return level.hard && !level.eggs && !level.own && !level.stand ? `${name}, hard` : name;
+  return level.hard && !level.eggs && !level.own && !level.stand && !level.daily ? `${name}, hard` : name;
 }
 
 /** A line of advice, in the strip between the tray and the grass. It keeps to the left of `edge`. */

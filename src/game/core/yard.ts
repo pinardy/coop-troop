@@ -2,6 +2,8 @@ import type { Bale, Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, ShotKind 
 import { BRUIN, REYNARD } from "../raiders/bosses";
 import { COLS, ROWS, isPond, sec, toughness } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
+import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
+import { NEWT } from "../raiders/tricks";
 import { next } from "./rng";
 import { cobValue, hpOf } from "./stats";
 
@@ -60,10 +62,12 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
   const hp = hpOf(g, kind);
   const b: Bird = {
     id: g.nextId++, kind, row, col, hp, maxHp: hp, cd: firstGo(kind), act: 999, hurt: 0, age: 0,
-    armed: false, volley: 0, rank: 0, paid, by: g.who, rally: 0, fury: 0, proof: 0,
+    armed: false, volley: 0, rank: 0, paid, by: g.who, rally: 0, fury: 0, proof: 0, power: 0, did: noDoings(),
   };
   g.birds.push(b);
   g.tally.placed++;
+  cameOut(g, kind);
+  spentOn(g, kind, paid);
   if (!g.tally.used.includes(kind)) g.tally.used.push(kind);
   g.events.push({ type: "place", row, col, kind });
   return b;
@@ -72,7 +76,7 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
 /** Lets a shot go from where a bird stands, down her own lane or another. */
 export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial<Shot> = {}) {
   const { kind } = THROWS[b.kind]!;
-  g.shots.push({ id: g.nextId++, kind, row, x: b.col + 0.8, dmg, hit: [], lob: null, from: b.id, ...extra });
+  g.shots.push({ id: g.nextId++, kind, row, x: b.col + 0.8, dmg, hit: [], lob: null, from: b.id, thrower: b.kind, ...extra });
   g.events.push({ type: "throw", kind, row, x: b.col + 0.8 });
 }
 
@@ -86,8 +90,9 @@ export function pay(g: Game, n: number) {
   if (g.mate) g.mate.corn += n;
 }
 
-export function dropCorn(g: Game, x: number, y: number, restY: number, vx: number, vy: number): Corn {
-  const d: Corn = { id: g.nextId++, x, y, vx, vy, restY, landed: false, life: sec(11), value: cobValue(g) };
+/** `by` is whoever scratched it up, and gets the credit if it is picked up. */
+export function dropCorn(g: Game, x: number, y: number, restY: number, vx: number, vy: number, by?: Doer): Corn {
+  const d: Corn = { id: g.nextId++, x, y, vx, vy, restY, landed: false, life: sec(11), value: cobValue(g), ...(by && { by: { id: by.id, kind: by.kind } }) };
   g.drops.push(d);
   return d;
 }
@@ -102,7 +107,7 @@ export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Rai
     slow: 0, thick: 0, knock: 0, gold: false, biteCd: sec(def.biteEvery), eating: false,
     flying: kind === "hawk" || kind === "magpie", landAt: null, hurt: 0, push: 0, daze: 0, heard: 0, stride: next(g) * 6,
     under: kind === "mole", fleeing: false, loot: 0, fled: false,
-    roar: sec(BRUIN.roarEvery * 0.6), shift: sec(kind === "reynard" ? REYNARD.first : BRUIN.shiftEvery), windup: 0,
+    roar: sec(BRUIN.roarEvery * 0.6), shift: sec(kind === "reynard" ? REYNARD.first : kind === "newt" || kind === "hedgehog" ? 0 : BRUIN.shiftEvery), windup: 0,
   };
 }
 
@@ -117,9 +122,11 @@ export function spawn(g: Game, kind: RaiderId, row: number, gold = false) {
   g.raiders.push(r);
 }
 
-/** Hurts a raider. Buckets take it first, unless it goes straight through. Returns whether the bucket took it. */
-export function hurt(g: Game, r: Raider, dmg: number, through = false): boolean {
+/** Hurts a raider. Buckets take it first, unless it goes straight through. `by` is the bird whose doing it is, if it is anyone's. Returns whether the bucket took it. */
+export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer): boolean {
   r.hurt = 8;
+  credit(g, by, "dealt", takenOff(r, dmg, through));
+  if (r.kind === "newt") r.shift = sec(NEWT.rest);
   if (r.armor > 0 && !through) {
     r.armor -= dmg;
     if (r.armor <= 0) {

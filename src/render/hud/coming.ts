@@ -26,7 +26,7 @@ const PAD = 9;
 /** The middle of each face and how much of the animal round it to show, in the measure it is drawn in. */
 const FACE: Record<RaiderId, [x: number, y: number, r: number]> = {
   fox: [13.5, -15.5, 10.5], bucket: [12.5, -19, 13], weasel: [14.5, -10, 8.5], magpie: [9, -28, 10], hawk: [10, -32, 11],
-  badger: [13, -11.5, 9.5], mole: [14, -8.5, 9.5], wolf: [17, -20, 12.5], reynard: [13.5, -15.5, 10.5], bruin: [15.5, -20, 11.5],
+  badger: [13, -11.5, 9.5], mole: [14, -8.5, 9.5], wolf: [17, -20, 12.5], coat: [5, -33, 12], rats: [7, -17, 12], rat: [11, -8, 9], hedgehog: [8, -10, 11.5], newt: [15, -10, 9.5], reynard: [13.5, -15.5, 10.5], bruin: [15.5, -20, 11.5],
 };
 
 /** A raider's face in a round frame. */
@@ -67,7 +67,7 @@ export class Coming {
     const right = l.pause.x + l.pause.w;
     const full = PAD * 2 + WORD + (big ? FLAG : 0) + who.length * PITCH;
     // From the right-hand end of the tray as far as Shoo. Nine kinds at once on a narrow stage are drawn a little smaller.
-    const z = Math.min(1, (right - l.shoo.x - l.shoo.w - 10) / full);
+    const z = Math.min(1, (right - (l.tab ?? l.shoo.x + l.shoo.w) - 10) / full);
     this.left = right - full * z;
     this.x = Math.floor(this.left * k);
     this.y = Math.floor(TOP * k);

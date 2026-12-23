@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, draftAfter, draftPicking, isPuzzle, todayKey, type Level } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, type Level } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -15,13 +15,14 @@ import { HowTo } from "./ui/pages/HowTo";
 import { MoveSave } from "./ui/save/MoveSave";
 import { useInstallPrompt } from "./ui/common/pwa";
 import { Puzzles } from "./ui/pages/Puzzles";
+import { Sandbox } from "./ui/sandbox/Sandbox";
 import { ReplyTab } from "./ui/together/ReplyTab";
 import { draftIn, forgetNight, keepBetween, keepNight, nightText, nightWords, waitingNight, yardFor, type Night, type Yard } from "./ui/save/resume";
 import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyUpgrade, canUpgradeAny, flockFor, held, isNew, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyBoth, buyUpgrade, canUpgradeAny, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -31,7 +32,7 @@ import { yardsText } from "./ui/editor/yardcode";
 type Screen =
   /** The settings are open over the title. In a yard it is the pause that opens them. */
   | { at: "title"; settings?: boolean }
-  | { at: "nights" | "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" }
+  | { at: "nights" | "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
   /** `go` is when a link to one was opened, since the same one may be opened twice. */
   | { at: "yards"; code?: string; go?: number }
   | { at: "reply"; code: string }
@@ -73,7 +74,7 @@ export default function App({ first }: { first: Save }) {
   }, [save]);
 
   useEffect(() => {
-    if (!["yard", "yards", "tutorial"].includes(screen.at)) startMusic("menu");
+    if (!["yard", "yards", "tutorial", "sandbox"].includes(screen.at)) startMusic("menu");
   }, [screen.at]);
 
   // The same, opened in a tab with the game already in it. The screen for two sees to its own.
@@ -168,7 +169,9 @@ export default function App({ first }: { first: Save }) {
       case "nights":
         return <Nights save={save} onPick={toYard} onBack={home} />;
       case "puzzles":
-        return <Puzzles save={save} onPick={toYard} onYards={() => go({ at: "yards" })} onBack={home} />;
+        return <Puzzles save={save} onPick={toYard} onYards={() => go({ at: "yards" })} onSand={() => go({ at: "sandbox" })} onBack={home} />;
+      case "sandbox":
+        return <Sandbox save={save} settings={settingsOver} onFast={(fast) => change({ fast })} onExit={() => go({ at: "puzzles" })} />;
       case "yards":
         return (
           <Yards
@@ -201,8 +204,12 @@ export default function App({ first }: { first: Save }) {
               setSave((s) => buyUpgrade(s, k, second));
               play("pick");
             }}
-            onReturn={(k) => {
-              setSave((s) => returnUpgrade(s, k));
+            onBoth={(k) => {
+              setSave((s) => buyBoth(s, k));
+              play("pick");
+            }}
+            onReturn={(k, second) => {
+              setSave((s) => returnUpgrade(s, k, second));
               play("tap");
             }}
             onWear={(k, hat) => setSave((s) => ({ ...s, hats: { ...s.hats, [k]: hat } }))}
@@ -274,23 +281,21 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
     // A night on the main road has another after it, a puzzle the next of its kind, and a run always one more, but for the long night's ten.
     const hasNext = level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < LEVELS.length);
     return {
-      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, money: toSpend(save), best: bestAt(save, level),
+      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, money: toSpend(save), best: bestAt(save, level),
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
-      featDone: !!save.feats[id], hardDone: !!save.hard[id], handicapBest: save.handicaps[id] ?? 0,
+      featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
     };
   });
   const { money, ...night } = start;
-  const hardOpen = save.stars[start.level.id] === 3;
   const hats = useNewHats(save);
   return (
     <Battle
       {...night}
       flock={flockFor(save, start.level)}
-      hardOpen={hardOpen}
       newHats={hats.fresh}
       settings={settings}
-      hardFirst={at.hard && hardOpen}
+      first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
       streak={at.streak}
       kept={at.bales}
       auto={save.auto}

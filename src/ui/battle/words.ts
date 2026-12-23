@@ -1,17 +1,18 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, groundFor, inBarrow, isDawn, isPuzzle, isStill, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPromote,
-  type FlockId, type Game, type Level,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, birdAt, boundFor, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
+  type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
 import type { Outcome, Own, Pair } from "./Battle";
+import type { Medals } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
 
 /** What kind of night it is, for the sheets. */
 export interface About {
   level: Level;
-  /** Played the hard way, by choice. */
+  /** Played on Hard, by choice. */
   hard: boolean;
   /** Which yard this is of a run, from 0, and the bales kept over the nights before it. */
   streak?: number;
@@ -30,13 +31,16 @@ export interface Lesson {
   from: number;
   learnt: boolean;
   gold: boolean;
+  /** And whether a power does, the first time there is one to use. */
+  power?: boolean;
 }
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
-export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
+export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
   if (ui.shooing) {
     const b = ui.pointer && ui.shoos;
+    if (g.sand) return b ? `Send ${FLOCK[b.kind].name} back to the coop.` : "Tap a chicken to send her back to the coop.";
     return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : "half"} her corn.`;
   }
   if (ui.wheeling) {
@@ -50,6 +54,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
     if (ui.sending) return `Tap past the chalk line to send the ${RAIDERS[ui.sending].name.toLowerCase()}.`;
     return g.tally.lost || g.nests.some(Boolean) ? "" : `Pick a raider. Each Goldie eaten pays ${GOLDIE_PAYS} corn.`;
   }
+  if (g.sand && ui.sending) return `Tap a lane to let ${named(ui.sending)} in down it.`;
   if (g.vs && g.status === "playing") {
     if (isDawn(g)) return ui.pack ? "Dawn. It is up to whoever is still out there." : "Dawn. See off whoever is left.";
     if (ui.sending) return `Tap a lane to send the ${RAIDERS[ui.sending].name.toLowerCase()} down it.`;
@@ -64,17 +69,49 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
     if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
     return ui.pairs || `${tip} Tap a square.`;
   }
+  if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
   const playing = g.status === "playing";
   if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
   // Until it has been done once, where there has not been a barrow before or the night hangs on it.
   if (playing && g.barrow && !g.barrow.trips && boundFor(g.barrow) === g.barrow.row && g.wave < 3 && inBarrow(g)) return "Drag the wheelbarrow to another lane, or tap it and then a lane.";
+  if (playing && lesson.power && g.tally.promoted) {
+    const b = g.birds.find((o) => o.rank && !whyNotPower(g, o));
+    if (b) return `${POWERS[b.kind]!.name} is ready. Tap ${FLOCK[b.kind].name} to use it.`;
+  }
+  // With the mouse on a promoted bird, or a finger held on her: what a tap would do.
+  const on = playing && ui.pointer && !ui.focus && !ui.pack && g.tally.promoted ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
+  const under = on && birdAt(g, on.row, on.col);
+  if (under && under.rank) return `${POWERS[under.kind]!.name}: ${POWERS[under.kind]!.line}${under.power > 0 ? ` Ready in ${Math.ceil(under.power / HZ)}.` : ""}`;
   if (isStill(g)) {
     if (ui.focus) return "";
     return g.birds.length ? "Press Go when the yard is set out. Until then Shoo gives back every cob." : "That is all the corn there is. The boards by the hedge show who is coming.";
   }
+  if (playing && g.level.id < 5 && g.drops.some((d) => d.pop)) return "Popcorn! Tap it before it goes off.";
   if (g.gold > 0 && lesson.gold) return "Tap the golden cob, then a chicken to give it to.";
   if (g.belt && !g.level.eggs && g.tally.placed === 0) return "Tap a card on the belt, then a square.";
   return playing && g.level.id === 1 ? firstNight(g) : "";
+}
+
+const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
+/** Ticks for which the sandbox says who got in, and how a wave went. */
+const SAID = 4 * HZ;
+const SUMMED = 10 * HZ;
+
+const named = (kind: RaiderId) => (isBoss(kind) ? RAIDERS[kind].name : `${/^[aeiou]/i.test(RAIDERS[kind].name) ? "an" : "a"} ${RAIDERS[kind].name.toLowerCase()}`);
+
+/** How it is going in the sandbox, where nobody getting in ends anything but it should not go by unseen. */
+function sandWords(g: Game, s: Sand): string {
+  const got = s.inside.reduce((a, b) => a + b, 0);
+  if (!s.on && s.over && g.tick - s.over < SUMMED && !isOut(g)) {
+    const where = s.inside.flatMap((n, row) => (n ? [`${n} down the ${LANES[row]} lane`] : []));
+    const spent = g.bales.filter((b) => b.state !== "ready").length;
+    return `Wave ${g.wave} is over. ${got ? `Got in: ${where.join(", ")}.` : spent ? `Nobody got in, but it took ${spent === 1 ? "a bale" : `${spent} bales`}.` : "Nobody got in, and every bale is standing."}`;
+  }
+  if (s.last && g.tick - s.last.tick < SAID) {
+    const who = named(s.last.kind);
+    return `${who[0].toUpperCase()}${who.slice(1)} got in down the ${LANES[s.last.row]} lane.`;
+  }
+  return g.birds.length || isOut(g) || s.over ? "" : "Set the yard out. Nobody comes until you send them.";
 }
 
 /** What the free square under the bird in hand would do for her or for a neighbour, or "": see neighbours.ts. */
@@ -103,6 +140,7 @@ export function groundNotes(level: Level): string[] {
   if (level.belt && !level.eggs) notes.push("Every card is free. Send a wave early and the next card comes at once.");
   if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");
   if (t.mud?.length) notes.push("Mud: no chicken stands in it, and raiders wade.");
+  if (t.cross?.length) notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
@@ -126,7 +164,8 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
 }
 
 export function heldHead({ level, hard, own }: About, stars: number): string {
-  if (hard || (own && level.hard)) return "Held with nothing to spare";
+  if (hard || ((own || level.daily) && level.hard)) return "Held with nothing to spare";
+  if (level.easy) return "The eggs are safe";
   if (level.leg === LEVELS.length) return "All ten in one long night";
   if (level.draft?.held === DRAFT_YARDS - 1) return "A flock made from scratch";
   if (level.stand) return "Held to the last cob";
@@ -138,8 +177,9 @@ export function heldHead({ level, hard, own }: About, stars: number): string {
 const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
-export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; hardDone: boolean }, hasNext: boolean): string {
-  if (hard) return before.hardDone ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
+export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals }, hasNext: boolean): string {
+  if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
+  if (level.easy) return "One star is the most there is on Easy. The rest are for bales, on Normal.";
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
   if (level.leg) return `${kept + r.bales} of ${level.leg * ROWS} bales kept${hasNext ? " so far. On to the next, with a clear yard and new cards." : "."}`;
   if (level.draft) {

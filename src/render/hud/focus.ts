@@ -1,6 +1,7 @@
 import type { Bird, Game } from "../../game/core/types";
 import { birdAt } from "../../game/core/engine";
 import { fogAt } from "../../game/core/sight";
+import { doingWords } from "../../game/core/doings";
 import { FLOCK } from "../../game/birds/flock";
 import { RANKS, promotePrice, rebuildPrice, whyNotPromote, whyNotRebuild } from "../../game/birds/grow";
 import { feetY } from "../yard/barrow";
@@ -20,8 +21,10 @@ export type Focus = { kind: "bird"; row: number; col: number } | { kind: "bale";
 /** Tall enough for a thumb on the smallest phone. */
 const BUTTON_H = 74;
 const PAD = 12;
-const GAP = 7;
+const GAP = 6;
 const HEAD = 34;
+/** And under a bird's name, a line on what she has done so far. */
+const DONE = 20;
 const EDGE = 8;
 
 /** Where the bale stands, from the edge of the grass. */
@@ -34,13 +37,15 @@ const BALE_X = -62;
 export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip: number; under: boolean } {
   const n = f.kind === "bird" ? 2 : 1;
   const w = n === 2 ? 362 : 284;
-  const h = HEAD + BUTTON_H * n + GAP * (n - 1) + PAD + 2;
+  const head = HEAD + (f.kind === "bird" ? DONE : 0);
+  const h = head + BUTTON_H * n + GAP * (n - 1) + PAD + 2;
   const tip = f.kind === "bird" ? standX(l, f.col) : l.fx + BALE_X;
   const top = l.fy + f.row * CELL;
   const under = f.row < 2;
   const x = Math.max(EDGE, Math.min(l.sw - EDGE - w, tip - w / 2));
-  const y = under ? top + CELL + 10 : top - 20 - h;
-  const buttons = Array.from({ length: n }, (_, i) => ({ x: x + PAD, y: y + HEAD + i * (BUTTON_H + GAP), w: w - PAD * 2, h: BUTTON_H }));
+  // Close over her, or from the middle lane it would be under the tray.
+  const y = under ? top + CELL + 10 : top - 10 - h;
+  const buttons = Array.from({ length: n }, (_, i) => ({ x: x + PAD, y: y + head + i * (BUTTON_H + GAP), w: w - PAD * 2, h: BUTTON_H }));
   return { box: { x, y, w, h }, buttons, tip, under };
 }
 
@@ -115,7 +120,7 @@ export function drawFocus(ctx: Ctx, g: Game, l: Layout, f: Focus) {
     roundRect(ctx, box.x, box.y + dy, box.w, box.h, 18);
     const edge = (under ? box.y + 1 : box.y + box.h - 1) + dy;
     ctx.moveTo(tx - 13, edge);
-    ctx.lineTo(tx, edge + (under ? -14 : 14));
+    ctx.lineTo(tx, edge + (under ? -14 : 10));
     ctx.lineTo(tx + 13, edge);
     ctx.closePath();
     ctx.fill();
@@ -134,6 +139,7 @@ export function drawFocus(ctx: Ctx, g: Game, l: Layout, f: Focus) {
   if (b) {
     text(ctx, `Promote ${FLOCK[b.kind].name}`, box.x + PAD + 6, box.y + 25, 20, INK, "left", 600, 0);
     cost(box.x + box.w - PAD - 6, box.y + 18, 22);
+    text(ctx, doingWords(g, b.kind, b.did) || "Nothing done yet", box.x + PAD + 6, box.y + 45, 16.5, "#6d5642", "left", 500, 0);
     buttons.forEach((r, i) => {
       const way = RANKS[b.kind]![i];
       button(r);
@@ -143,7 +149,7 @@ export function drawFocus(ctx: Ctx, g: Game, l: Layout, f: Focus) {
     });
     return;
   }
-  const line = why === "raider" ? "A raider is in the way" : g.level.endless ? "Guards the lane again" : "Guards the lane, but no star";
+  const line = why === "raider" ? "A raider is in the way" : g.level.endless || g.sand ? "Guards the lane again" : "Guards the lane, but no star";
   text(ctx, line, box.x + box.w / 2, box.y + 25, 20, INK, "center", 600, 0);
   const [r] = buttons;
   button(r);

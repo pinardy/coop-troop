@@ -16,20 +16,22 @@ describe("goals", () => {
   it("counts what is done of each kind", () => {
     const s = save({ stars: { 1: 3, 2: 2, 3: 1 }, feats: { 1: true }, hard: { 1: true }, together: { 1: 2 }, puzzles: [201] });
     expect(goalRows(s).map((r) => [r.id, r.have, r.want])).toEqual([
-      ["stars", 6, 39], ["feats", 1, 13], ["hard", 1, 13], ["together", 1, 10], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 137],
+      ["stars", 6, 42], ["feats", 1, 14], ["hard", 1, 14], ["together", 1, 10], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 148],
     ]);
   });
 
-  it("shuts nothing but the hard way, which wants three stars first", () => {
+  it("shuts nothing, Hard included", () => {
     const s = save({ stars: { 1: 3, 2: 2 } });
     const shut = (id: string) => row(s, id).goals.map((g) => g.shut);
-    for (const id of ["stars", "feats", "together", "eggs", "den"]) expect(shut(id).every((why) => why === "")).toBe(true);
-    expect(shut("hard").slice(0, 3)).toEqual(["", "Hold it with three stars first", "Hold it with three stars first"]);
+    for (const id of ["stars", "feats", "hard", "together", "eggs", "den"]) expect(shut(id).every((why) => why === "")).toBe(true);
     expect(runs(s, TODAY).every((r) => r.shut === "")).toBe(true);
   });
 
-  it("starts the hard way as the hard way, and a night for two from its own screen", () => {
+  it("starts Hard on Hard, stars and challenges on Normal, and a night for two from its own screen", () => {
     expect(row(starred, "hard").goals[4].start).toEqual({ level: 5, hard: true });
+    for (const id of ["stars", "feats", "handicaps"]) expect(row(starred, id).goals[4].start).toEqual({ level: 5, hard: false });
+    // One not held yet may be held at any of them.
+    expect(row(save(), "stars").goals[4].start).toEqual({ level: 5 });
     expect(row(starred, "together").goals[0].start).toEqual({ level: null });
   });
 
@@ -58,12 +60,12 @@ describe("what to do next", () => {
     expect(next(save({ stars: { ...each(all, 3), 3: 1, 9: 2 } }))).toBe("Hold Night 3 with every bale");
   });
 
-  it("goes on to the puzzles, the challenges and the hard way", () => {
+  it("goes on to the puzzles, the challenges and Hard", () => {
     expect(next(starred)).toBe("Crack the eggs: A dozen or so");
     expect(next({ ...starred, puzzles: EGG_YARDS.map((l) => l.id) })).toBe("The foxes' turn: First night out");
     expect(next({ ...puzzled, feats: { 1: true } })).toBe("Night 2: hold it with 16 chickens or fewer");
     const met = { ...puzzled, feats: each(all, true), hard: { 1: true, 2: true } };
-    expect(nextGoal(met, TODAY)).toMatchObject({ line: "Hold Night 3 the hard way", start: { level: 3, hard: true } });
+    expect(nextGoal(met, TODAY)).toMatchObject({ line: "Hold Night 3 on Hard", start: { level: 3, hard: true } });
   });
 
   it("never runs out: today's yard, and then the longest night", () => {

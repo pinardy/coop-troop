@@ -3,8 +3,11 @@ import type { Mods } from "../core/stats";
 import { FLOCK } from "./flock";
 import { HZ, ROWS } from "../nights/levels";
 import { costOf, modsFor } from "../core/stats";
+import { spentOn } from "../core/doings";
+import { ribbonsOff } from "../nights/boons";
 import { spoil } from "../core/undo";
 import { READY, birdAt } from "../core/yard";
+import { firstPower } from "./powers";
 
 // Somewhere for corn to go once the yard is full: promoting a bird, and building a bale back up.
 
@@ -74,8 +77,8 @@ export const THORNY = 11;
 
 export const rankMods = (kind: FlockId, rank: Rank = 1): Partial<Mods> => (rank && RANKS[kind]?.[rank - 1].mods) || {};
 
-/** Two of her, at tonight's price. */
-export const promotePrice = (g: Game, b: Bird) => costOf(g, b.kind) * 2;
+/** Two of her, at tonight's price, less whatever ribbons have been marked down by. */
+export const promotePrice = (g: Game, b: Bird) => Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons)) / 5) * 5;
 
 /** Why a bird cannot be promoted, or "" when she can: there is no corn on a belt night, some are used up in one go, once is all, or it costs too much. */
 export function whyNotPromote(g: Game, b: Bird): "" | "over" | "belt" | "once" | "done" | "corn" {
@@ -93,12 +96,14 @@ export function promote(g: Game, row: number, col: number, rank: 1 | 2 = 1): boo
   const price = promotePrice(g, b);
   g.corn -= price;
   b.paid += price;
+  spentOn(g, b.kind, price);
   b.rank = rank;
   spoil(g, b.id);
   b.maxHp = Math.round(FLOCK[b.kind].hp * modsFor(g, b.kind, b).hp);
   b.hp = b.maxHp;
   // What she is already waiting for comes sooner too, or Goldie would seem no quicker for half a minute.
   b.cd = Math.round(b.cd * (rankMods(b.kind, rank).pace ?? 1));
+  b.power = firstPower(b.kind);
   g.tally.promoted++;
   g.events.push({ type: "promote", row, col, kind: b.kind });
   return true;
@@ -107,8 +112,8 @@ export function promote(g: Game, row: number, col: number, rank: 1 | 2 = 1): boo
 const REBUILD = 200;
 const REBUILD_MORE = 100;
 
-/** Each bale built back up makes the next one dearer, in whichever lane it is. */
-export const rebuildPrice = (g: Game) => REBUILD + REBUILD_MORE * g.bales.reduce((n, b) => n + (b.rebuilt ?? 0), 0);
+/** Each bale built back up makes the next one dearer, in whichever lane it is. The one Easy puts back in a lane is not counted. */
+export const rebuildPrice = (g: Game) => REBUILD + REBUILD_MORE * g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0);
 
 /** Why a bale cannot be built back up, or "" when it can. A raider whose nose is past the grass is standing where it goes. */
 export function whyNotRebuild(g: Game, row: number): "" | "over" | "belt" | "standing" | "raider" | "corn" {

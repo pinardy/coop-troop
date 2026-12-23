@@ -1,12 +1,14 @@
 import type { FlockId, Game, Raider, RaiderId } from "../../game/core/types";
 import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
+import { bendOf, endsIn } from "../../game/nights/crossing";
+import { laneName } from "../../game/guide/loss";
 import { ROWS } from "../../game/nights/levels";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { fogAt } from "../../game/core/sight";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
-import { upgradeOf } from "../../game/birds/upgrades";
+import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
@@ -50,6 +52,11 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants three throwers in the lane."]],
   mole: [["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"], ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."]],
   wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants everything you have in the lane."]],
+  coat: [["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."]],
+  rats: [["Two of them. See it off and there are two rats."], ["Ziggy's quills go through both.", "ziggy"], ["Tom holds them while the eggs land.", "tom"]],
+  rat: [["Quick, and two eggs see it off."]],
+  hedgehog: [["Patches up every raider near it, but not itself."], ["Ziggy's quills go through to it.", "ziggy"], ["Duke's boots land on it.", "duke"], ["Dizzy from Rusty's crow, it can do nothing.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See off whoever is in front, and it is next."]],
+  newt: [["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."]],
   reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
 };
@@ -82,12 +89,13 @@ const JOB: Record<FlockId, string> = {
 const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod" } as const;
 
 const secs = (s: number) => String(Math.round(s * 10) / 10);
+const gap = (s: number) => (secs(s) === "1" ? "second" : `${secs(s)} seconds`);
 
 /** What she throws or does, and how often, with her upgrade and any boons counted in. */
 export function doesWhat(g: Game, k: FlockId): string {
   const m = modsFor(g, k);
   const t = THROWS[k];
-  if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${secs(t.every * m.pace)} seconds, ${Math.round(t.dmg * m.dmg)} each.`;
+  if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${gap(t.every * m.pace)}, ${Math.round(t.dmg * m.dmg)} each.`;
   if (k === "goldie") return `${cobValue(g)} corn every ${Math.round(GOLDIE_EVERY * m.pace)} seconds.`;
   if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
   if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
@@ -115,9 +123,9 @@ const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : 0);
 const THUMB = 35;
 
 /** The middle of a raider, as it is drawn. */
-const middle = (l: Layout, r: Raider) => ({
+const middle = (g: Game, l: Layout, r: Raider) => ({
   x: l.fx + r.x * CELL + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2),
-  y: standY(l, r.row) - aloft(r) - (r.under ? 6 : raiderHeight(r.kind) / 2),
+  y: standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - aloft(r) - (r.under ? 6 : raiderHeight(r.kind) / 2),
 });
 
 /** The raider under a point: the nearest, if there are several. Not one that is lost in the fog. */
@@ -126,7 +134,7 @@ export function raiderAt(g: Game, l: Layout, x: number, y: number): Raider | nul
   let near = Infinity;
   for (const r of g.raiders) {
     if (r.hp <= 0 || r.x + 0.3 > fogAt(g, r.row)) continue;
-    const at = middle(l, r);
+    const at = middle(g, l, r);
     const dx = Math.max(0, Math.abs(x - at.x) - Math.max(0, raiderLength(r.kind) / 2 - THUMB));
     const dy = Math.max(0, Math.abs(y - at.y) - Math.max(0, raiderHeight(r.kind) / 2 - THUMB));
     if (dx > THUMB + 4 || dy > THUMB + 8) continue;
@@ -172,20 +180,24 @@ interface Content {
   facts: string[];
   price: number | null;
   lines: string[];
-  star: string;
+  /** A line with a star to it for each upgrade she has. */
+  stars: string[];
   face: RaiderId | null;
   bars: { now: number; full: number; color: string; word: string }[];
 }
 
 function content(g: Game, ui: Ui, d: Detail): Content | null {
-  const blank = { side: "", facts: [], price: null, star: "", face: null, bars: [] };
+  const blank = { side: "", facts: [], price: null, stars: [], face: null, bars: [] };
   if (d.kind === "raider") {
     const r = g.raiders.find((o) => o.id === d.id);
     if (!r || r.hp <= 0) return null;
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
-    const lines = g.nests || ui.pack ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
+    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
+    // Where the paths cross, what most wants knowing is where this one will come out.
+    const end = endsIn(g.level.terrain, r);
+    if (end !== r.row) lines.push(`Its path crosses into ${laneName(end)}.`);
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
     const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
@@ -197,16 +209,17 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   if (raider) {
     const def = RAIDERS[raider];
     const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
-    return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: sendPrice(g, raider) ?? null, facts, lines: [ERRAND[raider] ?? ""] };
+    // In the sandbox the player is on both sides of it, and wants to know what to do about them.
+    const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
+    return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: g.sand ? null : sendPrice(g, raider) ?? null, facts, lines };
   }
   if (!bird) return null;
   const def = FLOCK[bird];
-  const has = upgradeOf(g, bird);
-  const up = has ? `${has.name}: ${has.line}` : "";
+  const stars = upgradesOf(g, bird).map((u) => `${u.name}: ${u.line}`);
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   const lines = [doesWhat(g, bird), JOB[bird]];
-  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${up}`, w: 410, title: def.name, side: def.role, price, facts, lines, star: up };
+  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars };
 }
 
 /** Breaks a line to fit. */
@@ -249,7 +262,7 @@ export class DetailView {
       y = BAR_H + 14;
     } else {
       const r = g.raiders.find((o) => o.id === d.id)!;
-      tip = middle(l, r).x;
+      tip = middle(g, l, r).x;
       if (this.about !== d.id) this.x = tip - w / 2;
       this.about = d.id;
       this.x = Math.max(EDGE, Math.min(most, Math.max(tip - w + 34, Math.min(tip - 34, this.x))));
@@ -279,10 +292,11 @@ export class DetailView {
     const w = (this.w = Math.min(WIDEST, Math.max(c.w, ...c.lines.map((s) => Math.ceil(pen.measureText(s).width) + PAD * 2 + 2))));
     const inner = w - PAD * 2;
     const lines = c.lines.flatMap((s) => wrap(pen, s, inner));
-    const star = c.star ? wrap(pen, c.star, inner - 26) : [];
+    const stars = c.stars.map((s) => wrap(pen, s, inner - 26));
+    const starred = stars.reduce((n, s) => n + s.length * 26, 0);
     const head = c.face ? 38 + c.bars.length * 21 : 40;
     const facts = c.facts.length ? 30 : 0;
-    this.h = PAD - 4 + head + facts + lines.length * 26 + (star.length ? star.length * 26 + 8 : 0) + 10;
+    this.h = PAD - 4 + head + facts + lines.length * 26 + (starred ? starred + 8 : 0) + 10;
     // The five below are the shadow.
     this.picture.wipe(w * k, (this.h + 5) * k, k);
     fillRound(pen, 0, 5, w, this.h, 18, "rgba(20,8,2,0.3)");
@@ -324,8 +338,8 @@ export class DetailView {
       text(pen, s, PAD, y + 18, LINE, INK, "left", 500, 0);
       y += 26;
     }
-    if (star.length) {
-      y += 6;
+    if (starred) y += 6;
+    for (const star of stars) {
       drawStar(pen, PAD + 9, y + 12, 9, STRAW_DEEP);
       for (const s of star) {
         text(pen, s, PAD + 26, y + 18, LINE, INK, "left", 500, 0);

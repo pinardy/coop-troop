@@ -6,6 +6,7 @@ import { inBarrow, rolling, wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
+import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
 import { COLS, HZ, ROWS, isPond } from "../nights/levels";
 import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
@@ -50,8 +51,12 @@ export interface BotOptions {
   rank?: 1 | 2;
   /** Leave the wheelbarrow where it is. */
   still?: boolean;
+  /** Tap popcorn too. It leaves it alone otherwise, so that what it can hold is what a player can without. */
+  popcorn?: boolean;
   /** Cards to leave on the belt. */
   leave?: readonly FlockId[];
+  /** Use every promoted bird's power as soon as it would do something. */
+  powers?: boolean;
 }
 
 const LANES = Array.from({ length: ROWS }, (_, row) => row);
@@ -95,10 +100,11 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     takeBoon(g, g.offer[0]);
     return;
   }
-  for (const d of [...g.drops]) if (d.landed && d.life < 600) collect(g, d.id);
+  for (const d of [...g.drops]) if (d.landed && d.life < 600 && (!d.pop || opts.popcorn)) collect(g, d.id);
   if (g.tick % 20 !== 0) return;
   if (g.eggs?.length) crackOne(g);
   if (g.gold > 0) spendGold(g);
+  if (opts.powers) for (const b of g.birds) if (b.rank) doPower(g, b.row, b.col);
   if (g.belt) return beltBot(g, opts);
   const capped = opts.cap !== undefined && g.tally.placed >= opts.cap;
   const can = (k: FlockId) => flock.includes(k) && g.recharge[k] <= 0 && g.corn >= costOf(g, k) && (!capped || k === "pepper");
@@ -181,7 +187,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   // Something for the big ones to chew on.
   for (const n of need) {
-    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "reynard"].includes(r.kind));
+    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "reynard"].includes(r.kind));
     if (!heavy || !can("tom") || count("tom", n.row) > 0) continue;
     const col = spot(g, "tom", n.row, 6, 4);
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }

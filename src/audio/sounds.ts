@@ -170,6 +170,17 @@ const SFX = {
     crow(c, 0, 392, 0.09);
     noise(c, { dur: 0.6, gain: 0.1, filter: 300, sweepTo: 5000, type: "bandpass" });
   },
+  // A chicken's power: a quick run up, and a flourish.
+  power: (c) => {
+    [523, 659, 988].forEach((f, i) => tone(c, { wave: "square", from: f, at: i * 0.06, dur: i === 2 ? 0.22 : 0.08, gain: 0.055 }));
+    bok(c, 0.05, 1100, 0.09);
+    noise(c, { dur: 0.25, gain: 0.08, filter: 500, sweepTo: 3600, type: "bandpass" });
+  },
+  // And one that has come back. Quiet, because in a full yard there are a good many.
+  ready: (c) => {
+    tone(c, { from: 1318, dur: 0.12, gain: 0.03 });
+    tone(c, { from: 1760, at: 0.08, dur: 0.2, gain: 0.03 });
+  },
   round: (c) => {
     tone(c, { wave: "square", from: 392, dur: 0.12, gain: 0.06 });
     tone(c, { wave: "square", from: 523, at: 0.13, dur: 0.2, gain: 0.06 });
@@ -201,6 +212,15 @@ const SFX = {
       noise(c, { at: i * 0.15, dur: 0.07, gain: 0.1, filter: 1800, type: "bandpass" });
     }
   },
+  // A pair of rats, neither of them pleased.
+  squeak: (c) => {
+    for (const [at, from] of [[0, 1900], [0.08, 2300]]) tone(c, { wave: "triangle", from, to: from * 1.35, at, dur: 0.07, gain: 0.06 });
+  },
+  // Leaves off a stalk, and something made better.
+  leaves: (c) => {
+    noise(c, { dur: 0.1, gain: 0.05, filter: 3200, type: "bandpass" });
+    tone(c, { wave: "triangle", from: 523, to: 659, at: 0.06, dur: 0.14, gain: 0.05 });
+  },
   // A wheel over sleepers, wanting oil.
   roll: (c) => {
     for (let i = 0; i < 4; i++) noise(c, { at: i * 0.08, dur: 0.06, gain: 0.13, filter: 420, type: "bandpass" });
@@ -211,6 +231,20 @@ const SFX = {
   look: (c) => {
     tone(c, { wave: "triangle", from: 880, to: 990, dur: 0.1, gain: 0.13 });
     tone(c, { wave: "triangle", from: 1320, to: 1480, at: 0.11, dur: 0.17, gain: 0.13 });
+  },
+  // A rattle in a hot pan: popcorn, come down in the yard.
+  kernels: (c) => {
+    [0, 0.07, 0.12, 0.2].forEach((at, i) => {
+      noise(c, { at, dur: 0.035, gain: 0.16, filter: 2400 + i * 350, type: "bandpass" });
+      tone(c, { from: 620 + i * 120, to: 980 + i * 120, at, dur: 0.05, gain: 0.12 });
+    });
+  },
+  // And in the hand: a run of pops going up, and the corn after it.
+  popcorn: (c) => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => {
+      noise(c, { at: i * 0.045, dur: 0.03, gain: 0.14, filter: 3000, type: "bandpass" });
+      tone(c, { wave: "triangle", from: f, to: f * 1.12, at: i * 0.045, dur: 0.09, gain: 0.1 });
+    });
   },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {

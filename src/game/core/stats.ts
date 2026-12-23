@@ -23,9 +23,11 @@ export interface Mods {
 const FIELDS = ["dmg", "pace", "hp", "cost", "recharge"] as const;
 
 /** Everything that applies to a kind of bird, or to one bird if she is given. */
-export function modsFor(g: Game, kind: FlockId, b?: Bird): Mods {
+export function modsFor(g: Game, kind: FlockId, b?: Pick<Bird, "rank">): Mods {
   const out: Mods = { dmg: 1, pace: 1, hp: 1, cost: 1, recharge: 1, reach: 0 };
-  for (const m of [g.upgrades.includes(kind) ? upgradeMods(kind, g.second.includes(kind)) : null, b?.rank ? rankMods(kind, b.rank) : null, g.boons.length ? boonMods(g.boons, kind) : null]) {
+  const has = g.upgrades.includes(kind);
+  const second = g.second.includes(kind);
+  for (const m of [has ? upgradeMods(kind, second) : null, has && g.both.includes(kind) ? upgradeMods(kind, !second) : null, b?.rank ? rankMods(kind, b.rank) : null, g.boons.length ? boonMods(g.boons, kind) : null]) {
     if (!m) continue;
     for (const f of FIELDS) out[f] *= m[f] ?? 1;
     out.reach += m.reach ?? 0;
@@ -34,7 +36,7 @@ export function modsFor(g: Game, kind: FlockId, b?: Bird): Mods {
 }
 
 /** Prices stay on the fives, like the corn. */
-export const costOf = (g: Game, kind: FlockId) => Math.round((FLOCK[kind].cost * modsFor(g, kind).cost) / 5) * 5;
+export const costOf = (g: Game, kind: FlockId) => Math.round((FLOCK[kind].cost * modsFor(g, kind).cost * (g.level.price ?? 1)) / 5) * 5;
 /** Seconds before she can be called out again. */
 export const rechargeOf = (g: Game, kind: FlockId) => FLOCK[kind].recharge * modsFor(g, kind).recharge * (g.level.weary ?? 1);
 export const hpOf = (g: Game, kind: FlockId) => Math.round(FLOCK[kind].hp * modsFor(g, kind).hp);

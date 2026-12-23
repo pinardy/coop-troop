@@ -131,7 +131,7 @@ export function Settings({ save, pair = false, onChange, onInstall, onBack, chil
             <Slider name="Music volume" value={save.music ? Math.round(save.musicVol * 10) : 0} onSet={volume("music", "musicVol")} />
           </section>
           <section>
-            {!pair && <Switch name="Corn picks itself up" icon="corn" line="No need to tap it." on={save.auto} onFlip={flip("auto")} />}
+            {!pair && <Switch name="Corn picks itself up" icon="corn" line="No need to tap it. Popcorn still wants a tap." on={save.auto} onFlip={flip("auto")} />}
             {!pair && <Switch name="Slow while placing" icon="slow" line="Half speed with a card in hand." on={save.slow} onFlip={flip("slow")} />}
             <Switch name="Screen shake" icon="shake" line="When something big goes off." on={save.shake} onFlip={flip("shake")} />
             {pair && <p className="fine">With two playing, you pick the corn up yourselves and the yard keeps one speed for both.</p>}

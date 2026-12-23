@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { FLOCK, PAIRINGS, type FlockId, type Pairing, type RaiderId } from "../../game";
+import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } from "../../game";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { drawBolt } from "../../render/hud/power";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
+import { drawPopcorn } from "../../render/yard/popcorn";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -240,18 +242,24 @@ const MORE: [string, string, Draw][] = [
     drawRosette(ctx, 31, 34, 25, 1);
     drawRosette(ctx, 70, 42, 25, 2);
   }],
-  ["Golden cobs", "See off the raider with one, then give it to a chicken.", (ctx) => drawGoldCob(ctx, 50, 50, 33, 0)],
-  ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
-  ["Upgrades", "Stars buy each chicken one of two, on The flock page. Swap or return any time.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
-  ["The hard way", "Three stars on a night opens it: no bales.", (ctx) => {
-    // Two arcs through the same two points, the second from a circle off to the right.
-    ctx.fillStyle = STRAW;
-    ctx.beginPath();
-    ctx.arc(48, 50, 42, -Math.PI * 0.3, Math.PI * 0.3, true);
-    ctx.arc(79.4, 50, 34.6, Math.PI * 0.56, -Math.PI * 0.56);
-    ctx.fill();
+  ["Powers", "Once promoted, she has one. When her bolt lights up, tap her.", (ctx) => {
+    oval(ctx, 50, 50, 42, 42, "#2b1a12");
+    oval(ctx, 50, 50, 35, 35, STRAW);
+    drawBolt(ctx, 50, 50, 35, "#2b1a12");
   }],
-  ["Puzzles", "Crack eggs, play the foxes, make a last stand, or build a yard.", (ctx) => {
+  ["Two odd cobs", "Golden: a raider drops it. Give it to a chicken. Red: popcorn, so tap it fast for " + POP_PAYS + " corn.", (ctx) => {
+    drawGoldCob(ctx, 28, 34, 22, 0);
+    drawPopcorn(ctx, 68, 64, 19, 0.72, 0);
+  }],
+  ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
+  ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
+  ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
+    ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
+      oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 20, 20, "#2b1a12");
+      oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 16, 16, fill);
+    });
+  }],
+  ["Puzzles", "Crack eggs, play the foxes, make a last stand, build a yard, or try the Sandbox.", (ctx) => {
     ctx.translate(50, 86);
     ctx.scale(1.25, 1.25);
     drawEgg(ctx, 0, 0, true, 0);
@@ -307,12 +315,14 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Ask about a card", "Hold it", "Rest on it", null],
   ["Ask about a raider", "Tap it", "", null],
   ["Promote", "Tap her", "", <><Key>U</Key> or <Key>I</Key></>],
+  ["Use her power", "Tap her, once promoted", "Rest on her to read it", <Key>Q</Key>],
   ["Shoo", "Shoo, then her", "", <Key>S</Key>],
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
+  ["Sandbox: wave, or raiders", "Under the yard", "", <><Key>←</Key> <Key>→</Key> or <Key>R</Key></>],
   ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
 ];
 

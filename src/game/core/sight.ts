@@ -9,7 +9,7 @@ import { RAIDER_ORDER } from "../raiders/raiders";
 /** The furthest a chicken will throw at a raider. */
 const THROW_TO = 9.45;
 /** Even in fog a bird sees what is nearly on top of her: this far past the middle of her square. */
-const CLOSE = 1.6;
+export const CLOSE = 1.6;
 /** How long a crow keeps the fog off, in ticks. */
 export const CLEAR_TICKS = 4 * HZ;
 /** How far into the fog Rusty can hear a raider, in squares. */

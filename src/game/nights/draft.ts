@@ -95,6 +95,7 @@ export function startDraft(g: Game) {
   const d = g.level.draft!;
   g.upgrades = [];
   g.second = [];
+  g.both = [];
   g.boons = [...d.boons];
   for (const row of d.gone) g.bales[row].state = "gone";
 }
@@ -108,7 +109,7 @@ export const draftAfter = (d: Draft, o: { spent: readonly number[]; score: numbe
 // ---- The offers ----
 
 /** Boons that are over as soon as they are taken have no yard to be taken in here, but for the bale. */
-const DRAFT_BOONS: readonly BoonId[] = ["chilli", "spade", "brambles", "honey", "laces", "yolks", "quick", "feathers", "cobs", "bale"];
+const DRAFT_BOONS: readonly BoonId[] = ["chilli", "spade", "brambles", "honey", "laces", "yolks", "quick", "feathers", "cobs", "bale", "ribbons", "wings"];
 /** Whose boon each is. The rest are for anybody. */
 const BOON_FOR: Partial<Record<BoonId, readonly FlockId[]>> = {
   chilli: ["pepper"], spade: ["shelly"], brambles: ["tom"], honey: ["clover"], laces: ["duke"], yolks: ["henrietta", "pip"],

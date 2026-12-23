@@ -24,7 +24,7 @@ describe("handicaps in the save", () => {
   });
 
   it("add up, out of all there is to be had", () => {
-    expect(HANDICAP_MOST).toBe(137);
+    expect(HANDICAP_MOST).toBe(148);
     expect(handicapTotal(readSave({ stars: each(all, 1), handicaps: { 1: 4, 8: 6, 102: 3 } }))).toBe(13);
     expect(handicapTotal(readSave({ stars: each(all, 1), handicaps: each(all, 99) }))).toBe(HANDICAP_MOST);
   });
@@ -56,7 +56,7 @@ describe("what a night held with handicaps leaves behind", () => {
     expect(after(none, night, { handicaps: 0 }).handicaps).toEqual({});
   });
 
-  it("goes with the hard way, which keeps its own mark", () => {
+  it("goes with Hard, which keeps its own mark", () => {
     const held = readSave({ stars: { 5: 3 } });
     expect(after(held, levelById(5), { hard: true, stars: 0, handicaps: 5 })).toMatchObject({ stars: { 5: 3 }, hard: { 5: true }, handicaps: { 5: 5 } });
     expect(after(held, levelById(5), { hard: true, stars: 0 })).toMatchObject({ hard: { 5: true }, handicaps: {} });
@@ -80,7 +80,7 @@ describe("what a night held with handicaps leaves behind", () => {
     const s = readSave({ stars: each(all, 1), handicaps: { 1: 11, 2: 4, 101: 6 } });
     const row = goalRows(s).find((r) => r.id === "handicaps")!;
     expect([row.have, row.want]).toEqual([21, HANDICAP_MOST]);
-    expect(row.goals).toHaveLength(13);
+    expect(row.goals).toHaveLength(14);
     expect(row.goals.slice(0, 3).map((g) => [g.points, g.most, g.done])).toEqual([[11, 11, true], [4, 11, false], [0, 11, false]]);
     expect(row.goals[10]).toMatchObject({ points: 6, most: 6, done: true, shut: "", start: { level: 101 } });
   });
@@ -108,7 +108,7 @@ describe("a night with handicaps gone back to", () => {
   const SETS: [number, boolean, HandicapId[]][] = [[3, false, ["swift"]], [8, false, ["fog", "goldie", "lean"]], [5, true, ["crowd", "weary"]], [101, false, ["weary", "fog"]], [103, false, [...HANDICAP_ORDER]], [10, false, [...HANDICAP_ORDER]]];
 
   for (const [id, hard, ids] of SETS) {
-    it(`plays out as it would have: night ${id} with ${ids.join(", ")}${hard ? ", the hard way" : ""}`, () => {
+    it(`plays out as it would have: night ${id} with ${ids.join(", ")}${hard ? ", on Hard" : ""}`, () => {
       const yard: Yard = { level: id, go: 1 };
       const level = handicapped(hard ? hardLevel(levelById(id)) : levelById(id), ids);
       const cards = pickLoadout(FLOCK_ORDER, level, level.barred ?? []);
@@ -135,7 +135,7 @@ describe("a night with handicaps gone back to", () => {
     keepNight({ level: 8, go: 1 }, { g, hard: false, handicaps: level.handicaps, loadout: [], met: [] });
     expect(nightWords(readNight(nightText()!)!)).toBe("Night 8, 2 handicaps, wave 1");
     keepNight({ level: 8, go: 1 }, { g: newGame(handicapped(hardLevel(levelById(8)), ["fog"]), 1), hard: true, handicaps: ["fog"], loadout: [], met: [] });
-    expect(nightWords(readNight(nightText()!)!)).toBe("Night 8, the hard way, 1 handicap, before the first wave");
+    expect(nightWords(readNight(nightText()!)!)).toBe("Night 8, on Hard, 1 handicap, before the first wave");
   });
 
   it("drops what a night does not take, and never lets Goldie out of one she is kept in from", () => {

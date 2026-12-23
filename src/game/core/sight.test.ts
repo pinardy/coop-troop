@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
-  CLEAR_TICKS, COLS, FLOCK, FLOCK_ORDER, HZ, LEVELS, RAIDERS, ROWS, dailyLevel, fogAt, newGame, nextWave, settle, whoComes,
-  type FlockId, type RaiderId, type Terrain,
+  CLEAR_TICKS, COLS, FLOCK, FLOCK_ORDER, HZ, LEVELS, RAIDERS, ROWS, dealtLevel, fogAt, newGame, nextWave, settle, whoComes,
+  type FlockId, type RaiderId, type Rank, type Terrain,
 } from "../index";
 import { raider, run, yard } from "../testkit";
 import type { Layer } from "../../render/yard/field";
 import { makeLayout } from "../../render/layout";
 import { Mist } from "../../render/yard/mist";
-import { reachOf } from "../../render/yard/reach";
+import { gainOf, helpsOf, reachOf } from "../../render/yard/reach";
 
 const FOG: Terrain = { fog: 6 };
 
 /** Whether a bird harms a raider standing in the middle of a square, going by the engine. */
-function harms(kind: FlockId, row: number, col: number, r: number, c: number, terrain?: Terrain): boolean {
+function harms(kind: FlockId, row: number, col: number, r: number, c: number, terrain?: Terrain, rank: Rank = 0): boolean {
   const g = yard({ terrain });
-  settle(g, kind, row, col);
+  settle(g, kind, row, col).rank = rank;
   const it = raider(g, "badger", r, c + 0.5);
   it.hp = it.maxHp = 1e6;
   // Held where it is, so that what is being asked about is that square and no other.
@@ -53,6 +53,62 @@ describe("what a bird would reach", () => {
     expect(lit.filter((o) => o.row === 2 && o.col >= 3).every((o) => o.strength === 1)).toBe(true);
     for (const r of [1, 3]) expect(lit.filter((o) => o.row === r).map((o) => [o.col, o.strength])).toEqual([3, 4, 5, 6, 7, 8].map((c) => [c, 0.5]));
     expect(lit.some((o) => o.row === 0 || o.row === 4)).toBe(false);
+  });
+
+  // The four whose promotion changes who she reaches. Dot's changes who the rest can.
+  for (const [name, terrain] of [["on a clear night", undefined], ["in fog", FOG]] as const) for (const [kind, rank] of [["rusty", 1], ["rusty", 2], ["duke", 1], ["pip", 1], ["pip", 2], ["dot", 2]] as const) {
+    it(`${FLOCK[kind].name} promoted the ${rank === 1 ? "first" : "second"} way, ${name}: the same again`, () => {
+      for (const [row, col] of [[2, 1], [0, 4], [4, 6]]) {
+        const lit = reachOf(yard({ terrain }), kind, row, col, rank);
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const here = lit.find((o) => o.row === r && o.col === c);
+          if ((here && here.strength < 1) || (r === row && c === col) || (kind === "duke" && c < col)) continue;
+          expect(harms(kind, row, col, r, c, terrain, rank), `${kind} at ${row},${col} and a raider at ${r},${c}`).toBe(!!here);
+        }
+      }
+    });
+  }
+
+  it("a mother hen and a rallying cry do for just the squares lit for them", () => {
+    for (const kind of ["goldie", "rusty"] as const) for (const [row, col] of [[2, 1], [0, 4], [4, 8]]) {
+      const g = yard();
+      const lit = helpsOf(g, kind, row, col, 2);
+      settle(g, kind, row, col).rank = 2;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (r !== row || c !== col) settle(g, "henrietta", r, c).hp = 60;
+      // For Rusty to crow at.
+      if (kind === "rusty") raider(g, "badger", row, Math.min(9, col + 1.5));
+      run(g, 1.1);
+      const helped = g.birds.filter((b) => b.kind === "henrietta" && (kind === "goldie" ? b.hp > 60 : b.rally > 0)).map((b) => [b.row, b.col]);
+      expect(helped, kind).toEqual(lit.filter((o) => o.row !== row || o.col !== col).map((o) => [o.row, o.col]));
+    }
+  });
+
+  it("a big lantern lights the dark squares either side, and nothing where it is light already", () => {
+    const g = yard({ terrain: FOG });
+    expect(helpsOf(yard(), "dot", 2, 1, 2)).toEqual([]);
+    const lit = helpsOf(g, "dot", 2, 1, 2).map((o) => [o.row, o.col]);
+    const dark = () => [0, 1, 2, 3, 4].flatMap((r) => Array.from({ length: COLS }, (_, c) => [r, c]).filter(([, c]) => c >= fogAt(g, r)));
+    const before = dark();
+    settle(g, "dot", 2, 1).rank = 2;
+    const after = JSON.stringify(dark());
+    expect(lit).toEqual(before.filter((o) => !after.includes(JSON.stringify(o))));
+  });
+
+  it("what a promotion adds is only what she has not got", () => {
+    const at = (kind: FlockId, terrain?: Terrain) => {
+      const g = yard({ terrain });
+      const b = settle(g, kind, 2, 2);
+      return ([1, 2] as const).map((rank) => gainOf(g, b, rank));
+    };
+    const [voice, rally] = at("rusty");
+    expect(voice.filter((o) => o.strength === 1).map((o) => o.col)).toEqual([6, 6, 6]);
+    expect(rally).toHaveLength(27);
+    expect(at("pip").map((o) => [...new Set(o.map((c) => c.row))])).toEqual([[], [1, 3]]);
+    expect(at("henrietta")).toEqual([[], []]);
+    // A wider jolt only carries further where the fog stops him short.
+    expect(at("duke")).toEqual([[], []]);
+    expect(at("duke", FOG)[0].map((o) => o.col)).toEqual([7, 7, 7]);
+    expect(at("goldie").map((o) => o.length)).toEqual([0, 9]);
   });
 
   it("Goldie, Tom and Shelly have only the square they stand on", () => {
@@ -212,7 +268,7 @@ describe("the fog on the screen", () => {
 describe("the daily yard", () => {
   const year = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
 
-  it("is what it always was on a day without fog", () => {
+  it("is what it always was on a day without fog, before its twist", () => {
     const was: Record<string, [FlockId[], number, Terrain, RaiderId[]]> = {
       "2026-12-27": [["goldie", "shelly", "pepper", "puddles", "pip", "duke"], 13, { pond: [2], mud: [[0, 4], [4, 6], [0, 6], [3, 6]] }, ["fox", "mole", "hawk", "weasel", "badger"]],
       "2026-12-28": [["goldie", "henrietta", "tom", "puddles", "rusty", "duke"], 13, { pond: [2], mud: [[3, 5], [3, 6], [4, 5], [3, 3]] }, ["fox", "weasel", "bucket", "hawk", "wolf"]],
@@ -221,14 +277,16 @@ describe("the daily yard", () => {
       "2027-01-03": [["goldie", "tom", "shelly", "puddles", "pip", "ziggy"], 12, { pond: [2], mud: [[3, 5], [3, 3], [0, 5], [4, 6], [3, 4]] }, ["fox", "weasel", "hawk", "magpie", "wolf"]],
     };
     for (const [key, [given, to, terrain, pool]] of Object.entries(was)) {
-      const l = dailyLevel(key);
-      expect([l.given, l.to, l.terrain, Object.keys(l.pool)]).toEqual([given, to, terrain, pool]);
+      const l = dealtLevel(key);
+      // From the first of these on there can also be one of the raiders with tricks, which come out of a box of their own.
+      const known = Object.keys(l.pool).filter((k) => !["coat", "hedgehog", "newt"].includes(k));
+      expect([l.given, l.to, l.terrain, known]).toEqual([given, to, terrain, pool]);
     }
   });
 
   it("deals Dot on some foggy days, and never on others", () => {
-    const foggy = year.map(dailyLevel).filter((l) => l.terrain?.fog !== undefined);
-    const clear = year.map(dailyLevel).filter((l) => l.terrain?.fog === undefined);
+    const foggy = year.map(dealtLevel).filter((l) => l.terrain?.fog !== undefined);
+    const clear = year.map(dealtLevel).filter((l) => l.terrain?.fog === undefined);
     const dealt = foggy.filter((l) => l.given!.includes("dot")).length;
     expect(dealt / foggy.length).toBeGreaterThan(0.3);
     expect(dealt / foggy.length).toBeLessThan(0.7);

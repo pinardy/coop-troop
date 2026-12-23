@@ -116,6 +116,14 @@ const PICTURES = {
       <path d="M8.8 14.6l.9-4 3.6 3z" fill={FOX} />
     </>
   ),
+  sand: (
+    <>
+      <path d="M1 21.5c1.6-5.6 5-9 8.6-9 2.6 0 3.6 1.8 5.6 1.8 3.4 0 6.2 2.6 7.8 7.2z" fill={GOLD} />
+      <path d="M14.6 13.2L19.3 3.6" {...line(BODY, 2.4)} />
+      <path d="M16.8 2.3l5 2.4" {...line(BODY, 2.6)} />
+      <path d="M11.8 11.6l5 2.5-1 3.1c-.7 1.9-2.6 3-4.3 2.9-.9-1.7-1.2-3.6-.4-5.3z" fill={RED} />
+    </>
+  ),
   edit: (
     <>
       <path d="M2 22l1.6-6.6L15.7 3.2l5.1 5.1L8.6 20.4z" fill={BODY} />
@@ -209,7 +217,13 @@ const PICTURES = {
   // What a night can be.
   star: <path d="M12 1.8l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2L1.6 9.4l7.2-1z" fill={GOLD} stroke={GOLD} strokeWidth="1.2" strokeLinejoin="round" />,
   feat: <path d="M12 .8c1.2 6.8 4.4 10 11.2 11.2-6.8 1.2-10 4.4-11.2 11.2C10.8 16.4 7.6 13.2.8 12 7.6 10.8 10.8 7.6 12 .8z" fill={GOLD} />,
-  hard: <path d="M9.8 3.2A9.5 9.5 0 1 0 20.7 15A7.8 7.8 0 0 1 9.8 3.2z" fill={BODY} />,
+  hard: (
+    <>
+      <path d="M5.5 1h5l3 8.5-5 2zM18.5 1h-5l-3 8.5 5 2z" fill={RED} />
+      <circle cx="12" cy="15.8" r="7.2" fill={GOLD} />
+      <circle cx="12" cy="15.8" r="4.4" {...line(CUT, 1.4)} />
+    </>
+  ),
   handicap: <path d="M8.6 2.4h6.8v6.2h6.2v6.8h-6.2v6.2H8.6v-6.2H2.4V8.6h6.2z" fill={GOLD} stroke={GOLD} strokeWidth="1.2" strokeLinejoin="round" />,
   market: (
     <>
@@ -233,6 +247,14 @@ const PICTURES = {
       <path d="M5 5.4h17.8c.6 0 1 .4 1 1s-.4 1-1 1H5c-.6 0-1-.4-1-1s.4-1 1-1z" fill={BODY} />
       <circle cx="17.3" cy="18" r="4.4" fill={BODY} />
       <circle cx="17.3" cy="18" r="1.7" fill={CUT} />
+    </>
+  ),
+  /** Two paths that cross, one over the other. */
+  cross: (
+    <>
+      <path d="M1.5 17.5h4c5 0 8-11 13-11h4" {...line(SHADE, 4.6)} />
+      <path d="M1.5 6.5h4c5 0 8 11 13 11h4" {...line(CUT, 7)} />
+      <path d="M1.5 6.5h4c5 0 8 11 13 11h4" {...line(GOLD, 4.6)} />
     </>
   ),
   endless: <path d="M12 12C9.8 8.7 8.3 7.2 6.2 7.2a4.8 4.8 0 0 0 0 9.6c2.1 0 3.6-1.5 5.8-4.8s3.7-4.8 5.8-4.8a4.8 4.8 0 0 1 0 9.6c-2.1 0-3.6-1.5-5.8-4.8z" {...line(BODY, 3.2)} />,
@@ -328,6 +350,14 @@ const PICTURES = {
       <path d="M12 4.5c5 0 8.7 3.2 11 7.5-2.3 4.3-6 7.5-11 7.5S3.3 16.3 1 12c2.3-4.3 6-7.5 11-7.5z" fill={BODY} />
       <circle cx="12" cy="12" r="4.6" fill={CUT} />
       <circle cx="13.6" cy="10.4" r="1.4" fill={BODY} />
+    </>
+  ),
+  tally: (
+    <>
+      <path d="M2.5 21.5h19" {...line(BODY, 2.6)} />
+      <rect x="3.6" y="11.5" width="4.4" height="7.4" rx="1.2" fill={RED} />
+      <rect x="9.8" y="3" width="4.4" height="15.9" rx="1.2" fill={GOLD} />
+      <rect x="16" y="7.6" width="4.4" height="11.3" rx="1.2" fill={BODY} />
     </>
   ),
 } satisfies Record<string, ReactNode>;

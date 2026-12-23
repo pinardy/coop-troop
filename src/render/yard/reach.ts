@@ -1,4 +1,4 @@
-import type { FlockId, Game } from "../../game/core/types";
+import type { Bird, FlockId, Game, Rank } from "../../game/core/types";
 import { COLS, ROWS } from "../../game/nights/levels";
 import { BOOT_REACH, PEPPER_REACH, RUSTY_REACH, THROWS } from "../../game/core/engine";
 import { fogAt, seesTo } from "../../game/core/sight";
@@ -17,13 +17,15 @@ export interface Reached {
   strength: 1 | 0.5;
   /** Lost in the fog just now, so it has to be drawn over it. */
   fog: boolean;
+  /** She does something for whoever stands there, and nothing to raiders. */
+  aid?: true;
 }
 
-/** The squares `kind` would reach if she stood on this one. */
-export function reachOf(g: Game, kind: FlockId, row: number, col: number): Reached[] {
+/** The squares `kind` would reach if she stood on this one, or, given a `rank`, if she had been promoted that way. */
+export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: Rank = 0): Reached[] {
   const out: Reached[] = [];
   const mid = col + 0.5;
-  const { reach } = modsFor(g, kind);
+  const { reach } = modsFor(g, kind, { rank });
   /** Adds the squares of a lane that lie between two points on it, unless they are there already. */
   const lane = (r: number, from: number, to: number, most: 1 | 0.5 = 1) => {
     if (r < 0 || r >= ROWS) return;
@@ -42,23 +44,45 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number): Reach
     // Her lantern comes with her, so Dot sees all of a lane that is still dark.
     const far = seesTo(g, row, col, kind === "dot");
     lane(row, col + 0.15, far);
+    // Side eggs go when there is something to be seen in the lanes beside, from where she stands.
+    if (kind === "pip" && rank === 2) for (const r of [row - 1, row + 1]) lane(r, col + 0.15, seesTo(g, r, col));
     // A boot lands a little short of what it is thrown at, and jolts either side of where it lands.
     if (kind === "duke") for (const r of [row, row - 1, row + 1]) lane(r, col, far - 0.3 + BOOT_REACH + reach, 0.5);
   } else lane(row, col, col + 1);
   return out;
 }
 
+/** The squares where a promoted bird does something for the others: heals them, hurries them, or lights the fog for them. */
+export function helpsOf(g: Game, kind: FlockId, row: number, col: number, rank: Rank): Reached[] {
+  if (rank !== 2) return [];
+  const out: Reached[] = [];
+  for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) for (let c = 0; c < COLS; c++) {
+    const fog = c >= fogAt(g, r);
+    // A mother hen does for the squares all round her. A rallying cry is heard from end to end of three lanes, and a big lantern lights them as far as they are dark.
+    if (kind === "goldie" ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });
+  }
+  return out;
+}
+
+/** What one of her two promotions would add for a bird where she stands: squares she does not reach now, or reaches only in part, and squares she would help. */
+export function gainOf(g: Game, b: Pick<Bird, "kind" | "row" | "col">, rank: 1 | 2): Reached[] {
+  const now = reachOf(g, b.kind, b.row, b.col);
+  const helps = helpsOf(g, b.kind, b.row, b.col, rank);
+  const more = reachOf(g, b.kind, b.row, b.col, rank).filter((o) => !now.some((n) => n.row === o.row && n.col === o.col && n.strength >= o.strength));
+  return [...helps, ...more.filter((o) => !helps.some((h) => h.row === o.row && h.col === o.col))];
+}
+
 const EDGE = 3;
 
-/** Lights the squares, with a line round the outside of them. `fog` picks which: those on the grass go under the birds, and those in the fog over it. */
-export function drawReach(ctx: Ctx, l: Layout, cells: readonly Reached[], fog: boolean) {
+/** Lights the squares, with a line round the outside of them. `fog` picks which: those on the grass go under the birds, and those in the fog over it. `ink` is a colour of their own, as "r,g,b". */
+export function drawReach(ctx: Ctx, l: Layout, cells: readonly Reached[], fog: boolean, ink?: string) {
   const has = (row: number, col: number) => cells.some((c) => c.row === row && c.col === col && c.strength === 1);
   const mine = cells.filter((c) => c.fog === fog);
   if (!mine.length) return;
   // Cream shows up on grass, mud and water. Fog is nearly as pale, so there it is straw.
-  const [full, part] = fog ? ["rgba(240,194,79,0.42)", "rgba(240,194,79,0.2)"] : ["rgba(255,246,227,0.26)", "rgba(255,246,227,0.17)"];
+  const [full, part] = ink ? [`rgba(${ink},0.46)`, `rgba(${ink},0.26)`] : fog ? ["rgba(240,194,79,0.42)", "rgba(240,194,79,0.2)"] : ["rgba(255,246,227,0.26)", "rgba(255,246,227,0.17)"];
   for (const c of mine) {
-    ctx.fillStyle = c.strength === 1 ? full : part;
+    ctx.fillStyle = c.strength === 1 && !c.aid ? full : part;
     ctx.fillRect(l.fx + c.col * CELL, l.fy + c.row * CELL, CELL, CELL);
   }
   ctx.beginPath();
@@ -76,7 +100,7 @@ export function drawReach(ctx: Ctx, l: Layout, cells: readonly Reached[], fog: b
     if (!has(c.row - 1, c.col)) { ctx.moveTo(left, y0); ctx.lineTo(right, y0); }
     if (!has(c.row + 1, c.col)) { ctx.moveTo(left, y1); ctx.lineTo(right, y1); }
   }
-  ctx.strokeStyle = fog ? "rgba(255,246,227,0.85)" : "rgba(255,246,227,0.7)";
+  ctx.strokeStyle = ink ? `rgba(${ink},0.95)` : fog ? "rgba(255,246,227,0.85)" : "rgba(255,246,227,0.7)";
   ctx.lineWidth = EDGE;
   ctx.stroke();
 }

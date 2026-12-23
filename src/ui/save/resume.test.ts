@@ -46,7 +46,7 @@ const whole = ({ level, ...rest }: Game) => JSON.stringify([level, { ...rest, ev
 const YARDS: [string, Yard, boolean][] = [
   ["a night with fog and moles", { level: 8, go: 1 }, false],
   ["the last night, with its boss", { level: 10, go: 1 }, false],
-  ["a night the hard way", { level: 5, go: 1 }, true],
+  ["a night on Hard", { level: 5, go: 1 }, true],
   ["Market day", { level: 101, go: 1 }, false],
   ["a cloudburst", { level: 102, go: 1 }, false],
   ["a night with a wheelbarrow", { level: 103, go: 1 }, false],
@@ -87,6 +87,43 @@ describe("a night gone back to", () => {
     while (!g.offer && g.status === "playing") tick(g, yard);
     keep(yard, g);
     expect(waitingNight()!.g.offer).toEqual(g.offer);
+  });
+});
+
+describe("a night kept from before there was popcorn or anyone counted who did what", () => {
+  it("is gone back to, with the counting begun from there", () => {
+    const yard = { level: 8, go: 1 };
+    const g = start(yard);
+    play(g, yard, 60 * HZ);
+    keep(yard, g);
+    const old = JSON.parse(nightText()!);
+    delete old.g.pop;
+    delete old.g.tally.did;
+    for (const b of old.g.birds) delete b.did;
+    for (const s of old.g.shots) delete s.thrower;
+    const back = readNight(JSON.stringify(old))!;
+    expect(back.g.birds.length).toBe(g.birds.length);
+    expect(back.g.pop).not.toBeNull();
+    expect(back.g.tally.did.henrietta).toEqual({ dealt: 0, earned: 0, helped: 0, n: g.tally.calls.henrietta, spent: 0 });
+    play(back.g, yard, 60 * HZ);
+    expect(back.g.tally.did.henrietta!.dealt).toBeGreaterThan(0);
+  });
+
+  it("is dropped if what is kept of either makes no sense", () => {
+    const yard = { level: 8, go: 1 };
+    const g = start(yard);
+    play(g, yard, 60 * HZ);
+    keep(yard, g);
+    const spoilt = (how: (g: Game) => void) => {
+      const o = JSON.parse(nightText()!);
+      how(o.g);
+      return readNight(JSON.stringify(o));
+    };
+    expect(spoilt(() => {})).not.toBeNull();
+    expect(spoilt((o) => { o.pop = null; })).toBeNull();
+    expect(spoilt((o) => { o.pop!.n = -4; })).toBeNull();
+    expect(spoilt((o) => { (o.tally.did as Record<string, unknown>).nobody = o.tally.did.goldie; })).toBeNull();
+    expect(spoilt((o) => { (o.birds[0].did as unknown) = {}; })).toBeNull();
   });
 });
 
@@ -186,6 +223,24 @@ describe("what does not fit", () => {
   });
 });
 
+it("a night from before promoted chickens had powers comes back with them ready", () => {
+  const yard = { level: 8, go: 1 };
+  const g = start(yard);
+  g.corn = 5000;
+  place(g, "henrietta", 2, 2);
+  act(g, { k: "promote", row: 2, col: 2, rank: 1 });
+  play(g, yard, 5 * HZ);
+  keep(yard, g);
+  const old = JSON.parse(nightText()!);
+  const wait = old.g.birds[0].power;
+  expect(wait).toBeGreaterThan(0);
+  expect(readNight(JSON.stringify(old))!.g.birds[0].power).toBe(wait);
+  for (const b of old.g.birds) delete b.power;
+  expect(readNight(JSON.stringify(old))!.g.birds.map((b) => b.power)).toEqual(g.birds.map(() => 0));
+  old.g.birds[0].power = "soon";
+  expect(readNight(JSON.stringify(old))).toBeNull();
+});
+
 describe("a wheelbarrow that does not fit", () => {
   const yard = { level: 103, go: 1 };
   const g = start(yard);
@@ -274,7 +329,7 @@ describe("what it is called", () => {
   it("says which, and how far", () => {
     const say = (yard: Yard, hard = false) => nightWords({ yard, hard, g: start(yard, hard), loadout: [], met: [] });
     expect(say({ level: 8, go: 1 })).toBe("Night 8, before the first wave");
-    expect(say({ level: 8, go: 1 }, true)).toBe("Night 8, the hard way, before the first wave");
+    expect(say({ level: 8, go: 1 }, true)).toBe("Night 8, on Hard, before the first wave");
     expect(say({ level: 202, go: 1 })).toBe("Mixed grill");
     expect(say({ level: DEN_ID, go: 1, streak: 2 })).toBe("All night long, yard 3");
     expect(say({ level: LONG_ID, go: 1, streak: 4 })).toBe("One long night, night 5, before the first wave");

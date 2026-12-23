@@ -5,6 +5,7 @@ import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import type { About } from "../battle/words";
 import { GuestWaits } from "./Rejoin";
+import { AskWho } from "../battle/WhoDid";
 import "../../styles/versus.css";
 
 // The sheets of a versus night, where what is said goes by which side of it the player is on: the one before it,
@@ -132,7 +133,7 @@ export function VersusOver({ about, game, onAgain, onExit }: Told & { onAgain():
   const won = vsWinner(game) === pair.me;
   const { head, line } = overWords(game, pair.me, pair.pal);
   return (
-    <div className="sheet-wrap">
+    <div className="sheet-wrap"><AskWho game={game}>{(ask) => (
       <div className="sheet versus" role="dialog" aria-label={won ? "You won" : "You lost"}>
         <p className="eyebrow">Versus · {won ? "you won" : `${pair.pal} won`}</p>
         <h2>{head}</h2>
@@ -148,7 +149,8 @@ export function VersusOver({ about, game, onAgain, onExit }: Told & { onAgain():
           )}
         </div>
         {pair.me === 0 && <p className="fine">Swap, and you {game.vs!.keeper === 0 ? "have the den" : "keep the coop"} next.</p>}
+        {ask}
       </div>
-    </div>
+    )}</AskWho></div>
   );
 }

@@ -1,0 +1,103 @@
+/* Easy, Normal and Hard: the three buttons before a night, and the medals. */
+.medal {
+  display: inline-block;
+  flex: none;
+  width: 0.86em;
+  height: 0.86em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.12em currentColor;
+  opacity: 0.35;
+}
+
+.medal.won {
+  opacity: 1;
+  box-shadow: inset 0 0 0 0.1em rgba(43, 26, 18, 0.55), inset 0.1em 0.14em 0 0.08em rgba(255, 246, 227, 0.55);
+}
+
+.medal.easy.won {
+  background: #b9713a;
+}
+
+.medal.normal.won {
+  background: #cdd3da;
+}
+
+.medal.hard.won {
+  background: var(--straw);
+}
+
+.medals {
+  display: inline-flex;
+  gap: 0.18em;
+  margin-left: 0.4em;
+  font-size: 0.62em;
+  vertical-align: 0.22em;
+}
+
+/* A name is smaller than a number, so beside one they are less small. */
+.night-special .medals {
+  font-size: 0.75em;
+  vertical-align: 0.1em;
+}
+
+.difficulty {
+  display: flex;
+}
+
+.difficulty .chip {
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.difficulty .medal {
+  margin-right: 0.45em;
+}
+
+.difficulty .chip:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.difficulty .chip:last-child {
+  border-radius: 0 999px 999px 0;
+}
+
+.medal-news {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  font-weight: 600;
+  color: var(--straw);
+}
+
+.medal-news .medal {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.tally-medal {
+  white-space: nowrap;
+}
+
+.tally-medal + .tally-medal {
+  margin-left: 0.4em;
+}
+
+/* The daily yard's twist, which is the first thing to know about it. */
+.twist {
+  padding: 0.4em 0.8em 0.45em;
+  border-radius: 0.7em;
+  font-size: 0.92em;
+  color: var(--ink);
+  background: var(--straw);
+}
+
+.twist strong {
+  display: block;
+  font-size: 1.08em;
+}
+
+/* The buttons along the bottom are all to be had on one line, where the sheet is the narrow one. */
+.sheet.brief:not(.wide):has(.brief-go .difficulty) {
+  width: min(100%, 43em);
+}

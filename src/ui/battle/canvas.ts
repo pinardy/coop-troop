@@ -7,12 +7,12 @@ import { useStage } from "../common/stage";
 /** There is a mouse, and so most likely a keyboard. */
 export const fine = () => typeof matchMedia === "function" && matchMedia("(pointer: fine)").matches;
 
-/** The canvas for a yard. On a tall window the yard keeps its shape and sits in the middle, rather than growing a mile of sky. */
-export function useYardCanvas() {
+/** The canvas for a yard. On a tall window the yard keeps its shape and sits in the middle, rather than growing a mile of sky. `under` is how much is kept clear below it, in pixels. */
+export function useYardCanvas(under = 0) {
   const box = useStage();
   const w = Math.max(1, box.w);
-  const h = Math.max(1, Math.min(box.h, Math.round(box.w / 1.3)));
-  const top = Math.round((box.h - h) / 2);
+  const h = Math.max(1, Math.min(box.h - under, Math.round(box.w / 1.3)));
+  const top = Math.round((box.h - under - h) / 2);
   const sharp = Math.min(2, window.devicePixelRatio || 1);
   return {
     w, h, top, sharp,
