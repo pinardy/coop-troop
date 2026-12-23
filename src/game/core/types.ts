@@ -356,6 +356,8 @@ export interface Level {
   versus?: { keeper: Who };
   /** A yard of a run with a scratch flock, and the run as it came into it: see draft.ts. */
   draft?: Draft;
+  /** For trying things out: corn without end, and nobody comes until they are sent for. See sandbox.ts. */
+  sandbox?: true;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -363,6 +365,19 @@ export interface Versus {
   keeper: Who;
   clock: number;
   sent: number;
+}
+
+/** The sandbox: what its raids are worked out from, the wave picked to be sent next, and how the last one is going or went. */
+export interface Sand {
+  seed: number;
+  pick: number;
+  /** A wave is out, and has not been seen off or got in yet. */
+  on: boolean;
+  /** Raiders that have got into the henhouse, by lane, and the last of them. */
+  inside: number[];
+  last: { kind: RaiderId; row: number; tick: number } | null;
+  /** The tick the last wave was over at, or 0. */
+  over: number;
 }
 
 /** A card on the belt. `x` is where it is along it: 0 is the front, where it stops, and 1 a card further back. */
@@ -411,6 +426,7 @@ export type GameEvent =
   | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }
   | { type: "send"; row: number; x: number; kind: RaiderId }
   | { type: "nest"; row: number }
+  | { type: "inside"; row: number }
   | { type: "wheel"; row: number; col: number }
   | { type: "parked"; row: number; col: number }
   | { type: "won" }
@@ -478,6 +494,8 @@ export interface Game {
   mate: Purse | null;
   /** Only on a versus night: see versus.ts. */
   vs?: Versus;
+  /** Only in the sandbox: see sandbox.ts. */
+  sand?: Sand;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

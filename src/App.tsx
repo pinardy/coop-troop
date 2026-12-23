@@ -15,6 +15,7 @@ import { HowTo } from "./ui/pages/HowTo";
 import { MoveSave } from "./ui/save/MoveSave";
 import { useInstallPrompt } from "./ui/common/pwa";
 import { Puzzles } from "./ui/pages/Puzzles";
+import { Sandbox } from "./ui/sandbox/Sandbox";
 import { ReplyTab } from "./ui/together/ReplyTab";
 import { draftIn, forgetNight, keepBetween, keepNight, nightText, nightWords, waitingNight, yardFor, type Night, type Yard } from "./ui/save/resume";
 import { Settings, applySettings } from "./ui/pages/Settings";
@@ -31,7 +32,7 @@ import { yardsText } from "./ui/editor/yardcode";
 type Screen =
   /** The settings are open over the title. In a yard it is the pause that opens them. */
   | { at: "title"; settings?: boolean }
-  | { at: "nights" | "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" }
+  | { at: "nights" | "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
   /** `go` is when a link to one was opened, since the same one may be opened twice. */
   | { at: "yards"; code?: string; go?: number }
   | { at: "reply"; code: string }
@@ -73,7 +74,7 @@ export default function App({ first }: { first: Save }) {
   }, [save]);
 
   useEffect(() => {
-    if (!["yard", "yards", "tutorial"].includes(screen.at)) startMusic("menu");
+    if (!["yard", "yards", "tutorial", "sandbox"].includes(screen.at)) startMusic("menu");
   }, [screen.at]);
 
   // The same, opened in a tab with the game already in it. The screen for two sees to its own.
@@ -168,7 +169,9 @@ export default function App({ first }: { first: Save }) {
       case "nights":
         return <Nights save={save} onPick={toYard} onBack={home} />;
       case "puzzles":
-        return <Puzzles save={save} onPick={toYard} onYards={() => go({ at: "yards" })} onBack={home} />;
+        return <Puzzles save={save} onPick={toYard} onYards={() => go({ at: "yards" })} onSand={() => go({ at: "sandbox" })} onBack={home} />;
+      case "sandbox":
+        return <Sandbox save={save} settings={settingsOver} onFast={(fast) => change({ fast })} onExit={() => go({ at: "puzzles" })} />;
       case "yards":
         return (
           <Yards

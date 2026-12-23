@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
-  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
+  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
 import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
 import { stillThere } from "../../render/hud/focus";
+import { sandLayout } from "../../render/hud/sand";
 import { cellAt, makeLayout, type Layout } from "../../render/layout";
 import { Looks, lookRect } from "../../render/yard/ping";
 import { Stage } from "../../render/scene";
@@ -77,6 +78,28 @@ export interface Own {
   extra?: ReactNode;
 }
 
+/** The sandbox: what it does to a yard as that opens, how much room its strip of buttons wants under the yard, and that strip, with the sheet that is its own. */
+export interface SandYard {
+  height: number;
+  begin(g: Game): void;
+  show(at: SandAt): ReactNode;
+}
+export interface SandAt {
+  yard: LiveYard;
+  hand: ReturnType<typeof handFor>;
+  phase: Phase;
+  /** How far down the stage the yard ends. */
+  bottom: number;
+  /** The raiders are on the tray in place of the flock. */
+  raiders: boolean;
+  onRaiders(on: boolean): void;
+  /** The sheet is up over a pause. Before the yard has been started it always is. */
+  choosing: boolean;
+  onChoose(): void;
+  onStart(): void;
+  onExit(): void;
+}
+
 interface Props extends Omit<Before, "hardDone"> {
   level: Level;
   /** Whether it can be played the hard way, and whether it has been held so. */
@@ -92,6 +115,7 @@ interface Props extends Omit<Before, "hardDone"> {
   kept?: number;
   pair?: Pair;
   own?: Own;
+  sand?: SandYard;
   /** Every bird that has joined. More than six, and the player picks which to take. */
   flock: readonly FlockId[];
   /** Those with their upgrade. */
@@ -150,13 +174,15 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, flock: joined, upgrades, second, both, spend, saved, auto, fast, slow,
+  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, auto, fast, slow,
   best, featDone, handicapBest, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
-  const { w, h, top, sharp, size, at } = useYardCanvas();
+  const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>(from || pair?.kept ? "paused" : "brief");
   const [setting, setSetting] = useState(false);
+  const [choosingSand, setChoosingSand] = useState(false);
+  const [letting, setLetting] = useState(false);
   const [hard, setHard] = useState(from ? from.hard : !!hardFirst);
   /** The handicaps that are on, where the night takes them. */
   const handicaps = !pair && !own && takesHandicaps(plain);
@@ -169,8 +195,8 @@ export function Battle({
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
   const [before, setBefore] = useState<Before>({ best, featDone, hardDone, handicapBest, prize });
   /** In a versus night the keeper has the yard alone, and takes a full hand. Whoever has the den takes no chickens, and has the pack on the tray. */
-  const most = pair && !level.versus ? PAIR_CARDS : LOADOUT;
-  const pack = level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : undefined);
+  const most = sand ? flock.length : pair && !level.versus ? PAIR_CARDS : LOADOUT;
+  const pack = level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : letting ? RAIDER_ORDER : undefined);
   const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
   /** With two: whether this player is ready, and what the other has said. */
@@ -200,6 +226,7 @@ export function Battle({
     const old = run === 0 ? from : undefined;
     const g = old ? Object.assign(old.g, { level }) : newGame(level, pair ? pair.seed : (Date.now() & 0x7fffffff) ^ (run * 7919), { upgrades, second, both });
     if (level.stand && !old) for (const a of yard.stood) act(g, a);
+    sand?.begin(g);
     if (pair) {
       sitAs(g, pair.me);
       yard.lock = new Lockstep(g, pair.me, pair.seed, (m) => pair.link.send(m));
@@ -221,20 +248,22 @@ export function Battle({
     const l = makeLayout(w, h, pack?.length ?? loadout.length);
     // Whoever has the den has no use for Shoo, so the flag goes where that would be.
     if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
-    yard.layout = level.belt ? beltLayout(l, level.belt.holds) : l;
-  }, [w, h, loadout.length, level]);
+    yard.layout = level.belt ? beltLayout(l, level.belt.holds) : sand ? sandLayout(l, l.cards.length) : l;
+  }, [w, h, loadout.length, level, letting]);
   yard.phase = phase;
   yard.gone = !!pair?.gone;
   yard.ui.flock = loadout;
+  if (sand) yard.ui.pack = pack;
   yard.g.autoCollect = auto;
 
   useEffect(() => {
-    startMusic(level.endless ? "boss" : level.den ? "henhouse" : TUNE[level.time]);
+    startMusic(level.endless && !sand ? "boss" : level.den ? "henhouse" : TUNE[level.time]);
   }, [level, run]);
   useEffect(() => {
     // With the settings open the tune plays on, or there would be nothing to set its volume by.
     holdMusic(phase === "paused" && !setting);
     if (phase === "play") reunited.current = false;
+    if (phase === "play") setChoosingSand(false);
     return () => holdMusic(false);
   }, [phase, setting]);
   // With two, the other player can end the pause while they are open.
@@ -293,6 +322,7 @@ export function Battle({
         met.current.add(kind);
         if (isBoss(kind)) startMusic("boss");
       }
+      if (g.sand && !g.raiders.length) startMusic(TUNE[level.time]);
       hear(stage.consume(g, yard.layout), now);
       // All seen to. Anything in the list next time is from a tap.
       g.events.length = 0;
@@ -427,7 +457,7 @@ export function Battle({
 
   // What changes the picture from outside the ticks. A new width or height also wipes the canvas, so this
   // too is a layout effect: the fresh picture is asked for before the wiped one can be shown.
-  useLayoutEffect(() => yard.redraw(), [phase, run, w, h, sharp, loadout, pair?.gone]);
+  useLayoutEffect(() => yard.redraw(), [phase, run, w, h, sharp, loadout, letting, pair?.gone]);
   useEffect(() => {
     const fresh = () => yard.redraw();
     // Words drawn before the font arrives are in the wrong one.
@@ -567,7 +597,7 @@ export function Battle({
       {phase === "brief" && level.versus && pair && (
         <VersusBrief about={told.about} game={g} flock={flock} loadout={loadout} other={other} ready={ready} onToggle={toggle} onStart={start} onExit={onExit} />
       )}
-      {phase === "brief" && !level.versus && (
+      {phase === "brief" && !level.versus && !sand && (
         <Brief
           {...told}
           flock={flock}
@@ -588,9 +618,14 @@ export function Battle({
         />
       )}
       {phase === "paused" && setting && settings?.(() => setSetting(false))}
-      {phase === "paused" && !setting && (
+      {phase === "paused" && !setting && !choosingSand && (
         <Paused {...told} reunited={reunited.current} stays={!!onKeep} onGo={() => hand.pause(false)} onSettings={settings && (() => { play("tap"); setSetting(true); })} />
       )}
+      {sand?.show({
+        yard, hand, phase, bottom: top + h, raiders: letting, choosing: phase === "brief" || (phase === "paused" && choosingSand), onStart: start, onExit,
+        onRaiders: (on) => { hand.dropAll(); setLetting(on); },
+        onChoose: () => { hand.pause(true); setChoosingSand(true); },
+      })}
       {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} onPick={pickBoon} />}
       {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
       {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} spend={spend} hasNext={hasNext} onNext={onNext} />}
