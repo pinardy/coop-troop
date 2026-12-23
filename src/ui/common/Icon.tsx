@@ -210,6 +210,7 @@ const PICTURES = {
   star: <path d="M12 1.8l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2L1.6 9.4l7.2-1z" fill={GOLD} stroke={GOLD} strokeWidth="1.2" strokeLinejoin="round" />,
   feat: <path d="M12 .8c1.2 6.8 4.4 10 11.2 11.2-6.8 1.2-10 4.4-11.2 11.2C10.8 16.4 7.6 13.2.8 12 7.6 10.8 10.8 7.6 12 .8z" fill={GOLD} />,
   hard: <path d="M9.8 3.2A9.5 9.5 0 1 0 20.7 15A7.8 7.8 0 0 1 9.8 3.2z" fill={BODY} />,
+  handicap: <path d="M8.6 2.4h6.8v6.2h6.2v6.8h-6.2v6.2H8.6v-6.2H2.4V8.6h6.2z" fill={GOLD} stroke={GOLD} strokeWidth="1.2" strokeLinejoin="round" />,
   market: (
     <>
       <path d="M3.5 10h17v11.5h-17z" fill={SHADE} />

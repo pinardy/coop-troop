@@ -1,4 +1,4 @@
-import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, EGG_YARDS, ENDLESS, LEVELS, LONG_ID, challengeText, nightLabel, type Level } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, EGG_YARDS, ENDLESS, LEVELS, LONG_ID, challengeText, handicapMost, nightLabel, type Level } from "../../game";
 import { STARRED, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
@@ -18,13 +18,16 @@ export interface Goal {
   done: boolean;
   /** Stars so far, for the goals that go by stars. */
   stars?: number;
+  /** Handicap points so far and the most there are, for the goals that go by those. */
+  points?: number;
+  most?: number;
   /** Why it cannot be started yet, or "". */
   shut: string;
   start: Start;
 }
 
 export interface GoalRow {
-  id: "stars" | "feats" | "hard" | "together" | "eggs" | "den";
+  id: "stars" | "feats" | "hard" | "together" | "eggs" | "den" | "handicaps";
   name: string;
   have: number;
   want: number;
@@ -64,6 +67,11 @@ export function goalRows(save: Save): GoalRow[] {
   const yards = (list: readonly Level[], name: string) => list.map((l): Goal => ({
     id: l.id, line: `${name}: ${l.name}`, done: save.puzzles.includes(l.id), shut: "", start: { level: l.id },
   }));
+  // Done is every handicap the night takes, all at once. Anything short of that is so many points towards it.
+  const handicaps = STARRED.map((l): Goal => {
+    const n = save.handicaps[l.id] ?? 0, most = handicapMost(l);
+    return { id: l.id, line: `Hold ${nightLabel(l)} with handicaps on`, done: n >= most, points: n, most, shut: "", start: { level: l.id } };
+  });
   const eggs = yards(EGG_YARDS, "Crack the eggs");
   const den = yards(DEN_YARDS, "The foxes' turn");
   return [
@@ -73,6 +81,8 @@ export function goalRows(save: Save): GoalRow[] {
     { id: "together", name: "Held by two", have: count(together), want: together.length, goals: together },
     { id: "eggs", name: "Crack the eggs", have: count(eggs), want: eggs.length, goals: eggs },
     { id: "den", name: "The foxes' turn", have: count(den), want: den.length, goals: den },
+    // Last, so that the rows before it are where they were.
+    { id: "handicaps", name: "Handicaps", have: handicaps.reduce((n, g) => n + g.points!, 0), want: handicaps.reduce((n, g) => n + g.most!, 0), goals: handicaps },
   ];
 }
 

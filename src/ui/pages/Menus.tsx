@@ -5,7 +5,8 @@ import { Demo } from "./Demo";
 import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { many, nextGoal } from "./goals";
-import { STARRED, canUpgradeAny, flockOf, held, reach, streakOn, toSpend, type Save } from "../save/save";
+import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, reach, streakOn, toSpend, type Save } from "../save/save";
+import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
 import "../../styles/nights.css";
@@ -92,6 +93,7 @@ function Marks({ save, level: { id, challenge } }: { save: Save; level: Level })
     <>
       {challenge && mark("✦", save.feats[id], `Challenge: ${challengeText(challenge)}`, save.feats[id] ? "Challenge met" : "Challenge not met yet")}
       {save.stars[id] === 3 && mark("☾", save.hard[id], "The hard way: no bales", save.hard[id] ? "Held the hard way" : "Not held the hard way yet")}
+      {save.handicaps[id] > 0 && <span className="handicap-best" title="The most it has been held for with handicaps on" aria-label={`Held with ${save.handicaps[id]} in handicaps`}>{HANDICAP_SIGN} {save.handicaps[id]}</span>}
     </>
   );
 }
@@ -127,7 +129,7 @@ export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
   return (
-    <Page title="Nights" icon="nights" onBack={onBack} aside={<p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · ☾ {count((id) => save.hard[id])}</p>}>
+    <Page title="Nights" icon="nights" onBack={onBack} aside={<p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · ☾ {count((id) => save.hard[id])} · <span title={`Handicaps: the best of every night, out of ${HANDICAP_MOST}`} aria-label={`${handicapTotal(save)} in handicaps`}>{HANDICAP_SIGN} {handicapTotal(save)}</span></p>}>
       <ol className="nights">
         {LEVELS.map((level) => {
           const n = save.stars[level.id] ?? 0;

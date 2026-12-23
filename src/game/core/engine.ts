@@ -301,7 +301,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   if (kind === "boot") {
     const from = b.col + 0.6;
     // Thrown at where the raider will be, if it keeps walking.
-    const lead = aim.eating || aim.push > 0 ? 0 : RAIDERS[aim.kind].speed * paceOf(aim) * (BOOT_TICKS / HZ);
+    const lead = aim.eating || aim.push > 0 ? 0 : RAIDERS[aim.kind].speed * paceOf(aim) * (g.level.haste ?? 1) * (BOOT_TICKS / HZ);
     const to = Math.max(b.col + 0.9, aim.x - lead - 0.15);
     loose(g, b, dmg, b.row, { x: from, lob: { from, to, t: 0, dur: BOOT_TICKS }, reach: BOOT_REACH + mods.reach });
     return;
@@ -582,7 +582,7 @@ function raiders(g: Game) {
   // A copy, because a roar adds to the list.
   for (const r of [...g.raiders]) {
     if (r.hurt > 0) r.hurt--;
-    const stuck = paceOf(r);
+    const stuck = paceOf(r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
     if (r.knock > 0) r.knock--;

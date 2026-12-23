@@ -21,6 +21,7 @@ export * from "./guide/loss";
 export * from "./puzzles/yards";
 export * from "./puzzles/stand";
 export * from "./nights/longnight";
+export * from "./nights/handicaps";
 export * from "./together/lockstep";
 export * from "./guide/tutorial";
 export { botStep, pickLoadout, type BotOptions } from "./core/bot";

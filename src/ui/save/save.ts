@@ -1,6 +1,6 @@
 import {
   BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
-  fitSecond, fitUpgrades, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
+  fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type FlockId, type HatId, type Level, type RaiderId, type Worn,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -46,6 +46,8 @@ export interface Save {
   slow: boolean;
   /** Nights held the hard way. */
   hard: Record<number, boolean>;
+  /** The most points each night has been held for with handicaps on. */
+  handicaps: Record<number, number>;
   /** Puzzle yards done, by number, and the longest runs of the two that do not end. */
   puzzles: number[];
   basket: number;
@@ -89,6 +91,7 @@ export function readSave(from?: unknown): Save {
     if (stars[id] && o.feats?.[id] === true) feats[id] = true;
     if (stars[id] && o.hard?.[id] === true) hard[id] = true;
   }
+  const handicaps = readBests(o.handicaps, stars);
   const count = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.floor(n as number)) : 0);
   const d = o.daily;
   const save: Save = {
@@ -112,6 +115,7 @@ export function readSave(from?: unknown): Save {
     fast: o.fast === true,
     slow: o.slow !== false,
     hard,
+    handicaps,
     puzzles: Array.isArray(o.puzzles) ? PUZZLE_YARDS.map((l) => l.id).filter((id) => (o.puzzles as unknown[]).includes(id)) : [],
     basket: count(o.basket),
     long: { nights: Math.min(LEVELS.length, count(o.long?.nights)), bales: Math.min(LEVELS.length * ROWS, count(o.long?.bales)) },
@@ -125,6 +129,21 @@ export function readSave(from?: unknown): Save {
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
   return { ...save, upgrades, second: fitSecond(save.second, upgrades), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
 }
+
+/** The handicap points kept for each night: whole, no more than the night can be worth, and only for a night that has been held. */
+function readBests(from: unknown, stars: Save["stars"]): Save["handicaps"] {
+  const out: Save["handicaps"] = {};
+  if (!from || typeof from !== "object" || Array.isArray(from)) return out;
+  for (const level of STARRED) {
+    const n = Math.min(handicapMost(level), Math.floor(Number((from as Record<number, unknown>)[level.id])));
+    if (stars[level.id] && n >= 1) out[level.id] = n;
+  }
+  return out;
+}
+
+/** Every night's best with handicaps, added up, and the most that could come to. */
+export const handicapTotal = (save: Save) => STARRED.reduce((n, l) => n + (save.handicaps[l.id] ?? 0), 0);
+export const HANDICAP_MOST = STARRED.reduce((n, l) => n + handicapMost(l), 0);
 
 /** Where there is no storage the game still plays. It just forgets. */
 export const writeSave = (save: Save) => store(KEY, JSON.stringify(save));
@@ -255,9 +274,13 @@ export const afterPair = (save: Save, id: number, o: Outcome): Save => ({
   ...save, met: metIn(save, o), together: o.won ? { ...save.together, [id]: Math.max(save.together[id] ?? 0, o.stars) } : save.together,
 });
 
+/** A night held with handicaps on: the points, if they are the most there have been for it. The night's stars are seen to as ever. */
+const afterHandicaps = (save: Save, id: number, o: Outcome): Save =>
+  o.won && o.handicaps && o.handicaps > (save.handicaps[id] ?? 0) && STARRED.some((l) => l.id === id) ? { ...save, handicaps: { ...save.handicaps, [id]: o.handicaps } } : save;
+
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, { id, daily }: Level, o: Outcome, run: number, bales: number): Save {
-  const save = afterAny(before, o);
+  const save = afterHandicaps(afterAny(before, o), id, o);
   const now = run + (o.won ? 1 : 0);
   if (id === BASKET_ID) return { ...save, basket: Math.max(save.basket, now) };
   if (id === DEN_ID) return { ...save, den: Math.max(save.den, now) };

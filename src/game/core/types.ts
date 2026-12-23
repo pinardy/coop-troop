@@ -1,4 +1,5 @@
 import type { Barrow } from "../nights/barrow";
+import type { HandicapId } from "../nights/handicaps";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -313,6 +314,13 @@ export interface Level {
   stand?: { raids: readonly (readonly string[])[] };
   /** Which night of the ten in one this is, from 1: see longnight.ts. */
   leg?: number;
+  /** The handicaps it is played with, which have already been done to it: see handicaps.ts. */
+  handicaps?: readonly HandicapId[];
+  /** Raiders are this much quicker, on their feet and with their teeth, and cards take this much longer to come back. */
+  haste?: number;
+  weary?: number;
+  /** Birds who stay at home tonight, whoever has joined. */
+  barred?: readonly FlockId[];
 }
 
 /** A card on the belt. `x` is where it is along it: 0 is the front, where it stops, and 1 a card further back. */

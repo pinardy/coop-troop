@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, type FlockId, type Game, type HatId, type RaiderId } from "../../game";
+import { useState, type ReactNode } from "react";
+import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, type FlockId, type Game, type HandicapId, type HatId, type RaiderId } from "../../game";
+import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome } from "./Battle";
 import { BoonList } from "./BoonSheet";
 import { CopyResult } from "./CopyResult";
@@ -21,6 +22,8 @@ export interface Before {
   best: number;
   featDone: boolean;
   hardDone: boolean;
+  /** The most points the night has been held for with handicaps on. */
+  handicapBest?: number;
   /** Who joins if this night is held for the first time. */
   prize: FlockId | null;
 }
@@ -80,7 +83,7 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
   );
 }
 
-export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, hardOpen, onToggle, onHard, onStart, onExit }: Told & {
+export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, hardOpen, handicaps, onToggle, onHard, onHandicap, onStart, onExit }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
   flock: readonly FlockId[];
   loadout: readonly FlockId[];
@@ -95,8 +98,11 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   ready: boolean;
   waiting?: { words: string; back(): void };
   hardOpen?: boolean;
+  /** On a night that takes handicaps: those that are on, and those there are to take. */
+  handicaps?: { on: readonly HandicapId[]; open: readonly HandicapId[] };
   onToggle(k: FlockId): void;
   onHard(): void;
+  onHandicap?(id: HandicapId): void;
   onStart(): void;
 }) {
   const { level, hard, own, pair } = about;
@@ -113,6 +119,9 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
   const picking = choosing || !!level.given || !!pair;
   const dry = !!level.terrain?.pond?.length && !loadout.includes("puddles") && !other.cards.includes("puddles");
+  /** The handicaps are being chosen, on a sheet of their own. */
+  const [weighing, setWeighing] = useState(false);
+  if (weighing && handicaps && onHandicap) return <HandicapSheet {...handicaps} best={before.handicapBest ?? 0} onToggle={onHandicap} onDone={() => setWeighing(false)} />;
   return (
     <Sheet label={level.name} className={picking ? "sheet brief wide" : "sheet brief"}>
       <div className="brief-main">
@@ -198,6 +207,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
             <Icon name="hard" />The hard way{hardDone ? ", held" : ""}
           </button>
         )}
+        {handicaps && <HandicapChip on={handicaps.on} best={before.handicapBest ?? 0} onOpen={() => setWeighing(true)} />}
         <button disabled={(choosing || !!pair) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
           {!pair ? "Start" : ready ? `Waiting for ${pair.pal}` : "Ready"}
@@ -221,6 +231,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
       <h2>{reunited ? "Both back" : "Paused"}</h2>
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", the hard way" : ""}</p>
       {level.challenge && <ChallengeLine>{challengeText(level.challenge)}</ChallengeLine>}
+      <HandicapLine on={level.handicaps} />
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">
         <button onClick={onGo} autoFocus><Icon name="play" />Carry on</button>
@@ -264,6 +275,7 @@ export function Won({ about, game, result, before, newHats, spend, hasNext, onAg
       {level.challenge && (
         <ChallengeLine word={feat ? "Challenge met" : featDone ? "Challenge already met" : "Challenge missed"} done={feat || featDone}>{challengeText(level.challenge)}</ChallengeLine>
       )}
+      <HandicapsHeld points={result.handicaps ?? 0} best={before.handicapBest ?? 0} />
       {level.daily && <CopyResult text={shareText(level.daily, game)} />}
       {prize && <Meet bird={prize} title={`${FLOCK[prize].name} joins the flock`}>{FLOCK[prize].blurb}</Meet>}
       <HatNews hats={newHats} />
