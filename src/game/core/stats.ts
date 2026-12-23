@@ -35,7 +35,7 @@ export function modsFor(g: Game, kind: FlockId, b?: Bird): Mods {
 /** Prices stay on the fives, like the corn. */
 export const costOf = (g: Game, kind: FlockId) => Math.round((FLOCK[kind].cost * modsFor(g, kind).cost) / 5) * 5;
 /** Seconds before she can be called out again. */
-export const rechargeOf = (g: Game, kind: FlockId) => FLOCK[kind].recharge * modsFor(g, kind).recharge;
+export const rechargeOf = (g: Game, kind: FlockId) => FLOCK[kind].recharge * modsFor(g, kind).recharge * (g.level.weary ?? 1);
 export const hpOf = (g: Game, kind: FlockId) => Math.round(FLOCK[kind].hp * modsFor(g, kind).hp);
 /** What a cob is worth tonight. */
 export const cobValue = (g: Game) => 25 + cornBonus(g.boons);

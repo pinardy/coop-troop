@@ -9,17 +9,17 @@ import "../../styles/goals.css";
 // Everything there is to do, on one page: a line for each kind of thing with a square for every night, and the runs
 // that have no end beside the puzzles. A square starts what it stands for, or says why it cannot yet.
 
-const MARK: Partial<Record<GoalRow["id"], string>> = { feats: "✦", hard: "☾" };
+const MARK: Partial<Record<GoalRow["id"], string>> = { feats: "✦", hard: "☾", handicaps: "✚" };
 /** What each line is about. */
-const PICTURE: Record<GoalRow["id"], IconName> = { stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair" };
+const PICTURE: Record<GoalRow["id"], IconName> = { stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap" };
 /** The heads of the thirteen columns: ten nights, and the three off the main road by their signs on the Nights page. */
 const HEADS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", <Icon name="market" />, <Icon name="storm" />, <Icon name="barrow" />];
 
 function Square({ row, goal, no, onStart, onShut }: { row: GoalRow; goal: Goal; no: number; onStart(s: Start): void; onShut(why: string): void }) {
-  const how = goal.shut || (goal.done ? "Done" : goal.stars ? `${goal.stars} of 3 stars` : "Not done yet");
+  const how = goal.shut || (goal.most ? `${goal.points} of ${goal.most} points` : goal.done ? "Done" : goal.stars ? `${goal.stars} of 3 stars` : "Not done yet");
   return (
-    <button className={goal.done ? "goal done" : goal.stars ? "goal part" : "goal"} aria-disabled={!!goal.shut} title={`${goal.line}. ${how}.`} aria-label={`${goal.line}. ${how}.`} onClick={() => (goal.shut ? onShut(`${goal.line}. ${goal.shut}.`) : onStart(goal.start))}>
-      {goal.stars === undefined ? MARK[row.id] ?? no : goal.shut ? "★" : (
+    <button className={goal.done ? "goal done" : goal.stars || goal.points ? "goal part" : "goal"} aria-disabled={!!goal.shut} title={`${goal.line}. ${how}.`} aria-label={`${goal.line}. ${how}.`} onClick={() => (goal.shut ? onShut(`${goal.line}. ${goal.shut}.`) : onStart(goal.start))}>
+      {goal.points ? <span className="goal-points">{goal.points}</span> : goal.stars === undefined ? MARK[row.id] ?? no : goal.shut ? "★" : (
         <span className="goal-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= goal.stars! ? "on" : ""}>★</span>)}</span>
       )}
     </button>

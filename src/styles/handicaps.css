@@ -1,0 +1,107 @@
+/* Handicaps: the sheet they are chosen on, and the marks they leave on the sheets and the Nights page. */
+.sheet.handicaps {
+  width: min(100%, 44em);
+  gap: 0.45em;
+  padding: 0.8em 1.3em 0.9em;
+}
+
+.sheet.handicaps h2 {
+  font-size: 1.5em;
+}
+
+.handicap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45em;
+  width: 100%;
+}
+
+.handicap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  padding: 0.4em 0.75em 0.45em;
+  border-radius: 0.7em;
+  text-align: left;
+  line-height: 1.2;
+  color: var(--cream);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.18);
+}
+
+.handicap strong {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  font-size: 0.95em;
+  font-weight: 600;
+}
+
+.handicap strong span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.handicap small {
+  font-size: 0.78em;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.handicap.on {
+  color: var(--ink);
+  background: var(--straw);
+  box-shadow: 0 0.19em 0 var(--straw-deep);
+}
+
+.sheet .handicap-foot {
+  align-items: center;
+  gap: 0.6em 1.2em;
+  margin-top: 0.2em;
+}
+
+.handicap-foot button {
+  min-height: 40px;
+}
+
+/* The sheet before a night has one more button along the bottom, so where it is the narrow one it is a little less so. */
+.sheet.brief:not(.wide):has(.handicap-chip) {
+  width: min(100%, 37em);
+}
+
+.handicap-line,
+.handicap-held {
+  color: var(--straw);
+  opacity: 1;
+}
+
+/* On a night's tile: the most it has been held for. */
+.handicap-best {
+  margin-left: 0.4em;
+  font-size: 0.56em;
+  font-weight: 600;
+  vertical-align: 0.4em;
+  white-space: nowrap;
+  color: var(--barn);
+}
+
+/* A name is smaller than a number, so beside one the mark is less small. */
+.night-special .handicap-best {
+  font-size: 0.72em;
+  vertical-align: 0.1em;
+}
+
+.night:is(.at-night, .wet, .rail) .handicap-best {
+  color: var(--straw);
+}
+
+/* On the goals page a square says how many of the points there are to be had. */
+.goal-points {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--straw);
+}
+
+.goal.done .goal-points {
+  color: inherit;
+}

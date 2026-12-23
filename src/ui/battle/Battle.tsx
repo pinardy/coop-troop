@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, birdAt, botStep, challengeMet, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
-  pickLoadout, place, scoreOf, sitAs, stars, step, timeToPromote, wholeYard, whyNotGild, type BoonId, type FlockId, type HatId, type Level, type RaiderId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, ROWS, act, as, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, hardLevel, isBoss, keptBales, makeRaider, moveIn, newGame,
+  pickLoadout, place, scoreOf, sitAs, stars, step, takesHandicaps, timeToPromote, wholeYard, whyNotGild, type BoonId, type FlockId, type HandicapId, type HatId, type Level, type RaiderId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -35,6 +35,8 @@ export interface Outcome {
   feat: boolean;
   /** The night was held with no bales. */
   hard: boolean;
+  /** What the handicaps it was held with are worth, if it was held with any. */
+  handicaps?: number;
   /** Corn left, which a run of the foxes' yards carries on with. */
   corn: number;
   /** For the daily yard. */
@@ -141,19 +143,24 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, flock, upgrades, second, spend, saved, auto, fast, slow,
-  best, featDone, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
+  level: plain, hardOpen, hardDone = false, hardFirst, settings, streak, kept = 0, pair, own, flock: joined, upgrades, second, spend, saved, auto, fast, slow,
+  best, featDone, handicapBest, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>(from || pair?.kept ? "paused" : "brief");
   const [setting, setSetting] = useState(false);
   const [hard, setHard] = useState(from ? from.hard : !!hardFirst);
-  const level = useMemo(() => (hard ? hardLevel(plain) : plain), [plain, hard]);
+  /** The handicaps that are on, where the night takes them. */
+  const handicaps = !pair && !own && takesHandicaps(plain);
+  const [handi, setHandi] = useState<readonly HandicapId[]>(from?.handicaps ?? []);
+  const level = useMemo(() => handicapped(hard ? hardLevel(plain) : plain, handi), [plain, hard, handi]);
+  // A handicap may keep somebody at home.
+  const flock = useMemo(() => joined.filter((k) => !level.barred?.includes(k)), [joined, level]);
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Outcome | null>(null);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, featDone, hardDone, prize });
+  const [before, setBefore] = useState<Before>({ best, featDone, hardDone, handicapBest, prize });
   const most = pair ? PAIR_CARDS : LOADOUT;
   const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? firstLoadout(level, flock, saved, most));
   const choosing = takesCards(level) && flock.length > most;
@@ -226,7 +233,7 @@ export function Battle({
   /** Writes the night down, if it is under way. */
   const keep = () => {
     const { onKeep, hard, loadout } = live.current;
-    if (yard.phase === "play" || yard.phase === "boon" || yard.phase === "paused") onKeep?.({ g: yard.g, hard, loadout, met: [...met.current] });
+    if (yard.phase === "play" || yard.phase === "boon" || yard.phase === "paused") onKeep?.({ g: yard.g, hard, handicaps: yard.g.level.handicaps, loadout, met: [...met.current] });
   };
   // It is written as it starts and whenever it stops, and by the loop every few seconds between.
   useEffect(keep, [phase]);
@@ -285,7 +292,7 @@ export function Battle({
       const won = g.status === "won";
       const out: Outcome = {
         won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current],
-        feat: challengeMet(g), hard: won && hard, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [],
+        feat: challengeMet(g), hard: won && hard, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [],
       };
       play(won || (level.endless && out.waves > 0) ? "win" : "lose");
       setResult(out);
@@ -494,6 +501,7 @@ export function Battle({
       setBefore((b) => ({
         best: Math.max(b.best, level.endless ? result.waves : result.score),
         featDone: b.featDone || result.feat, hardDone: b.hardDone || result.hard, prize: result.won ? null : b.prize,
+        handicapBest: Math.max(b.handicapBest ?? 0, result.handicaps ?? 0),
       }));
     }
     // Somebody may have joined since. Where there is no choosing of cards, she comes along.
@@ -505,6 +513,15 @@ export function Battle({
   const toggle = (k: FlockId) => {
     play("tap");
     setLoadout((cur) => FLOCK_ORDER.filter((x) => cur.includes(x) !== (x === k)));
+  };
+  /** Puts a handicap on or takes it off. The cards are looked at again, since Goldie may be staying in or coming back out. */
+  const toggleHandicap = (id: HandicapId) => {
+    play("tap");
+    const next = handicapped(plain, handi.includes(id) ? handi.filter((x) => x !== id) : [...handi, id]);
+    setHandi(next.handicaps ?? []);
+    // Whoever is let back out goes to the front, or with six cards taken already she would be left behind.
+    const back = (level.barred ?? []).filter((k) => !next.barred?.includes(k));
+    setLoadout(firstLoadout(next, joined.filter((k) => !next.barred?.includes(k)), [...back, ...loadout], most));
   };
   const start = () => {
     unlockAudio();
@@ -547,6 +564,8 @@ export function Battle({
           ready={ready}
           waiting={run === 0 ? waiting : undefined}
           hardOpen={hardOpen}
+          handicaps={handicaps ? { on: handi, open: handicapsFor(plain) } : undefined}
+          onHandicap={toggleHandicap}
           onToggle={toggle}
           onHard={() => { play("tap"); setHard(!hard); }}
           onStart={start}
