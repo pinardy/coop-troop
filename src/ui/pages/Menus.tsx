@@ -105,10 +105,11 @@ const DAY_WORD = { day: "Afternoon", dusk: "Dusk", night: "Night" } as const;
 function signOf(level: Level): { look: string; icon: IconName; line: string } {
   if (level.storm) return { look: "wet", icon: "storm", line: "It rains, and the mud spreads." };
   if (level.rider) return { look: "rail", icon: "barrow", line: "One wheelbarrow, for whichever lane needs it." };
+  if (level.terrain?.cross) return { look: "cross", icon: "cross", line: "Two pairs of paths that change lanes." };
   return { look: "market", icon: "market", line: "No corn. Cards come along a belt." };
 }
 
-/** One of the six below the ten nights. `best` is how it stands. */
+/** One of the eight below the ten nights. `best` is how it stands. */
 function Special({ look = "", icon, name, line, best, onPick }: { look?: string; icon: IconName; name: ReactNode; line: string; best?: ReactNode; onPick(): void }) {
   return (
     <button className={`night night-special ${look}`} onClick={onPick}>

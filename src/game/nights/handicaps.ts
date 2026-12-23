@@ -72,7 +72,7 @@ export const HANDICAP_ORDER: readonly HandicapId[] = ["fog", "weary", "lean", "s
 /** The order they are done in. Goldie staying in sets how often corn falls, so it goes before what slows it. */
 const DONE_IN: readonly HandicapId[] = ["goldie", "lean", "fog", "weary", "swift", "crowd"];
 
-/** The ten nights and the three off the main road take handicaps, played alone. Nothing else does, and nor does a night on Easy: points are for making a night harder. */
+/** The ten nights and the four off the main road take handicaps, played alone. Nothing else does, and nor does a night on Easy: points are for making a night harder. */
 export const takesHandicaps = (level: Level) =>
   [...LEVELS, ...SPECIALS].some((l) => l.id === level.id) && !level.pair && !level.own && !level.leg && !level.daily && !level.easy;
 

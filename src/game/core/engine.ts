@@ -11,8 +11,10 @@ import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
 import { startDraft } from "../nights/draft";
+import { follow } from "../nights/crossing";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
+import { hedgehog, newt, spill } from "../raiders/tricks";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
@@ -67,6 +69,8 @@ export const MOLE_UP = 1.9;
 const MOLE_PACE = 0.3;
 /** What a bale does to a boss, as a share of the health it started with. */
 const BALE_ON_BOSS = 0.423;
+/** And to anything else, coat and all that is in it. */
+const FLAT = 1e6;
 /** Corn for each second a wave is sent early. */
 const EARLY_RATE = 2;
 
@@ -416,7 +420,9 @@ function strike(g: Game, s: Shot, r: Raider) {
   const onBucket = hurt(g, r, s.dmg, s.kind === "quill", by);
   if (s.heavy && r.knock <= 0 && !r.flying && r.landAt === null) {
     r.knock = sec(KNOCK_EVERY);
+    const was = r.x;
     r.x = Math.min(ENTRY, r.x + KNOCK * RAIDERS[r.kind].give);
+    follow(g, r, was);
   }
   if (s.bust && r.armor > 0) {
     credit(g, by, "dealt", Math.min(BUST, r.armor));
@@ -611,8 +617,11 @@ function arrive(g: Game, r: Raider) {
 
 function raiders(g: Game) {
   // A copy, because a roar adds to the list.
-  for (const r of [...g.raiders]) {
+  const all = [...g.raiders];
+  const were = all.map((r) => r.x);
+  for (const r of all) {
     if (r.hurt > 0) r.hurt--;
+    if (r.kind === "newt") newt(r);
     const stuck = paceOf(r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
@@ -640,11 +649,14 @@ function raiders(g: Game) {
       continue;
     }
     if (r.kind === "bruin") bruin(g, r);
+    if (r.kind === "hedgehog") hedgehog(g, r);
     if (r.kind === "reynard" && reynard(g, r)) continue;
     if (r.flying) fly(g, r, stuck);
     else walk(g, r, stuck);
     arrive(g, r);
   }
+  // Wherever their feet, or a crow, have taken them.
+  if (g.level.terrain?.cross) all.forEach((r, i) => follow(g, r, were[i]));
 }
 
 function bales(g: Game) {
@@ -653,7 +665,7 @@ function bales(g: Game) {
     b.x += 6.5 / HZ;
     for (const r of g.raiders) {
       if (r.row !== row || r.kind === "magpie" || Math.abs(r.x + 0.2 - b.x) >= 0.6) continue;
-      if (!isBoss(r.kind)) r.hp = -999;
+      if (!isBoss(r.kind)) r.hp = -FLAT;
       else {
         // Too big to flatten: the bale bursts on it and sends it back up the lane.
         hurt(g, r, Math.round(RAIDERS[r.kind].hp * BALE_ON_BOSS), true);
@@ -715,6 +727,7 @@ function sweep(g: Game) {
     // What a magpie was carrying falls where it was hit.
     if (r.loot > 0) dropCorn(g, Math.max(0.3, Math.min(COLS - 0.3, r.x + 0.3)), r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ);
     g.events.push({ type: "raiderDown", row: r.row, x: r.x, kind: r.kind, flying: r.flying });
+    spill(g, r);
   }
 }
 

@@ -76,7 +76,7 @@ export function upgradesOf(of: Upgraded, kind: FlockId): readonly Upgrade[] {
 /** What an upgrade costs. Every star is worth 1, and so is every challenge met. */
 export const UPGRADE_COST = 3;
 /** And what the other one costs on top of it: enough that all there is to earn does not come to both for everybody. */
-export const BOTH_COST = 5;
+export const BOTH_COST = 6;
 
 export const upgradeMods = (kind: FlockId, second = false): Partial<Mods> => (second ? SECOND : UPGRADES)[kind].mods;
 

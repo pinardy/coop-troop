@@ -201,6 +201,15 @@ const SFX = {
       noise(c, { at: i * 0.15, dur: 0.07, gain: 0.1, filter: 1800, type: "bandpass" });
     }
   },
+  // A pair of rats, neither of them pleased.
+  squeak: (c) => {
+    for (const [at, from] of [[0, 1900], [0.08, 2300]]) tone(c, { wave: "triangle", from, to: from * 1.35, at, dur: 0.07, gain: 0.06 });
+  },
+  // Leaves off a stalk, and something made better.
+  leaves: (c) => {
+    noise(c, { dur: 0.1, gain: 0.05, filter: 3200, type: "bandpass" });
+    tone(c, { wave: "triangle", from: 523, to: 659, at: 0.06, dur: 0.14, gain: 0.05 });
+  },
   // A wheel over sleepers, wanting oil.
   roll: (c) => {
     for (let i = 0; i < 4; i++) noise(c, { at: i * 0.08, dur: 0.06, gain: 0.13, filter: 420, type: "bandpass" });

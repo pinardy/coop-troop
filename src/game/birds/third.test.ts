@@ -78,7 +78,7 @@ describe("a save with the third step", () => {
     const old = readSave({ stars, upgrades: ["tom", "goldie"], second: ["goldie"] });
     expect([old.upgrades, old.second, old.both, toSpend(old)]).toEqual([["tom", "goldie"], ["goldie"], [], 3]);
     const s = readSave({ stars, upgrades: ["tom"], second: ["tom"], both: ["tom"] });
-    expect([s.both, toSpend(s)]).toEqual([["tom"], 1]);
+    expect([s.both, toSpend(s)]).toEqual([["tom"], 9 - UPGRADE_COST - BOTH_COST]);
     expect(readSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
 

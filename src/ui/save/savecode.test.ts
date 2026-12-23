@@ -3,7 +3,7 @@ import { FLOCK_ORDER, RAIDER_ORDER } from "../../game";
 import { readSave, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
-const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 101, 102, 103].map((n) => [n, v]));
+const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 101, 102, 103, 104].map((n) => [n, v]));
 /** Everything done, which makes the longest code there can be. */
 const full = readSave({
   stars: all(3), feats: all(true), hard: all(true), together: all(3), endless: 41, daily: { key: "2026-12-23", best: 2480, won: true }, streak: 12, streakKey: "2026-12-23",
@@ -51,7 +51,7 @@ describe("a save as a code", () => {
   it("is laid beside what is here", () => {
     const lines = compare(fresh, full);
     expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 10, of: 10 });
-    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 39, of: 39 });
+    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 42, of: 42 });
     expect(lines.length).toBe(9);
     // With nothing done on either side there is still something to look at.
     expect(compare(fresh, fresh).map((l) => l.what)).toEqual(["Nights held", "Stars"]);

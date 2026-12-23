@@ -1,5 +1,5 @@
 import type { RaiderId } from "../../game/core/types";
-import { CREAM, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
+import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { mixHex } from "./chicken";
 import { oval } from "../yard/things";
 
@@ -30,6 +30,10 @@ export interface RaiderPose {
   /** Reynard: at full stretch, and which way he is looking while he crouches: up a lane, down one, or straight ahead. */
   dash?: boolean;
   look?: -1 | 0 | 1;
+  /** Rats: seen off, so there is only what they had on. A newt: how much of it there is, 0 to 1. A hedgehog: a leaf held out. */
+  empty?: boolean;
+  whole?: number;
+  leaf?: boolean;
 }
 
 /** Standing still, for a picture of one. */
@@ -45,6 +49,11 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   wolf: { z: 3.0, nose: 26, top: 30 },
   magpie: { z: 1.9, nose: 17, top: 12 },
   mole: { z: 2.1, nose: 20, top: 15 },
+  coat: { z: 2.35, nose: 14, top: 42 },
+  rats: { z: 2.1, nose: 17, top: 24 },
+  rat: { z: 1.75, nose: 17, top: 13 },
+  hedgehog: { z: 2.2, nose: 19, top: 21 },
+  newt: { z: 2.2, nose: 25, top: 18 },
   reynard: { z: 3.05, nose: 28, top: 32 },
   bruin: { z: 4.1, nose: 23, top: 30 },
 };
@@ -347,6 +356,313 @@ function mole(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.restore();
 }
 
+const RAT = "#8a7a6c";
+const RAT_DARK = "#6b5d52";
+const RAT_PINK = "#e0a09a";
+
+/** A rat's head, with the middle of it at the origin. */
+function ratHead(ctx: Ctx, c: (hex: string) => string, lunge = 0) {
+  oval(ctx, -2.6, -4.2, 2.8, 2.9, c(RAT_DARK));
+  oval(ctx, -2.4, -4, 1.7, 1.8, c(RAT_PINK));
+  oval(ctx, 0, 0, 4.8, 3.9, c(RAT));
+  tri(ctx, c(RAT), 1, -3.4, 8.4, 0.9, 0.6, 3.6);
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 3, 2.6, 7.6, 1.8, 3.6, 3.4 + lunge * 1.6);
+  oval(ctx, 8.4, 0.8, 1.2, 1.1, c("#c9706c"));
+  oval(ctx, 2, -1.2, 1, 1.1, INK);
+  oval(ctx, 0.2, -4.8, 2.7, 2.8, c(RAT));
+  oval(ctx, 0.4, -4.6, 1.6, 1.7, c(RAT_PINK));
+}
+
+/** The rest of one, its feet on the line it is drawn at, and a bare tail that whips as it runs. */
+function ratBody(ctx: Ctx, c: (hex: string) => string, stride: number) {
+  const run = Math.sin(stride) * 1.4;
+  ctx.strokeStyle = c(RAT_PINK);
+  ctx.lineWidth = 1.7;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-9, -4.6);
+  ctx.quadraticCurveTo(-15, -2 - run, -19, -6 + run);
+  ctx.quadraticCurveTo(-21.5, -8 + run, -23, -5.4 + run);
+  ctx.stroke();
+  legs(ctx, [-6, 5], -3, 3.2, stride, c(RAT_PINK), c("#a86f6a"), 1.8);
+  oval(ctx, -1, -6.2 + run * 0.15, 9.6, 5, c(RAT));
+  oval(ctx, -4, -6.6 + run * 0.15, 6, 4.6, c(RAT));
+  oval(ctx, 1, -3.8 + run * 0.15, 6.4, 2, c("#cbbcab"));
+}
+
+function rat(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  ratBody(ctx, c, p.stride);
+  ctx.save();
+  ctx.translate(9 + lunge * 3, -8 + lunge + Math.sin(p.stride) * 0.3);
+  ratHead(ctx, c, lunge);
+  ctx.restore();
+}
+
+/** Two of them, one up on the other's shoulders, in the scarf off the scarecrow. */
+function rats(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const sway = Math.sin(p.stride * 0.5) * 0.09;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  if (!p.empty) {
+    ratBody(ctx, c, p.stride);
+    ctx.save();
+    ctx.translate(9 + lunge * 2, -8 + lunge * 0.6);
+    ratHead(ctx, c, lunge);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(-1, -10);
+  ctx.rotate(sway);
+  if (!p.empty) {
+    // Sat up, holding on by the ears of the one below.
+    ctx.strokeStyle = c(RAT_PINK);
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-3, -1.5);
+    ctx.quadraticCurveTo(-11, 1, -13, -5);
+    ctx.moveTo(4, -5);
+    ctx.lineTo(8, -1.4);
+    ctx.stroke();
+    oval(ctx, 0, -4.6, 5.2, 6.4, c(RAT));
+    oval(ctx, 2, -4, 3, 4.6, c("#cbbcab"));
+    ctx.save();
+    ctx.translate(3 + lunge * 2, -12.6);
+    ratHead(ctx, c, lunge);
+    ctx.restore();
+  }
+  // The scarf, with its ends blown out behind.
+  const flap = Math.sin(p.tick * 0.14) * 1.4;
+  tri(ctx, c(BARN_DEEP), -2, -9.6, -13, -12 + flap, -11.4, -7.6 + flap);
+  tri(ctx, c(BARN), -2, -9, -11, -6 - flap, -8, -2.8 - flap);
+  oval(ctx, 1.4, -8.8, 5, 2.2, c(BARN), 0.12);
+  ctx.restore();
+}
+
+/** A scarecrow's coat with somebody's snout at the top of it, and far too many feet at the bottom. */
+function coat(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const sway = Math.sin(p.stride * 0.5) * 0.05 + lunge * 0.12;
+  if (!p.empty) {
+    // Tails out of the back, and eight small feet out of step with one another.
+    ctx.strokeStyle = c(RAT_PINK);
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (const [y, by] of [[-3, 0], [-6, 2]] as const) {
+      const w = Math.sin(p.stride + by) * 1.6;
+      ctx.moveTo(-9, y);
+      ctx.quadraticCurveTo(-15, y + 2 - w, -19, y - 2 + w);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const s = p.stride * 1.4 + i * 1.7;
+      oval(ctx, -7 + i * 4.8 + Math.sin(s) * 1.6, -0.9 - Math.max(0, Math.cos(s)) * 1.4, 2.3, 1.3, c(RAT_PINK));
+    }
+  }
+  ctx.save();
+  ctx.translate(0, -2);
+  ctx.rotate(sway);
+  if (!p.empty) {
+    ctx.save();
+    ctx.translate(3.6 + lunge * 2, -30.6);
+    ratHead(ctx, c, lunge);
+    ctx.restore();
+  }
+  // The coat: broad at the hem, a turned-up collar, and straw where the stuffing was.
+  const hem = Math.sin(p.stride) * 0.8;
+  for (const [x, y, r] of [[-9, 0.6, 0.5], [-4, 1.4, 0.1], [8, 1, -0.4], [-6.4, -13.6, 1.3]] as const) oval(ctx, x, y, 0.9, 3.4, c(STRAW), r);
+  ctx.fillStyle = c("#5b6b4e");
+  ctx.beginPath();
+  ctx.moveTo(-5.4, -27);
+  ctx.quadraticCurveTo(-9.4, -13, -11.6 - hem, 0.4);
+  ctx.quadraticCurveTo(-6, 2, -1, 0.6);
+  ctx.quadraticCurveTo(5, 2.2, 11 + hem, 0);
+  ctx.quadraticCurveTo(9.4, -14, 6, -27);
+  ctx.closePath();
+  ctx.fill();
+  // The far edge of the front, where it does not quite meet, and what is looking out of it.
+  tri(ctx, c("#3f4a37"), 5, -25, 8.6, 0.4, 4.4, 0.9);
+  if (!p.empty) {
+    oval(ctx, 6.6, -9.4, 2.6, 2, c(RAT));
+    oval(ctx, 9, -9, 1.1, 1, c("#c9706c"));
+    oval(ctx, 6.2, -10.2, 0.8, 0.8, INK);
+  }
+  tri(ctx, c("#4a583f"), -6.4, -28.6, 0, -23.4, -5.6, -20);
+  tri(ctx, c("#4a583f"), 7, -28.6, 2.6, -23.4, 7, -21);
+  // A patch, two buttons and an empty sleeve, stuffed.
+  ctx.save();
+  ctx.translate(-4.6, -7.6);
+  ctx.rotate(-0.16);
+  ctx.fillStyle = c(BARN);
+  ctx.fillRect(-3, -3, 6, 6);
+  ctx.strokeStyle = c(CREAM);
+  ctx.lineWidth = 0.7;
+  ctx.setLineDash([1.4, 1.2]);
+  ctx.strokeRect(-3, -3, 6, 6);
+  ctx.setLineDash([]);
+  ctx.restore();
+  oval(ctx, 3, -18.4, 1.1, 1.1, c(STRAW_DEEP));
+  oval(ctx, 3.4, -13, 1.1, 1.1, c(STRAW_DEEP));
+  ctx.save();
+  ctx.translate(-3.6, -23);
+  ctx.rotate(0.34 + Math.sin(p.stride * 0.5) * 0.16 - lunge * 0.9);
+  ctx.fillStyle = c("#4a583f");
+  ctx.beginPath();
+  ctx.moveTo(-2.6, 0);
+  ctx.lineTo(-3, 11.6);
+  ctx.lineTo(3, 11.6);
+  ctx.lineTo(2.6, 0);
+  ctx.closePath();
+  ctx.fill();
+  for (const dx of [-1.8, 0, 1.8]) tri(ctx, c(STRAW), dx - 0.8, 11.4, dx + 0.8, 11.4, dx * 1.5, 15);
+  ctx.restore();
+  // And his hat, a size too big.
+  ctx.save();
+  ctx.translate(1.4, -34.8);
+  ctx.rotate(-0.1 - lunge * 0.1);
+  oval(ctx, 0, 0, 9.4, 2.1, c("#8f6a2c"));
+  ctx.fillStyle = c("#b98a3f");
+  ctx.beginPath();
+  ctx.moveTo(-5.2, -0.6);
+  ctx.lineTo(-3.6, -7);
+  ctx.quadraticCurveTo(0, -5.4, 3.8, -7.4);
+  ctx.lineTo(5.4, -0.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = c(BARN_DEEP);
+  ctx.fillRect(-4.9, -2.6, 10, 1.7);
+  ctx.restore();
+  ctx.restore();
+}
+
+/** A dock leaf, lying along x from its stalk. */
+function leaf(ctx: Ctx, x: number, y: number, len: number, rot: number, fill: string, vein: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len * 0.4, -len * 0.46, len, 0);
+  ctx.quadraticCurveTo(len * 0.4, len * 0.46, 0, 0);
+  ctx.fill();
+  ctx.strokeStyle = vein;
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-1.6, 0);
+  ctx.lineTo(len * 0.82, 0);
+  ctx.stroke();
+  ctx.restore();
+}
+/** Paler than any grass, or they would be lost against it. */
+const DOCK = "#cfe08a";
+const DOCK_DARK = "#4f8f3e";
+
+/** A hedgehog on its rounds: dock leaves stuck on its spines, and a satchel with a green cross. */
+function hedgehog(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride) * 0.7;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  legs(ctx, [-6, 6], -3.4, 3.6, p.stride, c("#8a6a4c"), c("#5f4633"), 2.4);
+  ctx.save();
+  ctx.translate(0, run * 0.2);
+  // Spines: a fan of them all round the back, over a dome of the same.
+  for (const [n, r, fill] of [[11, 15.6, "#4a382b"], [10, 13.4, "#7a5f48"]] as const) for (let i = 0; i < n; i++) {
+    const a = Math.PI * (1.04 + (i / (n - 1)) * 0.78);
+    const x = -2 + Math.cos(a) * 9, y = -6.4 + Math.sin(a) * 8.4;
+    tri(ctx, c(fill), x - Math.sin(a) * 2.4, y + Math.cos(a) * 2.4, -2 + Math.cos(a) * r, -6.4 + Math.sin(a) * (r - 1), x + Math.sin(a) * 2.4, y - Math.cos(a) * 2.4);
+  }
+  oval(ctx, -2, -7.6, 11, 7.6, c("#5f4938"));
+  ctx.strokeStyle = c("#a88b6c");
+  ctx.lineWidth = 0.9;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const [x, y] of [[-9, -8], [-6, -11.6], [-1.4, -13], [-5, -7.6], [-0.6, -9.4], [3.4, -11]]) {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 1.7, y - 2.4);
+  }
+  ctx.stroke();
+  leaf(ctx, -6.4, -12.6, 11, -2.3, c("#b5d070"), c(DOCK_DARK));
+  leaf(ctx, -1.6, -13.4, 11.6, -1.35, c(DOCK), c(DOCK_DARK));
+  // The satchel, on a strap over its back.
+  ctx.strokeStyle = c("#8f6a2c");
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(4.4, -13);
+  ctx.quadraticCurveTo(2.4, -8, -1, -5.6);
+  ctx.stroke();
+  ctx.fillStyle = c(CREAM);
+  ctx.fillRect(-6.4, -6.8, 8.4, 6.2);
+  ctx.fillStyle = c(CREAM_DEEP);
+  ctx.fillRect(-6.4, -6.8, 8.4, 1.5);
+  ctx.fillStyle = c("#2f8a4a");
+  ctx.fillRect(-3, -5.1, 1.7, 4.2);
+  ctx.fillRect(-4.3, -3.8, 4.3, 1.7);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(lunge * 2.6, lunge + run * 0.2);
+  oval(ctx, 6.8, -11.6, 2.3, 2.3, c("#8a6a4c"));
+  oval(ctx, 6.9, -11.4, 1.3, 1.3, c("#e0a09a"));
+  oval(ctx, 9, -7, 5.6, 4.7, c("#e8d2ac"));
+  tri(ctx, c("#e8d2ac"), 11, -10.6, 18.4, -6.2, 10.4, -3.2);
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 12, -4.6, 16.8, -5, 12.6, -2.6 + lunge);
+  oval(ctx, 18.2, -6.6, 1.5, 1.4, INK);
+  oval(ctx, 11.4, -8.4, 1.1, 1.2, INK);
+  ctx.restore();
+  if (p.leaf) {
+    ctx.strokeStyle = c("#8a6a4c");
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(7, -3.6);
+    ctx.lineTo(12, -13.6);
+    ctx.stroke();
+    leaf(ctx, 12, -13, 12, -1.2, c(DOCK), c(DOCK_DARK));
+  }
+}
+
+/** A great crested newt: long and low, a ragged crest, an orange belly, and as much tail as it has health. */
+function newt(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride);
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const whole = p.whole ?? 1;
+  const back = "#3f5a5c", dark = "#2c4246", crest = "#6f9a86", belly = "#ef8f3a";
+  legs(ctx, [-8, 8], -4, 4.4, p.stride, c(back), c(dark), 2.6);
+  // The tail: a stub when it has lost it, paler where it is new.
+  const len = 5 + 17 * whole;
+  const swing = run * 2.2;
+  ctx.fillStyle = c(whole < 0.95 ? mixHex(back, "#a9d18a", 0.55 * (1 - whole)) : back);
+  ctx.beginPath();
+  ctx.moveTo(-8, -10.4);
+  ctx.quadraticCurveTo(-10 - len * 0.55, -13 - swing * 0.4, -10 - len, -6.4 + swing * whole);
+  ctx.quadraticCurveTo(-10 - len * 0.5, -3.4, -8, -4);
+  ctx.closePath();
+  ctx.fill();
+  if (whole > 0.4) {
+    ctx.strokeStyle = c("#bfe0cf");
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-11, -7);
+    ctx.quadraticCurveTo(-11 - len * 0.4, -7.6, -9 - len * 0.8, -6.6 + swing * whole * 0.7);
+    ctx.stroke();
+  }
+  // The crest, ragged, down the whole of its back.
+  for (let i = 0; i < 7; i++) tri(ctx, c(crest), -10 + i * 3, -9, -9.4 + i * 3, -17.4 + Math.abs(i - 3) * 0.9 + (i % 2) * 1.4, -6 + i * 3, -9);
+  oval(ctx, 0, -7.6 + run * 0.2, 13, 5.2, c(back));
+  oval(ctx, 1, -4.9 + run * 0.2, 11, 2.7, c(belly));
+  for (const [x, y, r] of [[-7, -8.8, 1.3], [-2.4, -9.8, 1.1], [2.4, -8.4, 1.4], [6, -10, 1], [-4.6, -5, 0.9], [0.4, -4.6, 1], [5, -4.8, 0.9]]) oval(ctx, x, y + run * 0.2, r, r, c(dark));
+  ctx.save();
+  ctx.translate(lunge * 3.4, lunge * 0.8 + run * 0.2);
+  oval(ctx, 15, -9.4, 6.6, 4.6, c(back));
+  oval(ctx, 20.4, -8.4, 4.2, 3.1, c(back));
+  oval(ctx, 17.4, -6.4, 6, 1.9, c(belly));
+  if (lunge > 0.2) tri(ctx, c("#7d2a22"), 16, -6.8, 24.6, -7.4, 17, -4 + lunge * 1.4);
+  oval(ctx, 23.4, -9.4, 0.7, 0.6, INK);
+  oval(ctx, 16.6, -12.4, 2.3, 2.2, c(back));
+  oval(ctx, 17, -12.5, 1.6, 1.5, c(STRAW));
+  oval(ctx, 17.3, -12.5, 0.7, 1.1, INK);
+  ctx.restore();
+}
+
 /** Reynard: an old fox, longer than a wolf, grey about the muzzle, with a torn ear and a feather he did not grow himself. */
 function reynard(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   const run = Math.sin(p.stride) * 1.1;
@@ -534,7 +850,7 @@ function bruin(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
 }
 
 const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => string) => void> = {
-  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin,
+  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt,
 };
 
 /**

@@ -13,8 +13,8 @@ import "../../styles/draft.css";
 const MARK: Partial<Record<GoalRow["id"], string>> = { feats: "✦", hard: "●", handicaps: "✚" };
 /** What each line is about. */
 const PICTURE: Record<GoalRow["id"], IconName> = { stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap" };
-/** The heads of the thirteen columns: ten nights, and the three off the main road by their signs on the Nights page. */
-const HEADS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", <Icon name="market" />, <Icon name="storm" />, <Icon name="barrow" />];
+/** The heads of the fourteen columns: ten nights, and the four off the main road by their signs on the Nights page. */
+const HEADS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", <Icon name="market" />, <Icon name="storm" />, <Icon name="barrow" />, <Icon name="cross" />];
 
 function Square({ row, goal, no, onStart, onShut }: { row: GoalRow; goal: Goal; no: number; onStart(s: Start): void; onShut(why: string): void }) {
   const how = goal.shut || (goal.most ? `${goal.points} of ${goal.most} points` : goal.done ? "Done" : goal.stars ? `${goal.stars} of 3 stars` : "Not done yet");
@@ -53,7 +53,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
             {r.goals.map((g, i) => <Square key={g.id} row={r} goal={g} no={i + 1} onStart={onStart} onShut={setWhy} />)}
             {r.id === "together" && run(long, "goal run rest")}
             {r.id === "eggs" && <>{run(draft, "goal run draft")}{run(basket)}{run(daily)}</>}
-            {r.id === "den" && <><span />{run(den)}{run(endless)}</>}
+            {r.id === "den" && <><span className="goal-gap" />{run(den)}{run(endless)}</>}
           </Fragment>
         ))}
       </div>
