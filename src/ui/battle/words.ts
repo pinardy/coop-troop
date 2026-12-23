@@ -1,5 +1,5 @@
 import {
-  FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, inBarrow, isPuzzle, isStill, nightLabel, railOf, refundOf, whyNotPromote,
+  FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, inBarrow, isDawn, isPuzzle, isStill, lullLeft, nightLabel, railOf, refundOf, whyNotPromote,
   type FlockId, type Game, type Level,
 } from "../../game";
 import type { Ui } from "../../render/scene";
@@ -48,6 +48,12 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
     if (g.status !== "playing") return "";
     if (ui.sending) return `Tap past the chalk line to send the ${RAIDERS[ui.sending].name.toLowerCase()}.`;
     return g.tally.lost || g.nests.some(Boolean) ? "" : `Pick a raider. Each Goldie eaten pays ${GOLDIE_PAYS} corn.`;
+  }
+  if (g.vs && g.status === "playing") {
+    if (isDawn(g)) return ui.pack ? "Dawn. It is up to whoever is still out there." : "Dawn. See off whoever is left.";
+    if (ui.sending) return `Tap a lane to send the ${RAIDERS[ui.sending].name.toLowerCase()} down it.`;
+    if (ui.pack && lullLeft(g) > 0) return `Nobody goes for another ${Math.ceil(lullLeft(g))} seconds. Your corn is coming in.`;
+    if (ui.pack && !g.vs.sent) return "Pick a raider, then a lane. One gets in where the bale has gone.";
   }
   if (g.eggs?.length && !ui.selected && g.eggs.length > g.level.eggs!.from + 6 && !g.raiders.length) return "Tap an egg to crack it. The speckled ones have a chicken in.";
   if (ui.selected) {
@@ -104,6 +110,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (streak !== undefined) return `Yard ${streak + 1}`;
   if (level.eggs) return "Crack the eggs";
   if (level.den) return "The foxes' turn";
+  if (level.versus) return "Versus";
   if (pair) return `Night ${level.id}, for two`;
   if (level.endless) return "The endless night";
   if (level.daily) return `Daily yard, ${level.daily}`;

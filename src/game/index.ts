@@ -23,5 +23,6 @@ export * from "./puzzles/stand";
 export * from "./nights/longnight";
 export * from "./nights/handicaps";
 export * from "./together/lockstep";
+export * from "./together/versus";
 export * from "./guide/tutorial";
 export { botStep, pickLoadout, type BotOptions } from "./core/bot";

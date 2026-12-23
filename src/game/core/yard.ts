@@ -80,6 +80,8 @@ export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial
 
 /** Corn for everyone who is playing: each gets all of it. */
 export function pay(g: Game, n: number) {
+  // In a versus night it is the keeper's and nobody else's.
+  if (g.vs) return void ((g.who === g.vs.keeper ? g : g.mate!).corn += n);
   g.corn += n;
   if (g.mate) g.mate.corn += n;
 }

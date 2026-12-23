@@ -2,7 +2,7 @@ import type { FlockId, Game, Raider, RaiderId } from "../../game/core/types";
 import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
 import { ROWS } from "../../game/nights/levels";
-import { SEND_PRICE } from "../../game/puzzles/puzzles";
+import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { fogAt } from "../../game/core/sight";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
@@ -103,6 +103,7 @@ const ERRAND: Partial<Record<RaiderId, string>> = {
   hawk: "Flies over the first chicken, but not over Tom.",
   mole: "Under the whole lane, and up by the henhouse.",
   badger: "Takes a lot of eggs, and eats through anyone.",
+  wolf: "Takes a whole yard's eggs. Honey and crowing only half work.",
 };
 const paceWord = (kind: RaiderId) => (RAIDERS[kind].speed >= 0.4 ? "Quick" : RAIDERS[kind].speed >= 0.2 ? "Steady" : "Slow");
 
@@ -183,7 +184,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     if (!r || r.hp <= 0) return null;
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
-    const lines = g.nests ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
+    const lines = g.nests || ui.pack ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
@@ -196,7 +197,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   if (raider) {
     const def = RAIDERS[raider];
     const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
-    return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: SEND_PRICE[raider] ?? null, facts, lines: [ERRAND[raider] ?? ""] };
+    return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: sendPrice(g, raider) ?? null, facts, lines: [ERRAND[raider] ?? ""] };
   }
   if (!bird) return null;
   const def = FLOCK[bird];

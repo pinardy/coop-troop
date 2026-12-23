@@ -168,7 +168,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   // Corn first: a back row of Goldies, then a second.
   const goldies = count("goldie");
-  let wanted = Math.min(10, 3 + g.wave + (g.level.sky > 10 ? 2 : 0));
+  // A versus night has no waves to count, so it goes by the clock.
+  let wanted = Math.min(10, 3 + (g.vs ? Math.floor(g.tick / (25 * HZ)) : g.wave) + (g.level.sky > 10 ? 2 : 0));
   if (opts.cap !== undefined) wanted = Math.min(wanted, Math.max(4, Math.floor(opts.cap * 0.3)));
   const calm = need[0].short <= 0;
   if (goldies < wanted && can("goldie") && (calm || goldies < 2)) {
