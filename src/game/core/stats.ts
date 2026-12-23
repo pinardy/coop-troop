@@ -3,6 +3,7 @@ import { FLOCK } from "../birds/flock";
 import { boonMods, cornBonus } from "../nights/boons";
 import { rankMods } from "../birds/grow";
 import { upgradeMods } from "../birds/upgrades";
+import { guardOf, neighbourMods } from "../birds/neighbours";
 
 // What a bird costs, takes and does tonight: her card's numbers, changed by her upgrade, her rank and
 // any boons. The engine, the tray and the stand-in player all ask here, so they can never disagree.
@@ -39,3 +40,15 @@ export const rechargeOf = (g: Game, kind: FlockId) => FLOCK[kind].recharge * mod
 export const hpOf = (g: Game, kind: FlockId) => Math.round(FLOCK[kind].hp * modsFor(g, kind).hp);
 /** What a cob is worth tonight. */
 export const cobValue = (g: Game) => 25 + cornBonus(g.boons);
+
+/**
+ * A bird's numbers with whoever is standing next to her counted in: see neighbours.ts. It means looking round her, so
+ * the engine asks when she is about to do something and not on every tick, and says that it is `used`. `mods` is what
+ * `modsFor` said of her.
+ */
+export function withNeighbours(g: Game, b: Bird, mods: Mods = modsFor(g, b.kind, b), used = false): Mods {
+  const near = neighbourMods(g, b, used);
+  return near ? { ...mods, dmg: mods.dmg * near.dmg, pace: mods.pace * near.pace } : mods;
+}
+/** What a bite takes off a bird, with whoever is shielding her counted in. */
+export const biteOn = (g: Game, b: Bird, bite: number) => Math.round(bite * guardOf(g, b, true));

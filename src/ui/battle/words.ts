@@ -1,7 +1,8 @@
 import {
-  FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, inBarrow, isDawn, isPuzzle, isStill, lullLeft, nightLabel, railOf, refundOf, whyNotPromote,
+  FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, groundFor, inBarrow, isDawn, isPuzzle, isStill, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPromote,
   type FlockId, type Game, type Level,
 } from "../../game";
+import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
 import type { Outcome, Own, Pair } from "./Battle";
 
@@ -61,7 +62,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
     const { name, tip } = FLOCK[ui.selected];
     if (!g.belt && g.recharge[ui.selected] > 0) return `${name} is not ready yet.`;
     if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
-    return `${tip} Tap a square.`;
+    return ui.pairs || `${tip} Tap a square.`;
   }
   const playing = g.status === "playing";
   if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
@@ -74,6 +75,12 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
   if (g.gold > 0 && lesson.gold) return "Tap the golden cob, then a chicken to give it to.";
   if (g.belt && !g.level.eggs && g.tally.placed === 0) return "Tap a card on the belt, then a square.";
   return playing && g.level.id === 1 ? firstNight(g) : "";
+}
+
+/** What the free square under the bird in hand would do for her or for a neighbour, or "": see neighbours.ts. */
+export function pairsUnder(g: Game, ui: Ui, l: Layout): string {
+  const at = ui.selected && ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
+  return at && !groundFor(g, ui.selected!, at.row, at.col) ? linkLine(g, ui.selected!, at.row, at.col) : "";
 }
 
 function firstNight(g: Game): string {

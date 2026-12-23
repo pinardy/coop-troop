@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { FLOCK, GOLDEN_LINE, GOLDEN_NAME, RANKS, type FlockId } from "../../game";
+import { FLOCK, GOLDEN_LINE, GOLDEN_NAME, RANKS, pairingsOf, type FlockId } from "../../game";
 import { drawRosette } from "../../render/figures/chicken";
 import { drawGoldCob } from "../../render/yard/things";
 import { Icon } from "../common/Icon";
@@ -39,6 +39,7 @@ export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }
   const def = FLOCK[bird];
   const upgraded = save.upgrades.includes(bird);
   const ranks = RANKS[bird];
+  const pairs = pairingsOf(bird);
   const mine = flockOf(save);
   const turn = (by: number) => onTurn(mine[(mine.indexOf(bird) + by + mine.length) % mine.length]);
   const keys = useRef({ turn, onBack });
@@ -67,6 +68,8 @@ export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onReturn, onBack }
             </div>
             <p>{def.blurb}</p>
             <p className="fine">{priceOf(bird, save)} corn · ready again in {readyOf(bird, save)}s · health {healthOf(bird, save).toLocaleString()}</p>
+            {pairs.length > 0 && <h3>Next to others</h3>}
+            {pairs.map((p) => <p key={p.name} className="pairing"><strong>{p.name}</strong>{p.line}</p>)}
           </section>
           <section>
             <h3>{ranks ? `Promote in the yard, one way or the other, for ${priceOf(bird, save) * 2} corn` : "No promotions"}</h3>

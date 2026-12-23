@@ -25,6 +25,8 @@ import { Particles } from "./yard/particles";
 import { drawLooks, type Looks } from "./yard/ping";
 import { idlePose, poseOf } from "./figures/pose";
 import { drawReach, reachOf, type Reached } from "./yard/reach";
+import { drawBoosted, markPairs } from "./yard/pairs";
+import { boostsOn } from "../game/birds/neighbours";
 import { drawRain, drawWet } from "./yard/rain";
 import { text } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawRipple, drawShot, oval } from "./yard/things";
@@ -68,6 +70,8 @@ export interface Ui {
   pal?: string;
   /** The raider or the card there is a panel up about. */
   detail?: Detail | null;
+  /** What the square under the bird in hand would do for her or for a neighbour, for the line of advice. */
+  pairs?: string;
   /** The flags the two have planted for each other, and whether one is in hand. */
   looks?: Looks;
   looking?: boolean;
@@ -412,6 +416,7 @@ export class Stage {
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
+    if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
     if (ui.focus) markFocus(ctx, l, ui.focus);
     const now = ui.looks ? performance.now() : 0;
     const looks = ui.looks?.live(now);
@@ -679,6 +684,8 @@ export class Stage {
       ctx.fillStyle = `rgba(240,194,79,${0.8 * (1 - u)})`;
       ctx.fillRect(x - 34 - u * 16, y - 46 + i * 16, 13, 4);
     }
+    const helped = boostsOn(g, b).length;
+    if (helped) drawBoosted(ctx, x - 37, y - 2, helped, tick);
     if (b.kind === "shelly") drawMound(ctx, x, y, b.armed, tick);
     if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, b.hp / b.maxHp > 0.4 ? LEAF : BARN);
   }
