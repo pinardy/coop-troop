@@ -170,6 +170,17 @@ const SFX = {
     crow(c, 0, 392, 0.09);
     noise(c, { dur: 0.6, gain: 0.1, filter: 300, sweepTo: 5000, type: "bandpass" });
   },
+  // A chicken's power: a quick run up, and a flourish.
+  power: (c) => {
+    [523, 659, 988].forEach((f, i) => tone(c, { wave: "square", from: f, at: i * 0.06, dur: i === 2 ? 0.22 : 0.08, gain: 0.055 }));
+    bok(c, 0.05, 1100, 0.09);
+    noise(c, { dur: 0.25, gain: 0.08, filter: 500, sweepTo: 3600, type: "bandpass" });
+  },
+  // And one that has come back. Quiet, because in a full yard there are a good many.
+  ready: (c) => {
+    tone(c, { from: 1318, dur: 0.12, gain: 0.03 });
+    tone(c, { from: 1760, at: 0.08, dur: 0.2, gain: 0.03 });
+  },
   round: (c) => {
     tone(c, { wave: "square", from: 392, dur: 0.12, gain: 0.06 });
     tone(c, { wave: "square", from: 523, at: 0.13, dur: 0.2, gain: 0.06 });

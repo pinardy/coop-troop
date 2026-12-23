@@ -1,5 +1,5 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, boundFor, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPromote,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROWS, birdAt, boundFor, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -31,10 +31,12 @@ export interface Lesson {
   from: number;
   learnt: boolean;
   gold: boolean;
+  /** And whether a power does, the first time there is one to use. */
+  power?: boolean;
 }
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
-export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
+export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
   if (ui.shooing) {
     const b = ui.pointer && ui.shoos;
@@ -72,6 +74,14 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson): string {
   if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
   // Until it has been done once, where there has not been a barrow before or the night hangs on it.
   if (playing && g.barrow && !g.barrow.trips && boundFor(g.barrow) === g.barrow.row && g.wave < 3 && inBarrow(g)) return "Drag the wheelbarrow to another lane, or tap it and then a lane.";
+  if (playing && lesson.power && g.tally.promoted) {
+    const b = g.birds.find((o) => o.rank && !whyNotPower(g, o));
+    if (b) return `${POWERS[b.kind]!.name} is ready. Tap ${FLOCK[b.kind].name} to use it.`;
+  }
+  // With the mouse on a promoted bird, or a finger held on her: what a tap would do.
+  const on = playing && ui.pointer && !ui.focus && !ui.pack && g.tally.promoted ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
+  const under = on && birdAt(g, on.row, on.col);
+  if (under && under.rank) return `${POWERS[under.kind]!.name}: ${POWERS[under.kind]!.line}${under.power > 0 ? ` Ready in ${Math.ceil(under.power / HZ)}.` : ""}`;
   if (isStill(g)) {
     if (ui.focus) return "";
     return g.birds.length ? "Press Go when the yard is set out. Until then Shoo gives back every cob." : "That is all the corn there is. The boards by the hedge show who is coming.";

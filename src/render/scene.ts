@@ -7,6 +7,7 @@ import { birdAt, groundFor } from "../game/core/engine";
 import { WET_TICKS } from "../game/nights/storm";
 import { POP_LIES } from "../game/nights/popcorn";
 import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
+import { POWERS } from "../game/birds/powers";
 import { LINE } from "../game/puzzles/puzzles";
 import { cannotSend } from "../game/together/versus";
 import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
@@ -21,6 +22,7 @@ import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critter
 import { FOG_DRIFT, type Backdrop } from "./yard/field";
 import { canRebuild, drawBaleTag, drawFocus, markFocus, rosetteInFog, type Focus } from "./hud/focus";
 import { Hud } from "./hud/hud";
+import { drawPower, drawPreview, glowPower } from "./hud/power";
 import { CELL, cellAt, standX, standY, type Layout } from "./layout";
 import { face } from "./hud/coming";
 import { Mist } from "./yard/mist";
@@ -109,7 +111,7 @@ interface Flyer {
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves";
+  | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -289,6 +291,22 @@ export class Stage {
         case "mend":
           P.stars(x, y - 46, "#9ed58a", 1);
           break;
+        case "power":
+          P.ring(x, y - 40, 62, STRAW, 0, 20);
+          P.stars(x, y - 40, STRAW, 6);
+          P.word(Math.max(l.fx + 70, x), y - 98, POWERS[e.kind]!.name, STRAW, 21);
+          // His goes out over the whole yard, and hers over three lanes of it.
+          if (e.kind === "rusty") for (let i = 0; i < 4; i++) P.ring(x + 40, y - 60, 170 + i * 130, i % 2 ? CREAM : STRAW, 2, 26 + i * 6);
+          if (e.kind === "dot" || e.kind === "clover") for (const r of g.raiders) if (Math.abs(r.row - e.row) <= 1 && !r.under) {
+            if (e.kind === "dot") P.dust(l.fx + r.x * CELL + 30, standY(l, r.row) - 14, SOIL, 6);
+            else P.drops(l.fx + r.x * CELL + 24, standY(l, r.row) - 34, "#f0b840", 7);
+          }
+          cues.push("power");
+          break;
+        case "powerUp":
+          P.stars(x - 34, y - 64, GOLD, 4);
+          cues.push("ready");
+          break;
         case "hatch":
           P.shards(x, y - 30, [CREAM, CREAM_DEEP], 12, 4);
           P.stars(x, y - 30, e.bird ? STRAW : "#c9582c", 6);
@@ -456,6 +474,7 @@ export class Stage {
     this.marks(ctx, g, l, ui, hover);
     if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
     if (ui.focus) markFocus(ctx, l, ui.focus);
+    if (ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, false);
     const now = ui.looks ? performance.now() : 0;
     const looks = ui.looks?.live(now);
     if (looks?.length) drawLooks(ctx, l, looks, now, false);
@@ -476,6 +495,7 @@ export class Stage {
       this.glow(ctx, g, l, row);
       const cart = g.barrow?.row === row ? barrowNow(g, l) : null;
       if (cart) drawBarrowBack(ctx, cart.x, cart.y);
+      if (ui.hud) for (const b of g.birds) if (b.row === row) glowPower(ctx, g, l, b, this.clock);
       for (const b of g.birds) if (b.row === row) this.bird(ctx, g, l, b, mood, tick);
       if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
       // Furthest back first, so the one in front is drawn over the one behind.
@@ -509,7 +529,9 @@ export class Stage {
     if (fog) this.mist.draw(ctx, l, k, fog, fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
     ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
     if (fog) drawReach(ctx, l, this.reached, true);
+    if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * FLOCK[b.kind].size);
+    if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
     if (ui.focus) drawFocus(ctx, g, l, ui.focus);
 

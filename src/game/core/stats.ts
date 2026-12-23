@@ -23,7 +23,7 @@ export interface Mods {
 const FIELDS = ["dmg", "pace", "hp", "cost", "recharge"] as const;
 
 /** Everything that applies to a kind of bird, or to one bird if she is given. */
-export function modsFor(g: Game, kind: FlockId, b?: Bird): Mods {
+export function modsFor(g: Game, kind: FlockId, b?: Pick<Bird, "rank">): Mods {
   const out: Mods = { dmg: 1, pace: 1, hp: 1, cost: 1, recharge: 1, reach: 0 };
   const has = g.upgrades.includes(kind);
   const second = g.second.includes(kind);

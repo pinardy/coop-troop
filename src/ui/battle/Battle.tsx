@@ -240,7 +240,7 @@ export function Battle({
       flock: loadout, pack, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
       speed: fast ? 2 : 1, hint: "", keys: fine(), hud: true, pal: pair?.pal, looks: pair && new Looks(pair.me),
     };
-    yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5 };
+    yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5, power: level.id < 5 };
     met.current = new Set(old?.met ?? pair?.kept?.met);
   }, [level, run]);
   useMemo(() => {
@@ -406,7 +406,7 @@ export function Battle({
       ui.pairs = pairsUnder(g, ui, l);
       const { lesson, note } = yard;
       if (lesson.from < 0 && (level.id === 2 || level.id === 3) && timeToPromote(g)) lesson.from = g.tick;
-      ui.hint = phase !== "play" || ui.detail?.kind === "card" ? "" : now < note.until ? note.text : hintFor(g, ui, lesson);
+      ui.hint = phase !== "play" || ui.detail?.kind === "card" ? "" : now < note.until ? note.text : hintFor(g, ui, lesson, l);
       stage.draw(ctx, g, l, ui, backdrop, sharp);
     };
 

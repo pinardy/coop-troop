@@ -6,6 +6,7 @@ import { inBarrow, rolling, wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
+import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
 import { COLS, HZ, ROWS, isPond } from "../nights/levels";
 import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
@@ -54,6 +55,8 @@ export interface BotOptions {
   popcorn?: boolean;
   /** Cards to leave on the belt. */
   leave?: readonly FlockId[];
+  /** Use every promoted bird's power as soon as it would do something. */
+  powers?: boolean;
 }
 
 const LANES = Array.from({ length: ROWS }, (_, row) => row);
@@ -101,6 +104,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (g.tick % 20 !== 0) return;
   if (g.eggs?.length) crackOne(g);
   if (g.gold > 0) spendGold(g);
+  if (opts.powers) for (const b of g.birds) if (b.rank) doPower(g, b.row, b.col);
   if (g.belt) return beltBot(g, opts);
   const capped = opts.cap !== undefined && g.tally.placed >= opts.cap;
   const can = (k: FlockId) => flock.includes(k) && g.recharge[k] <= 0 && g.corn >= costOf(g, k) && (!capped || k === "pepper");

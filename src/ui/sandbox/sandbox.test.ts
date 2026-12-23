@@ -16,7 +16,7 @@ function sitDown(w = 844, h = 340) {
   const lesson = { from: -1, learnt: false, gold: false };
   const yard: LiveYard = { g, ui, layout, stage: new Stage(), phase: "play", lock: null, gone: false, note: { text: "", until: 0 }, lesson, peek: null, stood: [], redraw() {} };
   const hand = handFor(yard, { showPause() {}, onFast() {}, showLook() {} });
-  return { yard, g, hint: () => hintFor(g, yard.ui, lesson), key: (k: string) => hand.key({ key: k, preventDefault() {} } as KeyboardEvent) };
+  return { yard, g, hint: () => hintFor(g, yard.ui, lesson, layout), key: (k: string) => hand.key({ key: k, preventDefault() {} } as KeyboardEvent) };
 }
 
 describe("The tray in the sandbox", () => {

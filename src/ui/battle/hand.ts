@@ -1,6 +1,6 @@
 import {
-  FLOCK, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, undoLeft,
-  whyNot, whyNotGild, whyNotLet, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
+  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, undoLeft,
+  whyNot, whyNotGild, whyNotLet, whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Bird, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
@@ -250,8 +250,30 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     showLook(at);
     play("look");
   };
-  /** What is at a point that corn could be spent on: a bird who can be promoted, or a spent bale. Says why not, for a bird who never can. */
-  const spendable = (p: Point): Focus | null => {
+  /** The promoted bird on a square whose power is there to be used, if there is one and it is this player's to use. */
+  const readyAt = (cell: Cell | null): Bird | null => {
+    const b = cell && !raiding() ? birdAt(yard.g, cell.row, cell.col) : null;
+    return b && !whyNotPower(yard.g, b) ? b : null;
+  };
+  const usePower = ({ row, col }: Bird) => {
+    does({ k: "power", row, col });
+    yard.ui.focus = null;
+    yard.note.until = 0;
+    yard.lesson.power = false;
+  };
+  /** Why a promoted bird will not use her power just now. */
+  const notNow = (b: Bird): string => {
+    const { name } = POWERS[b.kind]!;
+    switch (whyNotPower(yard.g, b)) {
+      case "wait": return `${name} is ready in ${Math.ceil(b.power / HZ)} seconds.`;
+      case "nobody": return `${name} is ready, but there is nobody to use it on.`;
+      case "busy": return `${FLOCK[b.kind].name} is still at it.`;
+      case "rolling": return "Not while the wheelbarrow is rolling.";
+      default: return "Not until they are on their way.";
+    }
+  };
+  /** What is at a point that corn could be spent on: a bird who can be promoted, or a spent bale. Says why not, for a bird who never can. For one who has been, a tap is about her power, and a key is about the promotion. */
+  const spendable = (p: Point, byKey = false): Focus | null => {
     const { g, layout } = yard;
     if (raiding()) return null;
     const row = baleAt(g, layout, p.x, p.y);
@@ -263,19 +285,23 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (why === "once") tell(`${FLOCK[b.kind].name} goes off once and is gone, so she is not for promoting.`);
     // With no bubble to say it in, what she has done so far goes here.
     const done = doingWords(g, b.kind, b.did);
-    if (why === "done") tell(`${FLOCK[b.kind].name} is promoted already, and once is all.${done && ` So far: ${done}.`}`, 3200);
+    if (why === "done") tell(`${!byKey ? notNow(b) : `${FLOCK[b.kind].name} is promoted already, and once is all.`}${done && ` So far: ${done}.`}`, 3200);
     if (why === "belt" && done) tell(`${FLOCK[b.kind].name} so far: ${done}.`);
     return why === "" || why === "corn" ? { kind: "bird", row: b.row, col: b.col } : null;
   };
   /** Spends the corn. The only ways here are the buttons in the bubble and the U and I keys. `rank` is which of a bird's two promotions. */
   const buy = (f: Focus, rank: 1 | 2) => {
     const { g } = yard;
+    let learnt: { name: string; line: string } | null = null;
     const bird = f.kind === "bird" ? birdAt(g, f.row, f.col) : undefined;
     const why = f.kind === "bale" ? whyNotRebuild(g, f.row) : bird ? whyNotPromote(g, bird) : "nobody";
     if (!why) {
+      // The first of her kind tonight: say what else it has got her.
+      if (bird && !g.birds.some((b) => b.rank && b.kind === bird.kind)) learnt = POWERS[bird.kind]!;
       does(f.kind === "bird" ? { k: "promote", row: f.row, col: f.col, rank } : { k: "rebuild", row: f.row });
       yard.ui.focus = null;
       yard.note.until = 0;
+      if (learnt) tell(`A new power, ${learnt.name}: ${learnt.line}`, 5500);
       yard.lesson.learnt = true;
       return;
     }
@@ -341,8 +367,10 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       return;
     }
     const button = !!ui.focus && onButton(l, ui.focus, press.x, press.y) > 0;
-    // Corn comes first: it is always safe to tap. Over a button too, but there it has to be right under the finger.
-    if (pickUp(...onGrass(press), button ? 0.3 : 0.62)) {
+    // The barrow in hand is no reason not to: a second tap on it is about whoever is in it.
+    const ready = !Object.values({ ...holding(ui), wheeling: false }).some(Boolean) && !!readyAt(cell);
+    // Corn comes first: it is always safe to tap. Over a button too, or a bird with her power ready, but there it has to be right under the finger.
+    if (pickUp(...onGrass(press), button || ready ? 0.3 : 0.62)) {
       press.swiping = true;
       return;
     }
@@ -356,10 +384,11 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (egg) does({ k: "crack", id: egg.id });
     else if (cell && !(ui.focus && onBubble(l, ui.focus, press.x, press.y)) && isBarrowAt(g, cell.row, cell.col)) {
       // A first tap takes the barrow in hand. A second lets go of it, and asks about promoting whoever is in it, as a tap on her anywhere else would.
+      // While her power is ready the first tap is for that, and the barrow has still to be dragged.
       press.cart = "down";
-      if (ui.wheeling) press.tap = "yard";
+      if (ui.wheeling || ready) press.tap = "yard";
       else play("tap");
-      ui.wheeling = !ui.wheeling;
+      ui.wheeling = !ui.wheeling && !ready;
       ui.focus = null;
     } else if (cell && ui.wheeling && cell.col === g.barrow?.col) wheelTo(cell.row);
     else {
@@ -449,6 +478,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       return;
     }
     if (f && onBubble(l, f, p.x, p.y)) return;
+    const able = readyAt(cellAt(l, p.x, p.y));
+    if (able) return usePower(able);
     const next = spendable(p);
     // A second tap on the same one closes the bubble again.
     const same = !!f && !!next && f.kind === next.kind && f.row === next.row && (f.kind === "bale" || next.kind === "bale" || f.col === next.col);
@@ -521,8 +552,17 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (k === "l" && ui.looks) takeFlag();
     else if (k === "f") changeSpeed();
     else if (k === "u" || k === "i") {
-      const f = ui.selected || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer));
+      const f = ui.selected || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer, true));
       if (f) buy(f, k === "i" ? 2 : 1);
+    } else if (k === "q" && !raiding() && !ui.selected && !ui.shooing && !ui.gilding) {
+      const cell = ui.pointer && cellAt(yard.layout, ui.pointer.x, ui.pointer.y);
+      const b = cell && birdAt(g, cell.row, cell.col);
+      const able = readyAt(cell);
+      if (able) usePower(able);
+      else {
+        play("guard");
+        tell(b?.rank ? notNow(b) : "Point at a promoted chicken first.");
+      }
     } else if ((k === "arrowup" || k === "arrowdown") && g.barrow) {
       // Counted from where it is bound, so two presses are two lanes.
       wheelTo(boundFor(g.barrow) + (k === "arrowup" ? -1 : 1));

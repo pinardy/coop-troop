@@ -223,6 +223,24 @@ describe("what does not fit", () => {
   });
 });
 
+it("a night from before promoted chickens had powers comes back with them ready", () => {
+  const yard = { level: 8, go: 1 };
+  const g = start(yard);
+  g.corn = 5000;
+  place(g, "henrietta", 2, 2);
+  act(g, { k: "promote", row: 2, col: 2, rank: 1 });
+  play(g, yard, 5 * HZ);
+  keep(yard, g);
+  const old = JSON.parse(nightText()!);
+  const wait = old.g.birds[0].power;
+  expect(wait).toBeGreaterThan(0);
+  expect(readNight(JSON.stringify(old))!.g.birds[0].power).toBe(wait);
+  for (const b of old.g.birds) delete b.power;
+  expect(readNight(JSON.stringify(old))!.g.birds.map((b) => b.power)).toEqual(g.birds.map(() => 0));
+  old.g.birds[0].power = "soon";
+  expect(readNight(JSON.stringify(old))).toBeNull();
+});
+
 describe("a wheelbarrow that does not fit", () => {
   const yard = { level: 103, go: 1 };
   const g = start(yard);

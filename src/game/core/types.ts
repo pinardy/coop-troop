@@ -116,6 +116,8 @@ export interface Bird {
   fury: number;
   proof: number;
   did: Doings;
+  /** Ticks until her power is ready, once she is promoted: see powers.ts. */
+  power: number;
 }
 
 export interface Raider {
@@ -433,6 +435,8 @@ export type GameEvent =
   | { type: "popcorn"; x: number; y: number; gone: boolean }
   | { type: "golden"; row: number; col: number; kind: FlockId }
   | { type: "mend"; row: number; col: number }
+  | { type: "power"; row: number; col: number; kind: FlockId }
+  | { type: "powerUp"; row: number; col: number }
   | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }
   | { type: "send"; row: number; x: number; kind: RaiderId }
   | { type: "nest"; row: number }
