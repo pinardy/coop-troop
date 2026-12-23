@@ -60,7 +60,7 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
   const hp = hpOf(g, kind);
   const b: Bird = {
     id: g.nextId++, kind, row, col, hp, maxHp: hp, cd: firstGo(kind), act: 999, hurt: 0, age: 0,
-    armed: false, volley: 0, rank: 0, paid, by: g.who, rally: 0, fury: 0, proof: 0,
+    armed: false, volley: 0, rank: 0, paid, by: g.who, rally: 0, fury: 0, proof: 0, power: 0,
   };
   g.birds.push(b);
   g.tally.placed++;

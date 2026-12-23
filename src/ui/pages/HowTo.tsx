@@ -3,6 +3,7 @@ import { FLOCK, PAIRINGS, type FlockId, type Pairing, type RaiderId } from "../.
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { drawBolt } from "../../render/hud/power";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { Icon } from "../common/Icon";
@@ -240,6 +241,11 @@ const MORE: [string, string, Draw][] = [
     drawRosette(ctx, 31, 34, 25, 1);
     drawRosette(ctx, 70, 42, 25, 2);
   }],
+  ["Powers", "Once promoted, she has one. When her bolt lights up, tap her.", (ctx) => {
+    oval(ctx, 50, 50, 42, 42, "#2b1a12");
+    oval(ctx, 50, 50, 35, 35, STRAW);
+    drawBolt(ctx, 50, 50, 35, "#2b1a12");
+  }],
   ["Golden cobs", "See off the raider with one, then give it to a chicken.", (ctx) => drawGoldCob(ctx, 50, 50, 33, 0)],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. Swap or return any time.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
@@ -307,6 +313,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Ask about a card", "Hold it", "Rest on it", null],
   ["Ask about a raider", "Tap it", "", null],
   ["Promote", "Tap her", "", <><Key>U</Key> or <Key>I</Key></>],
+  ["Use her power", "Tap her, once promoted", "Rest on her to read it", <Key>Q</Key>],
   ["Shoo", "Shoo, then her", "", <Key>S</Key>],
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],

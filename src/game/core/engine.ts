@@ -8,6 +8,7 @@ import { beltStep } from "../nights/belt";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
+import { powerStep } from "../birds/powers";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
 import { startDraft } from "../nights/draft";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
@@ -53,7 +54,7 @@ export const HONEY_TICKS = sec(5);
 const RUSTY_PUSH = 1.35;
 const RUSTY_DAZE = 1.5;
 /** What is left of a crow's shove each time the same raider hears one. Without this two Rustys hold a whole yard still for ever. */
-const USED_TO = 0.75;
+export const USED_TO = 0.75;
 export const RUSTY_REACH = 3.6;
 export const PEPPER_REACH = 1.65;
 export const BOOT_REACH = 1.2;
@@ -334,6 +335,7 @@ function birds(g: Game) {
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
     if (b.cd > 0) b.cd--;
+    if (b.rank) powerStep(g, b);
     if (b.rally > 0 && b.rally-- % 2 && b.cd > 0) b.cd--;
     if (b.fury > 0) {
       barrage(g, b);

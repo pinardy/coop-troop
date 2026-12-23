@@ -2,6 +2,7 @@ import type { Bird, FlockId, Game, Level } from "../core/types";
 import { callEarly, collect, collectNear, newGame, place, step } from "../core/engine";
 import { FLOCK } from "../birds/flock";
 import { promote, whyNotPromote } from "../birds/grow";
+import { doPower } from "../birds/powers";
 import { HZ } from "../nights/levels";
 import { birdAt, dropCorn, makeRaider } from "../core/yard";
 
@@ -239,6 +240,7 @@ export function tapCell(t: Tutorial, row: number, col: number): Answer {
     return b ? YES : no();
   }
   if (g.raiders.some((r) => r.row === row && Math.abs(r.x + 0.4 - col - 0.5) < 0.8)) return no("A fox. It wants the eggs.");
+  if (doPower(g, row, col)) return YES;
   if (birdAt(g, row, col)) return no("She is fine where she is.");
   return no();
 }

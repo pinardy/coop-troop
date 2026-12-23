@@ -194,7 +194,9 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const level = handicapped(hard ? hardLevel(plain) : plain, o.handicaps as HandicapId[] | undefined);
     const handicaps = level.handicaps ?? [];
     // A night kept from before a bird had two upgrades to pick from has only firsts.
-    const g: unknown = { ...(o.g as object), second: (o.g as Loose | null)?.second ?? [], level, events: [] };
+    const g = { ...(o.g as Loose), second: (o.g as Loose | null)?.second ?? [], level, events: [] } as Loose;
+    // And one from before promoted birds had powers has them all ready.
+    if (Array.isArray(g.birds)) g.birds = g.birds.map((b) => (isThing(b) && b.power === undefined ? { ...b, power: 0 } : b));
     if (!fits(g, level)) return null;
     return { yard, g, hard, handicaps, loadout: (o.loadout as FlockId[]).filter((k) => !level.barred?.includes(k)), met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) };
   } catch {

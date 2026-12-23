@@ -106,6 +106,8 @@ export interface Bird {
   /** Throws still to come from a golden cob, and ticks for which nothing can hurt her. */
   fury: number;
   proof: number;
+  /** Ticks until her power is ready, once she is promoted: see powers.ts. */
+  power: number;
 }
 
 export interface Raider {
@@ -392,6 +394,8 @@ export type GameEvent =
   | { type: "goldDrop"; x: number; y: number }
   | { type: "golden"; row: number; col: number; kind: FlockId }
   | { type: "mend"; row: number; col: number }
+  | { type: "power"; row: number; col: number; kind: FlockId }
+  | { type: "powerUp"; row: number; col: number }
   | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }
   | { type: "send"; row: number; x: number; kind: RaiderId }
   | { type: "nest"; row: number }

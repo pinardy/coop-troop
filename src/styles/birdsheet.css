@@ -137,3 +137,11 @@
   align-items: center;
   gap: 0.1em;
 }
+
+/* On a phone on its side, four of them in one column only just go in. */
+@media (max-height: 480px) {
+  .extra {
+    margin-bottom: 0.25em;
+    padding-block: 0.12em;
+  }
+}

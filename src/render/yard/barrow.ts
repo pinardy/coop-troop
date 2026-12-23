@@ -139,5 +139,5 @@ export function markBarrow(ctx: Ctx, g: Game, l: Layout, inHand: boolean, over: 
   ctx.fillStyle = "rgba(255,246,227,0.4)";
   ctx.fillRect(x, l.fy + over.row * CELL, CELL, CELL);
   const rider = inBarrow(g);
-  return rider ? reachOf(g, rider.kind, over.row, b.col) : [];
+  return rider ? reachOf(g, rider.kind, over.row, b.col, rider.rank) : [];
 }

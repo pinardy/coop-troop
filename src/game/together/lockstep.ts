@@ -35,7 +35,7 @@ export function fingerprint(g: Game): number {
     mix(g.mate?.corn ?? 0);
     mix(g.seed / 64);
     mix(g.gold);
-    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); }
+    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
@@ -52,7 +52,7 @@ const sound = (c: unknown): c is Cmd => {
   switch (o.k) {
     case "place": return FLOCK_ORDER.includes(o.bird as FlockId) && whole("row", "col");
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
-    case "card": case "shoo": case "gild": return whole("row", "col");
+    case "card": case "shoo": case "gild": case "power": return whole("row", "col");
     case "rebuild": return whole("row");
     default: return true;
   }

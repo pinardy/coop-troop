@@ -5,6 +5,7 @@ import { HZ, ROWS } from "../nights/levels";
 import { costOf, modsFor } from "../core/stats";
 import { spoil } from "../core/undo";
 import { READY, birdAt } from "../core/yard";
+import { firstPower } from "./powers";
 
 // Somewhere for corn to go once the yard is full: promoting a bird, and building a bale back up.
 
@@ -99,6 +100,7 @@ export function promote(g: Game, row: number, col: number, rank: 1 | 2 = 1): boo
   b.hp = b.maxHp;
   // What she is already waiting for comes sooner too, or Goldie would seem no quicker for half a minute.
   b.cd = Math.round(b.cd * (rankMods(b.kind, rank).pace ?? 1));
+  b.power = firstPower(b.kind);
   g.tally.promoted++;
   g.events.push({ type: "promote", row, col, kind: b.kind });
   return true;

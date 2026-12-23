@@ -7,6 +7,7 @@ export * from "./core/engine";
 export * from "./core/stats";
 export * from "./birds/upgrades";
 export * from "./birds/grow";
+export * from "./birds/powers";
 export * from "./birds/neighbours";
 export * from "./nights/boons";
 export * from "./nights/belt";
