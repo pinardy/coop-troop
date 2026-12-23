@@ -1,4 +1,4 @@
-import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, EGG_YARDS, ENDLESS, LEVELS, LONG_ID, challengeText, handicapMost, nightLabel, type Level } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LEVELS, LONG_ID, challengeText, handicapMost, nightLabel, type Level } from "../../game";
 import { STARRED, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
@@ -36,7 +36,7 @@ export interface GoalRow {
 
 /** Something with no end to it, to do better at. */
 export interface Run {
-  id: "basket" | "den" | "endless" | "daily" | "long";
+  id: "basket" | "den" | "endless" | "daily" | "long" | "draft";
   name: string;
   /** How it stands. */
   line: string;
@@ -94,12 +94,18 @@ export function runs(save: Save, today: string): Run[] {
   const beat = (name: string, n: number, one: string) => (n ? `${name}: beat ${many(n, one)}` : `Try ${name}`);
   const streak = streakOn(save, today);
   const won = save.daily?.key === today && save.daily.won;
+  const { draft } = save;
   return [
     { id: "daily", name: "Daily yard", line: `${won ? "Held today" : "Not held today"}${streak ? `, ${many(streak, "day")} running` : ""}`, next: won ? "Beat today's score in the daily yard" : "Hold today's daily yard", shut: "", start: { level: DAILY_ID } },
     { id: "endless", name: ENDLESS.name, line: best(save.endless, "wave"), next: beat(ENDLESS.name, save.endless, "wave"), shut: "", start: { level: 0 } },
     { id: "basket", name: "The bottomless basket", line: best(save.basket, "yard"), next: beat("The bottomless basket", save.basket, "yard"), shut: "", start: { level: BASKET_ID } },
     { id: "den", name: "All night long", line: best(save.den, "yard"), next: beat("All night long", save.den, "yard"), shut: "", start: { level: DEN_ID } },
     { id: "long", name: "One long night", line: best(save.long.nights, "night"), next: beat("One long night", save.long.nights, "night"), shut: "", start: { level: LONG_ID } },
+    {
+      id: "draft", name: DRAFT_NAME, shut: "", start: { level: DRAFT_ID },
+      line: draft.score ? `Best ${draft.score.toLocaleString()}` : "Not tried yet",
+      next: draft.score ? `${DRAFT_NAME}: beat ${draft.score.toLocaleString()}` : `Try a ${DRAFT_NAME.toLowerCase()}`,
+    },
   ];
 }
 

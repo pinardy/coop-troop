@@ -1,7 +1,7 @@
 import type { Challenge, FlockId, Level, RaiderId, Spawn, Terrain, Wave } from "../core/types";
 import { FLOCK, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { RAIDERS } from "../raiders/raiders";
-import { between, next, weighted } from "../core/rng";
+import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
 import { STAND_YARDS, standPlan } from "../puzzles/stand";
 
@@ -184,7 +184,7 @@ export const hardLevel = (level: Level): Level => {
 };
 
 /** What a night is called in passing: its number, or its name if it has none. */
-export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : LEVELS.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
+export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : LEVELS.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
 
 /** One of the three kinds of yard that are puzzles and not nights. */
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;
@@ -272,8 +272,11 @@ export function makeWave(level: Level, i: number, box: { seed: number }): Wave {
   return { big, spawns };
 }
 
-/** The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the clock. A last stand is the same every time. */
-export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level.daily) : level.stand ? level.id * 7919 : seed);
+/** Which of the things worked out from a scratch flock's seed a yard's raids are: see draft.ts. */
+export const DRAFT_RAIDS = 1;
+
+/** The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the clock. A last stand is the same every time, and so is each yard of a run with a scratch flock, so that leaving one before it starts is no way to a kinder raid. */
+export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level.daily) : level.stand ? level.id * 7919 : level.draft ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS) : seed);
 
 /** The whole night, worked out ahead. The endless night is worked out a wave at a time instead. */
 export function makePlan(level: Level, seed: number): Wave[] {

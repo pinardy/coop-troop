@@ -9,6 +9,9 @@ export function next(box: { seed: number }): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/** A seed of its own for the `n`th thing worked out from one seed, so that none of them depends on another. */
+export const fork = (seed: number, n: number) => (seed ^ Math.imul(n + 1, 0x9e3779b1)) | 0;
+
 export const between = (box: { seed: number }, lo: number, hi: number) => lo + next(box) * (hi - lo);
 
 /** Picks a key of `weights` with a chance in proportion to its weight. */

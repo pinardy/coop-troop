@@ -260,6 +260,22 @@ export type Challenge =
   | { kind: "without"; birds: FlockId[] }
   | { kind: "early"; n: number };
 
+/** A run with a scratch flock, as it stands between two of its yards: see nights/draft.ts. */
+export interface Draft {
+  /** What the yards and the offers are worked out from. */
+  seed: number;
+  /** Yards held so far, and picks made. One pick fewer than yards means there is one to make. */
+  held: number;
+  picked: number;
+  /** Who has joined, Goldie and Henrietta among them, and the boons taken. */
+  birds: FlockId[];
+  boons: BoonId[];
+  /** The lanes whose bale is spent. */
+  gone: number[];
+  /** What the yards so far have scored. */
+  score: number;
+}
+
 export interface Level {
   id: number;
   name: string;
@@ -323,6 +339,8 @@ export interface Level {
   barred?: readonly FlockId[];
   /** One of two keeps the coop and the other sends the raiders: which of them keeps it. See versus.ts. */
   versus?: { keeper: Who };
+  /** A yard of a run with a scratch flock, and the run as it came into it: see draft.ts. */
+  draft?: Draft;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */

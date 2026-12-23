@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DAILY_ID, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, SPECIALS, challengeText, nightLabel, todayKey, type FlockId, type HatId, type Level } from "../../game";
+import { DAILY_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, SPECIALS, challengeText, nightLabel, todayKey, type FlockId, type HatId, type Level } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { Icon, type IconName } from "../common/Icon";
@@ -163,6 +163,10 @@ export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number
         <Special
           look="long" icon="long" name="One long night" line="All ten in a row. One loss ends it." onPick={() => onPick(LONG_ID)}
           best={nights > 0 && `Best: ${many(nights, "night")}, ${many(bales, "bale")}`}
+        />
+        <Special
+          look="draft" icon="flock" name={DRAFT_NAME} line="Two hens to start. Pick the rest as you go." onPick={() => onPick(DRAFT_ID)}
+          best={save.draft.score > 0 && `Best: ${save.draft.score.toLocaleString()}, ${save.draft.yards} of ${DRAFT_YARDS} yards`}
         />
       </div>
     </Page>

@@ -1,5 +1,5 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
-import { LEVELS } from "../../game";
+import { DRAFT_NAME, LEVELS } from "../../game";
 import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
@@ -7,7 +7,7 @@ import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 /** Which parts of a save are what the player has done, and go with the code. The rest are how this device is set up, and stay. */
 const GOES: Record<keyof Save, boolean> = {
   stars: true, feats: true, hard: true, handicaps: true, together: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
-  upgrades: true, second: true, loadout: true, puzzles: true, basket: true, long: true, den: true, met: true, name: true, taught: true,
+  upgrades: true, second: true, loadout: true, puzzles: true, basket: true, long: true, den: true, draft: true, met: true, name: true, taught: true,
   sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
 };
 const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof Save)[];
@@ -67,5 +67,6 @@ export function compare(here: Save, there: Save): Line[] {
     line("Nights held in one long night", (s) => s.long.nights, LEVELS.length),
     line("Best bottomless basket", (s) => s.basket),
     line("Best night as the foxes", (s) => s.den),
+    line(`Best ${DRAFT_NAME.toLowerCase()}`, (s) => s.draft.score),
   ].filter((l, i) => i < 2 || l.here > 0 || l.there > 0);
 }

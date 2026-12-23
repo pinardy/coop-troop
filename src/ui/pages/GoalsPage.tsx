@@ -5,6 +5,7 @@ import { Page } from "./Menus";
 import { goalRows, nextGoal, runs, type Goal, type GoalRow, type Run, type Start } from "./goals";
 import type { Save } from "../save/save";
 import "../../styles/goals.css";
+import "../../styles/draft.css";
 
 // Everything there is to do, on one page: a line for each kind of thing with a square for every night, and the runs
 // that have no end beside the puzzles. A square starts what it stands for, or says why it cannot yet.
@@ -31,7 +32,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
   const rows = goalRows(save);
   const today = todayKey();
   const next = nextGoal(save, today);
-  const [daily, endless, basket, den, long] = runs(save, today);
+  const [daily, endless, basket, den, long, draft] = runs(save, today);
   const run = (r: Run, look = "goal run") => (
     <button className={look} disabled={!!r.shut} onClick={() => onStart(r.start)}>
       <strong>{r.name}</strong>
@@ -51,7 +52,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
             </h3>
             {r.goals.map((g, i) => <Square key={g.id} row={r} goal={g} no={i + 1} onStart={onStart} onShut={setWhy} />)}
             {r.id === "together" && run(long, "goal run rest")}
-            {r.id === "eggs" && <><span className="goal-gap" />{run(basket)}{run(daily)}</>}
+            {r.id === "eggs" && <>{run(draft, "goal run draft")}{run(basket)}{run(daily)}</>}
             {r.id === "den" && <><span />{run(den)}{run(endless)}</>}
           </Fragment>
         ))}

@@ -6,7 +6,7 @@ import "../../styles/boons.css";
 /** How long the cards are deaf for. The sheet comes up unasked, and a tap or a key meant for the yard may already be on its way. */
 const DEAF_MS = 700;
 
-function BoonPicture({ id, size }: { id: BoonId; size: number }) {
+export function BoonPicture({ id, size }: { id: BoonId; size: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;

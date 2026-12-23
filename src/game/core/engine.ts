@@ -9,6 +9,7 @@ import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
+import { startDraft } from "../nights/draft";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
@@ -87,6 +88,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.versus) pitch(g);
   if (level.rider && g.barrow) settle(g, level.rider, g.barrow.row, g.barrow.col);
   if (level.endless) g.upcoming = makeWave(level, 0, g);
+  if (level.draft) startDraft(g);
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;

@@ -23,6 +23,7 @@ export * from "./puzzles/yards";
 export * from "./puzzles/stand";
 export * from "./nights/longnight";
 export * from "./nights/handicaps";
+export * from "./nights/draft";
 export * from "./together/lockstep";
 export * from "./together/versus";
 export * from "./guide/tutorial";

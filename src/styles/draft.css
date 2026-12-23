@@ -1,0 +1,66 @@
+/* A run with a scratch flock: its card on the Nights page, its line on the Goals page, and the choice of three between two yards. */
+/* The seventh of them has a row to itself, so it is all on one line. */
+.night-special.draft {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: max(2.6em, 40px);
+  padding-block: 0.2em;
+  color: var(--cream);
+  background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
+}
+
+.night-special.draft .night-name {
+  align-self: center;
+}
+
+.night-special.draft .night-foot {
+  display: flex;
+  flex: 1;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-self: center;
+  gap: 1em;
+}
+
+/* Among the runs on the Goals page it has the two columns the eggs leave. */
+.goal.run.draft {
+  grid-column: span 2;
+  padding-inline: 0.5em;
+  background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
+}
+
+/* On a screen much wider than it is tall, a phone on its side, the ten give up a little height for that row, so the page still fits without scrolling. */
+@media (min-aspect-ratio: 2 / 1) {
+  .nights .night {
+    min-height: 5.6em;
+  }
+}
+
+/* Dusk over the grass, for a choice that is made with no yard behind it. */
+.battle.draft-yard {
+  background: linear-gradient(180deg, #2f3f68 0%, #80593a 46%, #3d6b4a 46%, #2a4a33 100%);
+}
+
+.sheet.boons.draft {
+  gap: 0.45em;
+}
+
+.sheet.boons.draft .boon {
+  min-height: 0;
+  padding-top: 0.6em;
+}
+
+.draft-kind {
+  font-size: 0.74em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.sheet .row.draft-ways {
+  align-items: center;
+  margin-top: 0.1em;
+}
