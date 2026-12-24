@@ -7,13 +7,27 @@ import { REST, RIGS, type Pose } from "./chicken";
 // There are no sprite sheets. Every frame, what a bird is doing is turned into a pose for
 // Pecking Order's rig: a handful of offsets for the body, head, wing and feet.
 
-/** A bird standing about: breathing, and blinking now and then. `n` sets it out of step with its neighbours. */
-export function idlePose(tick: number, n: number): Pose {
-  const breath = Math.sin(tick * 0.11 + n * 2);
-  const base: Pose = { ...REST, by: breath * 1.2, hy: -breath * 0.7, rot: 0.05, hx: 2, wing: -0.4 + breath * 0.06, tail: breath * 0.05 };
-  if ((tick + n * 53) % 210 < 7) base.eye = "closed";
-  return base;
-}
+/** A breath goes up and down by this many steps, each too small to see. So a bird at rest is only ever in one of a few poses, and a picture of her in each can be kept: see pictures.ts. */
+export const BREATHS = 9;
+const steps = (more?: Partial<Pose>) => Array.from({ length: BREATHS }, (_, i): Readonly<Pose> => {
+  const breath = (i * 2) / (BREATHS - 1) - 1;
+  return Object.freeze({ ...REST, by: breath * 1.2, hy: -breath * 0.7, rot: 0.05, hx: 2, wing: -0.4 + breath * 0.06, tail: breath * 0.05, ...more });
+});
+const RESTS = steps();
+const BLINKS = steps({ eye: "closed" });
+/** Rusty at rest is cross, and Tom stands up straight. */
+const CROSS = steps({ eye: "angry" });
+const UPRIGHT = steps({ rot: 0, wing: -0.5, eye: "angry" });
+
+/** Which step of a breath a pose is, if it is one of a bird at rest with her eyes open, and otherwise -1. Each kind only ever rests in one way. */
+const STEP = new Map<Readonly<Pose>, number>([RESTS, CROSS, UPRIGHT].flatMap((set) => set.map((pose, i) => [pose, i] as const)));
+export const restOf = (pose: Readonly<Pose>) => STEP.get(pose) ?? -1;
+
+const breathAt = (tick: number, n: number) => Math.round(((Math.sin(tick * 0.11 + n * 2) + 1) / 2) * (BREATHS - 1));
+const blinks = (tick: number, n: number) => (tick + n * 53) % 210 < 7;
+
+/** A bird standing about: breathing, and blinking now and then. `n` sets it out of step with its neighbours. The pose is shared, so it is not to be changed. */
+export const idlePose = (tick: number, n: number): Readonly<Pose> => (blinks(tick, n) ? BLINKS : RESTS)[breathAt(tick, n)];
 
 /** The winners hop about. */
 function cheerPose(tick: number, n: number): Pose {
@@ -22,7 +36,7 @@ function cheerPose(tick: number, n: number): Pose {
 }
 
 /** A pose for a bird in the yard. */
-export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Pose {
+export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Readonly<Pose> {
   const def = FLOCK[b.kind];
   const r = RIGS[def.breed];
   const base = idlePose(tick, b.id);
@@ -58,7 +72,7 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Po
         const k = Math.sin((b.act / 46) * Math.PI);
         return { ...base, rot: -0.22 * k, by: 3 * k, hx: 2 - 4 * k, hy: 6 * k, hrot: -0.75 * k, beak: Math.min(1, k * 1.6), wing: -0.4 + k * 1.5, wingExt: 1 + k * 0.2, tail: 0.3 * k, eye: "angry" };
       }
-      return { ...base, eye: base.eye === "closed" ? "closed" : "angry" };
+      return base.eye === "closed" ? base : CROSS[breathAt(tick, b.id)];
     case "shelly": {
       if (b.armed) return { ...base, by: 0, hy: -1, eye: "angry" };
       // Digging: bobbing down into the earth, one wing going.
@@ -66,7 +80,7 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Po
       return { ...base, rot: 0.2, hy: -4 + Math.sin(ph) * 2, wing: 0.4 + Math.sin(ph) * 0.7, eye: b.age < SHELLY_DIG * HZ - 60 ? "open" : "angry" };
     }
     case "tom":
-      return { ...base, rot: 0, wing: -0.5, eye: base.eye === "closed" ? "closed" : "angry" };
+      return base.eye === "closed" ? { ...base, rot: 0, wing: -0.5 } : UPRIGHT[breathAt(tick, b.id)];
     case "flo":
       if (b.act < 40) {
         // Leaning over somebody, one wing dabbing.
