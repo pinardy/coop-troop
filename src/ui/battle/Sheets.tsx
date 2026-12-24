@@ -6,6 +6,8 @@ import {
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { ExtrasChip, ExtrasSheet } from "./ExtrasSheet";
 import { HandicapLine, HandicapsHeld } from "./HandicapSheet";
+import { HowItWent, LandingStars } from "./HowItWent";
+import { useLanding } from "./landing";
 import type { Outcome } from "./outcome";
 import type { Theirs } from "./usePairing";
 import type { FarmHere, Medals, Save } from "../save/save";
@@ -73,9 +75,9 @@ interface Ended extends Told {
   rival?: Save["rival"];
 }
 
-/** With a `game`, who did what in it can be asked for from the corner. */
-function Sheet({ label, className = "sheet", game, children }: { label: string; className?: string; game?: Game; children: ReactNode }) {
-  const inside = (ask?: ReactNode) => <div className={className} role="dialog" aria-label={label}>{children}{ask}</div>;
+/** With a `game`, who did what in it can be asked for from the corner. `told` is the id of what a screen reader is to read out as it comes up. */
+function Sheet({ label, className = "sheet", told, game, children }: { label: string; className?: string; told?: string; game?: Game; children: ReactNode }) {
+  const inside = (ask?: ReactNode) => <div className={className} role="dialog" aria-label={label} aria-describedby={told}>{children}{ask}</div>;
   return <div className="sheet-wrap">{game ? <AskWho game={game}>{inside}</AskWho> : inside()}</div>;
 }
 
@@ -333,30 +335,22 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
   const played: Difficulty = hard ? "hard" : level.easy ? "easy" : "normal";
   const puzzle = isPuzzle(level);
   const line = heldLine(about, result, before, hasNext);
-  return (
-    <Sheet label="Night held" game={game}>
-      <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
-      <h2>{heldHead(about, stars)}</h2>
-      {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
-      {!level.hard && !puzzle && !own && !level.rush && !level.showdown && (
-        <p className="stars" aria-label={`${stars} of 3 stars`}>
-          {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? "on" : ""}>★</span>)}
-        </p>
-      )}
-      {line ? <p>{line}</p> : !level.showdown && (
-        <p className="fine">
-          {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
-          {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
-          {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
-        </p>
-      )}
-      <TeamLine about={about} game={game} />
+  const starry = !level.hard && !puzzle && !own && !level.rush && !level.showdown;
+  // Kept here and not lower down, so that a look at who did what does not have it all told again.
+  const over = useLanding(starry ? stars : 0);
+  /** What was won besides the stars. */
+  const lines = (
+    <>
       {medals && !medals[played] && <MedalNews of={played} />}
       {level.challenge && (
         <ChallengeLine word={feat ? "Challenge met" : featDone ? "Challenge already met" : "Challenge missed"} done={feat || featDone}>{challengeText(level.challenge)}</ChallengeLine>
       )}
       <HandicapsHeld points={result.handicaps ?? 0} best={before.handicapBest ?? 0} />
-      {level.daily && <CopyResult text={shareText(level.daily, game)} />}
+    </>
+  );
+  /** And whoever and whatever is new. */
+  const news = (
+    <>
       {prize && <Meet bird={prize} title={`${FLOCK[prize].name} joins the flock`}>{FLOCK[prize].blurb}</Meet>}
       {newTools && <ToolNews />}
       {newTrick && <TrickNews trick={newTrick} />}
@@ -366,6 +360,25 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       {level.showdown ? <ShowdownNews first={!!medals && !Object.values(medals).some(Boolean)} /> : <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />}
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
+    </>
+  );
+  return (
+    <Sheet label="Night held" className="sheet won" told="won-said" game={game}>
+      <HowItWent id="won-said" stars={starry ? stars : 0} over={over} lines={lines} news={news}>
+        <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
+        <h2>{heldHead(about, stars)}</h2>
+        {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
+        {starry && <LandingStars stars={stars} />}
+        {line ? <p>{line}</p> : !level.showdown && (
+          <p className="fine">
+            {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
+            {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
+            {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
+          </p>
+        )}
+        <TeamLine about={about} game={game} />
+        {level.daily && <CopyResult text={shareText(level.daily, game)} />}
+      </HowItWent>
       <Ways about={about} to="pick the next one" onExit={onExit}>
         {streak === undefined && <button className="ghost" onClick={onAgain}><Icon name="again" />Again</button>}
         {hasNext && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{level.way ? "What it brought" : level.draft ? "Pick one" : puzzle ? "Next yard" : "Next night"}</button>}
