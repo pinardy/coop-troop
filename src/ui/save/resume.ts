@@ -1,5 +1,5 @@
 import {
-  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newHarvest, isHarvestYard, newKit, readTools, newDog, takesDog, readWay, wayYard, wayPlace, newWay, WINDING_ID, WINDING_NAME, WAY_STEPS, type Way, takesTools, TOOL_ORDER, type ToolId, MARK_ORDER, newMarks, takesMarks,
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newHarvest, isHarvestYard, newKit, readTools, newDog, takesDog, readWay, wayYard, wayPlace, newWay, WINDING_ID, WINDING_NAME, WAY_STEPS, type Way, takesTools, TOOL_ORDER, type ToolId, MARK_ORDER, newMarks, takesMarks, readTraits, takesTraits,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
 import { store, stored } from "./store";
@@ -163,7 +163,8 @@ function fits(x: unknown, level: Level): x is Game {
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
     && allOf(x.queue, spawn) && (model.upcoming ? wave(x.upcoming) : true)
-    && allOf(x.upgrades, isBird) && allOf(x.second, isBird) && allOf(x.both, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
+    && allOf(x.upgrades, isBird) && allOf(x.second, isBird) && allOf(x.both, isBird) && fitsTraits(x.traits, level) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
+    && ((x.tally as Loose).guest === undefined || (isThing((x.tally as Loose).guest) && Object.values((x.tally as Loose).guest as Loose).every(Number.isInteger)))
     && Object.entries((x.tally as Loose).did as Loose).every(([k, d]) => isBird(k) && did(d))
     && (!model.pop || (like(x.pop, model.pop) && whole(x.pop.seed, -0x80000000, 0x7fffffff) && whole(x.pop.n, 1, 1e6)))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
@@ -178,6 +179,12 @@ function fits(x: unknown, level: Level): x is Game {
     && (!model.barrow || (like(x.barrow, model.barrow) && fitsRail(x.barrow, model.barrow.col, x.birds as Game["birds"])))
     && (!model.eggs || allOf(x.eggs, egg))
     && (!model.nests || (allOf(x.nests, (n) => typeof n === "boolean") && (x.nests as unknown[]).length === ROWS));
+}
+
+/** Traits there are, each out of what its chicken is offered, and none where they do not count. */
+function fitsTraits(t: unknown, level: Level): boolean {
+  const known = takesTraits(level) ? readTraits(t) : {};
+  return isThing(t) && Object.entries(t).every(([k, one]) => known[k as FlockId]?.grown === (one as Loose | null)?.grown && !!known[k as FlockId]);
 }
 
 const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
@@ -268,8 +275,8 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const level = farmed(handicapped(atDifficulty(plain, hard ? "hard" : o.easy === true ? "easy" : "normal"), o.handicaps as HandicapId[] | undefined), readFarm(o.farm));
     if ((o.loadout as unknown[]).length > LOADOUT + morePerches(level)) return null;
     const handicaps = level.handicaps ?? [];
-    // A night kept from before a bird had two upgrades to pick from has only firsts, and one from before she could have both has nobody with both.
-    const g = { ...(o.g as Loose), second: (o.g as Loose | null)?.second ?? [], both: (o.g as Loose | null)?.both ?? [], level, events: [], ...sinceKept(o.g, level) } as Loose;
+    // A night kept from before a bird had two upgrades to pick from has only firsts, and one from before she could have both has nobody with both. From before there were traits, nobody has one.
+    const g = { ...(o.g as Loose), second: (o.g as Loose | null)?.second ?? [], both: (o.g as Loose | null)?.both ?? [], traits: (o.g as Loose | null)?.traits ?? {}, level, events: [], ...sinceKept(o.g, level) } as Loose;
     // And one from before promoted birds had powers has them all ready. The same goes for a nurse's balm, and for a magnet and its bucket.
     if (Array.isArray(g.birds)) g.birds = g.birds.map((b) => (isThing(b) ? { ...b, power: b.power ?? 0, balm: b.balm ?? 0, pull: b.pull ?? 0, tin: b.tin ?? 0 } : b));
     // A chicken nobody had heard of when it was kept has a card like the rest, and is ready.

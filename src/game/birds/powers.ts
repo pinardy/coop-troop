@@ -14,6 +14,7 @@ import { headsUp, lostInCorn } from "../nights/harvest";
 import { SPARKS, burn } from "./ember";
 import { RALLY_TICKS } from "./grow";
 import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
+import { keenly } from "./traits";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
 // Powers. A promoted chicken has one, whichever way she was promoted, and it goes off when she is tapped. Each is
@@ -48,11 +49,12 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
 
 /** The power a bird has now, if she has one. */
 export const powerOf = (b: Bird): Power | undefined => (b.rank ? POWERS[b.kind] : undefined);
-const coolsFor = (kind: FlockId) => sec(POWERS[kind]?.every ?? 0);
+/** In a yard it goes by her trait too. */
+const coolsFor = (kind: FlockId, g?: Game) => sec((POWERS[kind]?.every ?? 0) * (g ? keenly(g, kind) : 1));
 /** How long one just promoted waits for her first: half of what she will wait between them. */
-export const firstPower = (kind: FlockId) => Math.round(coolsFor(kind) / 2);
+export const firstPower = (kind: FlockId, g?: Game) => Math.round(coolsFor(kind, g) / 2);
 /** How far along she is to the next, from 0 to 1. */
-export const powerUp = (b: Bird) => 1 - Math.min(1, b.power / Math.max(1, coolsFor(b.kind)));
+export const powerUp = (b: Bird, g?: Game) => 1 - Math.min(1, b.power / Math.max(1, coolsFor(b.kind, g)));
 
 /** Those who throw one after another: how many throws, how hard, and ticks between them. */
 const VOLLEY: Partial<Record<FlockId, { n: number; dmg: number }>> = { henrietta: { n: 6, dmg: 35 }, pip: { n: 4, dmg: 28 }, maggie: { n: 6, dmg: 25 } };
@@ -117,7 +119,7 @@ export function doPower(g: Game, row: number, col: number): boolean {
   const b = birdAt(g, row, col);
   if (!b || whyNotPower(g, b)) return false;
   const on = marks(g, b);
-  b.power = coolsFor(b.kind);
+  b.power = coolsFor(b.kind, g);
   b.act = 0;
   g.events.push({ type: "power", row, col, kind: b.kind });
   switch (b.kind) {
@@ -198,7 +200,7 @@ export function powerStep(g: Game, b: Bird) {
   if (b.power <= 0 || isStill(g)) return;
   b.power--;
   const volley = VOLLEY[b.kind];
-  const since = coolsFor(b.kind) - b.power;
+  const since = coolsFor(b.kind, g) - b.power;
   if (volley && since <= volley.n * GAP && since % GAP === 0) {
     b.act = 0;
     for (const row of b.kind === "pip" ? about(b) : [b.row]) loose(g, b, volley.dmg, row);

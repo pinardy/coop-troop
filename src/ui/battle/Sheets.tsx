@@ -18,6 +18,7 @@ import { GuestWaits } from "../together/Rejoin";
 import { shareText } from "./share";
 import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
+import { TraitMark, TraitNews, type TraitTold } from "../flock/Traits";
 import { ToolChip, ToolNews, ToolPicture, ToolSheet } from "./ToolSheet";
 import { AskWho } from "./WhoDid";
 import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
@@ -55,6 +56,7 @@ interface Told {
 interface Ended extends Told {
   result: Outcome;
   newHats: readonly HatId[];
+  newTraits?: readonly TraitTold[];
 }
 
 /** With a `game`, who did what in it can be asked for from the corner. */
@@ -217,6 +219,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
                   <span>{FLOCK[k].name}</span>
                   <small>{FLOCK[k].role} · {costOf(game, k)}</small>
                   {better && <UpgradeMark both={game.both.includes(k)} />}
+                  {game.traits[k] && <TraitMark id={game.traits[k].id} />}
                 </button>
               );
             })}
@@ -286,7 +289,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
   );
 }
 
-export function Won({ about, game, result, before, newHats, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
+export function Won({ about, game, result, before, newHats, newTraits, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
   /** Stars to spend on the flock, or 0 if that needs no saying. */
   spend: number;
   /** What is in the barn now, tonight's included. */
@@ -327,6 +330,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
       {prize && <Meet bird={prize} title={`${FLOCK[prize].name} joins the flock`}>{FLOCK[prize].blurb}</Meet>}
       {newTools && <ToolNews />}
       <HatNews hats={newHats} />
+      <TraitNews of={newTraits} />
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
@@ -337,7 +341,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
   );
 }
 
-export function Lost({ about, game, result, before, hand, newHats, barn, onAgain, onExit }: Ended & {
+export function Lost({ about, game, result, before, hand, newHats, newTraits, barn, onAgain, onExit }: Ended & {
   /** What is in the barn now. The endless night puts some in, though it is never held. */
   barn?: number;
   /** Every card there was to play tonight, between both players if there are two. */
@@ -355,6 +359,7 @@ export function Lost({ about, game, result, before, hand, newHats, barn, onAgain
       <BoonList boons={game.boons} />
       {daily && <CopyResult text={shareText(daily, game)} />}
       <HatNews hats={newHats} />
+      <TraitNews of={newTraits} />
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
         <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>

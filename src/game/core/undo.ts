@@ -16,6 +16,7 @@ export function putDown(g: Game, kind: FlockId, row: number, col: number, paid: 
   const corn = isStalk(g, row, col);
   const { id } = settle(g, kind, row, col, paid);
   g.tally.calls[kind] = (g.tally.calls[kind] ?? 0) + 1;
+  if (g.who) (g.tally.guest ??= {})[kind] = (g.tally.guest[kind] ?? 0) + 1;
   // Pepper is off before anyone could change their mind.
   g.put[g.who] = kind === "pepper" ? null : { id, tick: g.tick, ...(card && { card }), ...(corn && { corn }) };
 }
@@ -51,6 +52,7 @@ export function undo(g: Game): boolean {
   g.recharge[b.kind] = 0;
   g.tally.placed--;
   forget(g, b);
+  if (g.who && g.tally.guest?.[b.kind]) g.tally.guest[b.kind]!--;
   if (!--g.tally.calls[b.kind]!) {
     // Nobody of her kind has been called out after all.
     delete g.tally.calls[b.kind];

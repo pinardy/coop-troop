@@ -7,7 +7,7 @@ import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
 import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
-import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
+import { drawBale, drawCorn, drawEgg, drawGoldCob, drawHeart, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
@@ -289,6 +289,10 @@ const MORE: [string, string, Draw][] = [
     drawDog(ctx, { how: "alert", t: 0 });
   }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
+  ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {
+    hen(ctx, "goldie", 40, 95, 0.72, { eye: "happy" });
+    drawHeart(ctx, 78, 24, 17, BARN);
+  }],
   ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
     ctx.fillStyle = "#4a2a1a";
     ctx.beginPath();

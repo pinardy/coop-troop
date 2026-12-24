@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level } from "../../game";
+import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
@@ -7,11 +7,12 @@ import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { many, nextGoal } from "./goals";
 import { RushTile } from "./RushTile";
-import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, medalsOf, reach, streakOn, toSpend, type Save, winterWaits, harvestWaits } from "../save/save";
+import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, medalsOf, reach, streakOn, toSpend, type Save, winterWaits, harvestWaits, traitsWaiting } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
+import { TraitDot, TraitMark, TraitWaits } from "../flock/Traits";
 import "../../styles/nights.css";
 import "../../styles/winter.css";
 import "../../styles/harvest.css";
@@ -65,7 +66,7 @@ export function Title({ save, carryOn, onPlay, onDaily, onOpen, onFarm, onSettin
             <button className="ghost" onClick={() => onOpen("together")}><Icon name="pair" />Two players</button>
           </div>
           <div className="row quiet">
-            <button onClick={() => onOpen("flock")}><Icon name="flock" />The flock{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}</button>
+            <button onClick={() => onOpen("flock")}><Icon name="flock" />The flock{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}{traitsWaiting(save).length > 0 && <TraitDot n={traitsWaiting(save).length} />}</button>
             <button onClick={onFarm}><Icon name="farm" />The farm</button>
             <button onClick={() => onOpen("goals")}><Icon name="goals" />Goals</button>
             <button onClick={() => onOpen("how")}><Icon name="how" />How to play</button>
@@ -237,7 +238,7 @@ export function Nights({ save, from, onPick, onFarm, onBack }: { save: Save; fro
   );
 }
 
-export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { save: Save; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void } & Buying) {
+export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onWear, onBack }: { save: Save; onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void } & Buying) {
   const [tab, setTab] = useState<"flock" | "raiders">("flock");
   /** The bird that is open. */
   const [bird, setBird] = useState<FlockId | null>(null);
@@ -245,6 +246,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { sav
   /** The hats are open, and who for if not the first of them. */
   const [hats, setHats] = useState<{ bird?: FlockId } | null>(null);
   const mine = flockOf(save);
+  const waiting = traitsWaiting(save);
   const joinsAfter = (k: FlockId) => {
     const level = STARRED.find((l) => l.unlock === k);
     return !level || level.special ? level?.name : `night ${level.id}`;
@@ -276,6 +278,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { sav
                 <span className="face">
                   <Portrait bird={k} size={64} dim={!have} />
                   {upgraded && <UpgradeMark both={save.both.includes(k)} />}
+                  {have && save.memory[k]?.trait && <TraitMark id={save.memory[k].trait} />}
                 </span>
                 <div>
                   <h3>
@@ -285,6 +288,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { sav
                     <>
                       <p>{def.blurb}</p>
                       <p className="fine">{priceOf(k, save)} corn · ready again in {readyOf(k, save)}s</p>
+                      {waiting.includes(k) && <TraitWaits />}
                     </>
                   ) : (
                     <p className="fine">{joinsAfter(k) ? `Joins when ${joinsAfter(k)} is held.` : "Joins further on."}</p>
@@ -336,7 +340,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { sav
           })}
         </ul>
       )}
-      {bird && <BirdSheet save={save} bird={bird} onHat={() => setHats({ bird })} onTurn={setBird} onBuy={onBuy} onBoth={onBoth} onReturn={onReturn} onBack={() => { setBird(null); opener.current?.focus({ preventScroll: true }); }} />}
+      {bird && <BirdSheet save={save} bird={bird} onHat={() => setHats({ bird })} onTurn={setBird} onBuy={onBuy} onBoth={onBoth} onReturn={onReturn} onTrait={onTrait} onBack={() => { setBird(null); opener.current?.focus({ preventScroll: true }); }} />}
     </Page>
   );
 }

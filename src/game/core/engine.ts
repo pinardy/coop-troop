@@ -14,6 +14,7 @@ import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
 import { powerStep } from "../birds/powers";
 import { DOLLY_REACH, lure, magnet, nurse, tinTakes } from "../birds/helpers";
+import { earlyRest, emptyPockets, inCompany, readTraits, sportShare, takesTraits, type Traits } from "../birds/traits";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
 import { startDraft } from "../nights/draft";
 import { startWay } from "../nights/winding";
@@ -87,7 +88,7 @@ const FLAT = 1e6;
 /** Corn for each second a wave is sent early. */
 const EARLY_RATE = 2;
 
-export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[]; both?: readonly FlockId[] } = {}): Game {
+export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[]; both?: readonly FlockId[]; traits?: Traits } = {}): Game {
   const recharge = Object.fromEntries(FLOCK_ORDER.map((id) => [id, 0])) as Record<FlockId, number>;
   const lanes = <T>(fill: () => T) => Array.from({ length: ROWS }, fill);
   const g: Game = {
@@ -100,6 +101,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
     second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
     both: level.daily || level.stand ? [] : fitSecond(opts.both ?? [], opts.upgrades ?? []),
+    traits: takesTraits(level) ? readTraits(opts.traits) : {},
     belt: level.belt ? [] : null, beltClock: 0, dealt: [], eggs: null, nests: null, barrow: newBarrow(level), pop: newPopcorn(level, seed),
     mud: (level.terrain?.mud ?? []).map(([r, c]) => [r, c]), wet: null, stormClock: level.storm ? sec(level.storm.every) : 0, clear: lanes(() => 0),
     tally: { placed: 0, lost: 0, downed: 0, corn: 0, early: 0, promoted: 0, refund: 0, used: [], calls: {}, eaten: lanes(() => 0), did: {} },
@@ -140,7 +142,7 @@ export function place(g: Game, kind: FlockId, row: number, col: number): boolean
   const price = costOf(g, kind);
   g.corn -= price;
   // While a last stand is being set out nobody needs to get her breath back, and in the sandbox nobody ever does.
-  g.recharge[kind] = isStill(g) || g.sand ? 0 : sec(rechargeOf(g, kind));
+  g.recharge[kind] = isStill(g) || g.sand ? 0 : sec(rechargeOf(g, kind) * earlyRest(g, kind));
   putDown(g, kind, row, col, price);
   return true;
 }
@@ -149,7 +151,7 @@ export function place(g: Game, kind: FlockId, row: number, col: number): boolean
 export function refundOf(b: Bird, g: Game): number {
   if (isStill(g)) return b.paid;
   if (b.kind === "pepper" || g.sand) return 0;
-  return Math.floor((b.paid * REFUND * Math.max(0, b.hp)) / b.maxHp / 5) * 5;
+  return Math.floor((b.paid * (sportShare(g, b.kind) ?? REFUND) * Math.max(0, b.hp)) / b.maxHp / 5) * 5;
 }
 
 /** Sends a bird back to the coop, and some of the corn with her, to whoever spent it. */
@@ -375,6 +377,7 @@ function birds(g: Game) {
     if (b.hurt > 0) b.hurt--;
     if (b.proof > 0) b.proof--;
     if (b.balm > 0) b.balm--;
+    inCompany(g, b);
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
     if (b.cd > 0 && !numb(g, b)) b.cd--;
@@ -412,6 +415,7 @@ function birds(g: Game) {
         if (b.age >= sec(PEPPER_FUSE)) {
           g.birds.splice(g.birds.indexOf(b), 1);
           blast(g, b.row, mid, PEPPER_REACH + mods.reach, 1, BLAST * mods.dmg, 2, b);
+          emptyPockets(g, b);
         }
         break;
       case "rusty":
@@ -775,6 +779,7 @@ function sweep(g: Game) {
     g.birds.splice(g.birds.indexOf(b), 1);
     g.tally.lost++;
     if (THROWS[b.kind]) g.tally.eaten[b.row]++;
+    emptyPockets(g, b);
     if (g.nests) denAte(g, b);
     g.events.push({ type: "birdDown", row: b.row, col: b.col, kind: b.kind });
   }
