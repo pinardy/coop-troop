@@ -272,6 +272,10 @@ export interface Terrain {
   fog?: number;
   /** Where paths cross and two neighbouring lanes change places, as [the upper of the two, how far along]: see crossing.ts. */
   cross?: [number, number][];
+  /** Squares of ice, as [row, column]. A raider that is shoved or steps on to one slides. See cold.ts. */
+  ice?: [number, number][];
+  /** The pond has frozen over, so it bears any chicken. */
+  frozen?: boolean;
 }
 
 /** Something extra to try for on a night, beyond holding it. */
@@ -328,6 +332,8 @@ export interface Level {
   belt?: { every: number; holds: number; deal: Partial<Record<FlockId, number>> };
   /** It is raining: seconds between the mud taking one more square, and the most squares it will ever hold. */
   storm?: { every: number; most: number };
+  /** It snows, and cold snaps come: seconds from the end of one to the start of the next, and how long each lasts. */
+  cold?: { every: number; lasts: number };
   /** Who is in the wheelbarrow to begin with, on a yard that has one. */
   rider?: FlockId;
   terrain?: Terrain;
