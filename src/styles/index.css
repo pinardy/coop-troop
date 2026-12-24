@@ -392,7 +392,7 @@ small {
 
 /* With larger words on a phone, the name and the places make room for the rest. */
 .stage.short.large .title-card h1 {
-  font-size: 4.1em;
+  font-size: 3.6em;
 }
 
 .stage.short.large .title-places {

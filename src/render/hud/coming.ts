@@ -100,7 +100,7 @@ export class Coming {
       if (n > 1) {
         const wide = n > 9 ? 12 : 9.5;
         oval(pen, x + PITCH - 9, 11, wide, 9.5, INK);
-        text(pen, String(n), x + PITCH - 9, 17, 17, CREAM, "center", 700, 0);
+        text(pen, String(n), x + PITCH - 9, 17.5, 19, CREAM, "center", 700, 0);
       }
       x += PITCH;
     }

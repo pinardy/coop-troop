@@ -62,6 +62,24 @@ function eyes(pen: Ctx, shut: boolean) {
 /** Leaves round the edge of it: where, and which way each lies. */
 const LEAVES = [[-31, -6, 0.9], [-22, -19, 0.4], [-4, -25, -0.2], [16, -21, -0.5], [30, -8, -1], [29, 11, 1], [12, 22, 0.3], [-10, 23, -0.3], [-27, 13, -0.9]] as const;
 
+/** The leaves, over the edge of the dark. `shake` is how far each has moved, by its number. */
+function leaves(pen: Ctx, x: number, y: number, light: string, tip: string, shake: (i: number) => number) {
+  LEAVES.forEach(([dx, dy, turn], i) => {
+    const by = shake(i);
+    oval(pen, x + dx + by * 3.4, y + dy + by * 1.6, 10, 5.4, i % 3 ? light : tip, turn + by * 0.3);
+  });
+}
+
+/** Somebody looking out of a hedge in daylight, for How to play. */
+export function drawEyes(pen: Ctx, x: number, y: number) {
+  const [, light, tip] = hedgeOf("day", false, false);
+  pen.save();
+  pen.translate(x, y);
+  eyes(pen, false);
+  pen.restore();
+  leaves(pen, x, y, light, tip, () => 0);
+}
+
 export class Hedge {
   /** For each lane, how much of the mark is showing, from 0 to 1, and for how many ticks more it has to stay. */
   private shown = Array.from({ length: ROWS }, () => 0);
@@ -97,10 +115,7 @@ export class Hedge {
         draw(ctx);
         ctx.restore();
       }
-      LEAVES.forEach(([dx, dy, turn], i) => {
-        const shake = moves ? Math.sin(clock * 0.55 + i * 2.1 + row) : 0;
-        oval(ctx, x + dx + shake * 3.4, y + dy + shake * 1.6, 10, 5.4, i % 3 ? light : tip, turn + shake * 0.3);
-      });
+      leaves(ctx, x, y, light, tip, (i) => (moves ? Math.sin(clock * 0.55 + i * 2.1 + row) : 0));
     });
     ctx.globalAlpha = 1;
   }

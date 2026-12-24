@@ -12,6 +12,8 @@ import { drawBale, drawCorn, drawEgg, drawGoldCob, drawHeart, drawShot, drawStar
 import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
+import { hedgeOf } from "../../render/yard/field";
+import { drawEyes } from "../../render/yard/hedge";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
@@ -290,6 +292,11 @@ const YOURS: [string, string, Draw][] = [
   }],
 ];
 const NIGHTS: [string, string, Draw][] = [
+  ["Eyes in the hedge", "Somebody is about to step out into that lane.", (ctx, w) => {
+    ctx.fillStyle = hedgeOf("day", false, false)[0];
+    ctx.fillRect(w / 2, 0, w / 2, 100);
+    drawEyes(ctx, w / 2 + 8, 50);
+  }],
   ["Marked raiders", "A badge means a twist, and corn on it. Tap the raider to ask.", (ctx) => {
     raider(ctx, "fox", 6, 92, 0.84);
     drawMark(ctx, "sneaky", 30, 20, 13);

@@ -28,6 +28,7 @@ import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
 import { BAR_H, CELL, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
+import { overSigns } from "./focus";
 import { drawColdSign } from "../yard/snow";
 import { drawTool } from "../yard/tools";
 import { drawWeatherSign } from "../yard/weather";
@@ -173,7 +174,7 @@ export class Hud {
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    const from = drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock));
+    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock));
     const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
     if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
@@ -262,8 +263,8 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   // And a heart in the other for her trait, under the key. A chick has two.
   for (let n = 0; n < (c.heart ?? 0); n++) drawHeart(ctx, x + 13, y + (keys ? 32 : 14) + n * 16, 7, BARN);
   if (c.left && c.left !== Infinity) {
-    fillRound(ctx, x + r.w - 27, y + 3, 24, 20, 10, "rgba(43,26,18,0.75)");
-    text(ctx, `×${c.left}`, x + r.w - 15, y + 18, 15, CREAM, "center", 700, 0);
+    fillRound(ctx, x + r.w - 34, y + 3, 31, 24, 12, "rgba(43,26,18,0.75)");
+    text(ctx, `×${c.left}`, x + r.w - 18.5, y + 21.5, 19.5, CREAM, "center", 700, 0);
   }
   if (c.grey) {
     fillRound(ctx, x, y, r.w, r.h, 11, "rgba(43,26,18,0.42)");
@@ -356,7 +357,7 @@ function shoo(ctx: Ctx, l: Layout, on: boolean) {
   ctx.lineTo(s.x + s.w / 2 + 3, s.y + 23);
   ctx.closePath();
   ctx.fill();
-  text(ctx, "Shoo", s.x + s.w / 2, s.y + s.h - 9, 18, on ? INK : CREAM, "center", 600, 0);
+  text(ctx, "Shoo", s.x + s.w / 2, s.y + s.h - 9, 19.5, on ? INK : CREAM, "center", 600, 0);
 }
 
 /** The same button while there is a bird to take back. */
@@ -379,7 +380,7 @@ function undo(ctx: Ctx, l: Layout, left: number) {
   ctx.lineTo(x - 8, s.y + 28);
   ctx.closePath();
   ctx.fill();
-  text(ctx, "Undo", x, s.y + s.h - 16, 18, INK, "center", 600, 0);
+  text(ctx, "Undo", x, s.y + s.h - 15, 19.5, INK, "center", 600, 0);
   ctx.fillStyle = BARN;
   ctx.fillRect(s.x + 12, s.y + s.h - 9, (s.w - 24) * left, 4);
 }
@@ -396,7 +397,7 @@ function early(ctx: Ctx, l: Layout, can: boolean, bonus: number, card: boolean) 
       drawCorn(ctx, e.x + e.w / 2 - 28, e.y + 44, 10);
       text(ctx, `+${bonus}`, e.x + e.w / 2 + 8, e.y + 52, 21, BARN_DEEP, "center", 700, 0);
     }
-  } else text(ctx, "On their way", e.x + e.w / 2, e.y + 40, 18, CREAM_DEEP, "center", 500, 0);
+  } else text(ctx, "On their way", e.x + e.w / 2, e.y + 40, 19.5, CREAM_DEEP, "center", 500, 0);
 }
 
 /** The same button while a last stand is being set out: it is what starts it. */
@@ -448,11 +449,11 @@ const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink:
 /** A name at the end of one of the two bars. Cream would be lost on snow, so in winter it has a plate behind it. */
 function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: "left" | "right") {
   if (isCold(g.level)) {
-    ctx.font = fontOf(600, 18);
+    ctx.font = fontOf(600, 19.5);
     const w = ctx.measureText(name).width;
     fillRound(ctx, (align === "left" ? x : x - w) - 8, y - 17, w + 16, 22, 11, "rgba(20,8,2,0.6)");
   }
-  text(ctx, name, x, y, 18, CREAM, align, 600, 2);
+  text(ctx, name, x, y, 19.5, CREAM, align, 600, 2);
 }
 
 /** A boss gets a bar of its own, opposite the night's. Where there are more than one of them they share the room. */
@@ -489,7 +490,7 @@ function nightBar(ctx: Ctx, g: Game, l: Layout) {
   const m = l.meter;
   fillRound(ctx, m.x - 4, m.y - 4, m.w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
   const words = inWords(g);
-  if (words) return text(ctx, words, m.x + m.w / 2, m.y + m.h - 1, 17, CREAM, "center", 600, 0);
+  if (words) return text(ctx, words, m.x + m.w / 2, m.y + m.h, 19.5, CREAM, "center", 600, 0);
   const done = progress(g);
   fillRound(ctx, m.x + m.w * (1 - done), m.y, Math.max(m.h, m.w * done), m.h, 7, BARN);
   // A flag for each big raid.
