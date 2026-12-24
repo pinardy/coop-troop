@@ -657,6 +657,21 @@ small {
   grid-template-columns: repeat(auto-fill, minmax(max(4em, (100% - 2em) / 6), 1fr));
 }
 
+/* And one too big for three rows of six, seven, so that nobody is out of sight below the third. */
+.sheet.brief.wide.crowd {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  width: min(100%, 66em);
+}
+
+.crowd .pick-grid {
+  grid-template-columns: repeat(auto-fill, minmax(max(4em, (100% - 2.4em) / 7), 1fr));
+}
+
+/* On a phone the two together would run to a second line, and the third row off the foot. What she does is in her blurb. */
+.stage.short .crowd .pick-role {
+  display: none;
+}
+
 .brief-main,
 .brief-pick {
   display: flex;

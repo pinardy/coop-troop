@@ -208,7 +208,7 @@ export function Brief({
     );
   }
   return (
-    <Sheet label={level.name} className={!picking ? "sheet brief" : (level.given ?? flock).length > 12 ? "sheet brief wide many" : "sheet brief wide"}>
+    <Sheet label={level.name} className={!picking ? "sheet brief" : `sheet brief wide${(level.given ?? flock).length > 12 ? " many" : ""}${(level.given ?? flock).length > 18 ? " crowd" : ""}`}>
       <div className="brief-main">
         <p className="eyebrow">{eyebrowOf(about)}</p>
         <BriefHead level={level} asking={asking} />
@@ -273,7 +273,7 @@ export function Brief({
                   <Portrait bird={k} size={40} />
                   <span>{FLOCK[k].name}</span>
                   {good && <em className="pick-good">Good</em>}
-                  <small>{FLOCK[k].role} · {costOf(game, k)}</small>
+                  <small><span className="pick-role">{FLOCK[k].role} · </span>{costOf(game, k)}</small>
                   {better && <UpgradeMark both={game.both.includes(k)} />}
                   {game.traits[k] && <TraitMark id={game.traits[k].id} />}
                 </button>
