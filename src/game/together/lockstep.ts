@@ -43,6 +43,7 @@ export function fingerprint(g: Game): number {
     mix(g.shots.length);
     mix(g.drops.length);
     mix(g.boons.length);
+    if (g.team) for (const n of [g.team.rest, g.team.done, ...g.team.given, g.team.call ? g.team.call.id * 2 + g.team.call.who : -1, g.team.call?.left ?? 0]) mix(n);
     for (const t of g.kit?.out ?? []) { mix(t.id); mix(t.hp); mix(t.way); }
     return h;
   });
@@ -60,6 +61,7 @@ const sound = (c: unknown): c is Cmd => {
     case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
     case "rebuild": case "dog": return whole("row");
     case "wave": return whole("n");
+    case "give": return whole("n") && (o.n as number) > 0;
     case "clear": return typeof o.all === "boolean";
     default: return true;
   }

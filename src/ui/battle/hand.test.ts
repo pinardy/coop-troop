@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { LEVELS, act, birdAt, makeRaider, newGame, settle, type FlockId } from "../../game";
+import { LEVELS, act, birdAt, makeRaider, newGame, pairLevel, settle, type FlockId } from "../../game";
 import { CELL, makeLayout } from "../../render/layout";
 import { Stage } from "../../render/scene";
 import { handFor, type LiveYard } from "./hand";
@@ -260,5 +260,27 @@ describe("Tools in the hand", () => {
       // And with none the tray is as it always was.
       expect(makeLayout(w, h, 6, 0)).toEqual(makeLayout(w, h, 6));
     }
+  });
+});
+
+describe("Corn for the other of two", () => {
+  it("is handed over from the plate at the foot of the yard or with a key, and never by a tap on the bottom lane or for corn that lies on its edge", () => {
+    const { yard, hand, touch, square, key } = sitDown();
+    const g = (yard.g = newGame({ ...pairLevel(LEVELS[1]), startCorn: 60 }, 1));
+    const l = (yard.layout = makeLayout(844, 390, 4, 2, true));
+    const tap = (p: { x: number; y: number }) => { hand.down(touch, p); hand.up(touch, p); };
+    const { x, y, w, h } = l.give!;
+    tap({ x: x + w / 2, y: y + h - 3 });
+    expect([g.corn, g.mate!.corn]).toEqual([35, 85]);
+    for (const col of [4, 5]) tap({ ...square(4, col), y: l.fy + 498 });
+    expect(g.corn).toBe(35);
+    g.drops.push({ id: 900, x: 5, y: 4.9, vx: 0, vy: 0, restY: 4.9, landed: true, life: 600, value: 25 });
+    tap({ x: l.fx + 5 * CELL, y: y + 5 });
+    expect([g.corn, g.mate!.corn, g.drops.length]).toEqual([60, 110, 0]);
+    key("c");
+    key("c");
+    expect([g.corn, g.mate!.corn]).toEqual([10, 160]);
+    key("c");
+    expect([g.corn, yard.note.text]).toEqual([10, "You need 25 corn to give any."]);
   });
 });

@@ -41,6 +41,8 @@ export interface Layout {
   gold: Rect;
   /** With two playing, the button that plants a flag for the other: see ping.ts. */
   look?: Rect;
+  /** And at the foot of the yard, the plate that says what corn the other has, which is tapped to give them some: see hud/team.ts. */
+  give?: Rect;
   /** The belt, on a night that has one: see belt.ts. */
   belt?: Rect;
   /** How far left the tab with the next wave on it may come, where that is not as far as Shoo. */
@@ -50,12 +52,18 @@ export interface Layout {
 /** From one tool to the next in the tray. */
 const TOOL = 78;
 
-export function makeLayout(w: number, h: number, cards: number, tools = 0): Layout {
-  const u = Math.min(w / MIN_W, h / MIN_H);
+/** The least room there is under the grass with two holding a yard together, in CSS pixels and in units: what a thumb wants, and what the plate there does. */
+const THUMB = 41;
+const PLATE = 62;
+
+export function makeLayout(w: number, h: number, cards: number, tools = 0, two = false): Layout {
+  const all = MIN_H - 36;
+  const u = Math.min(w / MIN_W, h / MIN_H, two ? Math.min((h - THUMB) / all, h / (all + PLATE)) : Infinity);
+  const foot = Math.max(THUMB / u, PLATE);
   const sw = w / u;
   const sh = h / u;
   const fx = 150 + (sw - MIN_W) * 0.42;
-  const fy = BAR_H + 32 + (sh - MIN_H) * 0.72;
+  const fy = Math.min(BAR_H + 32 + (sh - MIN_H) * 0.72, two ? sh - ROWS * CELL - foot : Infinity);
   // The tray starts level with the coop, so on a wide screen it sits over the yard, not in the corner.
   const x0 = Math.max(10, fx - 140);
   const corn = { x: x0, y: 8, w: 112, h: BAR_H - 16 };
@@ -72,6 +80,7 @@ export function makeLayout(w: number, h: number, cards: number, tools = 0): Layo
   const meter = { x: fx + COLS * CELL - 280, y: fy + ROWS * CELL + 12, w: 280, h: 14 };
   const gold = { x: Math.min(sw - 98, fx + COLS * CELL + 24), y: fy + ROWS * CELL - 72, w: 90, h: 90 };
   const l: Layout = { w, h, u, sw, sh, fx, fy, gold, corn, cards: list, shoo, early, speed, pause, meter };
+  if (two) l.give = { x: fx + 430, y: fy + ROWS * CELL, w: 174, h: Math.min(foot + 12, sh - fy - ROWS * CELL) };
   if (!tools) return l;
   // They and Shoo are a little shorter, so that who is coming can hang below them.
   return { ...l, tools: Array.from({ length: tools }, (_, i) => ({ x: end + i * TOOL, y: 5, w: TOOL - 6, h: BAR_H - 21 })), shoo: { ...shoo, h: BAR_H - 30 }, tab: end };

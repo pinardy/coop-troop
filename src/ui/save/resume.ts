@@ -124,7 +124,7 @@ function fits(x: unknown, level: Level): x is Game {
   const model = newGame(level, 1);
   if (!like(x, model)) return false;
   // Whether there is a belt, eggs or nests goes by the level. A mate is only for two.
-  for (const k of ["belt", "eggs", "nests", "barrow", "mate", "pop", "kit", "dog"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
+  for (const k of ["belt", "eggs", "nests", "barrow", "mate", "pop", "kit", "dog", "team"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
   if (!like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
   // One of each, to hold the rest up against.
   const spare = newGame(LEVELS[0], 1);

@@ -247,6 +247,15 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   return `Score ${r.score.toLocaleString()}${beside}.`;
 }
 
+/** What the two did for each other over a night, or "" if they kept themselves to themselves. */
+export function teamWords({ pair }: Pick<About, "pair">, g: Game): string {
+  if (!pair || !g.team) return "";
+  const { done, given } = g.team;
+  const [mine, theirs] = pair.me ? [given[1], given[0]] : given;
+  const gave = [mine && `you gave ${pair.pal} ${mine} corn`, theirs && `${pair.pal} gave you ${theirs}${mine ? "" : " corn"}`].filter(Boolean).join(", and ");
+  return [done && `${done} joint ${done === 1 ? "move" : "moves"} between you.`, gave && `${gave[0].toUpperCase()}${gave.slice(1)}.`].filter(Boolean).join(" ");
+}
+
 /** The top of the sheet for a night that was lost. */
 export function lostWords(about: About, r: Outcome, best: number, far = 0): { eyebrow: string; head: string; line?: string } {
   const { level, streak } = about;

@@ -281,6 +281,29 @@ const SFX = {
     tone(c, { wave: "triangle", from: 880, to: 990, dur: 0.1, gain: 0.13 });
     tone(c, { wave: "triangle", from: 1320, to: 1480, at: 0.11, dur: 0.17, gain: 0.13 });
   },
+  // Corn put into somebody's hand: two soft knocks, and thank you.
+  gift: (c) => {
+    [0, 0.07].forEach((at) => noise(c, { at, dur: 0.05, gain: 0.14, filter: 900, type: "bandpass" }));
+    tone(c, { wave: "triangle", from: 784, to: 880, at: 0.1, dur: 0.1, gain: 0.09 });
+    tone(c, { wave: "triangle", from: 1047, to: 1175, at: 0.2, dur: 0.18, gain: 0.09 });
+  },
+  // A friend asking for the other half: a question, going up, and then once more.
+  call: (c) => {
+    [0, 0.24].forEach((at) => {
+      tone(c, { wave: "square", from: 659, to: 698, at, dur: 0.08, gain: 0.055 });
+      tone(c, { wave: "square", from: 880, to: 1047, at: at + 0.09, dur: 0.12, gain: 0.055 });
+    });
+  },
+  // And the two of them at once: the run up a power has, twice over in thirds, and both of them shouting.
+  joint: (c) => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => {
+      for (const third of [1, 1.26]) tone(c, { wave: "square", from: f * third, at: i * 0.055, dur: i === 4 ? 0.4 : 0.08, gain: 0.04 });
+    });
+    bok(c, 0.04, 980, 0.1);
+    bok(c, 0.12, 1240, 0.1);
+    noise(c, { dur: 0.5, gain: 0.12, filter: 400, sweepTo: 4600, type: "bandpass" });
+    tone(c, { from: 130, to: 65, at: 0.26, dur: 0.34, gain: 0.25 });
+  },
   // A rattle in a hot pan: popcorn, come down in the yard.
   kernels: (c) => {
     [0, 0.07, 0.12, 0.2].forEach((at, i) => {

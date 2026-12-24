@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId } from "../../game";
+import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, teamsUp } from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome, Theirs } from "./Battle";
@@ -19,7 +19,7 @@ import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
 import { ToolChip, ToolNews, ToolPicture, ToolSheet } from "./ToolSheet";
 import { AskWho } from "./WhoDid";
-import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, type About } from "./words";
+import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
 // The sheets that go over the yard before a night, while it is paused, and once it is over.
 
@@ -78,6 +78,12 @@ function ChallengeLine({ word, done, children }: { word?: string; done?: boolean
       <span aria-hidden="true">✦</span> {word}{word && ": "}{children}
     </p>
   );
+}
+
+/** With two: what they did for each other. */
+function TeamLine({ about, game }: { about: About; game: Game }) {
+  const words = teamWords(about, game);
+  return words ? <p className="fine">{words}</p> : null;
 }
 
 /** The buttons under a night that is over. A guest has none, and waits for the host. */
@@ -212,6 +218,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
             })}
           </div>
           {pair && <p className="fine">You each have your own corn. Whoever picks a cob up, you both get it.</p>}
+          {pair && teamsUp(level) && <p className="fine">Tap {pair.pal}'s corn to give some. Use a power right after theirs for a joint move.</p>}
           {dry && <p className="fine warn">No Puddles: nothing of yours can stand in the flooded lane.</p>}
         </div>
       )}
@@ -303,6 +310,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
           {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
         </p>
       )}
+      <TeamLine about={about} game={game} />
       {medals && !medals[played] && <MedalNews of={played} />}
       {level.challenge && (
         <ChallengeLine word={feat ? "Challenge met" : featDone ? "Challenge already met" : "Challenge missed"} done={feat || featDone}>{challengeText(level.challenge)}</ChallengeLine>
@@ -335,6 +343,7 @@ export function Lost({ about, game, result, before, hand, newHats, barn, onAgain
       <p className="eyebrow">{eyebrow}</p>
       <h2>{head}</h2>
       {line && <p>{line}</p>}
+      <TeamLine about={about} game={game} />
       <LossReport game={game} hand={hand} />
       <BoonList boons={game.boons} />
       {daily && <CopyResult text={shareText(daily, game)} />}
