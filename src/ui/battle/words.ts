@@ -3,7 +3,7 @@ import {
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell,
-  spellComing, spellLeft, challengeStands, type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
+  spellComing, spellLeft, challengeStands, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally, type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
@@ -192,6 +192,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const line = fireWords(g, ui.flock);
     if (line) return line;
   }
+  if (playing && !ui.focus && g.siege) {
+    const line = siegeWords(g);
+    if (line) return line;
+  }
   if (playing && !ui.focus && g.weather) {
     const line = weatherWords(g);
     if (line) return line;
@@ -219,6 +223,15 @@ function weatherWords(g: Game): string {
   if (g.level.weather === "moon") return on ? "A clear moon: nobody can hide, and raiders hurry." : "The moon is coming out. Nobody will be hidden, and raiders will hurry.";
   if (g.weather!.way > 0) return on ? "Wind at your back: throws hit harder, and corn rolls away." : "Wind is coming, at your back. Pick up corn before it rolls away.";
   return on ? "Wind in your face: throws fall short, and corn rolls home." : "Wind is coming, in your face. Throws will fall short.";
+}
+
+/** Until somebody has been sent out: how it is done, once there is anybody to send. After that, only that a den is being built back up. */
+function siegeWords(g: Game): string {
+  const { trips, dens } = g.siege!;
+  const who = !trips && g.wave > 0 && g.birds.find((b) => THROWS[b.kind] && !whyNotSally(g, b));
+  if (who) return `Tap ${FLOCK[who.kind].name}, in ${laneName(who.row)}, to send ${his(who.kind) ? "him" : "her"} at the den.`;
+  const up = trips ? dens.find((d) => isBuilding(g, d)) : undefined;
+  return up ? `They are building the den back up in ${laneName(up.row)}.` : "";
 }
 
 /** What a fire that is under a chicken, or about to be, means for her, or "" while nobody is standing in one. */
@@ -291,6 +304,11 @@ export function groundNotes(level: Level): string[] {
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.weather) notes.push(WEATHER[level.weather].line);
+  if (level.siege) {
+    notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
+    notes.push("Tap a chicken in a lane with one to send her at it. She runs home when she has had enough, and then needs a rest.");
+    if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
+  }
   if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
   return notes;
 }
@@ -327,6 +345,7 @@ export function heldHead({ level, hard, own }: About, stars: number): string {
   if (level.rush) return "Every last one of them";
   if (level.den) return "Every egg in the valley";
   if (level.eggs) return "Not one bad egg left";
+  if (level.siege && stars === 3) return "Out of house and home";
   return stars === 3 ? "Not a feather out of place" : stars === 2 ? "The eggs are safe" : "Held, just";
 }
 

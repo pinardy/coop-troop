@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  CROWD, FLOCK, FLOCK_ORDER, HANDICAPS, HANDICAP_ORDER, LEAN, LEVELS, NO_GOLDIE_SKY, SPECIALS, SWIFT, WEARY, botStep, dailyLevel, handicapMost, handicapPoints, handicapped,
+  CROWD, FLOCK, FLOCK_ORDER, HANDICAPS, HANDICAP_ORDER, LEAN, LEVELS, NO_GOLDIE_SKY, SPECIALS, SWIFT, WEARY, botStep, dailyLevel, handicapMost, handicapPoints, handicapped, ownRules,
   handicapsFor, hardLevel, levelById, longNight, makePlan, newGame, pickLoadout, readHandicaps, rechargeOf, seesTo, stars, takesHandicaps, type HandicapId, type Level,
 } from "../index";
 import { QUIET, playOut, raider, run } from "../testkit";
 
-const NIGHTS = [...LEVELS, ...SPECIALS];
+/** Those with a way of their own to be won take none: see ownRules. */
+const NIGHTS = [...LEVELS, ...SPECIALS.filter((l) => !ownRules(l))];
 const [MARKET, , BARROW] = SPECIALS;
 const one = (level: Level, id: HandicapId) => handicapped(level, [id]);
 const raiders = (level: Level) => makePlan(level, 77).reduce((n, w) => n + w.spawns.length, 0);

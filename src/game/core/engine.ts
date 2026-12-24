@@ -34,7 +34,7 @@ import { aimStep, newAim } from "../nights/aims";
 import { floodStep, newFlood } from "../nights/flood";
 import { gateStep, newGate } from "../nights/gate";
 import { newPedlar, pedlarStep } from "../nights/pedlar";
-import { newSiege, siegeStep } from "../nights/siege";
+import { blastDens, newSiege, outThere, siegeStep } from "../nights/siege";
 import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
@@ -142,7 +142,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.rival || level.showdown) g.rival = "due";
   if (level.aim) g.aim = newAim(level, seed);
   if (level.gate) g.gate = newGate(level);
-  if (level.siege) g.siege = newSiege(level);
+  if (level.siege) g.siege = newSiege(g);
   if (level.flood) g.flood = newFlood(level, seed);
   if (level.pedlar) g.pedlar = newPedlar(level, seed);
   // Whoever is there to begin with has not just arrived.
@@ -308,6 +308,7 @@ function sky(g: Game) {
 function blast(g: Game, row: number, x: number, reachX: number, rows: number, dmg: number, size: number, by: Doer) {
   for (const r of g.raiders) if (Math.abs(r.row - row) <= rows && Math.abs(r.x - x) <= reachX) hurt(g, r, dmg, true, by);
   if (g.harvest) flatten(g, (r, c) => Math.abs(r - row) <= rows && Math.abs(c + 0.5 - x) <= reachX);
+  if (g.siege) blastDens(g, row, x, reachX, rows, by);
   g.events.push({ type: "blast", row, x, size });
 }
 
@@ -622,7 +623,7 @@ function walk(g: Game, r: Raider, stuck: number) {
   if (slides(r, stuck)) return;
   const def = RAIDERS[r.kind];
   let meal: Bird | null = null;
-  for (const b of g.birds) {
+  for (const b of g.siege ? [...g.birds, ...outThere(g)] : g.birds) {
     // Stilts has her in between her legs, and goes on.
     if (b.row !== r.row || r.wade?.over.includes(b.id)) continue;
     // Its nose has to be at her cell.
@@ -881,7 +882,7 @@ export function step(g: Game) {
   if (g.nests) return denStep(g);
   if (g.vs) return versusStep(g);
   if (g.sand) return;
-  if (g.status === "playing" && g.wave >= waveCount(g) && !g.queue.length && !g.raiders.length && !g.eggs?.length) {
+  if (g.status === "playing" && !g.siege && g.wave >= waveCount(g) && !g.queue.length && !g.raiders.length && !g.eggs?.length) {
     g.status = "won";
     g.events.push({ type: "won" });
   }

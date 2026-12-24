@@ -88,7 +88,7 @@ export function goalRows(save: Save): GoalRow[] {
     id: l.id, line: `${name}: ${l.name}`, done: save.puzzles.includes(l.id), shut: "", start: { level: l.id },
   }));
   // Done is every handicap the night takes, all at once. Anything short of that is so many points towards it.
-  const handicaps = STARRED.map((l): Goal => {
+  const handicaps = STARRED.filter((l) => handicapMost(l) > 0).map((l): Goal => {
     const n = save.handicaps[l.id] ?? 0, most = handicapMost(l);
     return { id: l.id, line: `Hold ${nightLabel(l)} with handicaps on`, done: n >= most, points: n, most, shut: "", start: { level: l.id, hard: false } };
   });

@@ -45,7 +45,7 @@ export interface NightWork {
 const PUZZLE = -3;
 const OWN = -4;
 /** Every place a best night can have been. A code has it as its place in this list, so more go at the end. */
-const PLACES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 101, 102, 103, 104, 0, -1, -2, 160, 150, PUZZLE, OWN, SHOWDOWN_ID];
+const PLACES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 101, 102, 103, 104, 0, -1, -2, 160, 150, PUZZLE, OWN, SHOWDOWN_ID, 105, 106, 107, 108, 109, 110, 111, 21, 22, 23, 24, 25];
 
 /** What each is for, as the tally has it, and what that is called: one of it, more of it, and whether it is counted or weighed. */
 const DAMAGE = ["dealt", "damage", "damage", "it"] as const;

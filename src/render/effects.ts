@@ -15,6 +15,7 @@ import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
 import { CELL, standX, standY, type Layout } from "./layout";
+import { denX } from "./yard/dens";
 import type { Particles } from "./yard/particles";
 
 // What each thing that happens in the yard looks like, and the sounds that go with it. The engine only says that it
@@ -542,6 +543,34 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     } else if (e.what === "away") say("Slink got away with it!");
     else if (e.what === "dig") P.dust(x + 30, y, SOIL, 12);
     return e.what === "dig" ? "dig" : e.what === "away" ? "dizzy" : "yip";
+  },
+  sally: (e, { g, P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 8);
+    P.feathers(x, y - 40, drawnIn(g, e.kind).colors.body, 3, 1.6);
+    return "swingHeavy";
+  },
+  turnBack: (_, { P, x, y }) => void P.dust(x, y, CREAM_DEEP, 5),
+  backHome: (_, { P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 6);
+    return "land";
+  },
+  jab: (e, { P, x, y }) => {
+    if (e.den) P.shards(x + 4, y - 26, [SOIL, "#b98a5a", CREAM_DEEP], e.kind === "duke" ? 9 : 3);
+    else P.stars(x + 12, y - 40, CREAM, e.kind === "duke" ? 6 : 2);
+    return e.kind === "duke" ? "thump" : e.den ? "dirt" : "peck";
+  },
+  denPiece: (_, { l, P, y, jolt }) => {
+    P.shards(denX(l), y - 50, ["#b98a5a", "#8a6238", SOIL], 14, 6);
+    P.dust(denX(l), y - 20, CREAM_DEEP, 10);
+    jolt(6);
+    return ["crack", "thump"];
+  },
+  denDown: (e, { l, P, y, jolt, say }) => {
+    P.boom(denX(l), y - 24, 90, SOIL, true);
+    P.shards(denX(l), y - 50, ["#b98a5a", "#8a6238", SOIL], 20, 7);
+    jolt(11);
+    if (e.left) say(e.left === 1 ? "One den to go!" : "That den is down!");
+    return ["boom", "round"];
   },
   won: (_, { l, P }) => {
     for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);

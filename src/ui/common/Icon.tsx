@@ -262,6 +262,17 @@ const PICTURES = {
       <path d="M8 14.4h8M12 18.4v3.4" {...line(CUT, 2)} />
     </>
   ),
+  /** A hole in a bank, with a board over it. */
+  den: (
+    <>
+      <path d="M14.6 7.4V2.2h3.6v6.4z" fill={BODY} />
+      <path d="M1.2 21.6C1.2 11.6 5.6 5.8 12 5.8s10.8 5.8 10.8 15.8z" fill={SHADE} />
+      <path d="M6 21.6v-4.4a5 5 0 0 1 10 0v4.4z" fill={INK} />
+      <path d="M4.6 11.4l12.8-1" {...line(BODY, 2.8)} />
+      <circle cx="9.3" cy="17.4" r="1.2" fill={GOLD} />
+      <circle cx="12.9" cy="17.4" r="1.2" fill={GOLD} />
+    </>
+  ),
   /** Two paths that cross, one over the other. */
   cross: (
     <>

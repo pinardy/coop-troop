@@ -50,6 +50,7 @@ import { drawPopcorn } from "./yard/popcorn";
 import { dogInHand, laneAt, markDog, yardDog } from "./yard/dog";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
+import { drawDens, drawOut, markAway } from "./yard/dens";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
@@ -266,6 +267,7 @@ export class Stage {
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
     markSpring(ctx, g, l, this.clock);
+    if (g.siege) for (const s of g.siege.out) if (!birdAt(g, s.bird.row, s.from)) markAway(ctx, l, s);
     if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
     if (ui.focus) markFocus(ctx, l, ui.focus);
     if (ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, false);
@@ -296,6 +298,10 @@ export class Stage {
       if (cart) drawBarrowBack(ctx, cart.x, cart.y);
       if (ui.hud) for (const b of g.birds) if (b.row === row) glowPower(ctx, g, l, b, this.clock);
       for (const b of g.birds) if (b.row === row) this.bird(ctx, g, l, b, mood, tick);
+      if (g.siege) for (const s of g.siege.out) if (s.bird.row === row) {
+        const { kind, rank, by } = s.bird;
+        drawOut(ctx, g, l, s, BIRD * drawnIn(g, kind).size * (rank ? PROUD : 1), wornBy(kind, by !== g.who), tick);
+      }
       if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
       if (g.dog && Math.round(g.dog.at) === row) yardDog(ctx, g, l, !!ui.dogging, ui.hud, this.clock);
       // Furthest back first, so the one in front is drawn over the one behind.
@@ -348,6 +354,7 @@ export class Stage {
     if (fog) this.mist.draw(ctx, l, k, fog, fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
     ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
     drawMoonlight(ctx, l, this.clock, this.moon);
+    if (g.siege) drawDens(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     // Over the fog, which is as thick there as anywhere.
     if (ui.hud) this.hedge.draw(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     if (fog) drawReach(ctx, l, this.reached, true);

@@ -3,12 +3,14 @@ import { nextWave, waveGap } from "../../game/core/engine";
 import { COLS, HZ, ROWS, sec } from "../../game/core/grid";
 import { isCold } from "../../game/nights/cold";
 import { isHarvestYard } from "../../game/nights/harvest";
+import { denUp } from "../../game/nights/siege";
 import { isStill } from "../../game/puzzles/stand";
 import { STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";
 import type { Subject } from "../pictures";
 import { hedgeOf } from "./field";
 import { lively } from "./snow";
+import { doorX } from "./dens";
 import { oval } from "./things";
 
 // The hedge gives them away: a moment before anybody comes out of it, the leaves shake in that lane and a pair of eyes
@@ -59,6 +61,15 @@ function eyes(pen: Ctx, shut: boolean) {
   }
 }
 
+/** The same eyes, a little smaller, in the doorway of a den, which is dark already. */
+function peep(ctx: Ctx, x: number, y: number, shut: boolean) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(0.66, 0.66);
+  eyes(ctx, shut);
+  ctx.restore();
+}
+
 /** Leaves round the edge of it: where, and which way each lies. */
 const LEAVES = [[-31, -6, 0.9], [-22, -19, 0.4], [-4, -25, -0.2], [16, -21, -0.5], [30, -8, -1], [29, 11, 1], [12, 22, 0.3], [-10, 23, -0.3], [-27, 13, -0.9]] as const;
 
@@ -104,11 +115,13 @@ export class Hedge {
     this.shown.forEach((shown, row) => {
       if (!shown) return;
       // The golden cobs in hand are in front of the last lane's hedge, so there it is a tuft on this side of them.
-      const x = row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : edge;
-      const y = l.fy + row * CELL + 50;
+      const door = !!denUp(g, row);
+      const x = door ? doorX(l) : row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : edge;
+      const y = l.fy + row * CELL + (door ? 72 : 50);
       const shut = moves && (clock + row * 31) % 74 < 6;
       ctx.globalAlpha = moves ? shown : 1;
       const draw = (pen: Ctx) => eyes(pen, shut);
+      if (door) return void peep(ctx, x, y, shut);
       if (!copy(x, y, { key: "eyes", room: ROOM, at: shut ? 1 : 0, many: 2, draw })) {
         ctx.save();
         ctx.translate(x, y);

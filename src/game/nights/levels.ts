@@ -166,7 +166,24 @@ export const ENDLESS: Level = {
 /** Those of the nights off the main road that are not won by holding the lanes and no more: see aims.ts, gate.ts and siege.ts. */
 const AIM_NIGHTS: readonly Level[] = [];
 const GATE_NIGHTS: readonly Level[] = [];
-const SIEGE_NIGHTS: readonly Level[] = [];
+const SIEGE_NIGHTS: readonly Level[] = [
+  {
+    id: 110, name: "The worm turns", line: "Three dens in the hedge, and somebody at home in all of them. They have not been asked round. Go anyway.", time: "dusk", special: true, after: 14,
+    startCorn: 250, sky: 9, lull: 30, gap: 26, waves: 12, from: 1.3, to: 17, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.15], weasel: [0.45, 0.1], hawk: [0.25, 0.3], badger: [0.35, 0.35] },
+    siege: { dens: [0, 1, 3], hp: 2800, from: 0.7, to: 8 },
+    challenge: { kind: "noLoss" },
+  },
+  {
+    id: 111, name: "Good foundations", line: "Three more dens, and this time they have a badger who used to be in the trade.", time: "night", special: true, after: 19,
+    startCorn: 275, sky: 10, lull: 30, gap: 26, waves: 12, from: 1, to: 17, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.2], badger: [0.4, 0.2], mole: [0.2, 0.3], hedgehog: [0.12, 0.35], wolf: [0.06, 0.6],
+    },
+    siege: { dens: [0, 2, 3], hp: 2500, from: 0.4, to: 8, mends: true },
+    challenge: { kind: "maxBirds", n: 44 },
+  },
+];
 
 /** Nights off the main road, each with a rule of its own. */
 export const SPECIALS: readonly Level[] = [

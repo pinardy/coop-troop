@@ -12,6 +12,7 @@ import { isOut } from "../../game/puzzles/sandbox";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
 import { ROUNDS, clockWords, rushTime } from "../../game/nights/rush";
+import { densLeft } from "../../game/nights/siege";
 import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { dawnWords, sendPrice } from "../../game/together/versus";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
@@ -481,6 +482,7 @@ function inWords(g: Game): string {
     const got = g.sand.inside.reduce((a, b) => a + b, 0);
     return `${g.sand.on ? `Wave ${g.wave}` : isOut(g) ? "Let loose" : got ? "Quiet again" : "All quiet"}${got ? `: ${got} got in` : ""}`;
   }
+  if (g.siege) return `${densLeft(g) ? `${densLeft(g)} of ${g.siege.dens.length} dens up` : "Every den down"}${g.wave ? ` · wave ${g.wave}` : ""}`;
   if (g.eggs) return g.eggs.length ? `${g.eggs.length} ${g.eggs.length === 1 ? "egg" : "eggs"} left` : "All cracked";
   return g.level.endless ? `Wave ${Math.max(1, g.wave)}` : "";
 }

@@ -6,6 +6,7 @@ import { birdAt, inBarrow, rolling, groundFor } from "./ground";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { knackOf, sally, whyNotSally } from "../nights/siege";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
@@ -71,6 +72,8 @@ export interface BotOptions {
   powers?: boolean;
   /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
   dog?: boolean;
+  /** Send nobody up the lanes at the dens. It does otherwise, as there is no holding such a night without. */
+  stay?: boolean;
 }
 
 const LANES = Array.from({ length: ROWS }, (_, row) => row);
@@ -131,6 +134,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (g.gold > 0) spendGold(g);
   if (opts.powers) for (const b of g.birds) if (b.rank) doPower(g, b.row, b.col);
   if (g.belt) return beltBot(g, opts);
+  if (g.siege && !opts.stay) siegeBot(g);
   const capped = opts.cap !== undefined && g.tally.placed >= opts.cap;
   const can = (k: FlockId) => flock.includes(k) && g.recharge[k] <= 0 && g.corn >= costOf(g, k) && (!capped || k === "pepper");
   const count = (k: FlockId, row = -1) => g.birds.filter((b) => b.kind === k && (row < 0 || b.row === row)).length;
@@ -331,6 +335,25 @@ function spendGold(g: Game) {
     if (!best || score > best.score) best = { score, row: b.row, col: b.col };
   }
   if (best && best.score > (g.gold > 1 ? 450 : 650)) gild(g, best.row, best.col);
+}
+
+/** Sends whoever would do most up a lane with a den at the end of it, while that lane can spare her. */
+function siegeBot(g: Game) {
+  const might = (b: Bird) => {
+    const { peck, every } = knackOf(b.kind);
+    return b.kind === "shelly" ? 0 : (peck / every) * Math.min(1, b.hp / 160);
+  };
+  for (const { row, hp } of [...g.siege!.dens].sort((a, b) => a.hp - b.hp)) {
+    if (hp <= 0) continue;
+    const near = g.raiders.filter((r) => r.row === row && r.kind !== "magpie");
+    // Not into a crowd, nor with somebody already half way down the yard.
+    if (bulk(near) > 1400 || near.some((r) => r.x < 4)) continue;
+    const able = g.birds.filter((b) => b.row === row && !whyNotSally(g, b) && might(b) >= 15);
+    // Somebody has to stay behind who throws.
+    const stays = (b: Bird) => g.birds.some((o) => o !== b && o.row === row && THROWS[o.kind]);
+    const goes = able.filter(stays).sort((a, b) => might(b) - might(a))[0];
+    if (goes && sally(g, goes.id)) return;
+  }
 }
 
 /** The next egg to crack: a sure one if there is one, or else the furthest out in the lane best able to deal with a fox. */

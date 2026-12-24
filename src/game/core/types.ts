@@ -675,6 +675,12 @@ export type GameEvent =
   | { type: "riverCall"; row: number; x: number }
   | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
   | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; plan: RivalPlan; row: number; x: number }
+  | { type: "sally"; row: number; col: number; kind: FlockId }
+  | { type: "turnBack"; row: number; col: number; kind: FlockId }
+  | { type: "backHome"; row: number; col: number; kind: FlockId }
+  | { type: "jab"; row: number; x: number; kind: FlockId; den: boolean }
+  | { type: "denPiece"; row: number; left: number }
+  | { type: "denDown"; row: number; left: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

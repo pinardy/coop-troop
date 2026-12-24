@@ -58,6 +58,10 @@ export function fingerprint(g: Game): number {
       for (const n of shown) mix(n);
     }
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
+    if (g.siege) {
+      for (const d of g.siege.dens) mix(d.hp);
+      for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
+    }
     return h;
   });
 }
@@ -75,6 +79,7 @@ const sound = (c: unknown): c is Cmd => {
     case "rebuild": case "dog": return whole("row");
     case "wave": return whole("n");
     case "give": return whole("n") && (o.n as number) > 0;
+    case "sally": return whole("id");
     case "clear": return typeof o.all === "boolean";
     default: return true;
   }
