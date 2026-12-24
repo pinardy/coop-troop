@@ -344,6 +344,7 @@ export function Battle({
             onTrick?.(id);
           }}
           onToggle={toggle}
+          onTake={(cards) => { play("tap"); setLoadout(cards); }}
           onDifficulty={(d) => change(d, handicaps)}
           onStart={start}
         />

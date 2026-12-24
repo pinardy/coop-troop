@@ -1,12 +1,13 @@
 import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
-  FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
+  FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
   WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
   readTools, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type ToolId, type Memories,
   type TraitId, type Nest, type RivalRecord,
 } from "../../game";
 import type { Outcome } from "../battle/outcome";
+import { readHeldWith, readLineups, type HeldWith, type Lineup } from "./lineups";
 import { store, stored } from "./store";
 
 // What is kept between visits: which nights have been held and how well, and the settings.
@@ -14,6 +15,9 @@ import { store, stored } from "./store";
 /** The nights that go by stars, and the yards that are puzzles. */
 export const STARRED: readonly Level[] = [...ROAD, ...SPECIALS];
 export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
+
+/** The nights whose number is theirs alone and where the player picks the cards, so that it is worth remembering what each was held with. */
+const DEALS_OWN: readonly Level[] = [...STARRED, ...STAND_YARDS, RUSH, SHOWDOWN].filter((l) => !l.given && !l.belt && !l.den);
 
 export interface Save {
   /** Best stars for each night, by its number, and whether its challenge has been met. */
@@ -42,6 +46,9 @@ export interface Save {
   nest: Nest;
   /** The cards last taken into a night: six, or seven with the farm's perch. */
   loadout: FlockId[];
+  /** Hands of cards that have been kept, and the one each night was last held with. */
+  lineups: Lineup[];
+  heldWith: HeldWith;
   /** The tools last taken into one. */
   tools: ToolId[];
   /** The trick Fern was last asked to do, if any. */
@@ -161,6 +168,8 @@ export function readSave(from?: unknown): Save {
     memory: readMemory(o.memory),
     nest: readNest(o.nest),
     loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT + 1) : [],
+    lineups: readLineups(o.lineups),
+    heldWith: readHeldWith(o.heldWith, DEALS_OWN),
     tools: readTools(o.tools),
     trick: readTrick(o.trick),
     sfx: o.sfx !== false,
@@ -447,6 +456,11 @@ export function afterPair(before: Save, id: number, o: Outcome): Save {
 const afterHandicaps = (save: Save, id: number, o: Outcome): Save =>
   o.won && o.handicaps && o.handicaps > (save.handicaps[id] ?? 0) && STARRED.some((l) => l.id === id) ? { ...save, handicaps: { ...save.handicaps, [id]: o.handicaps } } : save;
 
+/** A night held with cards the player picked: which they were, to be offered the next time. While everybody there is comes along there is nothing in it. */
+const afterHeld = (save: Save, level: Level, o: Outcome): Save =>
+  o.won && o.loadout.length && DEALS_OWN.some((l) => l.id === level.id) && flockFor(save, level).length > LOADOUT
+    ? { ...save, heldWith: { ...save.heldWith, [level.id]: o.loadout } } : save;
+
 const diffOf = (o: Outcome): Difficulty => (o.hard ? "hard" : o.easy ? "easy" : "normal");
 
 /** A night held on Easy or on Hard: its medal, and a star if it has none, since it has been held. The other stars go by bales, on Normal. */
@@ -494,7 +508,8 @@ const BESTS: Readonly<Record<number, { best?(save: Save): number; after(save: Sa
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
   const { id, daily } = level;
   const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
-  const save = afterBarn(afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...seen, diff: diffOf(o) } : seen, o), id, o), level, o);
+  const any = afterAny(STARRED.some((l) => l.id === id) ? { ...seen, diff: diffOf(o) } : seen, o);
+  const save = afterBarn(afterHeld(afterHandicaps(any, id, o), level, o), level, o);
   const now = run + (o.won ? 1 : 0);
   const of = BESTS[id];
   if (of) return { ...save, ...of.after(save, level, o, now, bales) };
