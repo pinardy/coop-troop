@@ -262,7 +262,60 @@ const PICTURES = {
       <path d="M8 14.4h8M12 18.4v3.4" {...line(CUT, 2)} />
     </>
   ),
+  /** A hole in a bank, with a board over it. */
+  den: (
+    <>
+      <path d="M14.6 7.4V2.2h3.6v6.4z" fill={BODY} />
+      <path d="M1.2 21.6C1.2 11.6 5.6 5.8 12 5.8s10.8 5.8 10.8 15.8z" fill={SHADE} />
+      <path d="M6 21.6v-4.4a5 5 0 0 1 10 0v4.4z" fill={INK} />
+      <path d="M4.6 11.4l12.8-1" {...line(BODY, 2.8)} />
+      <circle cx="9.3" cy="17.4" r="1.2" fill={GOLD} />
+      <circle cx="12.9" cy="17.4" r="1.2" fill={GOLD} />
+    </>
+  ),
+  /** Five bars and a brace, between two posts. */
+  gate: (
+    <>
+      <path d="M4 8h16M4 12.6h16M4 17.2h16M5 17.2L19 8" {...line(GOLD, 2.2)} />
+      <path d="M3.4 3.4v18.2M20.6 3.4v18.2" {...line(BODY, 3.4)} />
+    </>
+  ),
+  /** A daffodil, with a leaf to each side. */
+  spring: (
+    <>
+      <path d="M12 12v10.6M12 22.4c-.6-4.2-2.6-6.4-6.4-7M12 22.4c.6-4.2 2.6-6.4 6.4-7" {...line(BODY, 2.3)} />
+      {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} transform={`rotate(${a} 12 8.4)`} d="M12 8.4C9.4 6 9.8 3 12 .8c2.2 2.2 2.6 5.2 0 7.6z" fill={GOLD} />)}
+      <circle cx="12" cy="8.4" r="2.9" fill={RED} />
+    </>
+  ),
   /** Two paths that cross, one over the other. */
+  signpost: (
+    <>
+      <path d="M12.4 2.2v19.6" {...line(SHADE, 3)} />
+      <path d="M1.2 8.6l4-4.6h15.4c.8 0 1.4.6 1.4 1.4v6.4c0 .8-.6 1.4-1.4 1.4H5.2z" fill={GOLD} />
+      <path d="M8.6 8.6L13 5.4l4.4 3.2h-1.2V11.8H9.8V8.6z" fill={RED} />
+    </>
+  ),
+  lantern: (
+    <>
+      <path d="M8 6.2a4 4 0 0 1 8 0" {...line(SHADE, 2)} />
+      <path d="M7 7.5h10l1.2 11H5.8z" fill={BODY} />
+      <path d="M12 9.2c2 2.2 3 3.5 3 5a3 3 0 0 1-6 0c0-1.5 1-2.8 3-5z" fill={FOX} />
+      <path d="M12 12.5c.9 1 1.3 1.6 1.3 2.3a1.3 1.3 0 0 1-2.6 0c0-.7.4-1.3 1.3-2.3z" fill={GOLD} />
+      <rect x="6" y="5.6" width="12" height="2.8" rx="1.3" fill={SHADE} />
+      <rect x="4.8" y="17.7" width="14.4" height="3.8" rx="1.6" fill={SHADE} />
+    </>
+  ),
+  eggbasket: (
+    <>
+      <path d="M4.5 11.5a7.5 7.5 0 0 1 15 0" {...line(SHADE, 2.2)} />
+      <ellipse cx="8.2" cy="10.2" rx="2.7" ry="3.4" fill={BODY} />
+      <ellipse cx="15.8" cy="10.2" rx="2.7" ry="3.4" fill={BODY} />
+      <ellipse cx="12" cy="9" rx="2.9" ry="3.7" fill={BODY} />
+      <path d="M2.2 11.8h19.6l-2.6 8.5c-.2.7-.8 1.2-1.5 1.2H6.3c-.7 0-1.3-.5-1.5-1.2z" fill={GOLD} />
+      <path d="M4 15.8h16M9 12.5l.8 8.5M15 12.5l-.8 8.5" {...line(CUT, 1.3)} />
+    </>
+  ),
   cross: (
     <>
       <path d="M1.5 17.5h4c5 0 8-11 13-11h4" {...line(SHADE, 4.6)} />

@@ -51,20 +51,22 @@ describe("a power", () => {
   /** What happens in six seconds with a badger in every lane, with nothing, a power or a golden cob. */
   function after(kind: FlockId, how: "" | "power" | "cob", foe: RaiderId = "badger", terrain?: Terrain) {
     const g = yard({ terrain });
-    const b = ready(g, kind);
+    // Olive's is for whoever has got past her.
+    const col = kind === "olive" ? 7 : 2;
+    const b = ready(g, kind, 2, col);
     b.hp = 20;
     const foes = [0, 1, 2, 3, 4].map((row) => raider(g, foe, row, 5.5, { hp: 1e6, armor: 0 }));
     g.gold = 1;
-    if (how === "power") expect(act(g, { k: "power", row: 2, col: 2 }), kind).toBe(true);
-    if (how === "cob") gild(g, 2, 2);
+    if (how === "power") expect(act(g, { k: "power", row: 2, col }), kind).toBe(true);
+    if (how === "cob") gild(g, 2, col);
     run(g, 6);
     return { hurt: foes.reduce((n, r) => n + 1e6 - r.hp, 0), back: foes.reduce((n, r) => n + r.x, 0), corn: g.drops.length, hp: b.hp };
   }
 
   it("does something for every bird, and a good deal less than a golden cob", () => {
     for (const kind of ABLE) {
-      // Tom's is only felt by whoever is eating him: see below. Flo's is felt by the flock and Dolly's moves raiders across: see helpers.test.ts.
-      if (kind === "tom" || kind === "flo" || kind === "dolly") continue;
+      // Tom's is only felt by whoever is eating him: see below. Flo's is felt by the flock and Dolly's moves raiders across: see helpers.test.ts. Brolly's is like Tom's: see brolly.test.ts.
+      if (kind === "tom" || kind === "flo" || kind === "dolly" || kind === "brolly") continue;
       const [none, power, cob] = [after(kind, ""), after(kind, "power"), after(kind, "cob")];
       const worth = (o: typeof none) => (o.hurt - none.hurt) / 100 + (o.back - none.back) * 2 + (o.corn - none.corn) + (o.hp - none.hp) / 200;
       expect(worth(power), kind).toBeGreaterThan(0.6);

@@ -1,6 +1,6 @@
 import {
   LEVELS, BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH,
-  RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level,
+  RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, aimGoal, challengeText, clockWords, handicapMost, nightLabel, type Level,
 } from "../../game";
 import { STARRED, showdownWaits, streakOn, type Save } from "../save/save";
 
@@ -72,7 +72,7 @@ const count = (list: Goal[]) => list.filter((g) => g.done).length;
 export function goalRows(save: Save): GoalRow[] {
   const stars = STARRED.map((l): Goal => {
     const n = save.stars[l.id] ?? 0;
-    return { id: l.id, line: n ? `Hold ${nightLabel(l)} with every bale` : `Hold ${nightLabel(l)}`, done: n === 3, stars: n, shut: "", start: n ? { level: l.id, hard: false } : { level: l.id } };
+    return { id: l.id, line: n ? `Hold ${nightLabel(l)} ${l.aim ? aimGoal(l.aim.kind) : "with every bale"}` : `Hold ${nightLabel(l)}`, done: n === 3, stars: n, shut: "", start: n ? { level: l.id, hard: false } : { level: l.id } };
   });
   const feats = STARRED.filter((l) => l.challenge).map((l): Goal => ({
     id: l.id, line: `${nightLabel(l)}: ${lower(challengeText(l.challenge!))}`, done: !!save.feats[l.id], shut: "", start: { level: l.id, hard: false },
@@ -87,8 +87,8 @@ export function goalRows(save: Save): GoalRow[] {
   const yards = (list: readonly Level[], name: string) => list.map((l): Goal => ({
     id: l.id, line: `${name}: ${l.name}`, done: save.puzzles.includes(l.id), shut: "", start: { level: l.id },
   }));
-  // Done is every handicap the night takes, all at once. Anything short of that is so many points towards it.
-  const handicaps = STARRED.map((l): Goal => {
+  // Done is every handicap the night takes, all at once. Anything short of that is so many points towards it. A night that takes none has no line here.
+  const handicaps = STARRED.filter((l) => handicapMost(l) > 0).map((l): Goal => {
     const n = save.handicaps[l.id] ?? 0, most = handicapMost(l);
     return { id: l.id, line: `Hold ${nightLabel(l)} with handicaps on`, done: n >= most, points: n, most, shut: "", start: { level: l.id, hard: false } };
   });
@@ -164,7 +164,7 @@ function open(save: Save) {
 
 /**
  * The one thing to offer next. Slink comes before all of it, if he is waiting to settle things. The ten nights come
- * first, then winter's five and the harvest's, the four off the main road, stars, puzzles, challenges
+ * first, then winter's five, the harvest's and the spring's, the four off the main road, stars, puzzles, challenges
  * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */

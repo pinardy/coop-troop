@@ -1,5 +1,5 @@
 import type { Game, Level, Terrain } from "../core/types";
-import { COLS, ROWS, sec } from "../core/grid";
+import { COLS, ROWS, rowsOf, sec } from "../core/grid";
 import { THROWS } from "../core/numbers";
 import { inBarrow } from "../core/ground";
 
@@ -47,7 +47,7 @@ export const boundFor = (b: Barrow) => (b.want >= 0 ? b.want : b.to);
 /** Sends the barrow to a lane. If it is rolling or resting it goes as soon as it can, and a new word takes the place of the last. */
 export function wheel(g: Game, row: number): boolean {
   const b = g.barrow;
-  if (g.status !== "playing" || !b || !Number.isInteger(row) || row < 0 || row >= ROWS || row === boundFor(b)) return false;
+  if (g.status !== "playing" || !b || !Number.isInteger(row) || row < 0 || row >= rowsOf(g.level) || row === boundFor(b)) return false;
   b.want = row === b.to ? -1 : row;
   return true;
 }

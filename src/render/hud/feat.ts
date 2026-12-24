@@ -1,11 +1,10 @@
 import type { FlockId, Game } from "../../game/core/types";
-import { ROWS } from "../../game/core/grid";
 import { FLOCK } from "../../game/birds/flock";
 import { challengeStands, type Standing } from "../../game/core/engine";
 import { BARN, BARN_DEEP, CREAM, INK, LEAF, STRAW } from "../../palette";
 import { drawChicken, rigOf } from "../figures/chicken";
 import { idlePose } from "../figures/pose";
-import { CELL, type Layout } from "../layout";
+import type { Layout } from "../layout";
 import { fontOf, text } from "../text";
 import { drawStar, fillRound, roundRect } from "../yard/things";
 import { Kept } from "./tray";
@@ -26,7 +25,7 @@ const PAD = 11;
 function wordsOf(g: Game, { state, back, now, of }: Standing): string {
   if (back) return "Undo?";
   if (state !== "on") return state === "met" ? "Met" : "Missed";
-  if (now === undefined) return g.level.challenge!.kind === "noLoss" ? "None lost" : "";
+  if (now === undefined) return g.level.challenge!.kind === "noLoss" ? "None lost" : g.level.challenge!.kind === "unbarred" ? "No bars" : "";
   return g.level.challenge!.kind === "maxBirds" ? `${now}, max ${of}` : `${now} of ${of}`;
 }
 
@@ -103,7 +102,7 @@ export class Feat {
     }
     // Clear of the bar a boss has, which starts where the grass does.
     const x = Math.max(4, Math.min(l.fx - 140, l.fx - 8 - this.w));
-    const y = Math.min(l.sh - H - 1, l.fy + ROWS * CELL + 5);
+    const y = Math.min(l.sh - H - 1, l.fy + l.rows * l.cell + 5);
     ctx.globalAlpha = done || (at.state === "missed" && !at.back && !this.pop) ? 0.66 : 1;
     this.picture.show(ctx, Math.round(x * k), Math.round(y * k));
     ctx.globalAlpha = 1;

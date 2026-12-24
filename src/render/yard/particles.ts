@@ -42,14 +42,14 @@ function burst(ctx: Ctx, points: number, outer: number, inner: number) {
   ctx.fill();
 }
 
-function drawParticle(ctx: Ctx, p: Particle) {
+function drawParticle(ctx: Ctx, p: Particle, words: number) {
   const u = p.t / p.life;
   ctx.save();
   ctx.translate(p.x, p.y);
   switch (p.kind) {
     case "word":
       ctx.globalAlpha = Math.min(1, p.t / 4, (p.life - p.t) / 14);
-      text(ctx, p.text ?? "", 0, 0, p.size, p.color, "center", 700, 2);
+      text(ctx, p.text ?? "", 0, 0, p.size * words, p.color, "center", 700, 2);
       break;
     case "flash":
       ctx.globalAlpha = (1 - u) * 0.9;
@@ -274,7 +274,8 @@ export class Particles {
     list.length = keep;
   }
 
-  draw(ctx: Ctx) {
-    for (const p of this.list) drawParticle(ctx, p);
+  /** `words` is how much bigger than the yard whatever is said is to be. */
+  draw(ctx: Ctx, words = 1) {
+    for (const p of this.list) drawParticle(ctx, p, words);
   }
 }

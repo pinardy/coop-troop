@@ -4,16 +4,19 @@ import { POWERS } from "../game/birds/powers";
 import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
 import { GOLDEN_NAME } from "../game/nights/golden";
-import { HZ } from "../game/core/grid";
+import { HZ, ROWS } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
+import { inWater } from "../game/raiders/spring";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
+import { aimEffect } from "./aimeffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
 import { CELL, standX, standY, type Layout } from "./layout";
+import { denX } from "./yard/dens";
 import type { Particles } from "./yard/particles";
 
 // What each thing that happens in the yard looks like, and the sounds that go with it. The engine only says that it
@@ -43,13 +46,14 @@ export interface Pail {
 /** How far in front of a Maggie the bucket she has pulled off stands. */
 export const PAIL = 40;
 export const SOIL = "#7a5233";
+export const WATER = "#a9dcef";
 const GOLD = "#ffd24a";
 /** What is said of Slink as he comes. */
 const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round by the edge", spade: "with a spade", sack: "with a sack", mask: "in a mask" };
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
-  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff",
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall",
 ]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
@@ -75,7 +79,7 @@ type Of<K extends GameEvent["type"]> = Extract<GameEvent, { type: K }>;
 type At = Show & { x: number; y: number };
 
 const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | void } = {
-  throw: (e) => e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : "egg",
+  throw: (e) => e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : e.kind === "olive" ? "olive" : "egg",
   hit: (e, { P, x, y }) => {
     if (e.kind === "honey") P.drops(x + 8, y - 44, "#f0b840", 6);
     else if (e.kind === "quill" || e.kind === "nail") P.spark(x + 8, y - 44, 9);
@@ -83,6 +87,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
       P.spark(x + 8, y - 52, 10);
       P.shards(x + 8, y - 52, [CREAM, CREAM_DEEP], 3);
     } else if (e.kind === "clod") P.shards(x + 8, y - 44, [SOIL, "#5a3b22"], 6);
+    else if (e.kind === "olive") P.shards(x + 40, y - 44, ["#8fa445", "#5f7030", BARN], 6);
     else {
       P.splat(x + 14, y - 44, 7);
       P.shards(x + 8, y - 44, [CREAM, CREAM_DEEP], 3);
@@ -405,6 +410,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     else if (e.what === "on") say("A cold snap!");
     return e.what === "over" ? "ready" : "wind";
   },
+  aim: (e, at) => aimEffect(e.what, at),
   weather: (e, { say }) => {
     if (e.id === "wind") {
       say(e.what === "coming" ? "The wind is getting up" : e.what === "over" ? "The wind has dropped" : e.way > 0 ? "Wind at your back!" : "Wind in your face!");
@@ -412,6 +418,28 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     }
     say(e.what === "coming" ? "The clouds are parting" : e.what === "over" ? "Dark again" : "A clear moon!");
     return e.what === "over" ? "ready" : "moon";
+  },
+  flood: (e, { l, P, say }) => {
+    if (e.what === "coming") say("The ditch is glugging");
+    else if (e.what === "on") say(e.rows.length > 1 ? "The river is up in two lanes!" : "The river is up!");
+    else say("The river has gone down");
+    // Bubbles along the lane beforehand, and a splash the length of it when it comes.
+    for (const row of e.rows) for (let i = 0; i < 6; i++) {
+      const at = l.fx + (0.8 + i * 1.5) * CELL;
+      if (e.what === "on") P.drops(at, standY(l, row) - 14, "#cfe9f2", 5);
+      else P.ring(at, standY(l, row) - 6, e.what === "coming" ? 13 : 26, "#cfe9f2", 0, 22 + i * 3);
+    }
+    return e.what === "coming" ? "glug" : e.what === "on" ? "flood" : "drain";
+  },
+  brolly: (_, { P, x, y }) => {
+    P.ring(x + 62, y - 40, 44, CREAM, 3, 14);
+    P.drops(x + 66, y - 44, "#cfe9f2", 7);
+    return "brolly";
+  },
+  cloudburst: (e, { l, P, jolt }) => {
+    for (const row of e.rows) for (let i = 0; i < 9; i++) P.drops(l.fx + (0.5 + i) * CELL, standY(l, row) - 60, "#7cc4e6", 4);
+    jolt(5);
+    return ["rain", "flood"];
   },
   singe: (_, { P, x, y }) => {
     P.dust(x + 34, y - 30, "#5b4a45", 2);
@@ -469,6 +497,14 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.ring(x, y - 20, 40, STRAW, 0, 18);
     return "land";
   },
+  trot: (_, { P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 7);
+    return "trot";
+  },
+  trotted: (_, { P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 5);
+    return "land";
+  },
   madeOff: (_, { l, P, x, y }) => {
     P.word(Math.min(x - 60, l.fx + 8.4 * CELL), y - 70, "Made off with it!", CREAM, 22);
     return "dizzy";
@@ -494,6 +530,42 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     jolt(6);
     return "wallop";
   },
+  splash: (_, { P, x, y }) => {
+    P.drops(x + 40, y - 14, WATER, 14);
+    P.ring(x + 40, y - 6, 52, "#e6f5fb", 0, 22);
+    return "splash";
+  },
+  hop: (_, { P, x, y }) => {
+    P.dust(x + 40, y, CREAM_DEEP, 4);
+  },
+  plop: (e, { g, P, x, y }) => {
+    if (inWater(g, e.row)) P.drops(x + 40, y - 14, WATER, 10);
+    else P.dust(x + 40, y, CREAM_DEEP, 5);
+    return inWater(g, e.row) ? "splash" : "land";
+  },
+  stab: (e, { P, x, y, jolt }) => {
+    P.spark(x, y - 30, 14);
+    if (e.into === "bird") jolt(5);
+    if (e.into === "bird" || e.into === "tool") return "wallop";
+    P.stars(x, y - 40, STRAW, 10);
+    P.shards(x, y - 8, [SOIL, "#5a3b22"], 8, 4);
+    P.word(x, y - 104, e.into === "tom" ? "Clonk!" : "Missed! Stuck!", STRAW, 26);
+    jolt(6);
+    return e.into === "tom" ? ["clank", "dizzy"] : ["thump", "dizzy"];
+  },
+  wingbeat: (e, { l, P, x, y, jolt }) => {
+    P.dust(x + 60, standY(l, e.from), CREAM_DEEP, 12);
+    P.feathers(x + 70, standY(l, e.from) - 60, "#8399a8", 6);
+    P.ring(x + 60, y - 6, 80, CREAM, 0, 22);
+    jolt(5);
+    return ["flap", "gust"];
+  },
+  riverCall: (_, { l, P, x, y, jolt }) => {
+    for (let i = 0; i < 4; i++) P.ring(x + 60, y - 150, 80 + i * 60, i % 2 ? WATER : CREAM, 2, 26 + i * 6);
+    P.word(x + 60, Math.max(l.fy + 40, y - 176), "Up it comes!", WATER, 24);
+    jolt(6);
+    return ["kraak", "splash"];
+  },
   slink: (e, { g, P, x, y, say, runs }) => {
     if (e.what === "comes") say(`Slink, ${COMES[e.plan]}!`);
     else if (e.what === "beaten") {
@@ -505,12 +577,58 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     else if (e.what === "dig") P.dust(x + 30, y, SOIL, 12);
     return e.what === "dig" ? "dig" : e.what === "away" ? "dizzy" : "yip";
   },
+  sally: (e, { g, P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 8);
+    P.feathers(x, y - 40, drawnIn(g, e.kind).colors.body, 3, 1.6);
+    return "swingHeavy";
+  },
+  turnBack: (_, { P, x, y }) => void P.dust(x, y, CREAM_DEEP, 5),
+  backHome: (_, { P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 6);
+    return "land";
+  },
+  jab: (e, { P, x, y }) => {
+    if (e.den) P.shards(x + 4, y - 26, [SOIL, "#b98a5a", CREAM_DEEP], e.kind === "duke" ? 9 : 3);
+    else P.stars(x + 12, y - 40, CREAM, e.kind === "duke" ? 6 : 2);
+    return e.kind === "duke" ? "thump" : e.den ? "dirt" : "peck";
+  },
+  denPiece: (_, { l, P, y, jolt }) => {
+    P.shards(denX(l), y - 50, ["#b98a5a", "#8a6238", SOIL], 14, 6);
+    P.dust(denX(l), y - 20, CREAM_DEEP, 10);
+    jolt(6);
+    return ["crack", "thump"];
+  },
+  denDown: (e, { l, P, y, jolt, say }) => {
+    P.boom(denX(l), y - 24, 90, SOIL, true);
+    P.shards(denX(l), y - 50, ["#b98a5a", "#8a6238", SOIL], 20, 7);
+    jolt(11);
+    if (e.left) say(e.left === 1 ? "One den to go!" : "That den is down!");
+    return ["boom", "round"];
+  },
+  gate: (e, { l, P, y, say, jolt }) => {
+    const x = l.fx + 9.2 * CELL;
+    if (e.what === "bar") {
+      P.stars(x, y - 40, STRAW, 6);
+      return "clank";
+    }
+    P.dust(x, y, CREAM_DEEP, e.what === "rattle" ? 4 : 9);
+    say({ rattle: "Something is at the gate", open: "The gate is open!", shut: "The gate is shut", held: "The bar held!" }[e.what]);
+    if (e.what === "open") jolt(6);
+    return e.what === "open" ? ["crack", "thump"] : e.what === "held" ? ["thump", "ready"] : e.what === "shut" ? "clank" : ["bell3", "clank"];
+  },
   won: (_, { l, P }) => {
     for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
   },
   lost: (_, { jolt }) => jolt(10),
   // The sheet it was picked on has its own sound.
   boon: () => {},
+  // Not a bell: that would be raiders.
+  pedlar: () => "gift",
+  bargain: (e, { l, P }) => {
+    if (!e.id) return;
+    // Whatever it was changes wings where he is standing.
+    P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
+  },
 };
 
 /** Shows something that has happened, and returns the sounds for it. */

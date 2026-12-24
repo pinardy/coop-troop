@@ -1,5 +1,5 @@
 import {
-  FLOCK_ORDER, LOADOUT, Lockstep, PAIR_CARDS, VS_PACK, act, botStep, chicksOut, makeRaider, morePerches, moveIn, newGame, pickLoadout, place, sitAs, step, teamsUp,
+  FLOCK_ORDER, LOADOUT, Lockstep, PAIR_CARDS, VS_PACK, act, botStep, chicksOut, makeRaider, morePerches, moveIn, newGame, pickLoadout, place, rowsOf, sitAs, step, teamsUp,
   type Chick, type FlockId, type Level, type MarkId, type RaiderId, type ToolId, type Traits,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
@@ -80,7 +80,7 @@ export function openYard(yard: LiveYard, { level, run, from, pair, sand, flock: 
 
 /** Where everything goes, with so many on the tray. The sandbox has the tools on a tray of their own. */
 export function layoutOf(level: Level, w: number, h: number, { flock, pack, tools }: Opening["tray"], pair: Pair | undefined, sand: boolean): Layout {
-  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level));
+  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level), rowsOf(level));
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
   if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
   if (level.belt) return beltLayout(l, level.belt.holds);

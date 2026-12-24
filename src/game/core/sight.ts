@@ -1,8 +1,9 @@
 import type { Bird, Game, MarkId, RaiderId, Wave } from "./types";
 import { isBoss } from "../raiders/basics";
-import { NOWHERE, ROWS, fogFrom } from "./grid";
+import { NOWHERE, fogFrom, rowsOf } from "./grid";
 import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
+import { lampLight } from "../nights/lamp";
 import { CARRY, isMoonlit, windOf } from "../nights/weather";
 import { CLOSE, CLEAR_TICKS } from "./numbers";
 
@@ -24,12 +25,17 @@ export const lantern = (g: Game, row: number) => isMoonlit(g) || g.birds.some((b
 export function fogAt(g: Game, row: number): number {
   const from = fogFrom(g.level);
   if (from >= NOWHERE || g.clear[row] > 0) return NOWHERE;
-  return lantern(g, row) ? NOWHERE : from;
+  if (lantern(g, row)) return NOWHERE;
+  return g.aim?.kind === "lantern" ? lampLight(g.aim, row, from) : from;
 }
 
 /** How far along lane `row` a bird in column `col` can throw at anything, which is not as far against the wind. `lit` is for asking about a lane as if it had a lantern. */
 export const seesTo = (g: Game, row: number, col: number, lit = false): number =>
   Math.min(THROW_TO, windOf(g) < 0 ? col + 0.5 + CARRY : THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
+
+/** Whether a bird in column `col` who throws behind her sees that far back. The wind that is against her is the one the rest have at their backs. */
+export const seesBehind = (g: Game, row: number, col: number, x: number): boolean =>
+  (windOf(g) <= 0 || x >= col + 0.5 - CARRY) && (x <= fogAt(g, row) || x >= col + 0.5 - CLOSE);
 
 /**
  * Whether Rusty should crow at the fog, with nobody in his reach. Out in front his crow carries into it, and it is
@@ -44,7 +50,7 @@ export function hearsFog(g: Game, b: Bird, reachesTo: number): boolean {
 /** Blows the fog off the lanes a crow covers. Nothing happens on a night without any. */
 export function blowClear(g: Game, row: number) {
   if (fogFrom(g.level) >= NOWHERE) return;
-  const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < ROWS);
+  const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < rowsOf(g.level));
   for (const r of rows) g.clear[r] = CLEAR_TICKS;
   g.events.push({ type: "clear", rows });
 }

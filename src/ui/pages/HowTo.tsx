@@ -4,16 +4,21 @@ import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../pal
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { pedlarFace } from "../../render/figures/pedlar";
 import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
 import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawHeart, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
+import { drawLapping, drawSodden, drawTub } from "../../render/yard/flood";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { hedgeOf } from "../../render/yard/field";
+import { drawDen } from "../../render/yard/dens";
 import { drawEyes } from "../../render/yard/hedge";
+import { chick, drawLamp } from "../../render/yard/aims";
+import { drawShutGate } from "../../render/yard/gate";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
@@ -221,7 +226,7 @@ const BASICS: [string, string, Draw][] = [
   ["Place chickens", "Tap a card, then a square.", placing],
   ["A thrower in every lane", "She only throws down her own.", lanes],
   ["Bales save a lane once", "After that, it is open.", bale],
-  ["Hold every wave", "All five bales left is three stars.", starry],
+  ["Hold every wave", "Every bale left is three stars.", starry],
 ];
 
 /** A curved arrow back round to where it started. */
@@ -265,6 +270,10 @@ const YOURS: [string, string, Draw][] = [
     ctx.translate(50, 96);
     ctx.scale(1.3, 1.3);
     drawDog(ctx, { how: "alert", t: 0 });
+  }],
+  ["Olive and Fidget", "Olive throws behind her, at what has got past. Tap Fidget, then a square, and she trots there.", (ctx) => {
+    hen(ctx, "olive", 34, 92, 0.6);
+    hen(ctx, "fidget", 76, 97, 0.6);
   }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {
@@ -317,6 +326,21 @@ const NIGHTS: [string, string, Draw][] = [
     drawStand(ctx, 40, 68, 96);
     drawBlaze(ctx, 104, 96);
   }],
+  ["Something else to do", "Some nights have more to guard than bales: chicks, a lantern, a basket. The stars are for that.", (ctx) => {
+    drawLamp(ctx, 34, 90, 0.8, 0);
+    chick(ctx, 78, 90, REST, 0.72);
+  }],
+  ["The river", "In spring it comes up in a lane or two. Whoever is there is slow, unless Brolly is beside her.", (ctx) => {
+    ctx.save();
+    ctx.scale(0.92, 0.92);
+    const b = { kind: "henrietta" } as const;
+    drawTub(ctx, 40, 86, b, false);
+    hen(ctx, "henrietta", 40, 88, 0.72);
+    drawTub(ctx, 40, 86, b, true);
+    drawLapping(ctx, 40, 95, 86, 0);
+    ctx.restore();
+    drawSodden(ctx, 84, 22, true);
+  }],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
     // A round, a shield and a diamond, as the medals are.
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
@@ -343,6 +367,10 @@ const NIGHTS: [string, string, Draw][] = [
     drawMoon(ctx, 66, 34, 17);
     drawGust(ctx, 40, 72, 24, 1, CREAM);
   }],
+  ["The gate", "On two special nights a sixth lane opens for a wave or two. Fill it, or tap the gate to bar it for corn.", (ctx) => {
+    drawShutGate(ctx, 50, 94, 1.7);
+  }],
+  ["The pedlar", "Mr Pye may call on nights you have held before. Every bargain has a catch.", pedlarFace],
   ["Slink", "The fox in the red scarf, from night 5. He watches how you play. The sheet says what he is up to.", (ctx) => {
     ctx.translate(4, 94);
     ctx.scale(0.86, 0.86);
@@ -352,6 +380,11 @@ const NIGHTS: [string, string, Draw][] = [
     ctx.translate(50, 86);
     ctx.scale(1.25, 1.25);
     drawEgg(ctx, 0, 0, true, 0);
+  }],
+  ["Dens", "On some special nights. Tap a chicken in a lane with one and send her at it. Knock down all three to win.", (ctx) => {
+    ctx.translate(54, 96);
+    ctx.scale(0.92, 0.92);
+    drawDen(ctx, 3);
   }],
   ["Two players", "Side by side, scan each other's codes. Further apart, send links.", (ctx) => {
     hen(ctx, "rusty", 32, 92, 0.6);
@@ -414,7 +447,12 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
   ["Send Fern", "Her, then a lane. Or drag", "", <Key>D</Key>],
+  ["Move Fidget", "Her, then a square. Or drag", "", <><Key>M</Key>, then <Key>Enter</Key></>],
+  ["Turn the signpost", "Tap the hedge end of a lane", "", <><Key>↑</Key> <Key>↓</Key></>],
+  ["Fill the lantern, fetch the basket", "Tap it", "", <Key>O</Key>],
+  ["Dens: send her out, or call her home", "Her, then the button", "", <Key>R</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
+  ["Bar the gate", "Tap it", "", <Key>B</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
   ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],

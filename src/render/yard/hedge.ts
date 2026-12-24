@@ -3,12 +3,14 @@ import { nextWave, waveGap } from "../../game/core/engine";
 import { COLS, HZ, ROWS, sec } from "../../game/core/grid";
 import { isCold } from "../../game/nights/cold";
 import { isHarvestYard } from "../../game/nights/harvest";
+import { denUp } from "../../game/nights/siege";
 import { isStill } from "../../game/puzzles/stand";
 import { STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";
 import type { Subject } from "../pictures";
 import { hedgeOf } from "./field";
 import { lively } from "./snow";
+import { doorX } from "./dens";
 import { oval } from "./things";
 
 // The hedge gives them away: a moment before anybody comes out of it, the leaves shake in that lane and a pair of eyes
@@ -24,7 +26,7 @@ export const AHEAD = 1.5 * HZ;
  * clock, so nothing has to be guessed at. What comes over the fence by itself, or is sent by a player, was never in either.
  */
 export function stirring(g: Game): boolean[] {
-  const lanes = Array.from({ length: ROWS }, () => false);
+  const lanes = g.bales.map(() => false);
   // In the foxes' turn and on a versus night somebody is playing them, and that is theirs to know.
   if (g.status !== "playing" || g.nests || g.vs || isStill(g)) return lanes;
   // Slink is sent for again and again while he is still out there from the last time. That is not him coming.
@@ -59,6 +61,15 @@ function eyes(pen: Ctx, shut: boolean) {
   }
 }
 
+/** The same eyes, a little smaller, in the doorway of a den, which is dark already. */
+function peep(ctx: Ctx, x: number, y: number, shut: boolean) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(0.66, 0.66);
+  eyes(ctx, shut);
+  ctx.restore();
+}
+
 /** Leaves round the edge of it: where, and which way each lies. */
 const LEAVES = [[-31, -6, 0.9], [-22, -19, 0.4], [-4, -25, -0.2], [16, -21, -0.5], [30, -8, -1], [29, 11, 1], [12, 22, 0.3], [-10, 23, -0.3], [-27, 13, -0.9]] as const;
 
@@ -82,33 +93,35 @@ export function drawEyes(pen: Ctx, x: number, y: number) {
 
 export class Hedge {
   /** For each lane, how much of the mark is showing, from 0 to 1, and for how many ticks more it has to stay. */
-  private shown = Array.from({ length: ROWS }, () => 0);
-  private stay = Array.from({ length: ROWS }, () => 0);
+  private shown: number[] = [];
+  private stay: number[] = [];
 
   /** Once a tick. */
   step(g: Game) {
     const lanes = stirring(g);
-    for (let row = 0; row < ROWS; row++) {
-      this.stay[row] = lanes[row] ? STAYS : Math.max(0, this.stay[row] - 1);
-      this.shown[row] = Math.max(0, Math.min(1, this.shown[row] + (this.stay[row] ? 1 / COMES : -1 / GOES)));
+    for (let row = 0; row < lanes.length; row++) {
+      this.stay[row] = lanes[row] ? STAYS : Math.max(0, (this.stay[row] ?? 0) - 1);
+      this.shown[row] = Math.max(0, Math.min(1, (this.shown[row] ?? 0) + (this.stay[row] ? 1 / COMES : -1 / GOES)));
     }
   }
 
   /** `copy` puts a kept picture on the screen at a place in the yard's units. False if there was no room to keep it. */
   draw(ctx: Ctx, g: Game, l: Layout, clock: number, copy: (x: number, y: number, what: Subject) => boolean) {
     if (!this.shown.some(Boolean)) return;
-    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level));
+    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level), !!g.level.flood);
     const moves = lively();
     // On the edge of the leaves, or as near as there is room for.
     const edge = Math.min(l.sw - 34, l.fx + COLS * CELL + 104);
     this.shown.forEach((shown, row) => {
       if (!shown) return;
       // The golden cobs in hand are in front of the last lane's hedge, so there it is a tuft on this side of them.
-      const x = row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : edge;
-      const y = l.fy + row * CELL + 50;
+      const door = !!denUp(g, row);
+      const x = door ? doorX(l) : row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : edge;
+      const y = l.fy + row * CELL + (door ? 72 : 50);
       const shut = moves && (clock + row * 31) % 74 < 6;
       ctx.globalAlpha = moves ? shown : 1;
       const draw = (pen: Ctx) => eyes(pen, shut);
+      if (door) return void peep(ctx, x, y, shut);
       if (!copy(x, y, { key: "eyes", room: ROOM, at: shut ? 1 : 0, many: 2, draw })) {
         ctx.save();
         ctx.translate(x, y);

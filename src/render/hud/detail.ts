@@ -2,6 +2,7 @@ import type { FlockId, Game, MarkId, Raider, RaiderId, ToolId } from "../../game
 import { BLAST, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/numbers";
 import { GOLDIE_EVERY, PEPPER_REACH } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
+import { TROT_REST } from "../../game/birds/fidget";
 import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY } from "../../game/birds/helpers";
 import { bendOf, endsIn } from "../../game/nights/crossing";
 import { laneName } from "../../game/guide/loss";
@@ -11,19 +12,21 @@ import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { bountyOf, markedName, sneaksTo } from "../../game/raiders/marks";
 import { SLINK, planOf, slinksTo, type RivalPlan, goesLeft } from "../../game/raiders/rival";
+import { isThief } from "../../game/nights/basket";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
+import { POKE, SNAP_EVERY } from "../../game/birds/brolly";
 import { cobValue } from "../../game/core/corn";
 import { costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
 import { TRAITS } from "../../game/birds/traits";
 import { chickIs, chickName } from "../../game/birds/chicks";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
-import { dealWith, type Tip } from "./advice";
+import { dealWith, thiefLines, type Tip } from "./advice";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
-import { raiderHeight, raiderLength } from "../figures/critters";
-import { BAR_H, CELL, inRect, standY, type Layout } from "../layout";
+import { hopHeight, raiderHeight, raiderLength } from "../figures/critters";
+import { BAR_H, CELL, inRect, signsOf, standY, type Layout } from "../layout";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
 import { drawCorn, drawHeart, drawStar, fillRound } from "../yard/things";
@@ -95,7 +98,7 @@ const MARKED: Record<MarkId, readonly Tip[]> = {
   ],
   quick: [["Half as fast again as the others."], ["Honey takes all of that off it.", "clover"], ["Tom holds it up.", "tom"], ["Put somebody in its way."]],
   stubborn: [["Nothing slows it, shoves it or turns it."], ["Tom still stops it.", "tom"], ["Pepper still blows it up.", "pepper"], ["One more thrower in the lane will do it."]],
-  sneaky: [["It slips into the next lane, once."], ["Have something there that throws."]],
+  sneaky: [["It slips into the next lane, once."], ["Have something there that throws."], ["Fidget can go over to meet it.", "fidget"]],
   rowdy: [["Near it, the others take a third less harm."], ["Rusty's crow shuts it up.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See it off first."]],
 };
 
@@ -128,8 +131,11 @@ const JOB: Record<FlockId, string> = {
   flo: "Whoever is worst hurt in the squares round her.",
   maggie: `Pulls a bucket off every ${MAGGIE_EVERY} seconds, in three lanes.`,
   dolly: "Raiders on foot in the lanes beside come over to her.",
+  olive: "Only at what is behind her, in her own lane.",
+  fidget: `Tap her, then a square: she trots there. Then she rests ${TROT_REST} seconds.`,
+  brolly: "In a flood, the eight squares round her stay dry.",
 };
-const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail" } as const;
+const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail", olive: "An olive" } as const;
 
 const secs = (s: number) => String(Math.round(s * 10) / 10);
 const gap = (s: number) => (secs(s) === "1" ? "second" : `${secs(s)} seconds`);
@@ -146,6 +152,7 @@ export function doesWhat(g: Game, k: FlockId): string {
   if (k === "rusty") return `Crows every ${secs(RUSTY_EVERY * m.pace)} seconds, with raiders about.`;
   if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
   if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
+  if (k === "brolly") return `Shoves back whatever comes close, every ${gap(SNAP_EVERY * m.pace)}. ${Math.round(POKE * m.dmg)} each.`;
   return "Throws nothing.";
 }
 
@@ -164,26 +171,28 @@ const paceWord = (kind: RaiderId) => (RAIDERS[kind].speed >= 0.4 ? "Quick" : RAI
 // ---- What was tapped ----
 
 /** How far off the grass something in the air is drawn. */
-const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : 0);
+const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : hopHeight(r));
 /** Half of the least there is to hit, for a thumb: about forty pixels on the smallest phone. */
 const THUMB = 35;
 
 /** The middle of a raider, as it is drawn. */
 const middle = (g: Game, l: Layout, r: Raider) => ({
-  x: l.fx + r.x * CELL + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2),
-  y: standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - aloft(r) - (r.under ? 6 : raiderHeight(r.kind) / 2),
+  x: l.fx + r.x * l.cell + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2) * (l.cell / CELL),
+  y: standY(l, r.row) + bendOf(g.level.terrain, r) * l.cell - (aloft(r) + (r.under ? 6 : raiderHeight(r.kind) / 2)) * (l.cell / CELL),
 });
 
 /** The raider under a point: the nearest, if there are several. Not one that is lost in the fog. */
 export function raiderAt(g: Game, l: Layout, x: number, y: number): Raider | null {
   let best: Raider | null = null;
   let near = Infinity;
+  // As much of the screen as ever, where the yard is drawn smaller.
+  const thumb = THUMB * signsOf(l).z;
   for (const r of g.raiders) {
     if (r.hp <= 0 || r.x + 0.3 > fogAt(g, r.row)) continue;
     const at = middle(g, l, r);
-    const dx = Math.max(0, Math.abs(x - at.x) - Math.max(0, raiderLength(r.kind) / 2 - THUMB));
-    const dy = Math.max(0, Math.abs(y - at.y) - Math.max(0, raiderHeight(r.kind) / 2 - THUMB));
-    if (dx > THUMB + 4 || dy > THUMB + 8) continue;
+    const dx = Math.max(0, Math.abs(x - at.x) - Math.max(0, raiderLength(r.kind) / 2 - thumb));
+    const dy = Math.max(0, Math.abs(y - at.y) - Math.max(0, raiderHeight(r.kind) / 2 - thumb));
+    if (dx > thumb + 4 || dy > thumb + 8) continue;
     const far = Math.hypot(x - at.x, y - at.y);
     if (far < near) {
       near = far;
@@ -195,7 +204,7 @@ export function raiderAt(g: Game, l: Layout, x: number, y: number): Raider | nul
 
 /** The card under a point, of whichever kind the night has. */
 export function cardAt(g: Game, l: Layout, ui: Ui, x: number, y: number): CardRef | null {
-  if (y > BAR_H) return null;
+  if (y > l.bar) return null;
   const c = beltCardAt(g, l, x, y);
   if (c) return { key: `belt ${c.id}`, bird: c.kind, x };
   const n = l.tools?.findIndex((r) => inRect(r, x, y, 2)) ?? -1;
@@ -245,7 +254,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     if (!r || r.hp <= 0) return null;
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
-    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : r.kind === "slink" ? slyLines(g, r, hand) : dealWith(r, hand);
+    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : r.kind === "slink" ? slyLines(g, r, hand) : isThief(g, r) ? thiefLines(hand) : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
     // Where the paths cross, what most wants knowing is where this one will come out.
     const end = endsIn(g.level.terrain, r);
@@ -267,7 +276,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     const def = RAIDERS[raider];
     const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
     // In the sandbox the player is on both sides of it, and wants to know what to do about them.
-    const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
+    const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0, windup: 0, shift: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
     return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: g.sand ? null : sendPrice(g, raider) ?? null, facts, lines };
   }
   if (tool) {
@@ -327,7 +336,7 @@ export class DetailView {
     let under = true;
     if (d.kind === "card") {
       this.about = -1;
-      tip = d.card.x;
+      tip = d.card.x * (l.cell / CELL);
       this.x = Math.max(EDGE, Math.min(most, tip - w / 2));
       y = BAR_H + 14;
     } else {
@@ -336,10 +345,10 @@ export class DetailView {
       if (this.about !== d.id) this.x = tip - w / 2;
       this.about = d.id;
       this.x = Math.max(EDGE, Math.min(most, Math.max(tip - w + 34, Math.min(tip - 34, this.x))));
-      const above = standY(l, r.row) - aloft(r) - raiderHeight(r.kind) - 26 - h;
+      const above = standY(l, r.row) - (aloft(r) + raiderHeight(r.kind)) * (l.cell / CELL) - 26 - h;
       // Under it in the top lanes, where there is no room above, and never over its own lane.
       under = r.row < ROWS - 2 && above < BAR_H + 40;
-      y = under ? l.fy + (r.row + 1) * CELL + 14 : Math.max(BAR_H + 6, above);
+      y = under ? l.fy + (r.row + 1) * l.cell + 14 : Math.max(BAR_H + 6, above);
     }
     const x = Math.round(this.x * k) / k;
     y = Math.round(y * k) / k;

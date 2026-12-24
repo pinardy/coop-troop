@@ -5,6 +5,8 @@ import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
+import { aimSum } from "../nights/aims";
+import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
 // did: the yard plays out the same way from the same seed and the same taps. Time is cut into short turns.
@@ -38,8 +40,10 @@ export function fingerprint(g: Game): number {
     mix(g.mate?.corn ?? 0);
     mix(g.seed / 64);
     mix(g.gold);
-    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); }
+    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); if (b.legs) mix(b.legs); }
+    for (const t of g.trots ?? []) { mix(t.bird.id); mix(t.bird.row * 9 + t.bird.col); mix(t.t); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); if (r.haul) mix((r.haul.bird ?? r.haul.tool)!.id); }
+    for (const { wade: w } of g.raiders) if (w) for (const n of [w.row * 9 + w.col, w.wings, ...w.over]) mix(n);
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
@@ -56,7 +60,19 @@ export function fingerprint(g: Game): number {
       for (const f of fires) { mix(f.row * 9 + f.col); mix(f.t); }
       for (const n of shown) mix(n);
     }
+    if (g.aim) for (const n of aimSum(g.aim)) mix(n);
+    if (g.gate) for (const n of [+g.gate.open, g.gate.n, g.gate.t, +g.gate.barred, g.gate.bars]) mix(n);
+    if (g.flood) for (const n of [g.flood.seed / 64, g.flood.clock, ...g.flood.under, 7, ...g.flood.coming]) mix(n);
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
+    if (g.siege) {
+      for (const d of g.siege.dens) mix(d.hp);
+      for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
+    }
+    if (g.pedlar) {
+      const { seed, wave, t, turn, offer, struck } = g.pedlar;
+      for (const n of [seed / 64, wave, t, turn, ...(offer ?? []).map((id) => BARGAIN_ORDER.indexOf(id)), -1]) mix(n);
+      for (const s of struck) { mix(BARGAIN_ORDER.indexOf(s.id)); mix(s.left); }
+    }
     return h;
   });
 }
@@ -71,9 +87,12 @@ const sound = (c: unknown): c is Cmd => {
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
     case "tool": return TOOL_ORDER.includes(o.tool as ToolId) && whole("row", "col");
     case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
-    case "rebuild": case "dog": return whole("row");
+    case "trot": return whole("row", "col", "toRow", "toCol");
+    case "rebuild": case "dog": case "post": return whole("row");
     case "wave": return whole("n");
+    case "bargain": return o.id === null || BARGAIN_ORDER.includes(o.id as BargainId);
     case "give": return whole("n") && (o.n as number) > 0;
+    case "sally": return whole("id");
     case "clear": return typeof o.all === "boolean";
     default: return true;
   }

@@ -1,6 +1,6 @@
 import type { Game } from "../../game/core/types";
 import { EMBER_REACH, isCold, isSnap, snapComing, snapIn, snapLeft } from "../../game/nights/cold";
-import { COLS, ROWS } from "../../game/core/grid";
+import { COLS } from "../../game/core/grid";
 import { CREAM } from "../../palette";
 import { BAR_H, CELL, type Layout } from "../layout";
 import { fontOf, text } from "../text";
@@ -147,13 +147,13 @@ export function paintDrifts(ctx: Ctx, l: Layout, terrain: Game["level"]["terrain
     || !!terrain.mud?.some(([r, c]) => r === row && c === col));
   for (let i = 0; i < 120; i++) {
     const x = l.fx + rnd() * (l.sw - l.fx);
-    const y = l.fy + rnd() * ROWS * CELL;
+    const y = l.fy + rnd() * l.rows * CELL;
     const r = 8 + rnd() * 20;
     if (icy(Math.floor((y - l.fy) / CELL), Math.floor((x - l.fx) / CELL))) continue;
     oval(ctx, x, y, r, r * 0.34, "rgba(255,255,255,0.5)");
   }
-  for (let x = 0; x < l.sw; x += 40 + rnd() * 30) oval(ctx, x, l.fy + ROWS * CELL + 14 + rnd() * 6, 44, 9, "#ffffff");
-  for (let y = l.fy; y < l.fy + ROWS * CELL; y += 26) oval(ctx, l.fx - 96 + rnd() * 6, y + rnd() * 20, 13, 9, "#f4fbff");
+  for (let x = 0; x < l.sw; x += 40 + rnd() * 30) oval(ctx, x, l.fy + l.rows * CELL + 14 + rnd() * 6, 44, 9, "#ffffff");
+  for (let y = l.fy; y < l.fy + l.rows * CELL; y += 26) oval(ctx, l.fx - 96 + rnd() * 6, y + rnd() * 20, 13, 9, "#f4fbff");
 }
 
 // ---- What moves ----
@@ -188,7 +188,7 @@ export function drawSnow(ctx: Ctx, l: Layout, clock: number, chill: number) {
 export function drawChill(ctx: Ctx, l: Layout, chill: number) {
   if (chill <= 0) return;
   const x = l.fx + (COLS * CELL) / 2;
-  const y = l.fy + (ROWS * CELL) / 2;
+  const y = l.fy + (l.rows * CELL) / 2;
   const g = ctx.createRadialGradient(x, y, 330, x, y, Math.hypot(l.sw, l.sh) * 0.56);
   g.addColorStop(0, `rgba(110,170,235,${0.14 * chill})`);
   g.addColorStop(0.55, `rgba(140,195,240,${0.26 * chill})`);
@@ -210,7 +210,7 @@ export function drawWarmth(ctx: Ctx, g: Game, l: Layout, clock: number) {
       continue;
     }
     const reach = EMBER_REACH + (b.rank === 1 ? 1 : 0);
-    const [r0, r1] = b.blaze ? [0, ROWS] : [Math.max(0, b.row - reach), Math.min(ROWS, b.row + reach + 1)];
+    const [r0, r1] = b.blaze ? [0, l.rows] : [Math.max(0, b.row - reach), Math.min(l.rows, b.row + reach + 1)];
     const [c0, c1] = b.blaze ? [0, COLS] : [Math.max(0, b.col - reach), Math.min(COLS, b.col + reach + 1)];
     fillRound(ctx, l.fx + c0 * CELL + 4, l.fy + r0 * CELL + 4, (c1 - c0) * CELL - 8, (r1 - r0) * CELL - 8, 26, `rgba(255,140,60,${heat + flicker})`);
   }

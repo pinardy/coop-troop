@@ -2,7 +2,7 @@ import type { Breed, ChickenDef, Palette, Rank } from "../../game/core/types";
 import type { HatId } from "../../game/birds/hats";
 import { combUnder, drawHat, hatTop, wornBy } from "./hats";
 import { BARN, BARN_DEEP, CARROT, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
-import { oval } from "../yard/things";
+import { olive, oval } from "../yard/things";
 
 // This is Pecking Order's chicken as Cluck & Cover has it, taken as it is: the same rig, the same
 // flat shapes, so the birds look exactly as they do in those two games.
@@ -32,8 +32,8 @@ interface Rig {
 }
 
 export const RIGS: Record<Breed, Rig> = {
-  rooster: { hipY: 30, hipDX: 8, leg: 34, bodyUp: 22, rx: 25, ry: 27, headX: 9, headUp: 36, headR: 14.5, beak: 1, wing: 27, legW: 3.4, toe: 8 },
-  hen: { hipY: 20, hipDX: 10, leg: 23, bodyUp: 25, rx: 31, ry: 28, headX: 8, headUp: 31, headR: 15, beak: 1, wing: 29, legW: 3.4, toe: 8 },
+  rooster: { hipY: 30, hipDX: 8, leg: 34, bodyUp: 22, rx: 25, ry: 27, headX: 9, headUp: 36, headR: 14.5, beak: 1, wing: 27, legW: 3.4, toe: 1 },
+  hen: { hipY: 20, hipDX: 10, leg: 23, bodyUp: 25, rx: 31, ry: 28, headX: 8, headUp: 31, headR: 15, beak: 1, wing: 29, legW: 3.4, toe: 1 },
   chick: { hipY: 10, hipDX: 6, leg: 12, bodyUp: 15, rx: 18, ry: 16.5, headX: 4, headUp: 19, headR: 13.5, beak: 0.72, wing: 14, legW: 2.6, toe: 5.5 },
 };
 
@@ -43,14 +43,18 @@ const HATCHED: Rig = { hipY: 11, hipDX: 7.5, leg: 13, bodyUp: 18, rx: 21.5, ry: 
 const TINY: Rig = { hipY: 8.5, hipDX: 5.5, leg: 10.5, bodyUp: 12.5, rx: 15, ry: 13.5, headX: 3.5, headUp: 16.5, headR: 14.5, beak: 0.56, wing: 10.5, legW: 2.3, toe: 4.8 };
 const growing = new Map<string, Rig>();
 
+/** One made for running: all leg, and not much hen on top of it. */
+const RUNNER: Rig = { hipY: 35, hipDX: 9, leg: 39, bodyUp: 18, rx: 26, ry: 20, headX: 13, headUp: 29, headR: 14, beak: 1, wing: 23, legW: 3.4, toe: 1 };
+
 /** What a bird is built on. For one still growing it is somewhere between the chick and the hen. */
-export function rigOf({ breed, young }: Pick<ChickenDef, "breed" | "young">): Rig {
-  if (!young) return RIGS[breed];
-  const key = `${breed}${young}`;
+export function rigOf({ breed, young, look }: Pick<ChickenDef, "breed" | "young" | "look">): Rig {
+  const grown = look.runner ? RUNNER : RIGS[breed];
+  if (!young) return grown;
+  const key = `${breed}${young}${look.runner ?? ""}`;
   let r = growing.get(key);
   if (!r) {
     const small = breed === "chick" ? TINY : HATCHED;
-    r = { ...RIGS[breed] };
+    r = { ...grown };
     for (const k of Object.keys(r) as (keyof Rig)[]) r[k] += (small[k] - r[k]) * young;
     growing.set(key, r);
   }
@@ -81,6 +85,8 @@ export interface Pose {
   f2y: number;
   tail: number;
   eye: Eye;
+  /** For her who has an umbrella: 0 over her shoulder, 1 held out open in front of her. */
+  brolly?: number;
 }
 
 export const REST: Pose = {
@@ -259,6 +265,7 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
     ctx.fill();
     oval(ctx, -R * 0.35, -R * 0.72, R * 0.3, R * 0.14, CREAM_DEEP, -0.5);
   }
+  if (L.runner && !hat) headband(ctx, R);
   if (hat) drawHat(ctx, hat, R, !!L.shell);
   if (cap) nurseCap(ctx, R);
   // Beak: two wedges that part when it opens.
@@ -330,12 +337,20 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.lineJoin = "round";
   const hipY = -(r.hipY + p.by);
   leg(ctx, r, shadesOf(c).leg, p.bx - r.hipDX * 0.8, hipY, -r.hipDX + p.f2x, -p.f2y);
+  if (L.wellies) welly(ctx, r, mixHex(L.wellies, INK, 0.25), -r.hipDX + p.f2x, -p.f2y);
   leg(ctx, r, c.leg, p.bx + r.hipDX * 0.8, hipY, r.hipDX + p.f1x, -p.f1y);
+  if (L.runner) {
+    shoe(ctx, -r.hipDX + p.f2x, -p.f2y, BARN_DEEP);
+    shoe(ctx, r.hipDX + p.f1x, -p.f1y, BARN);
+  }
+  if (L.wellies) welly(ctx, r, L.wellies, r.hipDX + p.f1x, -p.f1y);
 
   ctx.translate(p.bx, hipY);
   ctx.rotate(p.rot);
   ctx.scale(p.sx, p.sy);
   const by = -r.bodyUp;
+  const out = p.brolly ?? 0;
+  if (L.wellies && out < 0.4) umbrella(ctx, r, -r.rx * 0.12, by, -0.42 + out * 1.8);
 
   if (L.tail !== "none") {
     ctx.save();
@@ -353,6 +368,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
     ctx.restore();
   }
 
+  if (L.basket) basket(ctx, r, by);
   if ((def.young ?? 0) >= 0.5) down(ctx, r, by, c.body);
   oval(ctx, 0, by, r.rx, r.ry, c.body);
   oval(ctx, r.rx * 0.04, by + r.ry * 0.45, r.rx * 0.55, r.ry * 0.39, c.belly);
@@ -363,6 +379,16 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
       ctx.arc(sx * r.rx, by + sy * r.ry, sr, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  if (L.basket) {
+    // The strap it hangs by, over her shoulder and under her wing.
+    ctx.strokeStyle = "#6b4028";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-r.rx * 0.62, by - r.ry * 0.66);
+    ctx.quadraticCurveTo(r.rx * 0.5, by - r.ry * 0.5, r.rx * 0.34, by + r.ry * 0.3);
+    ctx.stroke();
   }
 
   if (L.apron) {
@@ -428,7 +454,120 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.fill();
   ctx.restore();
 
+  if (L.wellies && out >= 0.4) umbrella(ctx, r, r.rx * 0.35, by, -0.42 + out * 1.8);
   if (rosette) drawRosette(ctx, r.rx * CHEST, by, ROSETTE, rosette);
+  ctx.restore();
+}
+
+/** A wicker basket on her back, heaped with olives, leaning out behind her. */
+function basket(ctx: Ctx, r: Rig, by: number) {
+  ctx.save();
+  ctx.translate(-r.rx * 0.88, by - r.ry * 0.1);
+  ctx.rotate(-0.3);
+  // The heap first, for the rim to hold in.
+  for (const [x, y, red] of [[-10, -27, 0], [9, -27, 0], [0, -33, 1], [-4, -25, 1], [5, -24, 0]]) olive(ctx, x, y, 7, !!red);
+  ctx.fillStyle = "#a8743c";
+  ctx.beginPath();
+  ctx.moveTo(-18, -24);
+  ctx.lineTo(18, -24);
+  ctx.lineTo(13, 14);
+  ctx.quadraticCurveTo(0, 19, -13, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#86582b";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  for (const y of [-12, -1]) {
+    ctx.moveTo(-16.5 - y * 0.12, y);
+    ctx.lineTo(16.5 + y * 0.12, y);
+  }
+  for (const x of [-8, 0, 8]) {
+    ctx.moveTo(x * 1.1, -20);
+    ctx.lineTo(x * 0.8, 15);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "#c79250";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-18, -22);
+  ctx.lineTo(18, -22);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A running shoe, on a foot that is here. */
+function shoe(ctx: Ctx, x: number, y: number, colour: string) {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y - 8);
+  ctx.lineTo(x + 3, y - 8);
+  ctx.quadraticCurveTo(x + 6, y - 5, x + 13, y - 4);
+  ctx.quadraticCurveTo(x + 16, y - 1, x + 14, y);
+  ctx.lineTo(x - 7, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(x - 8, y - 1.6, 23, 3);
+}
+
+/** A towelling band round her head, with its ends flying out behind. */
+function headband(ctx: Ctx, R: number) {
+  ctx.strokeStyle = STRAW;
+  ctx.lineWidth = 0.34 * R;
+  ctx.beginPath();
+  ctx.moveTo(-0.93 * R, -0.22 * R);
+  ctx.quadraticCurveTo(0, -0.6 * R, 0.88 * R, -0.34 * R);
+  ctx.stroke();
+  ctx.lineWidth = 0.24 * R;
+  ctx.beginPath();
+  ctx.moveTo(-0.95 * R, -0.22 * R);
+  ctx.quadraticCurveTo(-1.5 * R, -0.5 * R, -1.95 * R, -0.3 * R);
+  ctx.moveTo(-0.95 * R, -0.2 * R);
+  ctx.quadraticCurveTo(-1.4 * R, 0, -1.75 * R, 0.24 * R);
+  ctx.stroke();
+}
+
+/** A wellington, on whichever foot, up in the air or not. */
+function welly(ctx: Ctx, r: Rig, colour: string, x: number, y: number) {
+  const s = r.toe / 8;
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(x - 5.5 * s, y - 15 * s);
+  ctx.lineTo(x + 5 * s, y - 15 * s);
+  ctx.lineTo(x + 5 * s, y - 6 * s);
+  ctx.quadraticCurveTo(x + 13 * s, y - 6 * s, x + 13 * s, y + 1.5 * s);
+  ctx.lineTo(x - 5.5 * s, y + 1.5 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(x - 6.5 * s, y - 16.5 * s, 12.5 * s, 3 * s);
+}
+
+/** Her umbrella, open, held at a place and leaning by so much: red and cream by turns, with a scalloped edge. */
+function umbrella(ctx: Ctx, r: Rig, x: number, y: number, lean: number) {
+  const s = r.rx / 31;
+  const [wide, tall, up] = [37 * s, 23 * s, 40 * s];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(lean);
+  ctx.strokeStyle = "#6a4829";
+  ctx.lineWidth = 3 * s;
+  ctx.beginPath();
+  ctx.moveTo(0, 8 * s);
+  ctx.lineTo(0, -up - tall - 5 * s);
+  ctx.stroke();
+  // Five panels from the tip down to the edge, each bowed at the foot.
+  const at = (i: number) => -Math.cos((i / 5) * Math.PI) * wide;
+  for (let i = 0; i < 5; i++) {
+    const [a, b] = [at(i), at(i + 1)];
+    ctx.fillStyle = i % 2 ? CREAM : BARN;
+    ctx.beginPath();
+    ctx.moveTo(0, -up - tall);
+    ctx.quadraticCurveTo(a * 1.06, -up - tall * 0.86, a, -up);
+    ctx.quadraticCurveTo((a + b) / 2, -up - 6 * s, b, -up);
+    ctx.quadraticCurveTo(b * 1.06, -up - tall * 0.86, 0, -up - tall);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -551,9 +690,12 @@ export function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: 1 |
   oval(ctx, x, y, r * 0.36, r * 0.36, CREAM);
 }
 
-/** How much smaller a standing bird has to be drawn for her hat to fit in a picture with room for `room` of the rig's units above her feet. */
+/** How far above her hip the top of an umbrella over her shoulder comes, in the rig's units, a little of the tip aside. */
+const UMBRELLA = 86;
+
+/** How much smaller a standing bird has to be drawn for her hat, or her umbrella, to fit in a picture with room for `room` of the rig's units above her feet. */
 export function hatFit(def: ChickenDef, hat: HatId | null, room: number): number {
-  if (!hat) return 1;
   const r = rigOf(def);
-  return Math.min(1, room / (r.hipY + r.bodyUp + r.headUp + r.headR * hatTop(hat, !!def.look.shell)));
+  const under = def.look.wellies ? Math.min(1, room / (r.hipY + UMBRELLA * (r.rx / 31))) : 1;
+  return hat ? Math.min(under, room / (r.hipY + r.bodyUp + r.headUp + r.headR * hatTop(hat, !!def.look.shell))) : under;
 }

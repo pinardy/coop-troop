@@ -1,10 +1,11 @@
 import type { Bird, Game } from "../core/types";
 import { type Mods, costOf, modsFor } from "../core/stats";
 import { FLOCK } from "./flock";
-import { HZ, ROWS } from "../core/grid";
+import { HZ, rowsOf } from "../core/grid";
 import { spentOn, spoil } from "../core/doings";
 import { ribbonsOff } from "../nights/boons";
 import { loftOff, ribbonBox } from "../nights/farm";
+import { freeRibbon, hisBales, spendRibbon } from "../nights/pedlar";
 import { READY } from "../core/numbers";
 import { birdAt } from "../core/ground";
 import { firstPower } from "./powers";
@@ -27,7 +28,7 @@ export const MEND = 0.05;
 export const THORNY = 11;
 
 /** Two of her, at tonight's price, less whatever ribbons have been marked down by. */
-export const promotePrice = (g: Game, b: Bird) => Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons) * ribbonBox(g)) / 5) * 5;
+export const promotePrice = (g: Game, b: Bird) => freeRibbon(g) ? 0 : Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons) * ribbonBox(g)) / 5) * 5;
 
 /** Why a bird cannot be promoted, or "" when she can: there is no corn on a belt night, some are used up in one go, once is all, or it costs too much. */
 export function whyNotPromote(g: Game, b: Bird): "" | "over" | "belt" | "once" | "done" | "corn" {
@@ -44,6 +45,7 @@ export function promote(g: Game, row: number, col: number, rank: 1 | 2 = 1): boo
   if (!b || whyNotPromote(g, b)) return false;
   const price = promotePrice(g, b);
   g.corn -= price;
+  spendRibbon(g);
   b.paid += price;
   spentOn(g, b.kind, price);
   b.rank = rank;
@@ -63,13 +65,13 @@ const REBUILD_MORE = 100;
 
 /** Each bale built back up makes the next one dearer, in whichever lane it is. The one Easy puts back in a lane is not counted. */
 export function rebuildPrice(g: Game): number {
-  const bought = g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0);
+  const bought = g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0) - hisBales(g);
   return (REBUILD + REBUILD_MORE * bought) * loftOff(g, bought);
 }
 
 /** Why a bale cannot be built back up, or "" when it can. A raider whose nose is past the grass is standing where it goes. */
 export function whyNotRebuild(g: Game, row: number): "" | "over" | "belt" | "standing" | "raider" | "corn" {
-  if (g.status !== "playing" || row < 0 || row >= ROWS || g.level.hard || g.nests) return "over";
+  if (g.status !== "playing" || row < 0 || row >= rowsOf(g.level) || g.level.hard || g.nests) return "over";
   if (g.belt) return "belt";
   if (g.bales[row].state !== "gone") return "standing";
   if (g.raiders.some((r) => r.row === row && r.kind !== "magpie" && r.hp > 0 && r.x < 0)) return "raider";

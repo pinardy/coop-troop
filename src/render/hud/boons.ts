@@ -1,10 +1,10 @@
 import { FLOCK } from "../../game/birds/flock";
 import { boonsHeld } from "../../game/nights/boons";
-import { ROWS } from "../../game/core/grid";
+import {  } from "../../game/core/grid";
 import type { BoonId, FlockId } from "../../game/core/types";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { REST, drawChicken, drawRosette, type Pose } from "../figures/chicken";
-import { CELL, type Layout } from "../layout";
+import type { Layout } from "../layout";
 import { text } from "../text";
 import { drawBale, drawCorn, drawMound, drawShot, oval } from "../yard/things";
 import { Kept } from "./tray";
@@ -245,6 +245,6 @@ export class BoonRow {
         text(pen, String(n), SIDE - 4, SIDE - 1.5, 13, CREAM, "center", 700, 0);
       });
     }
-    this.picture.show(ctx, Math.round(l.fx * k), Math.round((l.fy + ROWS * CELL + 2) * k));
+    this.picture.show(ctx, Math.round(l.fx * k), Math.round((l.fy + l.rows * l.cell + 2) * k));
   }
 }

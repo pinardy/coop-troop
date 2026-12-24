@@ -1,25 +1,32 @@
 import type { Bird, FlockId, Game, Level, Raider } from "./types";
+import { barGate, nextOpening } from "../nights/gate";
 import { gild, whyNotGild } from "../nights/golden";
 import { crack } from "../puzzles/puzzles";
 import { LOADOUT } from "../birds/flock";
-import { inBarrow, rolling, groundFor } from "./ground";
+import { birdAt, inBarrow, rolling, groundFor, isFlooded } from "./ground";
+import { aimBot } from "../nights/aimbot";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { knackOf, sally, whyNotSally } from "../nights/siege";
+import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
+import { trot, whyNotGo, whyNotStop } from "../birds/fidget";
 import { costOf, modsFor, withNeighbours } from "./stats";
-import { COLS, HZ, ROWS, isWater } from "./grid";
+import { COLS, HZ, PADDOCK, isWater, lanesOf } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
-import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
+import { feelsFlood, isKeptDry } from "../nights/flood";
+import { callEarly, canCallEarly, collect, place, shoo, waveGap } from "./engine";
+import { STILTS } from "../raiders/basics";
 import { THROWS } from "./numbers";
 
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
 // use it to check that every night can be held with the birds a player has by then.
 
-const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8 };
+const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8, fidget: 11 };
 
 /** Whether Dot's light is wanted: there is fog, or tall corn, or there are stoats to be lost against the snow. */
 const wantsLight = (level: Level) => level.terrain?.fog !== undefined || !!level.terrain?.stalks || (!!level.cold && !!level.pool.stoat);
@@ -35,15 +42,17 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   // Shelly is the cheap answer to a mole, until there is something better to spend a card on.
   else order.push(level.pool.mole ? "shelly" : "puddles");
   order.push("pepper");
-  if (level.pool.mole || level.pool.hawk || level.boss === "boreas") order.push("rusty");
+  if (level.pool.mole || level.pool.hawk || level.boss === "boreas" || level.boss === "stilts") order.push("rusty");
   if (wantsLight(level)) order.push("dot");
   if (isCold(level)) order.push("ember");
+  if (level.flood) order.push("brolly");
   order.push("tom");
   if (level.pool.bucket) order.push("ziggy");
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
   // Whoever came later fills what places the twelve leave.
   if (level.pool.bucket) order.push("maggie");
-  order.push("dolly", "flo", "maggie");
+  if (level.pool.mole || level.pool.hawk) order.push("olive");
+  order.push("dolly", "flo", "maggie", "fidget", "brolly");
   const out: FlockId[] = [];
   for (const k of order) if (has(k) && !out.includes(k) && out.length < most) out.push(k);
   return out;
@@ -70,9 +79,24 @@ export interface BotOptions {
   powers?: boolean;
   /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
   dog?: boolean;
+  /** Send nobody up the lanes at the dens. It does otherwise, as there is no holding such a night without. */
+  stay?: boolean;
+  /** Hold the lanes and leave alone whatever else there is to do tonight. */
+  aimless?: boolean;
+  /** What it does about a gate: holds the lane behind it, as it does unless it is told otherwise; bars it whenever it can; or leaves both alone. */
+  gate?: "hold" | "bar" | "leave";
+  /** Which of the pedlar's two bargains it takes, or how it makes up its mind. It sends him away otherwise. */
+  bargain?: 0 | 1 | ((offer: readonly BargainId[]) => BargainId | null);
 }
 
-const LANES = Array.from({ length: ROWS }, (_, row) => row);
+/** Raids ahead of the gate opening that it starts to see to the lane behind it. */
+const READY_BY = 2;
+/** The lanes it minds: all of them, less one behind a gate that nobody is about to come by. */
+function lanesFor(g: Game, opts: BotOptions): number[] {
+  if (!g.gate || g.raiders.some((r) => r.row === PADDOCK)) return lanesOf(g.level).filter((row) => row !== PADDOCK || opts.gate !== "leave");
+  const due = g.gate.barred ? null : nextOpening(g);
+  return lanesOf(g.level).filter((row) => row !== PADDOCK || (due && opts.gate !== "leave" && g.wave + READY_BY >= due[0]));
+}
 /** What there is to get through, with the biggest counted for no more than she could be asked to. */
 const bulk = (rs: Raider[]) => rs.reduce((sum, r) => sum + Math.min(r.hp, 1500) + r.armor, 0);
 
@@ -87,8 +111,8 @@ function spot(g: Game, k: FlockId, row: number, from: number, to: number): numbe
 }
 
 /** The lanes and who is coming down them, in order of how badly they are losing. `power` is what a lane deals a second. */
-const worstFirst = (g: Game, power: (row: number) => number) =>
-  LANES.map((row) => {
+const worstFirst = (g: Game, power: (row: number) => number, lanes = lanesOf(g.level)) =>
+  lanes.map((row) => {
     const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie");
     const closest = rs.reduce((m, r) => Math.min(m, r.x), 99);
     return { row, rs, closest, short: bulk(rs) / Math.max(1, closest) - power(row) * 3 };
@@ -97,7 +121,7 @@ const worstFirst = (g: Game, power: (row: number) => number) =>
 /** Where an Ember would keep the most chickens warm who are not yet, and how many: Goldies and throwers on the squares round her. */
 function bestHearth(g: Game) {
   let best = { warms: 0, row: 0, col: 0 };
-  for (const row of LANES) for (let col = 0; col < 6; col++) {
+  for (const row of lanesOf(g.level)) for (let col = 0; col < 6; col++) {
     if (!free(g, "ember", row, col)) continue;
     const warms = g.birds.filter((b) => Math.abs(b.row - row) <= 1 && Math.abs(b.col - col) <= 1 && feelsCold(b) && !isWarm(g, b.row, b.col)).length;
     if (warms > best.warms) best = { warms, row, col };
@@ -105,10 +129,22 @@ function bestHearth(g: Game) {
   return best;
 }
 
+/** And where a Brolly would keep the most of them dry, in the lanes the river comes into. */
+function bestShelter(g: Game) {
+  let best = { keeps: 0, row: 0, col: 0 };
+  const wet = g.level.flood!.lanes;
+  for (const row of lanesOf(g.level)) for (let col = 0; col < 6; col++) {
+    if (!free(g, "brolly", row, col)) continue;
+    const keeps = g.birds.filter((b) => wet.includes(b.row) && Math.abs(b.row - row) <= 1 && Math.abs(b.col - col) <= 1 && feelsFlood(b) && !isKeptDry(g, b.row, b.col)).length;
+    if (keeps > best.keeps) best = { keeps, row, col };
+  }
+  return best;
+}
+
 /** Where a Pepper would do most, if her blast goes `reach` squares: a crowd, or something close. */
 function bestBlast(g: Game, reach: number) {
   let best = { score: 0, row: 0, col: 0 };
-  for (const row of LANES) for (let col = 0; col < COLS; col++) {
+  for (const row of lanesOf(g.level)) for (let col = 0; col < COLS; col++) {
     if (!free(g, "pepper", row, col)) continue;
     const near = g.raiders.filter((r) => Math.abs(r.row - row) <= 1 && Math.abs(r.x - (col + 0.5)) <= reach);
     const score = bulk(near) + (near.some((r) => r.x < 2.5 && !r.under) ? 300 : 0);
@@ -124,12 +160,20 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     takeBoon(g, g.offer[0]);
     return;
   }
+  if (g.pedlar?.offer) {
+    const { offer } = g.pedlar;
+    strike(g, typeof opts.bargain === "function" ? opts.bargain(offer) : offer[opts.bargain ?? -1] ?? null);
+    return;
+  }
   for (const d of [...g.drops]) if (d.landed && d.life < 600 && (!d.pop || opts.popcorn)) collect(g, d.id);
   if (g.tick % 20 !== 0) return;
   if (g.eggs?.length) crackOne(g);
+  if (opts.gate === "bar") barGate(g);
+  const lanes = lanesFor(g, opts);
   if (g.gold > 0) spendGold(g);
   if (opts.powers) for (const b of g.birds) if (b.rank) doPower(g, b.row, b.col);
   if (g.belt) return beltBot(g, opts);
+  if (g.siege && !opts.stay) siegeBot(g);
   const capped = opts.cap !== undefined && g.tally.placed >= opts.cap;
   const can = (k: FlockId) => flock.includes(k) && g.recharge[k] <= 0 && g.corn >= costOf(g, k) && (!capped || k === "pepper");
   const count = (k: FlockId, row = -1) => g.birds.filter((b) => b.kind === k && (row < 0 || b.row === row)).length;
@@ -143,20 +187,23 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const power = (row: number) => g.birds.reduce((sum, b) => (b.row !== row || b === rider ? sum : sum + deals(b)), 0);
   /** What throws in this lane: on water, only Puddles can. */
   const basic = (row: number): FlockId => {
-    if (isWater(g.level, row)) return "puddles";
-    return (["henrietta", "puddles"] as const).find((k) => flock.includes(k)) ?? "pip";
+    if (isWater(g.level, row) || (isFlooded(g, row) && flock.includes("puddles"))) return "puddles";
+    return (["henrietta", "puddles", "fidget"] as const).find((k) => flock.includes(k)) ?? "pip";
   };
   /** Puts Rusty where his crow covers most: the second and fourth lanes, a few squares out. */
   const rustyOut = () => [1, 3].some((row) => !count("rusty", row) && place(g, "rusty", row, spot(g, "rusty", row, 3, 5)));
-  const plain = (["henrietta", "puddles", "pip"] as const).some((k) => flock.includes(k));
+  const plain = (["henrietta", "puddles", "pip", "fidget"] as const).some((k) => flock.includes(k));
 
   // With something to throw in every lane and the yard quiet, send for the next wave and take the corn.
   const gap = waveGap(g) * HZ;
-  const ready = LANES.every((row) => power(row) > 0);
+  const ready = lanes.every((row) => power(row) > 0);
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
 
-  if (opts.dog) dogBot(g, worstFirst(g, power));
+  if (g.aim && !opts.aimless && aimBot(g, power)) return;
+  if (opts.dog) dogBot(g, worstFirst(g, power, lanes));
+
+  for (const r of g.raiders) if (r.wade) dodge(g, r);
 
   // A crowd, or something big and close: Pepper.
   if (can("pepper")) {
@@ -173,9 +220,19 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (place(g, "shelly", r.row, 1)) return;
   }
 
+  // Or somebody out in front of where it will come up, or of where a hawk will land, who throws behind her.
+  if (can("olive")) for (const r of g.raiders) {
+    // A Tom or two good throwers see to a hawk without her.
+    const passes = r.under || (r.kind === "hawk" && r.flying && power(r.row) < 28 && !count("tom", r.row));
+    if (!passes || r.x < 4 || count("olive", r.row)) continue;
+    const col = spot(g, "olive", r.row, 5, 3);
+    if (col >= 0 && place(g, "olive", r.row, col)) return;
+  }
+  for (const b of g.birds) if (b.kind === "fidget" && !whyNotGo(g, b) && fidgetBot(g, b, deals)) return;
+
   if (g.barrow && !opts.still && barrowBot(g, capped ? [] : flock, deals)) return;
 
-  const need = worstFirst(g, power);
+  const need = worstFirst(g, power, lanes);
 
   // A lane with raiders in it and nothing to throw at them comes first.
   for (const n of need) {
@@ -205,11 +262,11 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (opts.cap !== undefined) wanted = Math.min(wanted, Math.max(4, Math.floor(opts.cap * 0.3)));
   const calm = need[0].short <= 0;
   if (goldies < wanted && can("goldie") && (calm || goldies < 2)) {
-    for (const col of [0, 1]) for (const row of [2, 1, 3, 0, 4]) if (free(g, "goldie", row, col)) { place(g, "goldie", row, col); return; }
+    for (const col of [0, 1]) for (const row of [2, 1, 3, 0, 4, PADDOCK]) if (lanes.includes(row) && free(g, "goldie", row, col)) { place(g, "goldie", row, col); return; }
   }
 
   const covered = need.filter((n) => power(n.row) > 0).length;
-  if ((g.level.pool.hawk || g.level.boss === "boreas") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
+  if ((g.level.pool.hawk || g.level.boss === "boreas" || g.level.boss === "stilts") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
 
   // On a cold night a fire where it would do most, once there are enough to sit round it.
   if (isCold(g.level) && can("ember") && calm && covered >= 4) {
@@ -217,9 +274,15 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (best.warms >= 3 && place(g, "ember", best.row, best.col)) return;
   }
 
+  // Where the river comes up, somebody to keep the wet off them.
+  if (g.level.flood && can("brolly") && calm && covered >= 4) {
+    const best = bestShelter(g);
+    if (best.keeps >= 3 && place(g, "brolly", best.row, best.col)) return;
+  }
+
   // Something for the big ones to chew on.
   for (const n of need) {
-    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker"].includes(r.kind));
+    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker", "toad", "stilts"].includes(r.kind));
     if (!heavy || !can("tom") || count("tom", n.row) > 0) continue;
     const col = spot(g, "tom", n.row, 6, 4);
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }
@@ -244,7 +307,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (power(row) >= 28 && count("clover", row) === 0) pick.push("clover");
     if (power(row) >= 28 && count("duke", row) === 0) pick.push("duke");
     pick.push("pip");
-    if (power(row) < 28 || !flock.includes("pip")) pick.push("henrietta", "puddles");
+    if (power(row) < 28 || !flock.includes("pip")) pick.push("henrietta", "puddles", "fidget");
     // Dealt none of the plain throwers, it makes do.
     if (!plain) pick.push("ziggy", "dot", "clover", "duke", "maggie");
   }
@@ -260,6 +323,14 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     place(g, k, row, col);
     return;
   }
+}
+
+/** Whoever Stilts is about to stab goes home first, if she would not live through it, and the beak is stuck. */
+function dodge(g: Game, r: Raider) {
+  const { does, row, col } = r.wade!;
+  if (does !== "stab" || r.windup < STILTS.stab / 2) return;
+  const b = birdAt(g, row, col);
+  if (b && b.hp <= STILTS.peck && !b.proof) shoo(g, row, col);
 }
 
 /** Flo and Dolly, who are only any use next to somebody. Says whether it called either out. */
@@ -305,7 +376,7 @@ const EVERY_LANE: Partial<Record<FlockId, number>> = { ziggy: 0.5, duke: 0.5, pu
 /** Gives a golden cob to whoever would do most with it, once a lane is in trouble. */
 function spendGold(g: Game) {
   // Whoever is close counts twice.
-  const all = LANES.map((row) => g.raiders.reduce((n, r) => (r.row === row && r.kind !== "magpie" ? n + bulk([r]) * (r.x < 4 ? 2 : 1) : n), 0));
+  const all = lanesOf(g.level).map((row) => g.raiders.reduce((n, r) => (r.row === row && r.kind !== "magpie" ? n + bulk([r]) * (r.x < 4 ? 2 : 1) : n), 0));
   const total = all.reduce((a, b) => a + b, 0);
   const worth = (b: Bird) => {
     if (b.kind === "henrietta") return Math.min(all[b.row], 720);
@@ -320,6 +391,25 @@ function spendGold(g: Game) {
     if (!best || score > best.score) best = { score, row: b.row, col: b.col };
   }
   if (best && best.score > (g.gold > 1 ? 450 : 650)) gild(g, best.row, best.col);
+}
+
+/** Sends whoever would do most up a lane with a den at the end of it, while that lane can spare her. */
+function siegeBot(g: Game) {
+  const might = (b: Bird) => {
+    const { peck, every } = knackOf(b.kind);
+    return b.kind === "shelly" ? 0 : (peck / every) * Math.min(1, b.hp / 160);
+  };
+  for (const { row, hp } of [...g.siege!.dens].sort((a, b) => a.hp - b.hp)) {
+    if (hp <= 0) continue;
+    const near = g.raiders.filter((r) => r.row === row && r.kind !== "magpie");
+    // Not into a crowd, nor with somebody already half way down the yard.
+    if (bulk(near) > 1400 || near.some((r) => r.x < 4)) continue;
+    const able = g.birds.filter((b) => b.row === row && !whyNotSally(g, b) && might(b) >= 15);
+    // Somebody has to stay behind who throws.
+    const stays = (b: Bird) => g.birds.some((o) => o !== b && o.row === row && THROWS[o.kind]);
+    const goes = able.filter(stays).sort((a, b) => might(b) - might(a))[0];
+    if (goes && sally(g, goes.id)) return;
+  }
 }
 
 /** The next egg to crack: a sure one if there is one, or else the furthest out in the lane best able to deal with a fox. */
@@ -352,7 +442,7 @@ function barrowBot(g: Game, flock: readonly FlockId[], dps: (b: Bird) => number)
     return (["pip", "henrietta", "puddles"] as const).some((k) => flock.includes(k) && place(g, k, b.row, b.col));
   }
   if (rolling(g) || b.want >= 0 || b.rest > 0) return false;
-  const need = LANES.map((row) => {
+  const need = lanesOf(g.level).map((row) => {
     const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie" && !r.under && r.x > b.col + 0.4);
     const near = rs.reduce((m, r) => Math.min(m, r.x), 99);
     const fixed = g.birds.reduce((n, o) => n + (o !== rider && o.row === row ? dps(o) : 0), 0);
@@ -361,6 +451,21 @@ function barrowBot(g: Game, flock: readonly FlockId[], dps: (b: Bird) => number)
   const row = need.indexOf(Math.max(...need));
   // Not for a small difference: every trip is time not spent throwing.
   return need[row] > need[b.row] * 1.4 + 8 && wheel(g, row);
+}
+
+/** Sends a Fidget to the lane that is coping worst without her, or out of the way of whoever is about to eat her. Says whether she went. */
+function fidgetBot(g: Game, b: Bird, dps: (b: Bird) => number): boolean {
+  const lanes = lanesOf(g.level).map((row) => {
+    const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie" && !r.under && r.x > 1.5);
+    const near = rs.reduce((m, r) => Math.min(m, r.x), 99);
+    const fixed = g.birds.reduce((n, o) => n + (o !== b && o.row === row ? dps(o) : 0), 0);
+    return { near, need: rs.length ? Math.max(0, bulk(rs) / Math.max(0.7, near) - fixed * 4) + 1 : 0 };
+  });
+  const row = lanes.reduce((best, l, i) => (l.need > lanes[best].need ? i : best), b.row);
+  const eaten = lanes[b.row].near < b.col + 1.1;
+  if (!eaten && lanes[row].need <= lanes[b.row].need * 1.4 + 8) return false;
+  for (let col = 4; col >= 0; col--) if (lanes[row].near > col + 2 && !whyNotStop(g, row, col)) return trot(g, b.row, b.col, row, col);
+  return false;
 }
 
 /** The stand-in player for a night with a belt. Called now and then, and plays at most one card a time. */
@@ -373,7 +478,7 @@ function beltBot(g: Game, opts: BotOptions) {
 
   const gap = waveGap(g) * HZ;
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock <= gap * 0.75;
-  if (opts.early !== false && quiet && LANES.every((row) => power(row) > 0) && canCallEarly(g)) callEarly(g);
+  if (opts.early !== false && quiet && lanesOf(g.level).every((row) => power(row) > 0) && canCallEarly(g)) callEarly(g);
 
   const pepper = card((k) => k === "pepper");
   if (pepper) {

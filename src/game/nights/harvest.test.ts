@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FLOCK_ORDER, HARVEST, HZ, LEVELS, ROAD, SAFE_COLS, SAND_YARDS, SMOULDER, SPECIALS, WINTER, atDifficulty, birdAt, botStep, canBurn, challengeMet,
+  FLOCK_ORDER, HARVEST, HZ, LEVELS, ROAD, SAFE_COLS, SAND_YARDS, SMOULDER, SPECIALS, SPRING, WINTER, atDifficulty, birdAt, botStep, canBurn, challengeMet,
   clearSand, feelsFire, groundFor, hasDifficulty, headsUp, inCorn, isBurning, isDamp, isHarvest, isHarvestYard, isSmouldering, isStalk, levelById,
   lossAdvice, lostInCorn, newGame, nightLabel, pairLevel, pickLoadout, place, placeTool, sandboxLevel, shoo, spawn, stars, step, takesHandicaps,
   takesTools, undo, wake, type BotOptions, type FlockId, type Game, type Level,
@@ -271,7 +271,7 @@ function play(level: Level, seed: number, o: { idle?: boolean; ban?: FlockId[]; 
 describe("harvest", () => {
   it("goes on from the winter, with everything a night has", () => {
     expect(HARVEST.map((l) => l.id)).toEqual([16, 17, 18, 19, 20]);
-    expect(ROAD).toEqual([...LEVELS, ...WINTER, ...HARVEST]);
+    expect(ROAD).toEqual([...LEVELS, ...WINTER, ...HARVEST, ...SPRING]);
     for (const l of HARVEST) {
       expect(levelById(l.id)).toBe(l);
       expect(nightLabel(l)).toBe(`Night ${l.id}`);

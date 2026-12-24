@@ -1,6 +1,6 @@
 import type { Game, Level } from "../core/types";
 import { fork, next } from "../core/rng";
-import { COLS, HZ, NOWHERE, fogFrom, sec } from "../core/grid";
+import { COLS, HZ, NOWHERE, fogFrom, ownRules, sec } from "../core/grid";
 import { ENDLESS, ROAD, SPECIALS } from "./levels";
 import { seedFor } from "./plan";
 
@@ -73,7 +73,7 @@ const hides = (l: Level) => fogFrom(l) < NOWHERE || !!l.terrain?.stalks?.length 
  * nor in a yard that is dealt, timed, somebody's own, part of a run or a puzzle, nor in the rain.
  */
 export function weatherKinds(l: Level): WeatherId[] {
-  if (l.belt || l.storm || l.leg || l.draft || l.way || l.daily || l.given || l.own || l.versus || l.rush || l.eggs || l.den || l.stand) return [];
+  if (l.belt || l.storm || l.leg || l.draft || l.way || l.daily || l.given || l.own || l.versus || l.rush || l.eggs || l.den || l.stand || ownRules(l)) return [];
   if (!l.sandbox && !((ROAD.some((o) => o.id === l.id) && l.id > 3 && l.id !== STILL_AIR) || SPECIALS.some((o) => o.id === l.id) || (l.endless && l.id === ENDLESS.id))) return [];
   return WEATHER_ORDER.filter((id) => (id === "wind" ? fogFrom(l) >= NOWHERE : l.time !== "day" && hides(l)));
 }
@@ -120,9 +120,9 @@ export const spellLeft = (g: Game) => (!g.weather?.t ? 0 : (isSpell(g) ? sec(WEA
 export const windOf = (g: Game): 1 | -1 | 0 => (g.level.weather === "wind" && isSpell(g) ? g.weather!.way : 0);
 export const isMoonlit = (g: Game) => g.level.weather === "moon" && isSpell(g);
 
-/** What the wind makes of the pace of a throw, and of its weight. */
-export const gust = (g: Game) => { const way = windOf(g); return way > 0 ? GALE.quick : way < 0 ? GALE.slow : 1; };
-export const gale = (g: Game) => (windOf(g) > 0 ? GALE.hard : 1);
+/** What the wind makes of the pace of a throw, and of its weight. `to` is 1 for one thrown out towards the hedge, and -1 for one thrown back to the henhouse. */
+export const gust = (g: Game, to: 1 | -1 = 1) => { const way = windOf(g) * to; return way > 0 ? GALE.quick : way < 0 ? GALE.slow : 1; };
+export const gale = (g: Game, to: 1 | -1 = 1) => (windOf(g) * to > 0 ? GALE.hard : 1);
 
 /** Corn that is on the grass goes with the wind. Returns "home" once it is at the henhouse, and "gone" once it is in the hedge. */
 export function rolls(g: Game, d: { x: number }): "" | "home" | "gone" {

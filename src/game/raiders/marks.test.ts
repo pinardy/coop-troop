@@ -16,7 +16,10 @@ const one = (g: Game, mark: MarkId, kind: RaiderId = "fox", row = 2, x = 7) => r
 describe("who is marked", () => {
   it("changes nothing about the raids but the marks", () => {
     for (const l of [...LATER, ...SPECIALS, longNight(6), pairLevel(LEVELS[7]), atDifficulty(LEVELS[8], "hard")]) for (const seed of SEEDS) {
-      expect(newGame(l, seed).plan.map(bare)).toEqual(makePlan(l, seed));
+      const plan = newGame(l, seed).plan.map(bare);
+      // Whoever comes out of a den comes on top of the raid there would have been.
+      if (l.siege) makePlan(l, seed).forEach((w, i) => expect(plan[i].spawns).toEqual(expect.arrayContaining(w.spawns)));
+      else expect(plan).toEqual(makePlan(l, seed));
     }
     for (const seed of SEEDS) {
       const a = { seed }, b = { seed };

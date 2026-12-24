@@ -1,7 +1,7 @@
 import type { FlockId, Game, Level, Raider, RaiderId, Rank, Wave } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { ENDLESS, ROAD, SPECIALS, nightLabel } from "../nights/levels";
-import { ROWS, isPond, sec } from "../core/grid";
+import { ROWS, isPond, ownRules, sec } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
 import { endlessWave } from "../raiders/marks";
 import { haulEnds } from "../raiders/harvest";
@@ -13,6 +13,7 @@ import { fork } from "../core/rng";
 import { newDog } from "../nights/dog";
 import { newKit } from "../nights/tools";
 import { newHarvest } from "../nights/harvest";
+import { newFlood } from "../nights/flood";
 
 // The sandbox: somewhere to try things out. There is all the corn anybody could want and every card is always
 // ready. The ground and the raids are those of whichever night the player picks, but nobody comes until they are
@@ -26,7 +27,7 @@ export const PLENTY = 99999;
 const DEEPEST = 99;
 
 /** The nights whose ground and raids can be tried. Not those with a belt, where there are no cards to call. */
-export const SAND_YARDS: readonly Level[] = [...ROAD, ...SPECIALS.filter((l) => !l.belt), ENDLESS];
+export const SAND_YARDS: readonly Level[] = [...ROAD, ...SPECIALS.filter((l) => !l.belt && !ownRules(l)), ENDLESS];
 
 export const sandboxLevel = (from: Level): Level => ({
   ...from, id: SANDBOX_ID, sandbox: true, name: `Sandbox: ${nightLabel(from)}`, line: "All the corn there is, the whole flock, and nothing at stake.",
@@ -120,13 +121,14 @@ export function clearSand(g: Game, all: boolean): boolean {
   g.bales = g.bales.map(() => ({ ...READY }));
   if (!all) return true;
   for (const { row, col } of [...g.birds, ...(g.kit?.out ?? [])]) g.events.push({ type: "shoo", row, col, back: 0 });
-  Object.assign(g, { birds: [], shots: [], drops: [], gold: 0, put: [null, null], wet: null, kit: { ...newKit(), dried: (g.kit?.dried ?? 0) + 1 } });
+  Object.assign(g, { birds: [], trots: undefined, shots: [], drops: [], gold: 0, put: [null, null], wet: null, kit: { ...newKit(), dried: (g.kit?.dried ?? 0) + 1 } });
   g.mud = (g.level.terrain?.mud ?? []).map(([r, c]) => [r, c]);
   if (g.level.storm) g.stormClock = sec(g.level.storm.every);
   g.clear = nobody();
   g.barrow = newBarrow(g.level);
   if (g.dog) g.dog = { ...newDog(), ...(g.dog.trick && { trick: g.dog.trick }) };
   if (g.harvest) g.harvest = newHarvest(g.level, g.sand!.seed);
+  if (g.flood) g.flood = newFlood(g.level, g.sand!.seed);
   return true;
 }
 
@@ -139,7 +141,7 @@ export interface Laid {
 }
 
 /** Who is standing where. A Pepper is as good as gone. */
-export const laidOut = (g: Game): Laid[] => g.birds.filter((b) => b.kind !== "pepper").map(({ kind, row, col, rank }) => ({ kind, row, col, rank }));
+export const laidOut = (g: Game): Laid[] => [...g.birds, ...(g.trots ?? []).map((t) => t.bird)].filter((b) => b.kind !== "pepper").map(({ kind, row, col, rank }) => ({ kind, row, col, rank }));
 
 /** Makes a flock out of whatever was kept, leaving out anything that is not one of ours. The squares are for the yard to judge. */
 export const readLaid = (x: unknown): Laid[] =>

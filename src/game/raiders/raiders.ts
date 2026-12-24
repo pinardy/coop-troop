@@ -97,6 +97,21 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     id: "slink", name: "Slink", blurb: "The fox in the red scarf. He has been watching, and he never comes without a plan.",
     hp: 1600, armor: 0, speed: 0.24, bite: 16, biteEvery: 0.5, weight: 7, give: 0.7,
   },
+  otter: {
+    id: "otter", name: "Otter",
+    blurb: "On grass it is in no hurry. In water it goes twice as quick with its head under, and most of what is thrown goes over it, all but Puddles's stones. It comes up when it is hit, near a chicken, or with honey on it. With water in the lane beside it, it slips across.",
+    hp: 220, armor: 0, speed: 0.2, bite: 11, biteEvery: 0.45, weight: 2, give: 1,
+  },
+  toad: {
+    id: "toad", name: "Toad",
+    blurb: "Sits, crouches, and hops. While it is up, what is thrown goes under it. It clears fences, mud and a dug-in Shelly, and the first chicken it comes to, but not Tom. With honey on its feet it cannot hop at all, and Rusty's crow knocks it out of the air.",
+    hp: 420, armor: 0, speed: 0.19, bite: 16, biteEvery: 0.5, weight: 2.8, give: 0.9,
+  },
+  stilts: {
+    id: "stilts", name: "Stilts",
+    blurb: "A grey heron as tall as the henhouse. She steps over the first two chickens in a lane, then stops dead and stabs one marked square. Shoo whoever is on it, or leave Tom there, and her beak sticks fast: hit her then. Rusty's crow spoils it. Half beaten, she calls the river up and takes to her wings.",
+    hp: 9500, armor: 0, speed: 0.12, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
+  },
 };
 
 /**
@@ -105,5 +120,5 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
  */
 export const RAIDER_ORDER: readonly RaiderId[] = [
   "fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "raccoon", "reynard", "bruin",
-  "boreas", "tusker",
+  "boreas", "tusker", "otter", "toad", "stilts",
 ];

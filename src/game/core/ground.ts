@@ -1,23 +1,28 @@
 import type { Game, Bird, Tool, FlockId } from "./types";
-import { ROWS, COLS, isWater, sec } from "./grid";
+import { COLS, isWater, rowsOf, sec } from "./grid";
 import type { Fire } from "../nights/harvest";
+import { isLamp } from "../nights/lamp";
 
 // What is standing or lying on a square, and whether there is room there for anyone else.
 
 /** Whether a square is mud just now. In a storm this grows through the night. */
 export const isMud = (g: Game, row: number, col: number) => g.mud.some(([r, c]) => r === row && c === col);
 
+/** Whether a lane is under flood water just now. A pond is another thing, and always there: see `isWater`. */
+export const isFlooded = (g: Game, row: number): boolean => !!g.flood?.under.includes(row);
+
 export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
 export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
 
-/** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, in a fire, on the rail and not in a barrow that is standing still, or someone is there already. */
+/** Why no bird, or not this one, can stand on a square: off the grass, in mud, in water, in a fire, on the rail and not in a barrow that is standing still, or someone is there or on her way. */
 export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" {
   const { barrow } = g;
   if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
-  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
+  if (row < 0 || row >= rowsOf(g.level) || col < 0 || col >= COLS) return "off";
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
-  if (birdAt(g, row, col) || toolAt(g, row, col)) return "taken";
+  if (isFlooded(g, row) && kind !== "puddles" && kind !== "brolly") return "water";
+  if (birdAt(g, row, col) || toolAt(g, row, col) || (g.aim && isLamp(g, row, col)) || g.trots?.some((t) => t.bird.row === row && t.bird.col === col)) return "taken";
   if (g.harvest && kind !== "ember" && isBurning(g, row, col)) return "fire";
   if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";
   return "";

@@ -113,10 +113,70 @@ export const TUSKER = {
   soft: 1.5,
 };
 
+export const OTTER = {
+  /** How much quicker it is in water with its head under, and with its head up. */
+  swim: 2.2,
+  up: 1.6,
+  /** What is left of anything thrown at it while its head is under, and seconds it has it up for after a hit. */
+  under: 0.35,
+  gasp: 1.1,
+  /** From this far along it has its head up whoever is about. */
+  shows: 2.5,
+  /** Ticks it looks across at the water in the next lane before it goes, and how far along it may be to think of it. */
+  look: 40,
+  from: 8.8,
+  to: 1.5,
+};
+
+export const TOAD = {
+  /** Squares it covers in an ordinary hop, and squares a second it goes at in the air. */
+  hop: 0.65,
+  pace: 1.5,
+  /** Seconds it sits between one hop and the next, and ticks it crouches before each: the warning. */
+  rest: 2.4,
+  crouch: 36,
+  /** Not worth getting off the ground for less than this. */
+  least: 0.3,
+};
+
+export const STILTS = {
+  /** How far down the lane she has to be before she tries anything, so all of her is out of the hedge to be seen. */
+  out: 8.5,
+  /** Seconds from there to her first stab, from one to the next, and after a crow has put her off. */
+  first: 2,
+  every: 6.5,
+  again: 2.5,
+  /** Ticks she stands with her neck drawn back, with her wings up, and with her beak in the air: the warnings. */
+  stab: 120,
+  fly: 90,
+  call: 110,
+  /** The nearest and the furthest a square may be for her to stab at, in squares from her toes to the middle of it. */
+  near: 1.1,
+  far: 4.2,
+  /** What a stab takes off whoever is there, and seconds her beak is stuck if that was Tom, or nobody. */
+  peck: 700,
+  stuck: 3,
+  /** Chickens she steps over in each lane she comes down in. */
+  over: 2,
+  /** Half beaten, she takes to her wings: seconds from one time to the next, and never nearer the henhouse than this. */
+  wings: 14,
+  last: 3,
+};
+
+/** What Stilts is getting ready to do and to which square, seconds in ticks to her next go with her wings, whether she has called the river, and who she has stepped over in this lane. */
+export interface Wade {
+  does: "stab" | "fly" | "call";
+  row: number;
+  col: number;
+  wings: number;
+  called: boolean;
+  over: number[];
+}
+
 // ---- Which is which ----
 
 /** Too big to flatten: a bale only knocks one back, and it gets a bar of its own. */
-export const isBoss = (kind: RaiderId) => kind === "bruin" || kind === "reynard" || kind === "boreas" || kind === "tusker";
+export const isBoss = (kind: RaiderId) => kind === "bruin" || kind === "reynard" || kind === "boreas" || kind === "tusker" || kind === "stilts";
 
 /** A boss, or Slink when he has come to settle it, who is as hard to impress. */
 export const isBig = (r: Raider) => isBoss(r.kind) || r.grand !== undefined;
@@ -132,8 +192,17 @@ export const charging = (r: Raider) => r.kind === "tusker" && r.landAt !== null;
 // Each kind has its own use for the three counts a raider carries, `roar`, `shift` and `windup`: see types.ts. What of
 // that has to be known outside its own file is asked here.
 
-/** Tusker getting over a charge, when everything does more to him. */
-export const isReeling = (r: Raider) => r.kind === "tusker" && r.shift > 0;
+/** Tusker getting over a charge, or Stilts with her beak in the ground, when everything does more to them. */
+export const isReeling = (r: Raider) => (r.kind === "tusker" || r.kind === "stilts") && r.shift > 0;
+
+/** An otter in water, and one with its head under it. */
+export const isSwimming = (r: Raider) => r.kind === "otter" && r.roar > 0;
+export const isDucked = (r: Raider) => r.kind === "otter" && r.roar === 2;
+
+/** A toad half way through a hop: what is thrown goes under it, and it goes over what is on the ground. */
+export const isHopping = (r: Raider) => r.kind === "toad" && r.landAt !== null;
+/** How far through it is, from 0 to 1. */
+export const hopOf = (r: Raider) => (isHopping(r) ? Math.max(0, Math.min(1, (r.roar - r.x) / Math.max(0.01, r.roar - r.landAt!))) : 0);
 
 /** A hedgehog about to throw another round of leaves. */
 export const hasLeaves = (r: Raider) => r.kind === "hedgehog" && r.shift < HZ && !r.daze;
@@ -142,15 +211,19 @@ export const hasLeaves = (r: Raider) => r.kind === "hedgehog" && r.shift < HZ &&
 export const gettingUpSpeed = (r: Raider) => r.shift;
 
 /** Ticks each of the ones that give a sign of what is coming gives it for. */
-const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw };
+const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw, otter: OTTER.look, toad: TOAD.crouch };
 /** How far one is into that, from 0 to 1. `most` is for those whose own files know how long theirs is. */
-export const windupOf = (r: Raider, most = WINDUPS[r.kind] ?? BRUIN.swat) => r.windup / most;
+export const windupOf = (r: Raider, most = r.wade ? STILTS[r.wade.does] : WINDUPS[r.kind] ?? BRUIN.swat) => r.windup / most;
 
 // ---- What happens to them ----
 
 /** Ticks before a raider first does whatever it is that `shift` is counting to. */
 const firstShift = (kind: RaiderId) =>
-  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker"].includes(kind) ? 0 : BRUIN.shiftEvery);
+  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker", "otter", "toad", "stilts"].includes(kind) ? 0 : BRUIN.shiftEvery);
+
+/** And before it first does what `roar` is counting to. An otter's is only whether it is in water. */
+const firstRoar = (kind: RaiderId) =>
+  sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : kind === "stilts" ? STILTS.first : kind === "otter" || kind === "toad" ? 0 : BRUIN.roarEvery * 0.6);
 
 /** A raider as it comes out of the hedge. */
 export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Raider {
@@ -160,7 +233,8 @@ export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Rai
     slow: 0, thick: 0, knock: 0, gold: false, biteCd: sec(def.biteEvery), eating: false,
     flying: kind === "hawk" || kind === "magpie", landAt: null, hurt: 0, push: 0, daze: 0, heard: 0, stride: next(g) * 6,
     under: kind === "mole", fleeing: false, loot: 0, fled: false,
-    roar: sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : BRUIN.roarEvery * 0.6), shift: firstShift(kind), windup: 0,
+    roar: firstRoar(kind), shift: firstShift(kind), windup: 0,
+    ...(kind === "stilts" && { wade: { does: "stab" as const, row, col: 0, wings: sec(STILTS.wings / 3), called: false, over: [] } }),
   };
 }
 
@@ -177,11 +251,14 @@ export function surface(g: Game, r: Raider) {
   g.events.push({ type: "surface", row: r.row, x: r.x });
 }
 
-/** Boreas breaks off a howl, if he was in the middle of one. Tusker leaves off pawing the ground in the same way. */
+/** Boreas breaks off a howl, if he was in the middle of one. Tusker leaves off pawing the ground in the same way, and Stilts whatever she was about to do. */
 export function hush(g: Game, r: Raider) {
-  if ((r.kind !== "boreas" && r.kind !== "tusker") || r.windup === 0) return;
+  if ((r.kind !== "boreas" && r.kind !== "tusker" && r.kind !== "stilts") || r.windup === 0) return;
   r.windup = 0;
   // Tusker has only been put off.
   if (r.kind === "tusker") r.roar = sec(TUSKER.again);
+  // And so has she, but for the river, which she calls only once.
+  if (r.wade?.does === "stab") r.roar = sec(STILTS.again);
+  if (r.wade?.does === "fly") r.wade.wings = sec(STILTS.again * 2);
   g.events.push({ type: "hush", row: r.row, x: r.x });
 }

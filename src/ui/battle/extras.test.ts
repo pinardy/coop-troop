@@ -6,8 +6,9 @@ describe("extras before a night", () => {
   it("have only the parts the night takes, in one order", () => {
     expect(partsOf({})).toEqual([]);
     expect(partsOf({ handicaps: { on: [], open: ["fog"], best: 0 } }).map((p) => p.id)).toEqual(["handicaps"]);
-    const all = partsOf({ sky: { id: "wind", on: true }, handicaps: { on: [], open: [], best: 0 }, trick: { on: null, open: [] }, tools: [] });
-    expect(all.map((p) => p.id)).toEqual(["tools", "trick", "handicaps", "weather"]);
+    const all = partsOf({ sky: { id: "wind", on: true }, caller: { on: true }, handicaps: { on: [], open: [], best: 0 }, trick: { on: null, open: [] }, tools: [] });
+    expect(all.map((p) => p.id)).toEqual(["tools", "trick", "handicaps", "weather", "pedlar"]);
+    expect(partsOf({ caller: { on: false } })).toEqual([{ id: "pedlar", name: "Pedlar", word: "Turned away", on: false }]);
   });
 
   it("say what is on in each", () => {

@@ -12,13 +12,16 @@ import { isOut } from "../../game/puzzles/sandbox";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
 import { ROUNDS, clockWords, rushTime } from "../../game/nights/rush";
+import { densLeft } from "../../game/nights/siege";
 import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { dawnWords, sendPrice } from "../../game/together/versus";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { Ahead } from "./ahead";
+import { AimSign } from "./aim";
 import { drawBell } from "./bell";
 import { BeltView } from "./belt";
 import { BoonRow } from "./boons";
+import { BargainRow } from "./pedlar";
 import { CARD_KEYS, cardBird, cardKey } from "./card";
 import { Coming } from "./coming";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../figures/critters";
@@ -26,9 +29,10 @@ import { DetailView } from "./detail";
 import { Feat } from "./feat";
 import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
-import { BAR_H, CELL, type Layout, type Rect } from "../layout";
+import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
 import { overSigns } from "./focus";
+import { drawFloodSign } from "../yard/flood";
 import { drawColdSign } from "../yard/snow";
 import { drawTool } from "../yard/tools";
 import { drawWeatherSign } from "../yard/weather";
@@ -86,7 +90,9 @@ export class Hud {
   private coming = new Coming();
   private ahead = new Ahead();
   private held = new BoonRow();
+  private struck = new BargainRow();
   private feat = new Feat();
+  private aim = new AimSign();
   private details = new DetailView();
   readonly team = new TeamView();
   /** How swollen the corn is, from 1 down to 0. */
@@ -168,13 +174,15 @@ export class Hud {
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);
+    if (g.aim) this.aim.draw(ctx, g, l, k);
+    if (g.pedlar?.struck.length) this.struck.show(ctx, g, l, k);
     this.feat.draw(ctx, g, l, k, !!ui.featDone);
     // The plate with the other's corn stands where the name does, which then goes under the bar.
     byTheBar(ctx, g, nameOf(g, ui, l), l.give ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (l.give ? 22 : -1), "right");
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock));
+    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock)));
     const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
     if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
@@ -217,16 +225,24 @@ function named(ctx: Ctx, name: string, x: number, y: number, w: number) {
   text(ctx, name, x, y, Math.min(20, (20 * w) / ctx.measureText(name).width), INK, "center", 700, 0);
 }
 
+/** With a whole hedge of raiders on the tray there is no reading a name under each, so they have the room for their pictures. The strip over the grass says who has been picked. */
+const NARROW = 70;
+const nameless = ({ r, raider, price }: Card) => !!raider && !price && r.w < NARROW;
+/** How much of a card is under its picture. */
+const footOf = (c: Card) => (nameless(c) ? 8 : 34);
+
 /** What a card calls a raider whose first word does not say what it is. */
 const SHORT: Partial<Record<RaiderId, string>> = { coat: "Rats", newt: "Newt" };
 
 /** A card without its picture. */
-function cardFace(ctx: Ctx, { r, raider, tool, picked, price, poor }: Card, shake: number) {
+function cardFace(ctx: Ctx, card: Card, shake: number) {
+  const { r, raider, tool, picked, price, poor } = card;
   const x = r.x + shake;
   const y = r.y + (picked ? 6 : 0);
   fillRound(ctx, x, y + 3, r.w, r.h, 11, "rgba(20,8,2,0.35)");
   fillRound(ctx, x, y, r.w, r.h, 11, picked ? STRAW : CREAM_DEEP);
-  fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - 34, 8, CREAM);
+  fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - footOf(card), 8, CREAM);
+  if (nameless(card)) return;
   // Letting one in costs nothing in the sandbox, so there it is who it is that goes under the picture.
   if (raider && !price) return named(ctx, SHORT[raider] ?? RAIDERS[raider].name.split(" ")[0], x + r.w / 2, y + r.h - 9, r.w - 10);
   if (tool && !price) return named(ctx, TOOLS[tool].name, x + r.w / 2, y + r.h - 9, r.w - 10);
@@ -246,7 +262,7 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   const { r, picked } = c;
   const x = r.x + shake;
   const y = r.y + (picked ? 6 : 0);
-  const frame = { x: x + 4, y: y + 4, w: r.w - 8, h: r.h - 34 };
+  const frame = { x: x + 4, y: y + 4, w: r.w - 8, h: r.h - footOf(c) };
   // In the sandbox the cards are not as tall, and nobody should lose her comb over it.
   const z = Math.min(1, frame.h / TALL);
   const size = { chick: SIZE.chick * z, hen: SIZE.hen * z, rooster: SIZE.rooster * z };
@@ -445,7 +461,7 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
-const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink: "#e0402f", boreas: "#a9c6dc", tusker: "#8d7466" };
+const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink: "#e0402f", boreas: "#a9c6dc", tusker: "#8d7466", stilts: "#7f97a8" };
 /** A name at the end of one of the two bars. Cream would be lost on snow, so in winter it has a plate behind it. */
 function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: "left" | "right") {
   if (isCold(g.level)) {
@@ -481,6 +497,7 @@ function inWords(g: Game): string {
     const got = g.sand.inside.reduce((a, b) => a + b, 0);
     return `${g.sand.on ? `Wave ${g.wave}` : isOut(g) ? "Let loose" : got ? "Quiet again" : "All quiet"}${got ? `: ${got} got in` : ""}`;
   }
+  if (g.siege) return `${densLeft(g) ? `${densLeft(g)} of ${g.siege.dens.length} dens up` : "Every den down"}${g.wave ? ` · wave ${g.wave}` : ""}`;
   if (g.eggs) return g.eggs.length ? `${g.eggs.length} ${g.eggs.length === 1 ? "egg" : "eggs"} left` : "All cracked";
   return g.level.endless ? `Wave ${Math.max(1, g.wave)}` : "";
 }
@@ -530,7 +547,7 @@ function advice(ctx: Ctx, g: Game, l: Layout, ui: Ui, edge: number, from: number
   const y = Math.min(BAR_H + 30, l.fy - 6);
   ctx.font = fontOf(600, 22);
   const w = ctx.measureText(line).width + 36;
-  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * CELL) / 2));
+  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * l.cell) / 2));
   fillRound(ctx, x - w / 2, y - 23, w, 32, 16, "rgba(43,26,18,0.82)");
   text(ctx, line, x, y, 22, CREAM, "center", 600, 0);
 }

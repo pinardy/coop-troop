@@ -1,16 +1,23 @@
+import type { Aim, AimGoes, AimNews } from "../nights/aims";
 import type { Barrow } from "../nights/barrow";
 import type { Dog } from "../nights/dog";
 import type { Farm } from "../nights/farm";
+import type { Flood, FloodRule } from "../nights/flood";
+import type { Gate, GateRule } from "../nights/gate";
 import type { HandicapId } from "../nights/handicaps";
 import type { Harvest } from "../nights/harvest";
+import type { BargainId, Pedlar } from "../nights/pedlar";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
+import type { Siege, SiegeRule } from "../nights/siege";
 import type { TwistId } from "../nights/twists";
 import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
+import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
+import type { Wade } from "../raiders/basics";
 import type { Rival, RivalGoes, RivalPlan } from "../raiders/rival";
 
 // What the yard is made of. Nothing here touches the DOM.
@@ -43,6 +50,11 @@ export interface Look {
   apron?: boolean;
   magnet?: boolean;
   frills?: string;
+  /** A basket of olives on her back, or long legs with running shoes at the end of them and a band round her head. */
+  basket?: boolean;
+  runner?: boolean;
+  /** An umbrella in one wing, and wellingtons of this colour. */
+  wellies?: string;
 }
 
 /** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
@@ -56,12 +68,13 @@ export interface ChickenDef {
   young?: number;
 }
 
-export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
+export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember"
+  | "flo" | "maggie" | "dolly" | "olive" | "fidget" | "brolly";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
-  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
+  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
-export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
+export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail" | "olive";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
 
@@ -146,6 +159,8 @@ export interface Bird {
   /** Maggie: ticks until her magnet is ready, and what the bucket in front of her can still take. */
   pull: number;
   tin: number;
+  /** Fidget: ticks before she can be sent somewhere else. Nobody has it who has not been: see birds/fidget.ts. */
+  legs?: number;
 }
 
 export interface Raider {
@@ -202,8 +217,12 @@ export interface Raider {
    *   Newt                                          before it starts to mend
    *   Stoat                                         before it is lost sight of again
    *   Sledge                                        before it is at full speed
+   *   Otter       1 in water, 2 with its head under before it can put its head under again   into looking at the next lane
+   *   Toad        where its last hop was from       of sitting before its next hop       into a crouch
+   *   Stilts      to the next stab                  left of getting her beak out         into whatever `wade` says
    *
-   * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge ends.
+   * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge
+   * ends, and a toad's where a hop does.
    */
   roar: number;
   shift: number;
@@ -222,6 +241,10 @@ export interface Raider {
   grand?: number;
   /** What a raccoon is making off with: see raiders/harvest.ts. */
   haul?: Haul;
+  /** A toad has gone over a chicken, which it does only once. */
+  leapt?: true;
+  /** What Stilts is up to: see raiders/spring.ts. */
+  wade?: Wade;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -277,6 +300,8 @@ export interface Shot {
   from?: number;
   /** What kind she is, as she may be gone by the time it lands. */
   thrower?: FlockId;
+  /** Thrown towards the henhouse, over a shoulder: see birds/olive.ts. */
+  back?: true;
 }
 
 export interface Corn {
@@ -376,7 +401,8 @@ export type Challenge =
   | { kind: "noLoss" }
   | { kind: "maxBirds"; n: number }
   | { kind: "without"; birds: FlockId[] }
-  | { kind: "early"; n: number };
+  | { kind: "early"; n: number }
+  | { kind: "unbarred" };
 
 /** A run with a scratch flock, as it stands between two of its yards: see nights/draft.ts. */
 export interface Draft {
@@ -528,6 +554,16 @@ export interface Level {
   rival?: Rival;
   /** Slink's own night: his tricks in the order he does them. See nights/showdown.ts. */
   showdown?: readonly Rival[];
+  /** There is something to do besides hold the lanes: see aims.ts. */
+  aim?: Aim;
+  /** A sixth lane at the foot of the yard, behind a gate that comes open: see gate.ts. */
+  gate?: GateRule;
+  /** The dens in the hedge can be knocked down, and the night is won by it: see siege.ts. */
+  siege?: SiegeRule;
+  /** Lanes the river comes up into, and goes down out of again: see flood.ts. */
+  flood?: FloodRule;
+  /** The pedlar calls tonight: see pedlar.ts. */
+  pedlar?: true;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -619,6 +655,9 @@ export type GameEvent =
   | { type: "hush"; row: number; x: number }
   | { type: "slide"; row: number; x: number; back: boolean }
   | { type: "snap"; what: "coming" | "on" | "over" }
+  | { type: "flood"; what: "coming" | "on" | "over"; rows: number[] }
+  | { type: "brolly"; row: number; col: number }
+  | { type: "cloudburst"; rows: number[] }
   | { type: "singe"; row: number; x: number }
   | { type: "tool"; row: number; col: number; kind: ToolId }
   | { type: "toolDown"; row: number; col: number; kind: ToolId }
@@ -639,12 +678,30 @@ export type GameEvent =
   | { type: "scorch"; row: number; x: number }
   | { type: "lift"; row: number; col: number }
   | { type: "letGo"; row: number; col: number }
+  | { type: "trot" | "trotted"; row: number; col: number }
   | { type: "madeOff"; row: number; x: number }
   | { type: "charge"; row: number; x: number }
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
   | { type: "shove"; row: number; col: number; back: boolean }
+  | { type: "splash"; row: number; x: number }
+  | { type: "hop"; row: number; x: number; big: boolean }
+  | { type: "plop"; row: number; x: number }
+  | { type: "stab"; row: number; col: number; into: "bird" | "tom" | "tool" | "ground" }
+  | { type: "wingbeat"; row: number; x: number; from: number }
+  | { type: "riverCall"; row: number; x: number }
   | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
   | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; plan: RivalPlan; row: number; x: number }
+  | { type: "sally"; row: number; col: number; kind: FlockId }
+  | { type: "turnBack"; row: number; col: number; kind: FlockId }
+  | { type: "backHome"; row: number; col: number; kind: FlockId }
+  | { type: "jab"; row: number; x: number; kind: FlockId; den: boolean }
+  | { type: "denPiece"; row: number; left: number }
+  | { type: "denDown"; row: number; left: number }
+  /** On a night with something else to do: see aims.ts. */
+  | { type: "aim"; what: AimNews; row: number; x: number }
+  | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
+  | { type: "pedlar"; what: "in" }
+  | { type: "bargain"; id: BargainId | null }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -709,6 +766,8 @@ export interface Game {
   barrow: Barrow | null;
   /** The popcorn still to come, on a night that has any: see popcorn.ts. */
   pop: Popcorn | null;
+  /** Fidgets on their way from one square to another, once one has been sent. They are in no square, and not in `birds`: see birds/fidget.ts. */
+  trots?: Trot[];
   /** With two playing: whose corn and cards `corn` and `recharge` are just now, and the other's. See pair.ts. */
   who: Who;
   mate: Purse | null;
@@ -732,6 +791,16 @@ export interface Game {
   weather?: Weather;
   /** Only on a night Slink comes to: whether he has yet, and what came of it. See raiders/rival.ts. */
   rival?: RivalGoes;
+  /** Only on a night with something else to do: see aims.ts. */
+  aim?: AimGoes;
+  /** Only on a night with a gate: see gate.ts. */
+  gate?: Gate;
+  /** Only on a night with dens to knock down: see siege.ts. */
+  siege?: Siege;
+  /** Only on a night the river comes up: see flood.ts. */
+  flood?: Flood;
+  /** Only on a night the pedlar calls: see pedlar.ts. */
+  pedlar?: Pedlar;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

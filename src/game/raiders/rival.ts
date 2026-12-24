@@ -4,7 +4,7 @@ import { fork, next } from "../core/rng";
 import { COLS, HZ, ROWS, isWater, sec } from "../core/grid";
 import { ROAD } from "../nights/levels";
 import { seedFor } from "../nights/plan";
-import { ENTRY, THROWS } from "../core/numbers";
+import { ENTRY, throwsAhead } from "../core/numbers";
 import { dropCorn } from "../core/corn";
 import { isMud } from "../core/ground";
 import { makeRaider, surface, isBoss } from "./basics";
@@ -149,7 +149,7 @@ export function rivalLearns(record: RivalRecord | null, night: RivalNight | unde
 
 const WALLS: readonly FlockId[] = ["tom", "dolly"];
 /** Those whose throws ring on a bucket and do no more. A quill goes through one, a boot is heavy enough, and Maggie takes it off him. */
-const LIGHT: readonly FlockId[] = ["henrietta", "pip", "clover", "puddles", "dot"];
+const LIGHT: readonly FlockId[] = ["henrietta", "pip", "clover", "puddles", "dot", "olive", "fidget"];
 /** How big a share of the cards makes a habit of corn, of walls, or of one light thrower, and how little an edge has against the middle to be worth going round by. */
 const HABIT = { corn: 0.42, wall: 0.2, light: 0.36, edge: 0.55 };
 
@@ -235,7 +235,7 @@ export function comeWith(g: Game, row: number, own?: RivalPlan): Raider {
 }
 
 const mid = (b: { col: number }) => b.col + 0.5;
-const throwersIn = (g: Game, row: number) => g.birds.filter((b) => b.row === row && THROWS[b.kind]).length;
+const throwersIn = (g: Game, row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length;
 
 /**
  * The lane he would go over to if he went now, or null when he would stay where he is. Come round by the edge, he goes

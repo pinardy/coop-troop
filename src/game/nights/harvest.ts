@@ -3,10 +3,10 @@ import { fork, next } from "../core/rng";
 import { CLOSE } from "../core/numbers";
 import { lantern } from "../core/sight";
 import { SPRAY } from "./tools";
-import { COLS, HZ, ROWS, isPond, sec } from "../core/grid";
+import { COLS, HZ, isPond, rowsOf, sec } from "../core/grid";
 import { seedFor } from "./plan";
 import { spoil } from "../core/doings";
-import { birdAt, isMud, toolAt, SMOULDER, isStalk, tread, fireAt, isBurning } from "../core/ground";
+import { birdAt, isFlooded, isMud, toolAt, SMOULDER, isStalk, tread, fireAt, isBurning } from "../core/ground";
 import { hurt } from "../core/yard";
 import { isBoss } from "../raiders/basics";
 import { isIce } from "./cold";
@@ -64,7 +64,7 @@ export const isHarvestYard = (l: Level) => (!!l.terrain?.stalks || !!l.fires) &&
 
 export const newHarvest = (level: Level, seed: number): Harvest => ({
   stalks: (level.terrain?.stalks ?? []).map(([r, c]) => [r, c]), fires: [], burnt: 0,
-  clock: level.fires ? sec(level.fires.every) : 0, seed: fork(seedFor(level, seed), EMBERS), shown: Array.from({ length: ROWS }, () => 0),
+  clock: level.fires ? sec(level.fires.every) : 0, seed: fork(seedFor(level, seed), EMBERS), shown: Array.from({ length: rowsOf(level) }, () => 0),
 });
 
 // ---- Tall corn ----
@@ -82,7 +82,7 @@ export const lostInCorn = (g: Game, r: Raider): boolean =>
 
 /** Has whoever is in the corn put their heads up, in the lanes a crow covers. */
 export function headsUp(g: Game, rows: readonly number[], lasts = HEADS_UP) {
-  if (g.harvest) for (const r of rows) if (r >= 0 && r < ROWS) g.harvest.shown[r] = Math.max(g.harvest.shown[r], sec(lasts));
+  if (g.harvest) for (const r of rows) if (r >= 0 && r < rowsOf(g.level)) g.harvest.shown[r] = Math.max(g.harvest.shown[r], sec(lasts));
 }
 
 // ---- Fire ----
@@ -96,7 +96,8 @@ export const isDamp = (g: Game, row: number, col: number): boolean =>
 
 /** Whether a square would burn at all. */
 export const canBurn = (g: Game, row: number, col: number): boolean =>
-  row >= 0 && row < ROWS && col >= SAFE_COLS && col < COLS && !isMud(g, row, col) && !isPond(g.level, row) && !isIce(g, row, col) && g.barrow?.col !== col && !isDamp(g, row, col);
+  row >= 0 && row < rowsOf(g.level) && col >= SAFE_COLS && col < COLS && !isMud(g, row, col) && !isPond(g.level, row) && !isFlooded(g, row) && !isIce(g, row, col)
+  && g.barrow?.col !== col && !isDamp(g, row, col);
 
 function kindle(g: Game, h: Harvest, row: number, col: number) {
   h.fires.push({ row, col, t: 0 });
@@ -106,7 +107,7 @@ function kindle(g: Game, h: Harvest, row: number, col: number) {
 /** Picks the next square to catch, tall corn sooner than stubble. */
 function strikes(g: Game, h: Harvest) {
   const dry: [number, number][] = [];
-  for (let row = 0; row < ROWS; row++) for (let col = SAFE_COLS; col < COLS; col++) {
+  for (let row = 0; row < rowsOf(g.level); row++) for (let col = SAFE_COLS; col < COLS; col++) {
     if (canBurn(g, row, col) && !fireAt(g, row, col)) for (let i = isStalk(g, row, col) ? TINDER : 1; i > 0; i--) dry.push([row, col]);
   }
   // Drawn whether or not there is anywhere for it, so that a well watered yard does not change what comes after.
@@ -150,7 +151,7 @@ export const feelsFire = (b: Pick<Bird, "kind">) => b.kind !== "ember";
 /** One tick of the harvest. Nothing catches before the first wave has set out. */
 export function harvestStep(g: Game) {
   const h = g.harvest!;
-  for (let row = 0; row < ROWS; row++) if (h.shown[row] > 0) h.shown[row]--;
+  for (let row = 0; row < rowsOf(g.level); row++) if (h.shown[row] > 0) h.shown[row]--;
   if (h.stalks.length) for (const r of g.raiders) {
     if (!inCorn(g, r)) {
       if (isBoss(r.kind)) tread(g, r.row, Math.floor(r.x));

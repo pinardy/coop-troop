@@ -3,11 +3,15 @@ import { inBarrow } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/basics";
 import { rebuildPrice } from "../birds/grow";
-import { ROWS, isWater } from "../core/grid";
+import { PADDOCK, ROWS, isWater } from "../core/grid";
+import { barPrice } from "../nights/gate";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
-import { THROWS } from "../core/numbers";
+import { THROWS, throwsAhead } from "../core/numbers";
+import { densLeft } from "../nights/siege";
+import { isFlooded, isSodden } from "../nights/flood";
 import { planOf } from "../raiders/rival";
+import { aimLoss } from "./aims";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
 // doing about it. It goes by what the yard recorded and nothing else.
@@ -23,7 +27,7 @@ export interface LossReport {
 }
 
 const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
-export const laneName = (row: number) => `the ${LANES[row] ?? "last"} lane`;
+export const laneName = (row: number) => (row === PADDOCK ? "the paddock" : `the ${LANES[row] ?? "last"} lane`);
 
 const WORDS = ["No", "One", "Two", "Three", "Four"] as const;
 const some = (n: number) => WORDS[n] ?? String(n);
@@ -68,15 +72,36 @@ export function lossReport(g: Game, hand: readonly FlockId[]): LossReport {
     ];
     return { who: level.den!.pack[0], head: "Nobody left to send.", then: `Eggs still in ${where}.`, facts, advice };
   }
+  if (g.aim?.failed) {
+    const { fact, ...said } = aimLoss(g);
+    return { who: g.raiders.find((r) => r.row === g.lostRow)?.kind ?? "fox", ...said, facts: [fact, { name: "Wave", value: `${g.wave} of ${g.plan.length}` }, lost, downed] };
+  }
   const who = g.lostTo ?? "fox";
   const head = `${named(who)} got through ${laneName(g.lostRow)}.`;
   const then = baleWords(g);
   if (g.eggs) return { who, head, then, facts: [{ name: "Eggs left", value: count(g.eggs.length) }, lost, downed], advice };
   const facts = [{ name: g.rush ? "Round" : "Wave", value: level.endless ? String(g.wave) : `${g.wave} of ${g.plan.length}` }, lost, downed];
-  if (level.stand) facts.push({ name: "Corn left", value: count(g.corn) });
+  if (g.siege) {
+    const { length } = g.siege.dens;
+    facts[0] = { name: "Dens down", value: `${length - densLeft(g)} of ${length}` };
+    facts.push({ name: "Wave", value: String(g.wave) });
+  } else if (level.stand) facts.push({ name: "Corn left", value: count(g.corn) });
   else if (!g.belt) facts.push({ name: "Corn gathered", value: count(tally.corn) });
   return { who, head, then, facts, advice };
 }
+
+/** On a night with dens, whether it was lost for want of going out to them. "" when it was not. */
+function siegeAdvice(g: Game): string {
+  const { dens, trips } = g.siege!;
+  const whole = g.level.siege!.hp;
+  if (!trips) return "Nobody was sent out, and the raids do not stop while a den stands. Tap a chicken in a lane with one, and send her.";
+  const hurt = dens.filter((d) => d.hp > 0 && d.hp < whole);
+  if (hurt.length > 1) return `${hurt.length === 2 ? "Two" : "Three"} dens were damaged and still standing. See to one at a time: once it is down, nobody else comes out of that lane.`;
+  if (g.level.siege!.mends && densLeft(g) === dens.length) return "Not one den came down, as each was built back up. Have the next chicken there before the last one is home.";
+  return trips < TOO_FEW ? `You sent somebody out only ${trips === 1 ? "once" : `${trips} times`}. A den takes about ten trips, so go whenever a lane is quiet.` : "";
+}
+/** Fewer trips than this and no den was ever going to come down. */
+const TOO_FEW = 9;
 
 /** One line of advice that follows from what happened. The first that fits is the one, so the plainest mistakes come first. `hand` is the cards there were. */
 export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
@@ -87,10 +112,11 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (goldies) return `${goldies === 1 ? "One Goldie was" : `${some(goldies)} Goldies were`} never reached. Each one eaten pays ${GOLDIE_PAYS} corn, so go for those first.`;
     return "Every Goldie paid up. Try the cheaper raiders where a lane will let them through.";
   }
+  if (g.aim?.failed) return aimLoss(g).advice;
   const row = g.lostRow;
   const who = g.lostTo ?? "fox";
   const lane = laneName(row);
-  const throwing = g.birds.filter((b) => b.row === row && THROWS[b.kind]).length;
+  const throwing = g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length;
   const never = !throwing && !tally.eaten[row];
   const waiting = g.belt?.length ?? 0;
   if (g.eggs) {
@@ -105,29 +131,39 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     // Some yards deal the cards, and it is no use asking for others.
     return `Only Puddles can stand in the flooded lane${g.level.given ? ", and she was not among the cards dealt." : ". Take her next time."}`;
   }
+  if (never && isFlooded(g, row))
+    return `The river was up in ${lane} and nobody was there. Only Puddles and Brolly can be set down in a flood, so put a thrower in every lane before it comes.`;
   if (never && g.barrow) {
     const rider = inBarrow(g);
     if (!rider) return `Nothing in ${lane} could throw, and the wheelbarrow was empty. A thrower in it can be in whichever lane needs her.`;
     if (THROWS[rider.kind]) return `Nothing in ${lane} could throw. The wheelbarrow holds one lane at a time, so wheel it to whoever is furthest along.`;
   }
+  if (never && row === PADDOCK) return "Nobody in the paddock could throw. The sign on the gate says when it will open next, so have somebody there by then, or bar it.";
   const cross = crossingIn(g.level.terrain, row);
   if (never && cross) return `Nothing in ${lane} could throw. Whoever starts in ${laneName(cross.to)} comes out there, past the crossing.`;
+  if (never && g.birds.some((b) => b.row === row && b.kind === "olive")) return `Olive throws behind her, so nothing in ${lane} could throw at what was in front. She wants a thrower with her.`;
   if (never)
     return !g.belt && g.corn >= 100
       ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.`
       : `Nothing in ${lane} could throw. Put one thrower in every lane before a second in any.`;
+  if (g.siege) {
+    const line = siegeAdvice(g);
+    if (line) return line;
+  }
   if (g.level.stand && isBoss(who) && has("pepper") && (tally.calls.pepper ?? 0) < 2) return `Two or three Peppers, one after another, take most of ${named(who)}. Keep the corn back for them.`;
   if (g.level.stand && g.corn >= UNSPENT) return `There were ${g.corn} corn unspent, and there is no tomorrow to keep it for.`;
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
+  if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
   if (who === "mole") {
+    if (has("olive")) return "Moles come up behind the throwers. Olive throws that way, so stand her a few squares out in any lane they make for.";
     if (has("shelly")) return "Moles come up behind the throwers. A Shelly in the second square of a lane is waiting for them.";
     if (has("rusty")) return "Moles come up behind the throwers. Rusty's crow brings them up early, in front of him.";
     return "Moles come up in the second square. A thrower in the first one still gets a go at them.";
   }
   if (who === "hawk")
-    return has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
+    return has("olive") && !has("tom") ? "Hawks land behind the first chicken in a lane. If that is Olive, it is just where she throws." : has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
   if (who === "coat" || who === "rats" || who === "rat") {
     if (has("pepper")) return "Rats come out of the coat two at a time. A Pepper while it still has the coat on gets every one of them.";
     if (has("shelly")) return "Rats come out of the coat two at a time. A Shelly under the coat gets every one of them.";
@@ -141,6 +177,11 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return `${some(g.harvest.burnt)} chickens were lost to fires. ` + (has("puddles")
       ? "Nothing burns on the squares round a Puddles, so stand her in the middle of the rest."
       : "Shoo whoever is on straw that smokes, and half her corn comes back.");
+  // Three of them have more to do with it than the water has, and are seen to further down.
+  if (isFlooded(g, row) && who !== "otter" && who !== "toad" && who !== "stilts" && g.birds.some((b) => b.row === row && isSodden(g, b)))
+    return `The river was up in ${lane}, and whoever sat there threw at half pace. ` + (has("brolly")
+      ? "They stay dry on the squares round a Brolly."
+      : has("puddles") ? "Puddles does not mind it, so give her a lane that floods." : "A second thrower there makes up for it.");
   if (tall >= 2)
     return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ` + (has("dot")
       ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat."
@@ -180,6 +221,18 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
       ? "Tusker paws the ground before he charges. With honey on his feet he trips, and that is when to hit him."
       : "Tusker paws the ground before he charges. A fence or mud in his lane sends him reeling, and that is when to hit him.";
   }
+  if (who === "otter" && (isWater(g.level, row) || isFlooded(g, row)))
+    return "An otter in water has its head under, and most of what is thrown goes over it. " + (has("puddles")
+      ? "Puddles's stones skim along and hit it all the same."
+      : has("clover") ? "With honey on it, it cannot dive." : "It comes up near a chicken, so keep one well out in front.");
+  if (who === "toad") {
+    if (has("clover")) return "A toad hops over the first chicken it comes to. With honey on its feet it cannot hop at all.";
+    return "A toad hops over the first chicken it comes to. " + (has("tom") ? "It cannot clear Tom, so stand him in front." : "Keep a second thrower well back.");
+  }
+  if (who === "stilts")
+    return "Stilts draws her neck back before she stabs, and the square she means is marked. " + (has("tom")
+      ? "Leave Tom there, or shoo whoever it is, and her beak sticks. That is when to hit her."
+      : "Shoo whoever is on it, and her beak sticks. That is when to hit her.");
   if (who === "raccoon")
     return "A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. " + (has("tom")
       ? "Stand him in front."
@@ -192,6 +245,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;
   if ((who === "wolf" || who === "badger") && has("pepper")) return `Keep a Pepper back for ${named(who, "a")}. She does more to one than a whole lane of eggs.`;
   if (g.level.stand) return "The raids are the same every time. A lane with few raiders can spare a chicken for this one.";
+  if (g.gate && g.gate.bars >= 3) return `You barred the gate ${g.gate.bars} times. Each bar costs more than the last, so let them come once and hold the paddock.`;
   if (tally.early >= 3) return `You sent ${tally.early} waves early. The corn is good, but only once every lane is holding.`;
   if (!g.belt && !tally.promoted) return "Nobody was promoted. Tap a thrower to make her worth nearly two, in one square.";
   return "It was close. A little more in every lane before the big raids.";

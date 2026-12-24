@@ -1,10 +1,11 @@
 import type { Bird, Game, Raider, Spawn } from "../core/types";
-import { COLS, HZ, ROWS, sec } from "../core/grid";
+import { COLS, HZ, lanesOf, rowsOf, sec } from "../core/grid";
 import { HEADS_UP, headsUp } from "./harvest";
 import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS, SHELLY_DIG, THROWS } from "../core/numbers";
 import { credit, spoil } from "../core/doings";
 import { BLAZE, BONFIRE, burn } from "../birds/ember";
+import { cloudburst } from "../birds/brolly";
 import { charm, matron, pullOff, tinned } from "../birds/helpers";
 import { birdAt, groundFor } from "../core/ground";
 import { dropCorn } from "../core/corn";
@@ -20,7 +21,7 @@ export const GOLD_LIES = 25 * HZ;
 export const GOLDEN_NAME: Record<Bird["kind"], string> = {
   goldie: "Golden goose", henrietta: "Sunday brunch", tom: "Barn door", shelly: "Shell scatter", pepper: "", clover: "Honey flood",
   puddles: "Duck and drake", rusty: "Wake-up call", pip: "Chirp chain", ziggy: "Quill volley", duke: "Hayloft drop", dot: "Dust devil", ember: "Bonfire",
-  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball",
+  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball", olive: "The whole jar", fidget: "Egg and spoon race", brolly: "Cloudburst",
 };
 export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   goldie: "Six cobs of corn, at once.",
@@ -39,6 +40,9 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   flo: "Everyone in the yard is mended, all the way, and nothing can hurt them for three seconds.",
   maggie: "Every bucket in front of her in three lanes, and sixteen big nails down her own.",
   dolly: "Nothing hurts her for six seconds. Every raider on foot ahead comes over, and trips.",
+  olive: "Eight big olives back down her lane and the lanes either side.",
+  fidget: "Five big eggs down every lane, and she can be sent off again at once.",
+  brolly: "Rain on every raider in the yard. They are washed back up their lanes, and any flood goes down.",
 };
 
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
@@ -70,7 +74,7 @@ export function gild(g: Game, row: number, col: number): boolean {
   spoil(g, b.id);
   b.act = 0;
   g.events.push({ type: "golden", row, col, kind: b.kind });
-  const lanes = Array.from({ length: ROWS }, (_, r) => r);
+  const lanes = lanesOf(g.level);
   const about = g.raiders.filter((r) => r.hp > 0 && r.kind !== "magpie");
   switch (b.kind) {
     case "goldie":
@@ -147,7 +151,17 @@ export function gild(g: Game, row: number, col: number): boolean {
     case "dolly":
       b.hp = b.maxHp;
       b.proof = 6 * HZ;
-      charm(g, b, ROWS);
+      charm(g, b, rowsOf(g.level));
+      break;
+    case "olive":
+      b.fury = 8 * GAP;
+      break;
+    case "fidget":
+      b.fury = 5 * GAP;
+      b.legs = 0;
+      break;
+    case "brolly":
+      cloudburst(g, b, about);
       break;
   }
   return true;
@@ -162,6 +176,8 @@ export function barrage(g: Game, b: Bird) {
   if (--b.fury % GAP) return;
   b.act = 0;
   b.cd = sec(THROWS[b.kind]!.every);
-  for (const row of b.kind === "pip" ? [b.row, b.row - 1, b.row + 1] : [b.row]) if (row >= 0 && row < ROWS) loose(g, b, BIG_EGG, row);
+  // A Fidget's go down every lane, and Pip's and Olive's down the lanes either side as well.
+  const rows = b.kind === "fidget" ? lanesOf(g.level) : b.kind === "pip" || b.kind === "olive" ? [b.row, b.row - 1, b.row + 1] : [b.row];
+  for (const row of rows) if (row >= 0 && row < rowsOf(g.level)) loose(g, b, BIG_EGG, row, b.kind === "olive" ? { back: true } : {});
 }
 

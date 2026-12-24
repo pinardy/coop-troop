@@ -1,0 +1,66 @@
+/* Spring's five on the Nights page: as tall as winter's, with new grass and the river going by. */
+.nights.spring .night {
+  position: relative;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.3em;
+  min-height: 14em;
+  height: 100%;
+  padding: 0.7em 0.8em 0.6em;
+  overflow: hidden;
+  --sky: #a5d8f0;
+  --far: #b9dd92;
+  --field: #a3d67e;
+  --river: #7fbccb;
+  background:
+    linear-gradient(176deg, transparent 0 43%, var(--river) 43.5% 60%, transparent 60.5%) bottom / 100% 46% no-repeat,
+    radial-gradient(95% 72% at 32% 100%, var(--field) 99.4%, transparent 100%),
+    radial-gradient(80% 78% at 88% 100%, var(--far) 99.4%, transparent 100%),
+    linear-gradient(var(--sky) 60%, var(--field) 60%);
+}
+
+.nights.spring .night.at-dusk {
+  --sky: #eeb0ac;
+  --far: #b3bd86;
+  --field: #a9c47c;
+  --river: #8fb0b4;
+}
+
+/* Dark enough for pale words, since the ones over the sky are. */
+.nights.spring .night.at-night {
+  --sky: #1d2747;
+  --far: #2c4a4c;
+  --field: #35594f;
+  --river: #2f5474;
+}
+
+.nights.spring .night-no {
+  grid-row: auto;
+  align-self: start;
+}
+
+.nights.spring .night-name {
+  align-self: start;
+  margin-top: 1.5em;
+  font-size: 1.08em;
+}
+
+.new-dot.spring {
+  background: #c9ec9f;
+}
+
+/* A fifth tab, so the pictures go on a larger phone as well, and on a small one the tabs are nearer together still. */
+@media (max-width: 900px) {
+  .nights-tabs .icon {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .nights-tabs {
+    gap: 0.3em;
+  }
+
+  .nights-tabs .chip {
+    padding-inline: 0.55em;
+  }
+}

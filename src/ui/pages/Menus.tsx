@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
   GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST,
-  WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, clockWords, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords,
+  WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isWinter, nightLabel, todayKey, twistWords,
   type FlockId, type HatId, type Level, type TraitId, type Nest,
 } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
@@ -15,7 +15,7 @@ import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
 import { many } from "./goals";
 import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
-import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, traitsWaiting } from "../save/save";
+import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, springWaits, traitsWaiting } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
@@ -26,7 +26,11 @@ import "../../styles/nights.css";
 import "../../styles/winter.css";
 import "../../styles/rival.css";
 import "../../styles/harvest.css";
+import "../../styles/aims.css";
 import "../../styles/rush.css";
+import "../../styles/siege.css";
+import "../../styles/gate.css";
+import "../../styles/spring.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -59,8 +63,8 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
     heads.current[group]?.focus();
     onGroup(null);
   });
-  /** There is something new to be told about, once the ten are held and again once the winter is. */
-  const fresh = winterWaits(save) ? <NewDot /> : harvestWaits(save) && <NewDot of="harvest" />;
+  /** There is something new to be told about, once the ten are held, again once the winter is and again once the harvest is. */
+  const fresh = winterWaits(save) ? <NewDot /> : harvestWaits(save) ? <NewDot of="harvest" /> : springWaits(save) && <NewDot of="spring" />;
   const traits = traitsWaiting(save).length;
   const spend = <>{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}{traits > 0 && <TraitDot n={traits} />}</>;
   const place = (at: Place, icon: IconName, name: string, mark?: ReactNode) => <button className="ghost" onClick={() => onOpen(at)}><Icon name={icon} />{name}{mark}</button>;
@@ -127,7 +131,7 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
   );
 }
 
-/** Beside winter, until a night of it has been held by someone who has held the ten, and then beside the harvest. */
+/** Beside winter, until a night of it has been held by someone who has held the ten, and then beside the harvest, and the spring. */
 const NewDot = ({ of = "" }: { of?: string }) => <span className={`new-dot ${of}`}>New</span>;
 
 /** Three stars, as many of them lit as there are. */
@@ -157,7 +161,14 @@ const DAY_WORD = { day: "Afternoon", dusk: "Dusk", night: "Night" } as const;
 function signOf(level: Level): { look: string; icon: IconName; line: string } {
   if (level.storm) return { look: "wet", icon: "storm", line: "It rains, and the mud spreads." };
   if (level.rider) return { look: "rail", icon: "barrow", line: "One wheelbarrow, for whichever lane needs it." };
+  if (level.gate) return { look: "gate", icon: "gate", line: level.id === 108 ? "A sixth lane, behind a gate that will not stay shut." : "The same gate, and worse people behind it." };
   if (level.terrain?.cross) return { look: "cross", icon: "cross", line: "Two pairs of paths that change lanes." };
+  if (level.aim) switch (level.aim.kind) {
+    case "chicks": return { look: "chicks", icon: "signpost", line: "Six chicks to see home across the yard." };
+    case "lantern": return { look: "lantern", icon: "lantern", line: "Keep one lantern burning in the fog." };
+    case "basket": return { look: "basket", icon: "eggbasket", line: "Thieves carry the eggs off the wrong way." };
+  }
+  if (level.siege) return { look: "siege", icon: "den", line: level.siege.mends ? "Three dens, and builders in all of them." : "Three dens in the hedge, to be knocked down." };
   return { look: "market", icon: "market", line: "No corn. Cards come along a belt." };
 }
 
@@ -175,7 +186,7 @@ function Special({ look = "", icon, name, line, best, shut, onPick }: { look?: s
   );
 }
 
-/** One of the ten nights, or of winter's five or the harvest's, which have room for a line about them. */
+/** One of the ten nights, or of winter's five or the harvest's or the spring's, which have room for a line about them. */
 function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(id: number): void }) {
   const n = save.stars[level.id] ?? 0;
   return (
@@ -186,7 +197,7 @@ function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(i
       >
         <span className="night-no">{level.id}<Marks save={save} level={level} /></span>
         <span className="night-name">{level.name}</span>
-        {(isWinter(level.id) || isHarvest(level.id)) && <span className="night-line">{level.line}</span>}
+        {(isWinter(level.id) || isHarvest(level.id) || isSpring(level.id)) && <span className="night-line">{level.line}</span>}
         <span className="night-foot">
           <span>{DAY_WORD[level.time]}</span>
           {n ? <Stars n={n} /> : <span className="unheld">Not held yet</span>}
@@ -196,14 +207,20 @@ function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(i
   );
 }
 
-const TABS: readonly [Tab, IconName, string][] = [["ten", "nights", "Ten nights"], ["winter", "winter", "Winter"], ["harvest", "harvest", "Harvest"], ["special", "cross", "Special"]];
+const TABS: readonly [Tab, IconName, string][] = [
+  ["ten", "nights", "Ten nights"], ["winter", "winter", "Winter"], ["harvest", "harvest", "Harvest"], ["spring", "spring", "Spring"], ["special", "cross", "Special"],
+];
+/** The nights of each season, for the tabs that have one. */
+const SEASONS: Partial<Record<Tab, readonly Level[]>> = { ten: LEVELS, winter: WINTER, harvest: HARVEST, spring: SPRING };
 
 /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
 export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onFarm(): void; onBack(): void }) {
   const [tab, setTab] = useState<Tab>(() => open ?? tabFor(save, from));
   const count = (of: (id: number) => unknown) => STARRED.filter((l) => of(l.id)).length;
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
-  const fresh: Partial<Record<Tab, ReactNode>> = { winter: winterWaits(save) && <NewDot />, harvest: harvestWaits(save) && <NewDot of="harvest" /> };
+  const fresh: Partial<Record<Tab, ReactNode>> = {
+    winter: winterWaits(save) && <NewDot />, harvest: harvestWaits(save) && <NewDot of="harvest" />, spring: springWaits(save) && <NewDot of="spring" />,
+  };
   const list = (look: string, levels: readonly Level[]) => (
     <ol className={`nights ${look}`}>
       {levels.map((level) => <NightCard key={level.id} save={save} level={level} onPick={onPick} />)}
@@ -218,7 +235,7 @@ export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Sav
         </div>
       }
     >
-      {tab === "ten" ? list("ten", LEVELS) : tab === "winter" ? list("winter", WINTER) : tab === "harvest" ? list("harvest", HARVEST) : <Specials save={save} onPick={onPick} />}
+      {SEASONS[tab] ? list(tab, SEASONS[tab]) : <Specials save={save} onPick={onPick} />}
       <p className="tally nights-tally">
         <span>★ {total} of {STARRED.length * 3} stars</span>
         <span>✦ {count((id) => save.feats[id])} challenges</span>

@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { RAIDER_ORDER, isHarvest, isWinter, levelById, todayKey, type Level, type RaiderId } from "../../game";
+import { RAIDER_ORDER, isHarvest, isSpring, isWinter, levelById, todayKey, type Level, type RaiderId } from "../../game";
 import { Medal } from "../battle/Difficulty";
 import { SlinkPicture } from "../battle/RivalLine";
 import { Icon, type IconName } from "../common/Icon";
@@ -19,7 +19,10 @@ const PICTURE: Record<GoalRow["id"] | "night" | "run", IconName> = {
 };
 const RUN_PICTURE: Record<Run["id"], IconName> = { daily: "daily", endless: "endless", basket: "puzzles", den: "raiders", long: "long", draft: "flock", rush: "rush", way: "way" };
 /** The nights off the main road go by their signs on the Nights page, having no numbers. */
-const SIGN: Record<number, IconName> = { 101: "market", 102: "storm", 103: "barrow", 104: "cross" };
+const SIGN: Record<number, IconName> = {
+  101: "market", 102: "storm", 103: "barrow", 104: "cross", 105: "signpost", 106: "lantern", 107: "eggbasket", 108: "gate", 109: "gate",
+  110: "den", 111: "den",
+};
 
 /** Whoever a night is known for: the one who leads it, the one first met there, or the worst of those who come. */
 const faceOf = ({ boss, meet, pool }: Level): RaiderId => boss ?? meet ?? [...RAIDER_ORDER].reverse().find((k) => pool[k]) ?? "fox";
@@ -49,7 +52,7 @@ function ReachCard({ of, first, onStart }: { of: Reach; first: boolean; onStart(
 
 /** What is on a night: its number or its sign, coloured by its season. */
 function NightNo({ id }: { id: number }) {
-  return <span className={isWinter(id) ? "goal-no winter" : isHarvest(id) ? "goal-no harvest" : "goal-no"}>{SIGN[id] ? <Icon name={SIGN[id]} /> : id}</span>;
+  return <span className={isWinter(id) ? "goal-no winter" : isHarvest(id) ? "goal-no harvest" : isSpring(id) ? "goal-no spring" : "goal-no"}>{SIGN[id] ? <Icon name={SIGN[id]} /> : id}</span>;
 }
 
 /** How a goal stands, in a box. */

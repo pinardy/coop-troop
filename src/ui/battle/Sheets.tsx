@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
-  WEATHER, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
+  WEATHER, AIM_LOST, aimNext, aimSoFar, aimWent, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
@@ -16,6 +16,8 @@ import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
 import { WayBrief } from "./WayStop";
+import { StruckList, type Caller } from "./PedlarSheet";
+import { dealingsWords } from "./pedlarWords";
 import type { Sky } from "./WeatherChoice";
 import { RivalLine, RivalNews, ShowdownBrief, ShowdownNews } from "./RivalLine";
 import { CopyResult } from "./CopyResult";
@@ -131,7 +133,7 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
 }
 
 export function Brief({
-  about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, onToggle,
+  about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, caller, onToggle,
   onTake, onDifficulty, onHandicap, onTool, onTrick, onStart, onExit,
 }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
@@ -158,6 +160,8 @@ export function Brief({
   onTrick?(id: TrickId | null): void;
   /** On a night that may have weather. */
   sky?: Sky;
+  /** On a night the pedlar may call on. */
+  caller?: Caller;
   onToggle(k: FlockId): void;
   /** Takes a whole hand in place of the one that is picked. */
   onTake(cards: FlockId[]): void;
@@ -186,7 +190,7 @@ export function Brief({
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
-  const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
+  const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
   /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
   const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
   const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had);
@@ -198,12 +202,13 @@ export function Brief({
     return (
       <ExtrasSheet
         game={game} pal={pair?.pal} guest={pair?.me === 1} extras={extras}
-        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onAlong={onAlong} loadout={loadout} onDone={() => setOver("")}
+        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onCaller={caller?.onFlip}
+        onAlong={onAlong} loadout={loadout} onDone={() => setOver("")}
       />
     );
   }
   return (
-    <Sheet label={level.name} className={!picking ? "sheet brief" : (level.given ?? flock).length > 12 ? "sheet brief wide many" : "sheet brief wide"}>
+    <Sheet label={level.name} className={!picking ? "sheet brief" : `sheet brief wide${(level.given ?? flock).length > 12 ? " many" : ""}${(level.given ?? flock).length > 18 ? " crowd" : ""}`}>
       <div className="brief-main">
         <p className="eyebrow">{eyebrowOf(about)}</p>
         <BriefHead level={level} asking={asking} />
@@ -268,7 +273,7 @@ export function Brief({
                   <Portrait bird={k} size={40} />
                   <span>{FLOCK[k].name}</span>
                   {good && <em className="pick-good">Good</em>}
-                  <small>{FLOCK[k].role} · {costOf(game, k)}</small>
+                  <small><span className="pick-role">{FLOCK[k].role} · </span>{costOf(game, k)}</small>
                   {better && <UpgradeMark both={game.both.includes(k)} />}
                   {game.traits[k] && <TraitMark id={game.traits[k].id} />}
                 </button>
@@ -297,7 +302,7 @@ export function Brief({
         )}
         {own?.extra}
         {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
-        {(tools || trick || handicaps || sky || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
+        {(tools || trick || handicaps || sky || caller || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || !!pair) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
           {!pair ? "Start" : ready ? `Waiting for ${pair.pal}` : "Ready"}
@@ -322,6 +327,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
     <Sheet label="Paused" game={game}>
       <h2>{reunited ? "Both back" : "Paused"}</h2>
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", on Hard" : level.easy ? ", on Easy" : ""}</p>
+      {game.aim && <p>{aimSoFar(game)}</p>}
       <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
@@ -339,6 +345,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
       {level.sandbox && <p className="fine">Your flock will be standing just as it is when you come back.</p>}
       {own && <p className="fine">Leaving ends it. A yard like this one is not kept part way.</p>}
       <BoonList boons={game.boons} lines />
+      <StruckList game={game} />
     </Sheet>
   );
 }
@@ -393,11 +400,13 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
         {starry && <LandingStars stars={stars} />}
         {line ? <p>{line}</p> : !level.showdown && (
           <p className="fine">
-            {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
-            {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
+            {game.aim ? `${aimWent(game)} ${aimNext(game)}` : stars === 3 ? "Every bale still standing." : `Keep all ${level.gate ? "six" : "five"} bales for three stars.`}
+            {!game.aim && stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
+            {game.siege && ` The last den was down by wave ${game.wave}.`}
             {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
           </p>
         )}
+        {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}
         <TeamLine about={about} game={game} />
         {level.daily && <CopyResult text={shareText(level.daily, game)} />}
       </HowItWent>
@@ -420,7 +429,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ri
   return (
     <Sheet label="Night lost" game={game}>
       <p className="eyebrow">{eyebrow}</p>
-      <h2>{head}</h2>
+      <h2>{game.aim?.failed ? AIM_LOST[game.aim.kind] : head}</h2>
       {line && <p>{line}</p>}
       <TeamLine about={about} game={game} />
       <LossReport game={game} hand={hand} />

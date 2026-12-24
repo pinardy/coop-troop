@@ -13,11 +13,11 @@ export type NetMessage =
    */
   | { k: "hi"; name: string; v: number; ask: boolean; has: { seed: number; seat: Who } | null; hats?: Worn }
   /** The host has picked a night, and the seed it is to be played from. NO_NIGHT is back to the list. */
-  | { k: "night"; id: number; seed: number; weather?: WeatherId }
+  | { k: "night"; id: number; seed: number; weather?: WeatherId; pedlar?: boolean }
   /** The cards and tools this player means to take, the trick for Fern, which only the one who invited has a say in, and whether they are ready. `ask` asks for the other's. */
   | { k: "cards"; s: number; cards: FlockId[]; tools: ToolId[]; trick: TrickId | null; ready: boolean; ask: boolean }
   /** The night as it was when the link dropped, for a player who has come back, and which seat is theirs. */
-  | { k: "back"; id: number; seed: number; seat: Who; kept: Kept | null; weather?: WeatherId }
+  | { k: "back"; id: number; seed: number; seat: Who; kept: Kept | null; weather?: WeatherId; pedlar?: boolean }
   /** Look here: a square pointed at for the other player. Not part of the yard. */
   | { k: "look"; s: number; row: number; col: number }
   | { k: "bye" }
@@ -40,7 +40,7 @@ export interface Kept {
 export const NO_NIGHT = -999;
 
 /** Goes up whenever a change to the rules would have two versions play the same yard differently. */
-export const RULES_VERSION = 10;
+export const RULES_VERSION = 11;
 
 // A public STUN server lets two players behind home routers find each other. On one network it is not needed.
 const CONFIG: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };

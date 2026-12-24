@@ -1,15 +1,22 @@
 import type { Game, Level, RaiderId, FlockId, BoonId, ToolId, Who } from "../core/types";
 import { callEarly, collectNear, place, shoo } from "../core/engine";
-import { ENDLESS, ROAD, isHarvest, isWinter } from "../nights/levels";
+import { ENDLESS, ROAD, isHarvest, isSpring, isWinter } from "../nights/levels";
 import { RUSH } from "../nights/rush";
 import { wheel } from "../nights/barrow";
+import { fetchBasket } from "../nights/basket";
+import { pointTo } from "../nights/chickline";
+import { fillLamp } from "../nights/lamp";
 import { placeFromBelt } from "../nights/belt";
 import { sendDog } from "../nights/dog";
 import { takeBoon } from "../nights/boons";
+import { barGate } from "../nights/gate";
+import { strike, type BargainId } from "../nights/pedlar";
 import { gild } from "../nights/golden";
+import { sally } from "../nights/siege";
 import { placeTool, turnFence } from "../nights/tools";
 import { promote, rebuild } from "../birds/grow";
 import { doPower } from "../birds/powers";
+import { trot } from "../birds/fidget";
 import { crack, send } from "../puzzles/puzzles";
 import { clearSand, letIn, pickWave, type Laid, PLENTY } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
@@ -36,10 +43,17 @@ export type Act =
   | { k: "send"; raider: RaiderId; row: number; col: number }
   | { k: "wheel"; row: number }
   | { k: "dog"; row: number }
+  | { k: "bar" }
   | { k: "boon"; id: BoonId }
+  | { k: "bargain"; id: BargainId | null }
   | { k: "give"; n: number }
   | { k: "wave"; n: number }
-  | { k: "clear"; all: boolean };
+  | { k: "clear"; all: boolean }
+  | { k: "sally"; id: number }
+  | { k: "post"; row: number }
+  | { k: "oil" }
+  | { k: "basket" }
+  | { k: "trot"; row: number; col: number; toRow: number; toCol: number };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
 export function as<T>(g: Game, who: Who, run: () => T): T {
@@ -89,10 +103,17 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
       case "dog": return sendDog(g, a.row);
+      case "bar": return barGate(g);
       case "boon": return takeBoon(g, a.id);
+      case "bargain": return strike(g, a.id);
       case "give": return give(g, a.n);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);
+      case "sally": return sally(g, a.id);
+      case "post": return pointTo(g, a.row);
+      case "oil": return fillLamp(g);
+      case "basket": return fetchBasket(g);
+      case "trot": return trot(g, a.row, a.col, a.toRow, a.toCol);
       default: return false;
     }
   });
@@ -110,7 +131,7 @@ export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
  */
 export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level) });
 /** Tusker is handful enough without as many as that behind him. */
-const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) ? 2.3 : 1.75);
+const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) ? 2.3 : 1.75);
 
 /** Stands a flock in a new yard, as far as the ground there allows. */
 export function layOut(g: Game, flock: readonly Laid[]) {

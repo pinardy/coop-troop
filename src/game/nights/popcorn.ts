@@ -1,6 +1,6 @@
 import type { Game, Level } from "../core/types";
 import { between, fork, next } from "../core/rng";
-import { COLS, HZ, ROWS, isPond, sec } from "../core/grid";
+import { COLS, HZ, isPond, rowsOf, sec } from "../core/grid";
 import { seedFor } from "./plan";
 import { isMud } from "../core/ground";
 import { panPays } from "./farm";
@@ -48,7 +48,7 @@ export function popcornStep(g: Game) {
   const box = { seed: fork(p.seed, p.n) };
   p.clock = sec(between(box, ...APART));
   const dry: [number, number][] = [];
-  for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) if (!isPond(g.level, row) && !isMud(g, row, col)) dry.push([row, col]);
+  for (let row = 0; row < rowsOf(g.level); row++) for (let col = 0; col < COLS; col++) if (!isPond(g.level, row) && !isMud(g, row, col)) dry.push([row, col]);
   const [row, col] = dry[Math.floor(next(box) * dry.length)];
   const restY = row + 0.6;
   // Numbered on its own, backwards, so that nothing else in the yard gets another number than it would have had.

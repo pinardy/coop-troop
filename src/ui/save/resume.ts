@@ -53,10 +53,10 @@ export function adoptNight(text: unknown) {
 export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met, tools }: Going) {
   const { level, go, streak, corn, bales, draft, way } = yard;
   // The level is worked out again from its number and all that was done to it, and what happened this tick has been seen already.
-  const { daily, easy, farm, weather, rival, showdown } = g.level;
+  const { daily, easy, farm, weather, pedlar, rival, showdown } = g.level;
   write(JSON.stringify({
     v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way) }, day: daily,
-    hard, easy, handicaps: handicaps?.length ? handicaps : undefined, farm, weather, rival, acts: showdown,
+    hard, easy, handicaps: handicaps?.length ? handicaps : undefined, farm, weather, pedlar, rival, acts: showdown,
     loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] },
   }));
 }
@@ -124,7 +124,7 @@ export function readNight(text: string, today = todayKey()): Night | null {
     // The farm is as it was when the night began, whatever has been built or taken back since.
     const level = tonight(yardFor(yard), {
       diff: hard ? "hard" : o.easy === true ? "easy" : "normal", handicaps: o.handicaps as HandicapId[] | undefined,
-      farm: readFarm(o.farm), weather: readWeather(o.weather), rival: readRivalAt(o.rival), acts: readActs(o.acts),
+      farm: readFarm(o.farm), weather: readWeather(o.weather), pedlar: o.pedlar === true, rival: readRivalAt(o.rival), acts: readActs(o.acts),
     });
     if (o.loadout.length > LOADOUT + morePerches(level)) return null;
     const handicaps = level.handicaps ?? [];

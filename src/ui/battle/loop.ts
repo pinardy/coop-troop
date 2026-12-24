@@ -1,9 +1,10 @@
-import { HZ, as, birdAt, dogReady, isBoss, isCold, isHarvestYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
+import { HZ, as, isAsking, birdAt, dogReady, isBoss, isCold, isHarvestYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
 import { cardAt } from "../../render/hud/detail";
 import { stillThere } from "../../render/hud/focus";
 import { cellAt, type Layout } from "../../render/layout";
+import { inHand } from "../../render/yard/trot";
 import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
 import { cuePlayer } from "./canvas";
 import type { LiveYard, Phase } from "./hand";
@@ -13,7 +14,7 @@ import { hintFor, meetFeat, meetMark, pairsUnder } from "./words";
 // screens refresh faster than the game ticks, and it stops altogether while the yard rests.
 
 export const TUNE = { day: "barnyard", dusk: "cornfield", night: "henhouse" } as const;
-/** Nothing in the yard moves before a night, while it is paused or while there is a boon to pick, so nothing needs drawing. */
+/** Nothing in the yard moves before a night, while it is paused or while there is a boon or a bargain to pick, so nothing needs drawing. */
 const resting = (phase: Phase) => phase === "brief" || phase === "paused" || phase === "boon";
 /** How often the night is written down as it is played, in milliseconds. */
 const KEEP_EVERY = 4000;
@@ -46,6 +47,8 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
   const ctx = canvas.getContext("2d")!;
   const { g, stage, ui } = yard;
   const { level } = g;
+  /** There is a boon to pick, or the pedlar is waiting to be told. */
+  const asks = () => !!g.offer || isAsking(g);
   const hear = cuePlayer();
   let raf = 0;
   let stale = true;
@@ -66,7 +69,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     // What was tapped since the last tick is in the list, and step is about to clear it.
     if (g.events.length) hear(stage.consume(g, yard.layout), now);
     as(g, 0, () => step(g));
-    if (g.offer) setPhase("boon");
+    if (asks()) setPhase("boon");
     for (const { kind } of g.raiders) {
       met.add(kind);
       if (isBoss(kind) || level.showdown) startMusic("boss");
@@ -94,7 +97,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     let waiting = false;
     if (lock && g.status === "playing") {
       const how = lock.tick(() => advance(now));
-      running = how === "ran" && !g.offer;
+      running = how === "ran" && !asks();
       waiting = how === "waiting";
       if (waiting) {
         deaf ||= now;
@@ -103,9 +106,9 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
         deaf = 0;
         setQuiet(false);
       }
-      if (lock.paused !== (phase === "paused")) setPhase(lock.paused ? "paused" : g.offer ? "boon" : "play");
+      if (lock.paused !== (phase === "paused")) setPhase(lock.paused ? "paused" : asks() ? "boon" : "play");
       // Whichever of them it was has picked.
-      else if (phase === "boon" && !g.offer) {
+      else if (phase === "boon" && !asks()) {
         play("pick");
         setPhase("play");
       }
@@ -141,14 +144,16 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     const l = yard.layout;
     // Mud that has come since the backdrop was painted goes on square by square.
     const muddy = !!level.storm || !!g.kit;
-    if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, isCold(level), isHarvestYard(level)))) {
-      backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, isCold(level), isHarvestYard(level));
+    if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, isCold(level), isHarvestYard(level), !!level.flood))) {
+      backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, isCold(level), isHarvestYard(level), !!level.flood);
       paintedFor = l;
       dried = g.kit?.dried ?? 0;
     }
     if (ui.focus && !stillThere(g, ui.focus)) ui.focus = null;
     if (g.gold <= 0) ui.gilding = false;
     if (g.status !== "playing") ui.wheeling = false;
+    // Eaten, or sent by the other player.
+    if (ui.trotting && !inHand(g, ui.trotting)) ui.trotting = null;
     // With two, the other may have sent her first.
     if (!dogReady(g)) ui.dogging = false;
     const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
@@ -172,7 +177,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     const lock = (phase === "paused" || phase === "play" || phase === "boon") && pair?.heard() && !cut ? yard.lock : null;
     const still = cut || (resting(phase) && !lock);
     raf = still ? 0 : requestAnimationFrame(frame);
-    ui.slow = phase === "play" && slow() && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling || ui.dogging);
+    ui.slow = phase === "play" && slow() && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling || ui.dogging || ui.trotting);
     if (still) last = null;
     else {
       if (lock) ui.speed = lock.speed;

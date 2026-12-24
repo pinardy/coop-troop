@@ -1,10 +1,10 @@
 import type { Bird, Game, Raider, Tool } from "../core/types";
 import { credit, spoil } from "../core/doings";
 import { refundOf } from "../core/stats";
-import { ENTRY, THROWS } from "../core/numbers";
+import { ENTRY, throwsAhead } from "../core/numbers";
 import { birdAt, groundFor, isMud, tread } from "../core/ground";
 import { tinTakes } from "../birds/helpers";
-import { COLS, HZ, ROWS, isWater, sec } from "../core/grid";
+import { COLS, HZ, isWater, rowsOf, sec } from "../core/grid";
 import { toolRefund } from "../nights/tools";
 import { RAIDERS } from "./raiders";
 import { TUSKER } from "./basics";
@@ -117,7 +117,7 @@ export function letGo(g: Game, r: Raider) {
     Object.assign(it, { row, col, hurt: 0 });
     if (tool) {
       // The paths may have crossed on the way, and there is no lane past the last.
-      if (row + tool.way < 0 || row + tool.way >= ROWS) tool.way = tool.way > 0 ? -1 : 1;
+      if (row + tool.way < 0 || row + tool.way >= rowsOf(g.level)) tool.way = tool.way > 0 ? -1 : 1;
       g.kit!.out.push(tool);
     } else g.birds.push(bird!);
     tread(g, row, col);
@@ -143,7 +143,7 @@ export function haulEnds(g: Game, r: Raider) {
   const { bird } = r.haul;
   if (bird) {
     g.tally.lost++;
-    if (THROWS[bird.kind]) g.tally.eaten[bird.row]++;
+    if (throwsAhead(bird.kind)) g.tally.eaten[bird.row]++;
   }
   delete r.haul;
   g.events.push({ type: "madeOff", row: r.row, x: r.x });
