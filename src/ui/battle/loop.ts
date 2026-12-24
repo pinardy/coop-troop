@@ -7,7 +7,7 @@ import { cellAt, type Layout } from "../../render/layout";
 import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
 import { cuePlayer } from "./canvas";
 import type { LiveYard, Phase } from "./hand";
-import { hintFor, meetMark, pairsUnder } from "./words";
+import { hintFor, meetFeat, meetMark, pairsUnder } from "./words";
 
 // The loop that runs a yard and draws it. It draws only when a tick has run or something has asked for it, since many
 // screens refresh faster than the game ticks, and it stops altogether while the yard rests.
@@ -160,6 +160,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     const { lesson, note } = yard;
     if (lesson.from < 0 && (level.id === 2 || level.id === 3) && timeToPromote(g)) lesson.from = g.tick;
     meetMark(g, lesson);
+    meetFeat(g, lesson, ui.featDone);
     ui.hint = phase !== "play" || ui.detail?.kind === "card" ? "" : now < note.until ? note.text : hintFor(g, ui, lesson, l);
     stage.draw(ctx, g, l, ui, backdrop, sharp);
   };

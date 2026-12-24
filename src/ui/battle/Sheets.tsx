@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
+  FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
   WEATHER, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
 } from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
@@ -31,7 +31,7 @@ import { ToolNews, ToolPicture } from "./ToolSheet";
 import { ChickNews } from "../flock/Chicks";
 import { useChicksHere } from "../flock/chicksHere";
 import { AskWho } from "./WhoDid";
-import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
+import { eyebrowOf, featLine, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
 // The sheets that go over the yard before a night, while it is paused, and once it is over.
 
@@ -97,6 +97,14 @@ function ChallengeLine({ word, done, children }: { word?: string; done?: boolean
       <span aria-hidden="true">✦</span> {word}{word && ": "}{children}
     </p>
   );
+}
+
+/** The same part way through a night, with how it stands. */
+function ChallengeSoFar({ game, done }: { game: Game; done: boolean }) {
+  const at = challengeStands(game);
+  if (!at) return null;
+  const { word, so } = featLine(game, at, done);
+  return <ChallengeLine word={word} done={done || at.state === "met"}>{`${challengeText(game.level.challenge!)}. ${so}`.trim()}</ChallengeLine>;
 }
 
 /** With two: what they did for each other. */
@@ -283,7 +291,7 @@ export function Brief({
   );
 }
 
-export function Paused({ about: { level, hard, streak, own, pair }, game, reunited, stays, onGo, onAgain, onSettings, onExit }: Told & {
+export function Paused({ about: { level, hard, streak, own, pair }, game, before, reunited, stays, onGo, onAgain, onSettings, onExit }: Told & {
   /** The other player has only just come back, and the pause is so that both can find their feet. */
   reunited: boolean;
   /** The night is kept if it is left. */
@@ -298,7 +306,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
     <Sheet label="Paused" game={game}>
       <h2>{reunited ? "Both back" : "Paused"}</h2>
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", on Hard" : level.easy ? ", on Easy" : ""}</p>
-      {level.challenge && <ChallengeLine>{challengeText(level.challenge)}</ChallengeLine>}
+      <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
       <HandicapLine on={level.handicaps} />

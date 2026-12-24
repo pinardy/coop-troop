@@ -311,9 +311,22 @@ const NIGHTS: [string, string, Draw][] = [
     drawBlaze(ctx, 104, 96);
   }],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
+    // A round, a shield and a diamond, as the medals are.
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
-      oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 20, 20, "#2b1a12");
-      oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 16, 16, fill);
+      ctx.save();
+      ctx.translate(22 + i * 28, 40 + (i % 2) * 26);
+      if (i === 2) ctx.rotate(Math.PI / 4);
+      for (const [r, color] of [[18, "#2b1a12"], [14, fill]] as const) {
+        ctx.fillStyle = color;
+        if (i === 1) {
+          ctx.beginPath();
+          ctx.moveTo(-r, -r);
+          ctx.lineTo(r, -r);
+          ctx.arc(0, 0, r, 0, Math.PI);
+        } else roundRect(ctx, -r, -r, r * 2, r * 2, i ? r * 0.4 : r);
+        ctx.fill();
+      }
+      ctx.restore();
     });
   }],
   ["Weather", "Wind, or a clear moon, on some nights you have held before.", (ctx) => {

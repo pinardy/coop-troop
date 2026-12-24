@@ -485,6 +485,9 @@ function paintFront(ctx: Ctx, l: Layout, time: Daylight, snow: boolean, ripe: bo
   for (let i = 0; i < 16; i++) oval(ctx, x0 + 8 + rnd() * 30, l.fy - 30 + rnd() * (ROWS * CELL + 60), 5, 2.6, tip, -0.6 + rnd() * 0.5);
 }
 
+/** What the hedge is painted in: see Sky. */
+export const hedgeOf = (time: Daylight, snow: boolean, ripe: boolean) => skyFor(time, false, snow, ripe).hedge;
+
 /** A canvas only as big as what is on it, and where it goes, in whole device pixels. */
 export interface Layer {
   canvas: HTMLCanvasElement;

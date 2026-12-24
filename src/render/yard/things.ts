@@ -273,10 +273,26 @@ export function drawMound(ctx: Ctx, x: number, y: number, live: boolean, tick: n
   }
 }
 
-/** A small bar over something that has taken a knock. */
-export function drawBar(ctx: Ctx, x: number, y: number, w: number, part: number, color: string) {
+/** The red of a bar: lighter than the barn's, which to some eyes is as dark as the bar it would be on. */
+const BAR_RED = "#e2604a";
+/** Below this much of her health, one of ours is in trouble. */
+const LOW = 0.4;
+
+/**
+ * A small bar over something that has taken a knock: one of `ours`, a raider (`theirs`), or a raider that is `mending`.
+ * Red and green are the same to some, so one of ours who is nearly done for has a pale ring round hers as well, and one that is filling up again has a plus at the end.
+ */
+export function drawBar(ctx: Ctx, x: number, y: number, w: number, part: number, whose: "ours" | "theirs" | "mending") {
+  const low = whose === "ours" && part <= LOW;
+  if (low) for (const [out, color] of [[4.6, INK], [3.1, CREAM]] as const) fillRound(ctx, x - w / 2 - out, y - out, w + out * 2, 5 + out * 2, 2.5 + out, color);
   fillRound(ctx, x - w / 2 - 1.5, y - 1.5, w + 3, 8, 4, INK);
-  fillRound(ctx, x - w / 2, y, Math.max(5, w * Math.max(0, Math.min(1, part))), 5, 2.5, color);
+  fillRound(ctx, x - w / 2, y, Math.max(5, w * Math.max(0, Math.min(1, part))), 5, 2.5, whose === "theirs" || low ? BAR_RED : LEAF);
+  if (whose !== "mending") return;
+  const px = x + w / 2 + 3, py = y + 2.5;
+  oval(ctx, px, py, 8.5, 8.5, INK);
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(px - 5.5, py - 1.6, 11, 3.2);
+  ctx.fillRect(px - 1.6, py - 5.5, 3.2, 11);
 }
 
 /** A lily pad, for Puddles to sit on. */

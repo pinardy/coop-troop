@@ -3,7 +3,7 @@ import {
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell,
-  spellComing, spellLeft, type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand,
+  spellComing, spellLeft, challengeStands, type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
@@ -43,6 +43,51 @@ export interface Lesson {
   /** The marks there is nothing more to say about, and the one the line is about now, with the tick it goes at. */
   marks?: MarkId[];
   mark?: { id: MarkId; kind: RaiderId; until: number } | null;
+  /** How the night's challenge stood last, and until which tick that is news. */
+  feat?: { stood: string; until: number };
+}
+
+/** Ticks the line about the challenge stays up, once it has been met or missed. */
+const FEAT_FOR = 5 * HZ;
+/** Notices that the challenge has just been met or missed. One that was met on another night has nothing left to lose, and goes by without a word. */
+export function meetFeat(g: Game, lesson: Lesson, done = false) {
+  const at = challengeStands(g);
+  if (!at) return;
+  const stood = at.back ? "back" : at.state;
+  if (stood === lesson.feat?.stood) return;
+  // How it stood when the yard was opened is no news, and nor is that somebody has been taken back.
+  lesson.feat = { stood, until: lesson.feat && !done && stood !== "on" ? g.tick + FEAT_FOR : 0 };
+}
+
+/** What has just become of the challenge, or "" once that has been up for long enough. */
+function featWords(g: Game, lesson: Lesson): string {
+  const c = g.level.challenge;
+  if (!c || g.status !== "playing" || !lesson.feat || g.tick >= lesson.feat.until) return "";
+  const { state, back } = challengeStands(g)!;
+  if (state === "on") return "";
+  if (state === "met") return `That is the challenge met${c.kind === "early" ? `: ${c.n} waves sent early` : ""}. Now hold the yard.`;
+  switch (c.kind) {
+    case "noLoss": return "A chicken lost, and the challenge with her.";
+    case "early": return "Too few waves left to send early. That is the challenge missed.";
+    case "maxBirds": return back ? `One over the ${c.n}. Undo, or the challenge is missed.` : `More than ${c.n} chickens. That is the challenge missed.`;
+    case "without": {
+      const who = FLOCK[c.birds.find((k) => g.tally.used.includes(k))!].name;
+      return back ? `The challenge is to do without ${who}. Undo, or it is missed.` : `${who} was to stay at home. That is the challenge missed.`;
+    }
+  }
+}
+
+/** How the challenge stands, for the line about it while the night is paused: the word before it, and what comes after. Short, to be one line on a phone. */
+export function featLine({ level }: Game, { state, back, now, of }: Standing, done: boolean): { word: string; so: string } {
+  const { kind } = level.challenge!;
+  const word = done ? "Already met" : state === "met" ? "Challenge met" : state === "missed" && !back ? "Challenge missed" : "Challenge";
+  const cap = kind === "maxBirds";
+  if (back) return { word, so: cap ? `${now} now: undo one.` : "Undo her." };
+  if (state === "met") return { word, so: "Now hold the yard." };
+  if (state === "missed") return { word, so: cap ? `That is ${now}.` : kind === "early" ? `${now} sent, too few left.` : "" };
+  if (kind === "noLoss") return { word, so: "None lost so far." };
+  if (now === undefined) return { word, so: "So far, so good." };
+  return { word, so: cap && now === of && !done ? `${now} so far: no more.` : cap ? `${now} so far.` : `${now} of ${of} so far.` };
 }
 
 /** Ticks a new mark is told of for, once whoever has it is out of the hedge. */
@@ -67,6 +112,8 @@ const wantsDog = (g: Game) => dogReady(g) && g.bales.some((_, row) => (quarry(g,
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
 export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
+  const feat = featWords(g, lesson);
+  if (feat) return feat;
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
   if (ui.shooing) {
     const b = ui.pointer && ui.shoos;

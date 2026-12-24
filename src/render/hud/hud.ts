@@ -23,6 +23,7 @@ import { CARD_KEYS, cardBird, cardKey } from "./card";
 import { Coming } from "./coming";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../figures/critters";
 import { DetailView } from "./detail";
+import { Feat } from "./feat";
 import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
 import { BAR_H, CELL, type Layout, type Rect } from "../layout";
@@ -84,6 +85,7 @@ export class Hud {
   private coming = new Coming();
   private ahead = new Ahead();
   private held = new BoonRow();
+  private feat = new Feat();
   private details = new DetailView();
   readonly team = new TeamView();
   /** How swollen the corn is, from 1 down to 0. */
@@ -103,6 +105,7 @@ export class Hud {
   step() {
     this.pulse = Math.max(0, this.pulse - 0.08);
     this.team.step();
+    this.feat.step();
     if (this.nope && --this.nope.t <= 0) this.nope = null;
   }
 
@@ -164,6 +167,7 @@ export class Hud {
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);
+    this.feat.draw(ctx, g, l, k, !!ui.featDone);
     // The plate with the other's corn stands where the name does, which then goes under the bar.
     byTheBar(ctx, g, nameOf(g, ui, l), l.give ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (l.give ? 22 : -1), "right");
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
@@ -227,7 +231,12 @@ function cardFace(ctx: Ctx, { r, raider, tool, picked, price, poor }: Card, shak
   if (tool && !price) return named(ctx, TOOLS[tool].name, x + r.w / 2, y + r.h - 9, r.w - 10);
   // The whole flock on a square screen leaves each card no room to spare, and then the price goes without its corn.
   const bare = r.w < 66;
-  if (!bare) drawCorn(ctx, x + (r.w < 80 ? 14 : 22), y + r.h - 15, 10);
+  if (!bare) {
+    // Not enough corn is a faint cob as well as a red price, which on a card that is resting too would be all there was to say so.
+    ctx.globalAlpha = poor ? 0.3 : 1;
+    drawCorn(ctx, x + (r.w < 80 ? 14 : 22), y + r.h - 15, 10);
+    ctx.globalAlpha = 1;
+  }
   text(ctx, String(price), x + r.w / 2 + (bare ? 0 : 10), y + r.h - 8, r.w < 80 ? 19 : 21, poor ? BARN_DEEP : INK, "center", 700, 0);
 }
 
