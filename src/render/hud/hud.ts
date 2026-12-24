@@ -19,6 +19,7 @@ import { Ahead } from "./ahead";
 import { drawBell } from "./bell";
 import { BeltView } from "./belt";
 import { BoonRow } from "./boons";
+import { BargainRow } from "./pedlar";
 import { CARD_KEYS, cardBird, cardKey } from "./card";
 import { Coming } from "./coming";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../figures/critters";
@@ -86,6 +87,7 @@ export class Hud {
   private coming = new Coming();
   private ahead = new Ahead();
   private held = new BoonRow();
+  private struck = new BargainRow();
   private feat = new Feat();
   private details = new DetailView();
   readonly team = new TeamView();
@@ -168,6 +170,7 @@ export class Hud {
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);
+    if (g.pedlar?.struck.length) this.struck.show(ctx, g, l, k);
     this.feat.draw(ctx, g, l, k, !!ui.featDone);
     // The plate with the other's corn stands where the name does, which then goes under the bar.
     byTheBar(ctx, g, nameOf(g, ui, l), l.give ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (l.give ? 22 : -1), "right");

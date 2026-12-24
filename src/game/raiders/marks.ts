@@ -144,6 +144,18 @@ export function markPlan(level: Level, plan: Wave[], seed: number): Wave[] {
   return out;
 }
 
+/** The same wave with one raider more, of a kind that is in it already and with a mark on: for a bargain with the pedlar. One with nobody who could have a mark is left as it is. */
+export function markAnother(level: Level, { big, spawns }: Wave, box: Box): Wave {
+  const able = (mark: MarkId) => spawns.filter((s) => MARKS[mark].on.includes(s.kind));
+  // Where the paths cross nobody is sneaky: see markOne.
+  const mark = shuffled(box).find((m) => able(m).length && !(m === "sneaky" && level.terrain?.cross));
+  if (!mark) return { big, spawns };
+  const who = able(mark);
+  const { at, kind } = pick(box, who);
+  const one: Spawn = { at: at + HZ, kind, row: Math.floor(next(box) * ROWS), mark };
+  return { big, spawns: [...spawns, one].sort((a, b) => a.at - b.at) };
+}
+
 /** Wave `i` (from 0) of the night with no end, marks and all. They are forked off what the raid is about to be worked out from, and take nothing out of it. */
 export function endlessWave(level: Level, i: number, box: Box): Wave {
   const own = { seed: fork(box.seed, LOT) };

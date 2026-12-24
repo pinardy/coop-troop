@@ -1,6 +1,7 @@
 import {
-  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SPELL, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
-  readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type FlockId, type Game, type Level, type Traits,
+  BARGAIN_ORDER, BARROW_REST, BOONS, COLS, COMING, FLOCK_ORDER, GOING, LEVELS, MARK_ORDER, RAIDERS,
+  RIVAL_PLANS, ROWS, SPELL, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newPedlar, newWeather, noDoings,
+  readChicks, readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type FlockId, type Game, type Level, type Traits,
 } from "../../game";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
@@ -24,6 +25,7 @@ export const isBird = among(FLOCK_ORDER);
 const isRaider = among(Object.keys(RAIDERS));
 const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod", "nail"]);
 const isTool = among(TOOL_ORDER);
+const isBargain = among(BARGAIN_ORDER);
 /** Most have no mark. */
 const isMark = (k: unknown) => k === undefined || MARK_ORDER.includes(k as never);
 const isRow = (n: unknown) => whole(n, 0, ROWS - 1);
@@ -128,6 +130,16 @@ function fitsHarvest(h: unknown, level: Level): boolean {
 const fitsWeather = (w: unknown, level: Level) => like(w, newWeather(level, 1)) && whole(w.seed, ...SEED) && whole(w.n, 0, LOTS) && whole(w.t, 0, sec(WEATHER_WARNING + SPELL))
   && Math.abs(w.way as number) === 1 && whole(w.wave, 0, level.endless ? LOTS : level.waves) && whole(w.after, 0, 1e4);
 
+/** The pedlar no further along than he goes, after a wave there is, with two different bargains or none, and only what he could have struck. */
+function fitsPedlar(p: unknown, level: Level): boolean {
+  if (!like(p, newPedlar(level, 1)) || !allOf(p.shown, isBargain) || p.shown.length > 4 || !among(["away", "in", "out"])(p.at)) return false;
+  const { offer, struck } = p;
+  const waiting = offer === null || (p.at === "in" && allOf(offer, isBargain) && offer.length === 2 && offer[0] !== offer[1]);
+  return waiting && whole(p.seed, ...SEED) && whole(p.wave, 0, level.waves) && whole(p.calls, 0, 2) && whole(p.t, 0, Math.max(COMING, GOING)) && whole(p.turn, 0, 1)
+    && allOf(struck, (s) => like(s, { id: "", wave: 0, left: 0 }) && isBargain(s.id) && whole(s.wave, 1, level.waves) && whole(s.left, 0, sec(TERMS.fresh.dry)))
+    && struck.length <= 2;
+}
+
 const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
 
 /** Those parts, each there on just the nights that a new yard has it. A mate is only for two, and so is a team. */
@@ -142,6 +154,7 @@ const SOME = {
   marks: (x, _, model) => like(x.marks, model.marks!) && allOf(x.marks.met, (k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, LOTS),
   harvest: (x, level) => fitsHarvest(x.harvest, level),
   weather: (x, level) => fitsWeather(x.weather, level),
+  pedlar: (x, level) => fitsPedlar(x.pedlar, level),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

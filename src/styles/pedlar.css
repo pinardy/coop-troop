@@ -1,0 +1,118 @@
+/* The pedlar: his two bargains, each with what there is to be had over what it costs. */
+.sheet.pedlar {
+  width: min(100%, 44em);
+  gap: 0.6em;
+  outline: none;
+}
+
+.pedlar-says {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  text-align: left;
+}
+
+.pedlar-says .portrait {
+  flex: none;
+}
+
+.bargains {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.8em;
+  width: 100%;
+  transition: opacity 0.15s ease;
+}
+
+/* Dim until a tap will count, and while it is the other player's to say. */
+.bargains.deaf {
+  opacity: 0.55;
+}
+
+.bargains.theirs {
+  opacity: 0.8;
+}
+
+/* Both have their name, what is to be had and the catch at the same height, however long the words are. */
+.bargain {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  gap: 0.45em;
+  padding: 0.7em 0.8em 0.8em;
+  border-radius: 1em;
+  text-align: left;
+  color: var(--ink);
+  background: var(--cream-deep);
+  box-shadow: 0 0.25em 0 var(--ink);
+}
+
+.bargain:active {
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.bargain > strong {
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.bargain-key {
+  display: inline-block;
+  width: 1.6em;
+  margin-right: 0.5em;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 0.75em;
+  line-height: 1.6;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.75);
+}
+
+.bargain-side {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-size: 0.98em;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.bargain-side.costs {
+  padding-top: 0.45em;
+  border-top: 2px dashed rgba(43, 26, 18, 0.35);
+}
+
+.bargain-side .portrait {
+  flex: none;
+}
+
+.bargain-side small {
+  display: block;
+  font-size: max(11px, 0.76em);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #2a6b54;
+}
+
+.bargain-side.costs small {
+  color: var(--barn-deep);
+}
+
+.no-thanks {
+  min-height: 40px;
+}
+
+/* No keys to speak of on a phone. */
+@media (hover: none) and (pointer: coarse) {
+  .bargain-key {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .bargain:hover {
+    background: var(--cream);
+  }
+}

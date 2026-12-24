@@ -6,6 +6,7 @@ import { inBarrow, rolling, groundFor } from "./ground";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
@@ -70,6 +71,8 @@ export interface BotOptions {
   powers?: boolean;
   /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
   dog?: boolean;
+  /** Which of the pedlar's two bargains it takes, or how it makes up its mind. It sends him away otherwise. */
+  bargain?: 0 | 1 | ((offer: readonly BargainId[]) => BargainId | null);
 }
 
 const LANES = Array.from({ length: ROWS }, (_, row) => row);
@@ -122,6 +125,11 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (g.status !== "playing") return;
   if (g.offer) {
     takeBoon(g, g.offer[0]);
+    return;
+  }
+  if (g.pedlar?.offer) {
+    const { offer } = g.pedlar;
+    strike(g, typeof opts.bargain === "function" ? opts.bargain(offer) : offer[opts.bargain ?? -1] ?? null);
     return;
   }
   for (const d of [...g.drops]) if (d.landed && d.life < 600 && (!d.pop || opts.popcorn)) collect(g, d.id);

@@ -33,7 +33,7 @@ import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/wint
 import { aimStep, newAim } from "../nights/aims";
 import { floodStep, newFlood } from "../nights/flood";
 import { gateStep, newGate } from "../nights/gate";
-import { newPedlar, pedlarStep } from "../nights/pedlar";
+import { holdsUp, isAsking, isDry, newPedlar, noBonus, pedlarStep } from "../nights/pedlar";
 import { newSiege, siegeStep } from "../nights/siege";
 import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
@@ -230,7 +230,7 @@ export function canCallEarly(g: Game): boolean {
 }
 
 /** The corn on offer for sending the next wave now. None on a night with a belt, where it is a card instead, or in a last stand, where there is only the pile. */
-export const earlyBonus = (g: Game): number => (g.belt || g.level.stand || g.sand ? 0 : timeSaved(g));
+export const earlyBonus = (g: Game): number => (g.belt || g.level.stand || g.sand || noBonus(g) ? 0 : timeSaved(g));
 
 /** What the time saved by sending the next wave now is worth: two for every second, to the nearest five. */
 function timeSaved(g: Game): number {
@@ -285,7 +285,7 @@ function waves(g: Game) {
   // Waves come on the clock, unless the next one has been sent for.
   const due = g.called || g.waveClock >= sec(waveGap(g));
   // A wave never starts on top of the one before it.
-  if (!due || g.queue.length) return;
+  if (!due || g.queue.length || holdsUp(g)) return;
   // In the endless night there may be a boon to pick first. The wave is still due when that is done.
   if (g.level.endless && offerBoons(g)) return;
   const wave = nextWave(g)!;
@@ -298,7 +298,7 @@ function waves(g: Game) {
 }
 
 function sky(g: Game) {
-  if (g.level.sky <= 0) return;
+  if (g.level.sky <= 0 || isDry(g)) return;
   if (--g.skyClock > 0) return;
   g.skyClock = sec(g.level.sky * between(g, 0.85, 1.15));
   dropCorn(g, between(g, 0.7, COLS - 0.7), -1.1, between(g, 0.7, ROWS - 0.5), 0, 1.25 / HZ);
@@ -832,8 +832,8 @@ function sweep(g: Game) {
 /** One sixtieth of a second in the yard. */
 export function step(g: Game) {
   g.events.length = 0;
-  // Nothing moves while there is a boon to pick.
-  if (g.status !== "playing" || g.offer) return;
+  // Nothing moves while there is a boon to pick, or the pedlar is waiting to be told.
+  if (g.status !== "playing" || g.offer || isAsking(g)) return;
   g.tick++;
   for (const id of FLOCK_ORDER) {
     if (g.recharge[id] > 0) g.recharge[id]--;
@@ -842,6 +842,7 @@ export function step(g: Game) {
   // A last stand waits to be set out. The flock settles in, and nothing else happens.
   if (isStill(g)) return birds(g);
   if (g.pedlar) pedlarStep(g);
+  if (isAsking(g)) return;
   if (g.gate) gateStep(g);
   waves(g);
   if (g.offer) return;

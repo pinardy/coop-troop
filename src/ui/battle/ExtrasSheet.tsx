@@ -8,6 +8,7 @@ import { extrasLabel, partsOf, type Extras, type PartId } from "./extras";
 import { HANDICAP_SIGN, HandicapChoice } from "./HandicapSheet";
 import { ToolChoice, ToolPicture } from "./ToolSheet";
 import { DogPicture, TrickChoice } from "./TrickSheet";
+import { PedlarChoice, PedlarPicture } from "./PedlarSheet";
 import { SkyPicture, WeatherChoice } from "./WeatherChoice";
 import "../../styles/extras.css";
 
@@ -15,7 +16,7 @@ import "../../styles/extras.css";
 
 /** The button, with a picture of whatever is on. */
 export function ExtrasChip({ extras, shut, onOpen }: { extras: Extras; shut?: boolean; onOpen(): void }) {
-  const { tools = [], trick, chicks = [], handicaps, sky } = extras;
+  const { tools = [], trick, chicks = [], handicaps, sky, caller } = extras;
   const points = handicapPoints(handicaps?.on);
   return (
     <button className="chip extras-chip" disabled={shut} aria-haspopup="dialog" aria-label={extrasLabel(partsOf(extras))} onClick={onOpen}>
@@ -24,15 +25,16 @@ export function ExtrasChip({ extras, shut, onOpen }: { extras: Extras; shut?: bo
       {trick?.on && <DogPicture trick={trick.on} size={26} />}
       {chicks.filter((c) => c.along).slice(0, 2).map((c) => <Portrait key={c.kind} bird={c.kind} size={26} grown={c.age} />)}
       {sky?.on && <SkyPicture id={sky.id} size={26} />}
+      {caller?.on && <PedlarPicture size={26} face />}
       {points > 0 && <b>{HANDICAP_SIGN} {points}</b>}
     </button>
   );
 }
 
 /** The panel: the parts there are down one side, each with what is on, and the one that is being changed beside them. */
-export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandicap, onWeather, onAlong, loadout, onDone }: {
+export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandicap, onWeather, onCaller, onAlong, loadout, onDone }: {
   game: Game;
-  /** The other player, if there is one, and whether it was they who sent the invite. That one has the say over Fern and the weather. */
+  /** The other player, if there is one, and whether it was they who sent the invite. That one has the say over Fern, the weather and the pedlar. */
   pal?: string;
   guest?: boolean;
   extras: Extras;
@@ -40,6 +42,7 @@ export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandi
   onTrick(id: TrickId | null): void;
   onHandicap(id: HandicapId): void;
   onWeather?(): void;
+  onCaller?(): void;
   onAlong?(kind: FlockId, along: boolean): void;
   /** The cards taken, since a chick only goes where the card of her kind does. */
   loadout: readonly FlockId[];
@@ -50,7 +53,7 @@ export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandi
   // A handicap may do away with the weather, so the one that was asked for may be gone.
   const part = parts.find((p) => p.id === asked) ?? parts[0];
   const open = part?.id;
-  const { tools, trick, chicks, handicaps, sky } = extras;
+  const { tools, trick, chicks, handicaps, sky, caller } = extras;
   useEscape(onDone);
   return (
     <div className="sheet-wrap">
@@ -72,6 +75,7 @@ export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandi
           {open === "chicks" && chicks && onAlong && <ChickChoice game={game} loadout={loadout} all={chicks} onAlong={onAlong} />}
           {open === "handicaps" && handicaps && <HandicapChoice {...handicaps} onToggle={onHandicap} />}
           {open === "weather" && sky && <WeatherChoice {...sky} pair={!!pal} onFlip={onWeather} />}
+          {open === "pedlar" && caller && <PedlarChoice {...caller} pair={!!pal} onFlip={onCaller} />}
         </div>
         <button className="extras-done" onClick={onDone} autoFocus><Icon name="done" />Done</button>
       </div>

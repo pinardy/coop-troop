@@ -4,7 +4,7 @@ import { POWERS } from "../game/birds/powers";
 import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
 import { GOLDEN_NAME } from "../game/nights/golden";
-import { HZ } from "../game/core/grid";
+import { HZ, ROWS } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
@@ -511,6 +511,13 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   lost: (_, { jolt }) => jolt(10),
   // The sheet it was picked on has its own sound.
   boon: () => {},
+  // Not a bell: that would be raiders.
+  pedlar: () => "gift",
+  bargain: (e, { l, P }) => {
+    if (!e.id) return;
+    // Whatever it was changes wings where he is standing.
+    P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
+  },
 };
 
 /** Shows something that has happened, and returns the sounds for it. */

@@ -5,6 +5,7 @@ import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
+import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
 // did: the yard plays out the same way from the same seed and the same taps. Time is cut into short turns.
@@ -57,6 +58,11 @@ export function fingerprint(g: Game): number {
       for (const n of shown) mix(n);
     }
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
+    if (g.pedlar) {
+      const { seed, wave, t, turn, offer, struck } = g.pedlar;
+      for (const n of [seed / 64, wave, t, turn, ...(offer ?? []).map((id) => BARGAIN_ORDER.indexOf(id)), -1]) mix(n);
+      for (const s of struck) { mix(BARGAIN_ORDER.indexOf(s.id)); mix(s.left); }
+    }
     return h;
   });
 }
@@ -73,6 +79,7 @@ const sound = (c: unknown): c is Cmd => {
     case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
     case "rebuild": case "dog": return whole("row");
     case "wave": return whole("n");
+    case "bargain": return o.id === null || BARGAIN_ORDER.includes(o.id as BargainId);
     case "give": return whole("n") && (o.n as number) > 0;
     case "clear": return typeof o.all === "boolean";
     default: return true;

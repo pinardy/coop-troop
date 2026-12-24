@@ -2,7 +2,7 @@ import {
   LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
-  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell,
+  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
   spellComing, spellLeft, challengeStands, type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -10,6 +10,7 @@ import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
+import { pedlarWords } from "./pedlarWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
@@ -163,6 +164,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     return `${tip} Tap a square.`;
   }
   const playing = g.status === "playing";
+  if (playing && !ui.focus && pedlarWords(g)) return pedlarWords(g);
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
   if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
   if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
@@ -291,6 +293,7 @@ export function groundNotes(level: Level): string[] {
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.weather) notes.push(WEATHER[level.weather].line);
+  if (level.pedlar) notes.push(`${PEDLAR} calls tonight with his cart: two bargains between two waves, each with a catch.`);
   if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
   return notes;
 }

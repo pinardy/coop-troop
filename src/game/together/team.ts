@@ -63,7 +63,7 @@ export const newTeam = (): Team => ({ call: null, rest: 0, done: 0, given: [0, 0
 
 /** Hands over some of the corn that is uppermost to the other player. Not in a yard that is standing still. */
 export function give(g: Game, n: number): boolean {
-  if (!g.team || !g.mate || g.status !== "playing" || g.offer) return false;
+  if (!g.team || !g.mate || g.status !== "playing" || g.offer || g.pedlar?.offer) return false;
   if (!Number.isInteger(n) || n <= 0 || n > g.corn) return false;
   g.corn -= n;
   g.mate.corn += n;
