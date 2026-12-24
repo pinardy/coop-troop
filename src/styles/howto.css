@@ -86,7 +86,8 @@
 
 /* What is under More: a small picture beside its line, and not over it. */
 .how-cards.small {
-  grid-auto-rows: minmax(0, 1fr);
+  /* Never less than the words need. On the smallest phones the page scrolls. */
+  grid-auto-rows: minmax(min-content, 1fr);
   max-height: 27em;
 }
 

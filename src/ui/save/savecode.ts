@@ -1,5 +1,5 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
-import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, farmSteps, WAY_STEPS, WINDING_NAME } from "../../game";
+import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, farmSteps, WAY_STEPS, WINDING_NAME, packMemory } from "../../game";
 import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
@@ -7,8 +7,8 @@ import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 /** Which parts of a save are what the player has done, and go with the code. The rest are how this device is set up, and stay. */
 const GOES: Record<keyof Save, boolean> = {
   stars: true, feats: true, hard: true, easy: true, owed: true, handicaps: true, together: true, pairBest: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
-  upgrades: true, second: true, both: true, loadout: true, tools: true, puzzles: true, basket: true, long: true, den: true, draft: true, way: true, rush: true, met: true, marks: true, name: true, taught: true, barn: true,
-  farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
+  upgrades: true, second: true, both: true, memory: true, loadout: true, tools: true, puzzles: true, basket: true, long: true, den: true, draft: true, way: true, rush: true, met: true, marks: true, name: true, taught: true, barn: true,
+  trick: false, farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
 };
 const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof Save)[];
 
@@ -19,7 +19,7 @@ const empty = (x: unknown) => !x || (typeof x === "object" && Object.keys(x).len
 const unpaired = (k: keyof Save, x: unknown) => k === "pairBest" && !Object.values(x as Save["pairBest"]).some(Boolean);
 
 export async function codeOf(save: Save): Promise<string> {
-  const kept = Object.fromEntries(parts.filter((k) => !empty(save[k]) && !unpaired(k, save[k])).map((k) => [k, save[k]]));
+  const kept = Object.fromEntries(parts.filter((k) => !empty(save[k]) && !unpaired(k, save[k])).map((k) => [k, k === "memory" ? packMemory(save[k]) : save[k]]));
   return seal(MARK, await squeeze(JSON.stringify(kept)));
 }
 
@@ -84,6 +84,7 @@ export function compare(here: Save, there: Save): Line[] {
     line(`Steps along ${WINDING_NAME.toLowerCase()}`, (s) => s.way.steps, WAY_STEPS),
     line("Boss rush, rounds seen off", (s) => s.rush.rounds, ROUNDS.length),
     { ...line("Best boss rush", (s) => s.rush.time), words: (n: number) => (n ? clockWords(n, true) : "None"), low: true },
+    line("Chickens with a trait", (s) => Object.values(s.memory).filter((m) => m.trait).length),
     line("Built on the farm", (s) => farmSteps(s.barn.farm), farmSteps(WHOLE_FARM)),
   ].filter((l, i) => i < 2 || l.here > 0 || l.there > 0);
 }

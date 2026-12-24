@@ -7,12 +7,13 @@ import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
 import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
-import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
+import { drawBale, drawCorn, drawEgg, drawGoldCob, drawHeart, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
+import { drawGust, drawMoon } from "../../render/yard/weather";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -242,7 +243,8 @@ const back: Draw = (ctx) => {
   ctx.fill();
 };
 
-const MORE: [string, string, Draw][] = [
+/** What there is to do with the flock, and what a night may bring. */
+const YOURS: [string, string, Draw][] = [
   ["Wrong square?", "For three seconds, Shoo is Undo. After that, half her corn back.", back],
   ["Promotions", "Tap a chicken. Pay twice her price, and pick one of two.", (ctx) => {
     drawRosette(ctx, 31, 34, 25, 1);
@@ -257,6 +259,37 @@ const MORE: [string, string, Draw][] = [
     drawGoldCob(ctx, 28, 34, 22, 0);
     drawPopcorn(ctx, 68, 64, 19, 0.72, 0);
   }],
+  ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
+  ["Tools", "Hold night 3, then take up to two kinds along. Tap a fence to turn it round.", (ctx) => {
+    ctx.translate(50, 97);
+    ctx.scale(1.08, 1.08);
+    drawTool(ctx, "fence");
+  }],
+  ["Fern", "Tap her, then a lane. She barks raiders back a step. Nights 4, 6 and 8 each teach her a trick.", (ctx) => {
+    ctx.translate(50, 96);
+    ctx.scale(1.3, 1.3);
+    drawDog(ctx, { how: "alert", t: 0 });
+  }],
+  ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
+  ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {
+    hen(ctx, "goldie", 40, 95, 0.72, { eye: "happy" });
+    drawHeart(ctx, 78, 24, 17, BARN);
+  }],
+  ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
+    ctx.fillStyle = "#4a2a1a";
+    ctx.beginPath();
+    [[4, 46], [20, 20], [50, 4], [80, 20], [96, 46]].forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.fill();
+    ctx.fillStyle = BARN;
+    ctx.beginPath();
+    [[12, 96], [12, 44], [26, 24], [50, 12], [74, 24], [88, 44], [88, 96]].forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.fill();
+    ctx.fillStyle = "#3f2316";
+    ctx.fillRect(30, 54, 40, 42);
+    drawCorn(ctx, 50, 76, 19);
+  }],
+];
+const NIGHTS: [string, string, Draw][] = [
   ["Marked raiders", "A badge means a twist, and corn on it. Tap the raider to ask.", (ctx) => {
     raider(ctx, "fox", 6, 92, 0.84);
     drawMark(ctx, "sneaky", 30, 20, 13);
@@ -277,36 +310,18 @@ const MORE: [string, string, Draw][] = [
     drawStand(ctx, 40, 68, 96);
     drawBlaze(ctx, 104, 96);
   }],
-  ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
-  ["Tools", "Hold night 3, then take up to two kinds along. Tap a fence to turn it round.", (ctx) => {
-    ctx.translate(50, 97);
-    ctx.scale(1.08, 1.08);
-    drawTool(ctx, "fence");
-  }],
-  ["Fern", "Tap her, then a lane. She barks raiders back a step.", (ctx) => {
-    ctx.translate(50, 96);
-    ctx.scale(1.3, 1.3);
-    drawDog(ctx, { how: "alert", t: 0 });
-  }],
-  ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
-  ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
-    ctx.fillStyle = "#4a2a1a";
-    ctx.beginPath();
-    [[4, 46], [20, 20], [50, 4], [80, 20], [96, 46]].forEach(([x, y]) => ctx.lineTo(x, y));
-    ctx.fill();
-    ctx.fillStyle = BARN;
-    ctx.beginPath();
-    [[12, 96], [12, 44], [26, 24], [50, 12], [74, 24], [88, 44], [88, 96]].forEach(([x, y]) => ctx.lineTo(x, y));
-    ctx.fill();
-    ctx.fillStyle = "#3f2316";
-    ctx.fillRect(30, 54, 40, 42);
-    drawCorn(ctx, 50, 76, 19);
-  }],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
       oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 20, 20, "#2b1a12");
       oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 16, 16, fill);
     });
+  }],
+  ["Weather", "Wind, or a clear moon, on some nights you have held before.", (ctx) => {
+    ctx.fillStyle = "#26304f";
+    roundRect(ctx, 4, 6, 92, 92, 14);
+    ctx.fill();
+    drawMoon(ctx, 66, 34, 17);
+    drawGust(ctx, 40, 72, 24, 1, CREAM);
   }],
   ["Puzzles", "Crack eggs, play the foxes, make a last stand, build a yard, or try the Sandbox.", (ctx) => {
     ctx.translate(50, 86);
@@ -382,7 +397,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Two players: give corn", "Tap theirs, or hold it", "", <Key>C</Key>],
 ];
 
-const TABS = ["Basics", "More", "Neighbours", "Controls"] as const;
+const TABS = ["Basics", "Your flock", "Nights", "Neighbours", "Controls"] as const;
 
 const Cards = ({ of, small }: { of: typeof BASICS; small?: boolean }) => (
   <ul className={small ? "how-cards small" : "how-cards"}>
@@ -413,7 +428,8 @@ export function HowTo({ onBack, onTutorial }: { onBack(): void; onTutorial(): vo
     >
       <div className="howto">
         {tab === "Basics" && <Cards of={BASICS} />}
-        {tab === "More" && <Cards of={MORE} small />}
+        {tab === "Your flock" && <Cards of={YOURS} small />}
+        {tab === "Nights" && <Cards of={NIGHTS} small />}
         {tab === "Neighbours" && <Cards of={PAIRS} small />}
         {tab === "Controls" && (
           <table>

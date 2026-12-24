@@ -6,7 +6,9 @@ import type { Harvest } from "../nights/harvest";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { TwistId } from "../nights/twists";
+import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
+import type { Traits } from "../birds/traits";
 import type { Haul } from "../raiders/harvest";
 
 // What the yard is made of. Nothing here touches the DOM.
@@ -170,6 +172,8 @@ export interface Raider {
   slip?: number;
   skid?: boolean;
   slid?: number;
+  /** Fern has sent it into another lane, which she does only once: see dog.ts. */
+  herded?: boolean;
   /** Crows it has heard, and barks. Each moves it less than the last. */
   heard: number;
   /** A mole still under the grass: nothing thrown can touch it. */
@@ -500,6 +504,8 @@ export interface Level {
   sandbox?: true;
   /** One boss after another, against the clock: see rush.ts. */
   rush?: true;
+  /** What the weather does part way through, on a night that has been held before: see weather.ts. */
+  weather?: WeatherId;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -615,6 +621,7 @@ export type GameEvent =
   | { type: "charge"; row: number; x: number }
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
   | { type: "shove"; row: number; col: number; back: boolean }
+  | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -644,6 +651,8 @@ export interface Game {
   second: readonly FlockId[];
   /** And those who have the other one as well. */
   both: readonly FlockId[];
+  /** The trait each chicken has who has one, fixed for the night as well. Nobody has any on a night they do not count in: see traits.ts. */
+  traits: Traits;
   /** Boons picked so far in the endless night, and the three on offer. The yard stands still while there is an offer. */
   boons: BoonId[];
   offer: BoonId[] | null;
@@ -694,6 +703,8 @@ export interface Game {
   marks?: Marks;
   /** Only on a night with tall corn or fires: see harvest.ts. */
   harvest?: Harvest;
+  /** Only on a night with weather: see weather.ts. */
+  weather?: Weather;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";
@@ -705,6 +716,6 @@ export interface Game {
   autoCollect: boolean;
   /** What happened this tick, for the renderer and the sounds. Cleared at the start of each step. */
   events: GameEvent[];
-  /** `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. `did` is what each kind has done between them, how many of her there were and the corn spent on them. */
-  tally: { placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[]; calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>> };
+  /** `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. `did` is what each kind has done between them, how many of her there were and the corn spent on them. `guest` is how many of the calls were the second player's, if there are two. */
+  tally: { placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[]; calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>>; guest?: Partial<Record<FlockId, number>> };
 }

@@ -6,6 +6,7 @@ import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doing
 import { NEWT } from "../raiders/tricks";
 import { comeMarked, isStubborn, softened } from "../raiders/marks";
 import { isBurning, tread } from "../nights/harvest";
+import { gale } from "../nights/weather";
 import { BOREAS, SLEDGE, STOAT, hush } from "../raiders/winter";
 import { TUSKER, charging, startle } from "../raiders/harvest";
 import { next } from "./rng";
@@ -86,7 +87,7 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
 /** Lets a shot go from where a bird stands, down her own lane or another. */
 export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial<Shot> = {}) {
   const { kind } = THROWS[b.kind]!;
-  g.shots.push({ id: g.nextId++, kind, row, x: b.col + 0.8, dmg, hit: [], lob: null, from: b.id, thrower: b.kind, ...extra });
+  g.shots.push({ id: g.nextId++, kind, row, x: b.col + 0.8, dmg: dmg * gale(g), hit: [], lob: null, from: b.id, thrower: b.kind, ...extra });
   g.events.push({ type: "throw", kind, row, x: b.col + 0.8 });
 }
 

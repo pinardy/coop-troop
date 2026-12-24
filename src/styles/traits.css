@@ -1,0 +1,107 @@
+/* What the flock remembers, and the traits that come of it. */
+.almanac .memory {
+  margin-bottom: 0.6em;
+}
+
+.almanac .memory p {
+  margin: 0;
+}
+
+.memory strong {
+  font-weight: 600;
+  color: var(--straw);
+}
+
+.traits {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 0.6em;
+  padding-top: 0.45em;
+  border-top: 1px solid rgba(255, 246, 227, 0.14);
+}
+
+.bird-cols .traits h3 {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--cream-deep);
+}
+
+/* The whole of one is the button for it. */
+.traits button.trait {
+  flex: 1 1 0;
+  display: block;
+  min-height: 40px;
+  padding: 0.35em 0.7em;
+  border-radius: 0.7em;
+  font-size: 0.86em;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--cream);
+  background: var(--panel);
+  box-shadow: none;
+}
+
+.traits button.trait.on {
+  background: rgba(240, 194, 79, 0.12);
+  box-shadow: inset 0 0 0 1.5px var(--straw);
+}
+
+.trait strong {
+  display: block;
+  font-weight: 600;
+  color: var(--straw);
+}
+
+/* No taller than the name it follows, so that picking one moves nothing. */
+.trait .icon {
+  width: 1em;
+  height: 1em;
+  margin: 0 0 0 0.4em;
+  vertical-align: -0.12em;
+}
+
+.trait-mark {
+  position: absolute;
+  top: -0.35em;
+  left: -0.35em;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  background: var(--ink);
+}
+
+.trait-mark .icon {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+}
+
+.pick .trait-mark {
+  top: 0.2em;
+  left: 0.2em;
+  font-size: 0.95em;
+}
+
+.spend-dot .icon {
+  width: 1em;
+  height: 1em;
+  margin: 0 0 0 0.1em;
+  vertical-align: -0.12em;
+}
+
+.almanac .trait-waits {
+  margin: 0.25em 0 0;
+  font-weight: 600;
+  color: var(--straw);
+}
+
+.sheet .trait-news {
+  font-size: 0.92em;
+  color: var(--straw);
+}

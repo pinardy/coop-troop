@@ -1,6 +1,6 @@
 import {
   DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, type MarkId,
-  type FlockId, type Game, type Level, type RaiderId, type Sand, WAY_STEPS, WINDING_NAME, purseGets,
+  type FlockId, type Game, type Level, type RaiderId, type Sand, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell, spellComing, spellLeft,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
@@ -68,9 +68,9 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const t = ui.pointer && ui.shoosTool;
     if (t) return `Take the ${TOOLS[t.kind].name.toLowerCase()} away${g.sand ? "" : ` for ${toolRefund(g, t)} corn`}.`;
     if (g.sand) return b ? `Send ${FLOCK[b.kind].name} back to the coop.` : "Tap a chicken to send her back to the coop.";
-    return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : "half"} her corn.`;
+    return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : Object.values(g.traits).some((t) => t.id === "sport") ? "at least half" : "half"} her corn.`;
   }
-  if (ui.dogging) return `${ui.dragging ? "Let go in" : "Tap"} a lane. Fern barks at the nearest raider in it.`;
+  if (ui.dogging) return `${ui.dragging ? "Let go in" : "Tap"} a lane. ${g.dog?.trick === "herd" ? "Fern sends the nearest raider out of it." : g.dog?.trick === "guard" ? "Fern barks at the nearest raider in it, or waits there." : "Fern barks at the nearest raider in it."}`;
   if (ui.wheeling) {
     const b = inBarrow(g);
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";
@@ -133,6 +133,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const line = fireWords(g, ui.flock);
     if (line) return line;
   }
+  if (playing && !ui.focus && g.weather) {
+    const line = weatherWords(g);
+    if (line) return line;
+  }
   if (playing && g.level.id < 5 && g.drops.some((d) => d.pop)) return "Popcorn! Tap it before it goes off.";
   if (g.gold > 0 && lesson.gold) return "Tap the golden cob, then a chicken to give it to.";
   if (g.belt && !g.level.eggs && g.tally.placed === 0) return "Tap a card on the belt, then a square.";
@@ -147,6 +151,15 @@ function coldWords(g: Game, hand: readonly FlockId[]): string {
   if (!n) return "";
   const who = `${n} ${n === 1 ? "chicken" : "chickens"}`;
   return on ? `${who} cold, and a third slower.${hand.includes("ember") ? " They are warm beside Ember." : ""}` : `A cold snap is coming. It will slow ${who}.`;
+}
+
+/** What the weather that is coming, or has just come, is going to do, or "" once there has been time to read it. */
+function weatherWords(g: Game): string {
+  const on = isSpell(g);
+  if (on ? spellLeft(g) < SPELL - 8 : !spellComing(g)) return "";
+  if (g.level.weather === "moon") return on ? "A clear moon: nobody can hide, and raiders hurry." : "The moon is coming out. Nobody will be hidden, and raiders will hurry.";
+  if (g.weather!.way > 0) return on ? "Wind at your back: throws hit harder, and corn rolls away." : "Wind is coming, at your back. Pick up corn before it rolls away.";
+  return on ? "Wind in your face: throws fall short, and corn rolls home." : "Wind is coming, in your face. Throws will fall short.";
 }
 
 /** What a fire that is under a chicken, or about to be, means for her, or "" while nobody is standing in one. */
@@ -215,6 +228,7 @@ export function groundNotes(level: Level): string[] {
   if (t.cross?.length) notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
+  if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
   return notes;
 }

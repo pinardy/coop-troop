@@ -3,6 +3,7 @@ import { isBoss } from "../raiders/bosses";
 import { HZ, NOWHERE, ROWS, fogFrom } from "../nights/levels";
 import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
+import { CARRY, isMoonlit, windOf } from "../nights/weather";
 
 // What the throwers can see, and what lifts the fog: a crow, for a few seconds, and Dot's lantern
 // for as long as she stands there.
@@ -18,8 +19,8 @@ const EARSHOT = 1.5;
 /** A crow that carries this far into the fog does enough by itself. */
 const FAR_ENOUGH = 1;
 
-/** Whether there is the light of a lantern down a lane. */
-export const lantern = (g: Game, row: number) => g.birds.some((b) => b.kind === "dot" && Math.abs(b.row - row) <= (b.rank === 2 ? 1 : 0));
+/** Whether there is the light of a lantern down a lane, or of a clear moon down all of them. */
+export const lantern = (g: Game, row: number) => isMoonlit(g) || g.birds.some((b) => b.kind === "dot" && Math.abs(b.row - row) <= (b.rank === 2 ? 1 : 0));
 
 /** The first column lost in the fog in this lane just now, or a number past the end of it when the lane is clear. */
 export function fogAt(g: Game, row: number): number {
@@ -28,9 +29,9 @@ export function fogAt(g: Game, row: number): number {
   return lantern(g, row) ? NOWHERE : from;
 }
 
-/** How far along lane `row` a bird in column `col` can throw at anything. `lit` is for asking about a lane as if it had a lantern. */
+/** How far along lane `row` a bird in column `col` can throw at anything, which is not as far against the wind. `lit` is for asking about a lane as if it had a lantern. */
 export const seesTo = (g: Game, row: number, col: number, lit = false): number =>
-  Math.min(THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
+  Math.min(THROW_TO, windOf(g) < 0 ? col + 0.5 + CARRY : THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
 
 /**
  * Whether Rusty should crow at the fog, with nobody in his reach. Out in front his crow carries into it, and it is

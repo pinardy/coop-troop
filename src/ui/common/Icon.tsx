@@ -397,6 +397,7 @@ const PICTURES = {
       <circle cx="12" cy="8.8" r="1.8" fill={GOLD} />
     </>
   ),
+  heart: <path d="M12 21.2C5 16 1.8 12.4 1.8 8.4A5.4 5.4 0 0 1 12 5.9a5.4 5.4 0 0 1 10.2 2.5c0 4-3.2 7.6-10.2 12.8z" fill={RED} stroke={BODY} strokeWidth={1.6} strokeLinejoin="round" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PICTURES;

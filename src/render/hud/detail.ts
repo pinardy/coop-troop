@@ -12,6 +12,7 @@ import { bountyOf, markedName, sneaksTo } from "../../game/raiders/marks";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
+import { TRAITS } from "../../game/birds/traits";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { beltCardAt } from "./belt";
@@ -20,7 +21,7 @@ import { raiderHeight, raiderLength } from "../figures/critters";
 import { BAR_H, CELL, inRect, standY, type Layout } from "../layout";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
-import { drawCorn, drawStar, fillRound } from "../yard/things";
+import { drawCorn, drawHeart, drawStar, fillRound } from "../yard/things";
 import { Kept } from "./tray";
 
 // The panel about a raider that has been tapped, or about a card that is held still: what it is, how it is
@@ -222,6 +223,8 @@ interface Content {
   lines: string[];
   /** A line with a star to it for each upgrade she has. */
   stars: string[];
+  /** And one with a heart to it for her trait. */
+  heart?: string;
   face: RaiderId | null;
   mark?: MarkId;
   bars: { now: number; full: number; color: string; word: string }[];
@@ -267,10 +270,12 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   if (!bird) return null;
   const def = FLOCK[bird];
   const stars = upgradesOf(g, bird).map((u) => `${u.name}: ${u.line}`);
+  const trait = g.traits[bird];
+  const heart = trait && `${TRAITS[trait.id].name}: ${TRAITS[trait.id].line(bird, trait.grown)}`;
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   const lines = [doesWhat(g, bird), JOB[bird]];
-  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars };
+  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${heart}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars, heart };
 }
 
 const leftWords = (n: number) => (n > 0 ? `${n} left tonight` : "No more tonight");
@@ -345,7 +350,7 @@ export class DetailView {
     const w = (this.w = Math.min(WIDEST, Math.max(c.w, ...c.lines.map((s) => Math.ceil(pen.measureText(s).width) + PAD * 2 + 2))));
     const inner = w - PAD * 2;
     const lines = c.lines.flatMap((s) => wrap(pen, s, inner));
-    const stars = c.stars.map((s) => wrap(pen, s, inner - 26));
+    const stars = [...c.stars, ...(c.heart ? [c.heart] : [])].map((s) => wrap(pen, s, inner - 26));
     const starred = stars.reduce((n, s) => n + s.length * 26, 0);
     const head = c.face ? 38 + c.bars.length * 21 : 40;
     const facts = c.facts.length ? 30 : 0;
@@ -392,8 +397,9 @@ export class DetailView {
       y += 26;
     }
     if (starred) y += 6;
-    for (const star of stars) {
-      drawStar(pen, PAD + 9, y + 12, 9, STRAW_DEEP);
+    for (const [i, star] of stars.entries()) {
+      if (i < c.stars.length) drawStar(pen, PAD + 9, y + 12, 9, STRAW_DEEP);
+      else drawHeart(pen, PAD + 9, y + 12, 8, BARN);
       for (const s of star) {
         text(pen, s, PAD + 26, y + 18, LINE, INK, "left", 500, 0);
         y += 26;

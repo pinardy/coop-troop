@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { FLOCK, GOLDEN_LINE, GOLDEN_NAME, POWERS, RANKS, pairingsOf, type FlockId } from "../../game";
+import { FLOCK, GOLDEN_LINE, GOLDEN_NAME, POWERS, RANKS, pairingsOf, type FlockId, type TraitId } from "../../game";
 import { drawRosette } from "../../render/figures/chicken";
 import { drawBolt } from "../../render/hud/power";
 import { drawGoldCob, oval } from "../../render/yard/things";
@@ -8,6 +8,7 @@ import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { flockOf, toSpend, type Save } from "../save/save";
 import { Purse, UpgradeMark, UpgradeRow, healthOf, priceOf, readyOf, type Buying } from "./Upgrade";
+import { MemoryLines, TraitMark, TraitRow } from "./Traits";
 import "../../styles/birdsheet.css";
 
 // All there is to know about one bird: what the flock page has room for, and what can be done for her in the yard.
@@ -41,11 +42,12 @@ const Extra = ({ of, name, line }: { of: 1 | 2 | "cob" | "power"; name: string; 
   </div>
 );
 
-export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onBoth, onReturn, onBack }: { save: Save; bird: FlockId; onHat(): void; onTurn(k: FlockId): void; onBack(): void } & Buying) {
+export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onBoth, onReturn, onTrait, onBack }: { save: Save; bird: FlockId; onTrait(k: FlockId, id: TraitId): void; onHat(): void; onTurn(k: FlockId): void; onBack(): void } & Buying) {
   const def = FLOCK[bird];
   const upgraded = save.upgrades.includes(bird);
   const ranks = RANKS[bird];
   const pairs = pairingsOf(bird);
+  const trait = save.memory[bird]?.trait;
   const mine = flockOf(save);
   const turn = (by: number) => onTurn(mine[(mine.indexOf(bird) + by + mine.length) % mine.length]);
   const keys = useRef({ turn, onBack });
@@ -69,11 +71,13 @@ export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onBoth, onReturn, 
               <span className="face">
                 <Portrait bird={bird} size={72} />
                 {upgraded && <UpgradeMark both={save.both.includes(bird)} />}
+                {trait && <TraitMark id={trait} />}
               </span>
               <h2>{def.name} <span className="tag">{def.role}</span></h2>
             </div>
             <p>{def.blurb}</p>
             <p className="fine">{priceOf(bird, save)} corn · ready again in {readyOf(bird, save)}s · health {healthOf(bird, save).toLocaleString()}</p>
+            <MemoryLines save={save} bird={bird} />
             {pairs.length > 0 && <h3>Next to others</h3>}
             {pairs.map((p) => <p key={p.name} className="pairing"><strong>{p.name}</strong>{p.line}</p>)}
           </section>
@@ -85,6 +89,7 @@ export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onBoth, onReturn, 
             {GOLDEN_LINE[bird] ? <Extra of="cob" name={GOLDEN_NAME[bird]} line={GOLDEN_LINE[bird]} /> : <p className="fine">Gone too soon to eat one.</p>}
           </section>
           <UpgradeRow save={save} bird={bird} onBuy={onBuy} onBoth={onBoth} onReturn={onReturn} />
+          <TraitRow save={save} bird={bird} onTrait={onTrait} />
         </div>
         <div className="bird-foot">
           <Purse n={toSpend(save)} />
