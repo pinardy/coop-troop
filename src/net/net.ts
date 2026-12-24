@@ -37,7 +37,7 @@ export interface Kept {
 export const NO_NIGHT = -999;
 
 /** Goes up whenever a change to the rules would have two versions play the same yard differently. */
-export const RULES_VERSION = 7;
+export const RULES_VERSION = 8;
 
 // A public STUN server lets two players behind home routers find each other. On one network it is not needed.
 const CONFIG: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
