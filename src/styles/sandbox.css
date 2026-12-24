@@ -21,6 +21,8 @@
 @container (max-width: 760px) {
   .sand-buttons {
     font-size: max(10.5px, 1.75cqw);
+    /* Larger words or not, all of it has to go in. */
+    --least: 10.5px;
     gap: 0.3em;
     padding: 0 0.4em;
   }

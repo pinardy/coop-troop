@@ -33,7 +33,8 @@
 
 .perks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two to a row, or one where the words would have no room. */
+  grid-template-columns: repeat(auto-fill, minmax(max(12.5em, (100% - 0.45em) / 2), 1fr));
   gap: 0.45em;
   align-content: start;
   margin: 0;

@@ -325,7 +325,7 @@ export default function App({ first }: { first: Save }) {
     }
   };
   const here = { met: save.met, lineups: save.lineups, heldWith: save.heldWith, onLineups: (lineups: Save["lineups"]) => change({ lineups }) };
-  return <Viewport><BriefHereCtx.Provider value={here}>{body()}</BriefHereCtx.Provider></Viewport>;
+  return <Viewport large={save.large}><BriefHereCtx.Provider value={here}>{body()}</BriefHereCtx.Provider></Viewport>;
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */

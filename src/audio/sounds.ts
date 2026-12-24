@@ -138,11 +138,9 @@ const SFX = {
     noise(c, { dur: 0.12, gain: 0.4, filter: 1400, sweepTo: 300 });
     tone(c, { from: 170, to: 60, dur: 0.14, gain: 0.4 });
   },
-  wallop: (c) => {
-    noise(c, { dur: 0.22, gain: 0.5, filter: 2000, sweepTo: 200 });
-    tone(c, { from: 150, to: 40, dur: 0.26, gain: 0.5 });
-    bok(c, 0.03, 700, 0.07);
-  },
+  wallop,
+  // The same to the ear. It has a name of its own so that it can be told apart (see cuePlayer).
+  bale: wallop,
   guard: (c) => {
     noise(c, { dur: 0.05, gain: 0.2, filter: 3500, type: "highpass" });
     tone(c, { wave: "triangle", from: 520, to: 420, dur: 0.06, gain: 0.12 });
@@ -409,6 +407,13 @@ const SFX = {
 } satisfies Record<string, (c: AudioContext) => void>;
 
 type SfxName = keyof typeof SFX;
+
+/** Something heavy meeting something that is not. */
+function wallop(c: AudioContext) {
+  noise(c, { dur: 0.22, gain: 0.5, filter: 2000, sweepTo: 200 });
+  tone(c, { from: 150, to: 40, dur: 0.26, gain: 0.5 });
+  bok(c, 0.03, 700, 0.07);
+}
 
 /** A ring bell: a struck, slightly sour set of partials that rings on. */
 function bell(c: AudioContext, at: number, gain = 0.2) {

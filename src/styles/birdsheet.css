@@ -2,7 +2,9 @@
 .sheet.bird-sheet {
   width: min(100%, 50em);
   gap: 0.7em;
-  padding: 1em 1.3em;
+  --side: 1.3em;
+  --foot: 1em;
+  padding-top: 1em;
 }
 
 .almanac.bird-cols {

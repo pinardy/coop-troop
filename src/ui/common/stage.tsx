@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSteadyBox } from "./steady";
 
 // The game is laid out sideways-on, like the yard: lanes run left to right. On a phone held
@@ -20,7 +20,19 @@ export const useStage = () => useContext(Ctx);
 /** What there is to point with is a finger, and so it is most likely a phone. */
 export const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
-export function Viewport({ children }: { children: ReactNode }) {
+/** How much larger the words are when they are asked to be. The boxes they are in are sized by them, and so go along. */
+const LARGER = 1.17;
+/** No words are smaller than this, in pixels, but on a phone too short for it, where they may be a little. */
+const LEAST = 11;
+
+/** The size of the letters on a stage, and the smallest there may be on it. Everything on it is sized by the first. */
+export function lettering(w: number, h: number, large = false): { size: number; least: number } {
+  const by = large ? LARGER : 1;
+  return { size: by * Math.max(11, Math.min(20, 16 * Math.min(w / 860, h / 500))), least: by * (h < 350 ? LEAST - 0.5 : LEAST) };
+}
+
+/** `large` is that the player has asked for larger words. */
+export function Viewport({ large, children }: { large?: boolean; children: ReactNode }) {
   const fit = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
   const notch = useRef<HTMLDivElement>(null);
@@ -37,9 +49,9 @@ export function Viewport({ children }: { children: ReactNode }) {
 
   const w = turned ? size.h : size.w;
   const h = turned ? size.w : size.h;
-  const fontSize = Math.max(11, Math.min(20, 16 * Math.min(w / 860, h / 500)));
+  const { size: fontSize, least } = lettering(w, h, large);
   // For styles that depend on the stage's shape. The window's own is no use to them: it changes with a phone's bars, and is upright when the stage is not.
-  const shape = `stage${h <= 480 ? " short" : ""}${w >= h * 2 ? " wide" : ""}`;
+  const shape = `stage${h <= 480 ? " short" : ""}${w >= h * 2 ? " wide" : ""}${large ? " large" : ""}`;
   const box: StageBox = {
     w, h, turned,
     local(e) {
@@ -54,7 +66,7 @@ export function Viewport({ children }: { children: ReactNode }) {
       <div className="notch" ref={notch} />
       <div className="fit" ref={fit} style={{ left: size.x, top: size.y, width: size.w, height: size.h }}>
         {w > 0 && (
-          <div className={shape} style={{ width: w, height: h, fontSize, transform: turned ? `translateX(${h}px) rotate(90deg)` : undefined }}>
+          <div className={shape} style={{ width: w, height: h, fontSize, "--least": `${least}px`, transform: turned ? `translateX(${h}px) rotate(90deg)` : undefined } as CSSProperties}>
             <Ctx.Provider value={box}>{children}</Ctx.Provider>
           </div>
         )}

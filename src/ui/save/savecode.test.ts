@@ -28,6 +28,12 @@ describe("a save as a code", () => {
     expect(((await readCode(await codeOf({ ...full, name: "" }), fresh)) as Save).name).toBe("Here");
   });
 
+  it("leaves the size of the words and the buzz to each device", async () => {
+    const here = readSave({ buzz: false, large: true });
+    const got = (await readCode(await codeOf(readSave({ stars: { 1: 3 }, buzz: true, large: false })), here)) as Save;
+    expect(got).toMatchObject({ stars: { 1: 3 }, buzz: false, large: true });
+  });
+
   it("does not mind what a message does to it", async () => {
     const code = await codeOf(full);
     const wrapped = code.replace(/(.{60})/g, "$1\n> ");

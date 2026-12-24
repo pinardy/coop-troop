@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
+import { isFull, onFull } from "./fullscreen";
 
 // Pulling down the notifications on a phone brings its own bars back over a full-screen game, and the page loses a
 // strip along an edge until they go. The game keeps its size through that, and lets the bars cover the strip.
@@ -15,6 +16,8 @@ export interface Box {
 export const BARS = 110;
 /** In a browser's tab a strip can also be lost for good, to a toolbar. After this long it is taken to be. */
 const FOR_GOOD = 8000;
+/** When the game is given the whole screen, or gives it back, the browser's bars go or come for good, and take about this long over it. */
+const CHANGING = 1500;
 
 /** The box to use, given the one in use and the one there is now: the same size still, if all that has gone is a strip. */
 export function steady(held: Box, now: Box): Box {
@@ -26,7 +29,7 @@ export function steady(held: Box, now: Box): Box {
 }
 
 const same = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
-const fullScreen = () => matchMedia("(display-mode: fullscreen)").matches;
+const fullScreen = () => isFull() || matchMedia("(display-mode: fullscreen)").matches;
 
 /**
  * The box of `room`, which fills the screen less its notches, kept steady where `holds` says so.
@@ -38,6 +41,8 @@ export function useSteadyBox(room: RefObject<HTMLElement>, notch: RefObject<HTML
     const el = room.current!;
     let held: Box | null = null;
     let timer = 0;
+    /** Until when every size is taken as it comes. */
+    let changing = 0;
     const read = (): Box => ({ x: el.offsetLeft, y: el.offsetTop, w: el.clientWidth, h: el.clientHeight });
     const use = (next: Box) => {
       if (held && same(held, next)) return;
@@ -54,7 +59,7 @@ export function useSteadyBox(room: RefObject<HTMLElement>, notch: RefObject<HTML
     };
     const measure = () => {
       const now = read();
-      const next = held && holds() ? steady(held, now) : now;
+      const next = held && holds() && performance.now() > changing ? steady(held, now) : now;
       use(next);
       const holding = next.w !== now.w || next.h !== now.h;
       if (holding && !fullScreen()) timer ||= window.setTimeout(giveUp, FOR_GOOD);
@@ -67,7 +72,13 @@ export function useSteadyBox(room: RefObject<HTMLElement>, notch: RefObject<HTML
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     ro.observe(notch.current!);
+    // Either of this and the new size may come first.
+    const stop = onFull(() => {
+      changing = performance.now() + CHANGING;
+      measure();
+    });
     return () => {
+      stop();
       ro.disconnect();
       window.clearTimeout(timer);
     };

@@ -12,6 +12,7 @@ const GOES: Record<keyof Save, boolean> = {
   upgrades: true, second: true, both: true, memory: true, nest: true, loadout: true, lineups: true, heldWith: true, tools: true, puzzles: true, basket: true, long: true, den: true,
   draft: true, way: true, rush: true, met: true, marks: true, name: true, taught: true, barn: true, rival: true, showdown: true,
   trick: false, farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
+  buzz: false, large: false,
 };
 const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof Save)[];
 
