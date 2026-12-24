@@ -4,7 +4,7 @@ import {
   type FlockId, type Game, type Level, type Memories, type NightWork, type Traits,
 } from "../../game";
 import { put } from "../../game/testkit";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { toldOf } from "../flock/Traits";
 import { forgetNight, keepNight, nightText, readNight, yardFor } from "./resume";
 import { afterAny, afterNight, afterPair, pickTrait, readSave, traitsWaiting, type Save } from "./save";

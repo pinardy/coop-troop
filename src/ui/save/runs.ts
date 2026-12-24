@@ -2,7 +2,7 @@ import {
   BASKET_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROWS, WAY_STEPS, WINDING_ID, basketYard, denRun, draftAfter, draftPicking, draftYard, levelById, longNight, newDraft, newWay, readDraft, readWay, wayMove, wayYard,
   type Draft, type Level, type Way,
 } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { whole, type Loose } from "./fits";
 
 // The runs: yards that come one after another until one is lost. All that is different about each of them is here, by the

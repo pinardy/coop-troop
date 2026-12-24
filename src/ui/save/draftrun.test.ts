@@ -3,7 +3,7 @@ import {
   DRAFT_ID, DRAFT_YARDS, HZ, botStep, draftAfter, draftOffer, draftYard, newDraft, newGame, spentBales, step, takeDraft,
   type Draft, type Game,
 } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { draftIn, forgetNight, keepBetween, keepNight, nightText, nightWords, readNight, waitingNight, yardFor, type Yard } from "./resume";
 import { afterNight, bestAt, readSave } from "./save";
 import { codeOf, compare, readCode } from "./savecode";

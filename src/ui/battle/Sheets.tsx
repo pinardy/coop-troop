@@ -3,7 +3,8 @@ import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, 
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { ExtrasChip, ExtrasSheet } from "./ExtrasSheet";
 import { HandicapLine, HandicapsHeld } from "./HandicapSheet";
-import type { Outcome, Theirs } from "./Battle";
+import type { Outcome } from "./outcome";
+import type { Theirs } from "./usePairing";
 import type { FarmHere, Medals, Save } from "../save/save";
 import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";

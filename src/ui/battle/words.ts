@@ -4,7 +4,9 @@ import { LONG_NAME,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
-import type { Outcome, Own, Pair } from "./Battle";
+import type { Own } from "./Battle";
+import type { Outcome } from "./outcome";
+import type { Pair } from "./usePairing";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.

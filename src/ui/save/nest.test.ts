@@ -3,7 +3,7 @@ import {
   FLOCK_ORDER, HATCH_AFTER, HZ, LEVELS, NEST_AFTER, OFFERS, RUSH_ID, act, botStep, chicksOut, costOf, nightWork, newGame, pickLoadout, step,
   type Chicks, type Game, type Nest, type NightWork, type Traits,
 } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { forgetNight, keepNight, nightText, readNight, yardFor } from "./resume";
 import { afterAny, afterNight, afterPair, readSave, type Save } from "./save";
 import { codeOf, readCode } from "./savecode";

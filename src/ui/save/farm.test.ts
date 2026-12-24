@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { DAILY_ID, ENDLESS, FLOCK_ORDER, HZ, LEVELS, LOADOUT, EGG_YARDS, SPECIALS, WHOLE_FARM, botStep, dailyLevel, farmCost, farmed, newGame, pickLoadout, step } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { forgetNight, keepNight, nightText, readNight } from "./resume";
 import { BARN_GIFT, afterNight, build, canBuild, farmHere, inBarn, readSave, unbuild, type Save } from "./save";
 import { codeOf, readCode } from "./savecode";

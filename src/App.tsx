@@ -3,7 +3,8 @@ import { DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPu
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
-import { Battle, type Outcome } from "./ui/battle/Battle";
+import { Battle } from "./ui/battle/Battle";
+import type { Outcome } from "./ui/battle/outcome";
 import { DraftPick } from "./ui/battle/DraftSheet";
 import { WayMap } from "./ui/battle/WayMap";
 import { WayStop } from "./ui/battle/WayStop";

@@ -3,7 +3,8 @@ import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
-import { Battle, type Outcome } from "../battle/Battle";
+import { Battle } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { awaitReply, fromAddress, onMoved, sayMoved, whoseNight, type Has } from "./handoff";
 import { Icon } from "../common/Icon";
 import { Page } from "../common/Page";

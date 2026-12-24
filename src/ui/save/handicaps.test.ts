@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAILY_ID, FLOCK_ORDER, HANDICAP_ORDER, HZ, ROAD, SPECIALS, botStep, handicapped, hardLevel, levelById, newGame, pickLoadout, step, type Game, type HandicapId, type Level } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { goalRows } from "../pages/goals";
 import { forgetNight, keepNight, nightText, nightWords, readNight, type Yard } from "./resume";
 import { HANDICAP_MOST, afterNight, earned, handicapTotal, readSave, type Save } from "./save";

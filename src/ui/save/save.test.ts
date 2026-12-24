@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BASKET_ID, DEN_YARDS, EGG_YARDS, LEVELS, LONG_ID, ROAD, SPECIALS, WINTER, dailyLevel, levelById, longNight, type Level } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { afterNight, bestAt, dayBefore, deeds, flockFor, flockOf, furthest, hatsOf, held, reach, readSave, streakOn, winterWaits, type Save, hasTools, opensTools } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
