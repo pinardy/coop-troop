@@ -16,6 +16,7 @@ import { SPARKS, burn } from "./ember";
 import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
 import { keenly } from "./traits";
 import { workOf } from "./chicks";
+import { isPast } from "./olive";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
 // Powers. A promoted chicken has one, whichever way she was promoted, and it goes off when she is tapped. Each is
@@ -46,6 +47,8 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
   flo: { name: "Doing her rounds", line: "A big mend for everyone in her lane and the lanes either side.", every: 45 },
   maggie: { name: "Clean sweep", line: "Every bucket out of three lanes, and six nails down her own.", every: 45 },
   dolly: { name: "Coo-ee!", line: "Every raider on foot in the lanes beside hers comes over, and trips.", every: 45 },
+  olive: { name: "Mind your heads", line: "A great olive back down her lane and the lanes either side, through everything.", every: 40 },
+  fidget: { name: "Once round the yard", line: "Two big eggs down every lane, and she can be sent off again at once.", every: 45 },
 };
 
 /** The power a bird has now, if she has one. */
@@ -58,11 +61,14 @@ export const firstPower = (kind: FlockId, g?: Game) => Math.round(coolsFor(kind,
 export const powerUp = (b: Bird, g?: Game) => 1 - Math.min(1, b.power / Math.max(1, coolsFor(b.kind, g)));
 
 /** Those who throw one after another: how many throws, how hard, and ticks between them. */
-const VOLLEY: Partial<Record<FlockId, { n: number; dmg: number }>> = { henrietta: { n: 6, dmg: 35 }, pip: { n: 4, dmg: 28 }, maggie: { n: 6, dmg: 25 } };
+const VOLLEY: Partial<Record<FlockId, { n: number; dmg: number }>> = { henrietta: { n: 6, dmg: 35 }, pip: { n: 4, dmg: 28 }, maggie: { n: 6, dmg: 25 }, fidget: { n: 2, dmg: 28 } };
+/** Whose go down every lane, or hers and the two beside it. */
+const rowsOf = (b: Bird) => (b.kind === "pip" ? about(b) : b.kind === "fidget" ? LANES : [b.row]);
 const GAP = 6;
 const STONE = 120;
 const QUILL = 110;
 const BOOT = 100;
+const GREAT_OLIVE = 110;
 const BOOTS = 3;
 /** A power's crow, in squares and seconds, before how much of it gets through and how often they have heard one. */
 const PUSH = 1.6;
@@ -94,7 +100,8 @@ function marks(g: Game, b: Bird): Raider[] {
     case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
     case "dolly": return charmed(g, b);
     case "flo": return [];
-    default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
+    case "olive": return g.raiders.filter((r) => Math.abs(r.row - b.row) <= 1 && isPast(g, r, b.col));
+    default: return inLanes(g, rowsOf(b)).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
   }
 }
 
@@ -182,7 +189,13 @@ export function doPower(g: Game, row: number, col: number): boolean {
     case "dolly":
       charm(g, b);
       break;
-    // Henrietta, Pip and Maggie throw theirs one at a time: see powerStep.
+    case "olive":
+      for (const r of about(b)) loose(g, b, GREAT_OLIVE, r, { back: true, skips: 9, keep: 1 });
+      break;
+    case "fidget":
+      b.legs = 0;
+      break;
+    // Henrietta, Pip, Maggie and Fidget throw theirs one at a time: see powerStep.
   }
   usedPower(g, b);
   return true;
@@ -204,7 +217,7 @@ export function powerStep(g: Game, b: Bird) {
   const since = coolsFor(b.kind, g) - b.power;
   if (volley && since <= volley.n * GAP && since % GAP === 0) {
     b.act = 0;
-    for (const row of b.kind === "pip" ? about(b) : [b.row]) loose(g, b, volley.dmg, row);
+    for (const row of rowsOf(b)) loose(g, b, volley.dmg, row);
   }
   if (!b.power) g.events.push({ type: "powerUp", row: b.row, col: b.col });
 }

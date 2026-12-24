@@ -152,6 +152,8 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (yard.phase !== "play" || e.metaKey || e.ctrlKey || e.altKey) return;
+      // With a Fidget in hand the arrows are for where she is to go.
+      if (yard.ui.trotting && e.key.startsWith("Arrow")) return;
       if (e.key === "ArrowLeft") keys.current.turn(-1);
       else if (e.key === "ArrowRight") keys.current.turn(1);
       else if (e.key.toLowerCase() === "r" && !e.repeat) keys.current.swap("raiders");

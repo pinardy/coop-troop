@@ -23,7 +23,7 @@ const LOTS = 1e6;
 
 export const isBird = among(FLOCK_ORDER);
 const isRaider = among(Object.keys(RAIDERS));
-const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod", "nail"]);
+const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod", "nail", "olive"]);
 const isTool = among(TOOL_ORDER);
 /** Most have no mark. */
 const isMark = (k: unknown) => k === undefined || MARK_ORDER.includes(k as never);
@@ -42,7 +42,7 @@ const RAIDER = makeRaider(spare, "fox", 0, 9);
 const BALE = spare.bales[0];
 const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
 
-const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze");
+const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze", "legs");
 const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0;
 
 // ---- Raiders ----
@@ -80,11 +80,20 @@ const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: []
 // ---- What is in the air or on the grass ----
 
 const fitsLob: Check = (l) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
-const fitsShot: Check = (s) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && fitsLob(s.lob);
+const fitsShot: Check = (s) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && fitsLob(s.lob) && (s.back === undefined || s.back === true);
 const fitsCorn: Check = (d) => like(
   d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }
 ) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
 const fitsBale: Check = (b) => like(b, BALE) && among(["ready", "rolling", "gone"])(b.state);
+
+/** Fidgets on their way, each to a square nobody else is on or bound for. There is no list until one has been sent. */
+function fitsTrots(list: unknown, birds: Game["birds"]): boolean {
+  if (list === undefined) return true;
+  const ok: Check = (t) => like(t, { row: 0, col: 0, t: 0, dur: 0 }) && onGrass(t) && whole(t.dur, 1, 1e4) && whole(t.t, 0, t.dur as number) && isHen(t.bird) && (t.bird as Loose).kind === "fidget";
+  if (!allOf(list, ok)) return false;
+  const all = [...birds, ...(list as NonNullable<Game["trots"]>).map((t) => t.bird)].map((b) => b.row * COLS + b.col);
+  return !list.length || new Set(all).size === all.length;
+}
 
 // ---- What has been counted ----
 
@@ -199,7 +208,7 @@ export function fits(x: unknown, level: Level): x is Game {
   if (!like(x, model) || !like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
   const wave = fitsWave(level);
   return among(["playing", "won", "lost"])(x.status)
-    && allOf(x.birds, isHen) && allOf(x.raiders, fitsRaider(level, !!model.kit))
+    && allOf(x.birds, isHen) && fitsTrots(x.trots, x.birds as Game["birds"]) && allOf(x.raiders, fitsRaider(level, !!model.kit))
     && allOf(x.shots, fitsShot) && allOf(x.drops, fitsCorn)
     && allOf(x.bales, fitsBale) && x.bales.length === ROWS
     && allOf(x.plan, wave) && fitsLength(x.plan.length, model) && whole(x.wave, 0, level.endless ? LOTS : x.plan.length)

@@ -1,7 +1,7 @@
 import type { Game, Level, Raider } from "../core/types";
 import { HZ, ROWS, isWater, sec } from "../core/grid";
 import { hasDifficulty } from "./difficulty";
-import { USED_TO, THROWS } from "../core/numbers";
+import { USED_TO, throwsAhead } from "../core/numbers";
 import { dropCorn } from "../core/corn";
 import { wake } from "../core/yard";
 import { isBig, isStubborn } from "../raiders/basics";
@@ -119,7 +119,7 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
  */
 export function herdsTo(g: Game, r: Raider): number | null {
   if (r.herded || r.haul) return null;
-  const good = (row: number) => g.birds.filter((b) => b.row === row && THROWS[b.kind]).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);
+  const good = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);
   const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < ROWS && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
   return lanes.length ? lanes.reduce((a, b) => (good(b) > good(a) ? b : a)) : null;
 }

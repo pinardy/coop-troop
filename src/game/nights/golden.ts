@@ -20,7 +20,7 @@ export const GOLD_LIES = 25 * HZ;
 export const GOLDEN_NAME: Record<Bird["kind"], string> = {
   goldie: "Golden goose", henrietta: "Sunday brunch", tom: "Barn door", shelly: "Shell scatter", pepper: "", clover: "Honey flood",
   puddles: "Duck and drake", rusty: "Wake-up call", pip: "Chirp chain", ziggy: "Quill volley", duke: "Hayloft drop", dot: "Dust devil", ember: "Bonfire",
-  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball",
+  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball", olive: "The whole jar", fidget: "Egg and spoon race",
 };
 export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   goldie: "Six cobs of corn, at once.",
@@ -39,6 +39,8 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   flo: "Everyone in the yard is mended, all the way, and nothing can hurt them for three seconds.",
   maggie: "Every bucket in front of her in three lanes, and sixteen big nails down her own.",
   dolly: "Nothing hurts her for six seconds. Every raider on foot ahead comes over, and trips.",
+  olive: "Eight big olives back down her lane and the lanes either side.",
+  fidget: "Five big eggs down every lane, and she can be sent off again at once.",
 };
 
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
@@ -149,6 +151,13 @@ export function gild(g: Game, row: number, col: number): boolean {
       b.proof = 6 * HZ;
       charm(g, b, ROWS);
       break;
+    case "olive":
+      b.fury = 8 * GAP;
+      break;
+    case "fidget":
+      b.fury = 5 * GAP;
+      b.legs = 0;
+      break;
   }
   return true;
 }
@@ -162,6 +171,8 @@ export function barrage(g: Game, b: Bird) {
   if (--b.fury % GAP) return;
   b.act = 0;
   b.cd = sec(THROWS[b.kind]!.every);
-  for (const row of b.kind === "pip" ? [b.row, b.row - 1, b.row + 1] : [b.row]) if (row >= 0 && row < ROWS) loose(g, b, BIG_EGG, row);
+  // A Fidget's go down every lane, and Pip's and Olive's down the lanes either side as well.
+  const rows = b.kind === "fidget" ? Array.from({ length: ROWS }, (_, r) => r) : b.kind === "pip" || b.kind === "olive" ? [b.row, b.row - 1, b.row + 1] : [b.row];
+  for (const row of rows) if (row >= 0 && row < ROWS) loose(g, b, BIG_EGG, row, b.kind === "olive" ? { back: true } : {});
 }
 

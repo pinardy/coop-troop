@@ -135,6 +135,11 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";
     return `${ui.dragging ? "Let go in" : "Tap"} a lane to wheel ${b ? FLOCK[b.kind].name : "it"} there.${more}`;
   }
+  if (ui.trotting) {
+    const b = g.birds.find((o) => o.id === ui.trotting);
+    const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap her again to promote." : "";
+    return `${ui.dragging ? "Let go on" : "Tap"} an empty square, and Fidget trots there.${more}`;
+  }
   if (ui.gilding) return ui.gilds ? `${FLOCK[ui.gilds].name}: ${GOLDEN_LINE[ui.gilds]}` : "Tap a chicken to give her the golden cob.";
   if (g.nests) {
     if (g.status !== "playing") return "";

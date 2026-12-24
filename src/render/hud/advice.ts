@@ -15,15 +15,15 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
     ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."],
   ],
   weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
-  magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"]],
+  magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"], ["Olive can hit one that is down behind her.", "olive"]],
   hawk: [
     ["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"],
-    ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."],
+    ["One of Dot's clods brings it down.", "dot"], ["Olive throws back at one that has gone over her.", "olive"], ["Keep a second thrower well back."],
   ],
   badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants three throwers in the lane."]],
   mole: [
     ["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"],
-    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."],
+    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["Olive throws back at it once it is up.", "olive"], ["It comes up in the second square."],
   ],
   wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants everything you have in the lane."]],
   coat: [
@@ -52,9 +52,9 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   raccoon: [["Carries off the first thing it can lift."], ["It cannot lift Tom.", "tom"], ["Rusty's crow makes it drop what it has.", "rusty"], ["See it off and it drops what it has."]],
   reynard: [
     ["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"],
-    ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."],
+    ["Honey makes his dash a short one.", "clover"], ["Fidget can run over to meet him.", "fidget"], ["A bale only knocks him back."],
   ],
-  bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
+  bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."], ["Fidget can follow him from lane to lane.", "fidget"]],
   boreas: [
     ["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"],
     ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."],
@@ -93,8 +93,8 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
         ...(hand.includes("rusty") ? ["Rusty's crow makes it drop what it has."] : []),
       ]
       : ["On its way home with nothing."];
-  if (r.kind === "mole" && !r.under) return ["Up, and behind your throwers.", hand.includes("tom") ? "Tom in the first square holds it up." : "A thrower in the first square can still hit it."];
-  if (r.kind === "hawk" && !r.flying) return ["Down on the grass, and no tougher than a fox."];
+  if (r.kind === "mole" && !r.under) return ["Up, and behind your throwers.", hand.includes("olive") ? "An Olive in the lane is facing the right way for it." : hand.includes("tom") ? "Tom in the first square holds it up." : "A thrower in the first square can still hit it."];
+  if (r.kind === "hawk" && !r.flying) return ["Down on the grass, and no tougher than a fox.", ...(hand.includes("olive") ? ["Olive throws back at it, if it is behind her."] : [])];
   if (r.kind === "toad" && r.leapt && !hand.includes("clover")) return ["It has done its leap, and now has to eat its way through."];
   if (r.wade && r.shift > 0) return ["Her beak is stuck fast.", "Everything does half as much again to her."];
   if (r.wade && r.windup > 0) {

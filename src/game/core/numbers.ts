@@ -18,6 +18,13 @@ export const ENTRY = 9.7;
 /** A bale standing where it should. */
 export const READY: Bale = { state: "ready", x: -0.62 };
 
+/**
+ * A thrower sees whoever is at least this far along her own square, and Olive whoever is not. What she throws starts
+ * out a little further on, so that it does not begin beyond somebody who is only just past her.
+ */
+export const PAST = 0.15;
+export const BACK_FROM = 0.26;
+
 /** What each thrower throws, how hard, and how often (seconds). */
 export const THROWS: Partial<Record<FlockId, { kind: ShotKind; dmg: number; every: number }>> = {
   henrietta: { kind: "egg", dmg: 20, every: 1.4 },
@@ -28,7 +35,12 @@ export const THROWS: Partial<Record<FlockId, { kind: ShotKind; dmg: number; ever
   puddles: { kind: "stone", dmg: 20, every: 1.4 },
   dot: { kind: "clod", dmg: 11, every: 1.6 },
   maggie: { kind: "nail", dmg: 12, every: 1.5 },
+  olive: { kind: "olive", dmg: 45, every: 1.3 },
+  fidget: { kind: "egg", dmg: 16, every: 1.4 },
 };
+
+/** Whether a bird throws at whoever is coming, which is what a lane is counted by. Olive does not. */
+export const throwsAhead = (kind: FlockId) => !!THROWS[kind] && kind !== "olive";
 
 /** Seconds a Shelly takes to dig in. */
 export const SHELLY_DIG = 6;

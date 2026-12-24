@@ -14,6 +14,7 @@ import { sally } from "../nights/siege";
 import { placeTool, turnFence } from "../nights/tools";
 import { promote, rebuild } from "../birds/grow";
 import { doPower } from "../birds/powers";
+import { trot } from "../birds/fidget";
 import { crack, send } from "../puzzles/puzzles";
 import { clearSand, letIn, pickWave, type Laid, PLENTY } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
@@ -47,7 +48,8 @@ export type Act =
   | { k: "sally"; id: number }
   | { k: "post"; row: number }
   | { k: "oil" }
-  | { k: "basket" };
+  | { k: "basket" }
+  | { k: "trot"; row: number; col: number; toRow: number; toCol: number };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
 export function as<T>(g: Game, who: Who, run: () => T): T {
@@ -105,6 +107,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "post": return pointTo(g, a.row);
       case "oil": return fillLamp(g);
       case "basket": return fetchBasket(g);
+      case "trot": return trot(g, a.row, a.col, a.toRow, a.toCol);
       default: return false;
     }
   });

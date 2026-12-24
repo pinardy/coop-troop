@@ -21,6 +21,8 @@ export * from "./birds/ranks";
 export * from "./birds/grow";
 export * from "./birds/powers";
 export * from "./birds/ember";
+export * from "./birds/olive";
+export * from "./birds/fidget";
 export * from "./birds/neighbours";
 export * from "./nights/boons";
 export * from "./nights/belt";

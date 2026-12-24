@@ -133,10 +133,28 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     colors: { body: "#f0a3b8", belly: "#dc7f9a", wing: "#e58fa8", comb: BARN, beak: CARROT, leg: CARROT, tail: "#dc7f9a", eye: INK },
     look: { comb: 0.9, wattle: 1.1, tail: "tuft", spots: CREAM, frills: CREAM },
   },
+  olive: {
+    id: "olive", name: "Olive", breed: "hen", role: "Behind", size: 1,
+    tip: "Olive only throws behind her, at whatever has got past.",
+    blurb: "Never looks where she is throwing. Her olives go back over her shoulder, hard, at whatever has got past her: a mole that comes up by the henhouse, or a hawk that went over. She does nothing at all about what is in front.",
+    cost: 50, recharge: 7, hp: 120,
+    colors: { body: "#e0d9a0", belly: "#c4bb7c", wing: "#7f7f38", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#7f7f38", eye: INK },
+    look: { comb: 0.9, wattle: 0.9, tail: "none", basket: true },
+  },
+  fidget: {
+    id: "fidget", name: "Fidget", breed: "hen", role: "Runner", size: 1,
+    tip: "Fidget throws eggs, and can be sent to another square.",
+    blurb: "Cannot sit still, and need not. Tap her, then any empty square, and she trots over there. Then she wants a breather before she goes again. Throws small eggs down whichever lane she is in, and none on the way.",
+    cost: 100, recharge: 7, hp: 100,
+    colors: { body: "#74abd0", belly: "#578fb5", wing: "#6199c0", comb: BARN, beak: CARROT, leg: CARROT, tail: "#578fb5", eye: INK },
+    look: { comb: 0.6, wattle: 0.6, tail: "tuft", runner: true },
+  },
 };
 
 /** The order they join in, which is the order of the cards. */
-export const FLOCK_ORDER: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly"];
+export const FLOCK_ORDER: readonly FlockId[] = [
+  "goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly", "olive", "fidget",
+];
 
 /**
  * Those a yard may be dealt when it is worked out from a date, a seed or a code. These are the ones there were when the

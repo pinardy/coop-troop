@@ -10,7 +10,7 @@ export interface Upgrade {
   name: string;
   /** What it does, with its number, for the almanac. */
   line: string;
-  /** Where it is only numbers. What the second of Henrietta's, Puddles' and Rusty's do is in the engine. */
+  /** Where it is only numbers. What the second of Henrietta's, Puddles', Rusty's and Fidget's do is in the engine. */
   mods: Partial<Mods>;
 }
 
@@ -31,6 +31,8 @@ export const UPGRADES: Record<FlockId, Upgrade> = {
   flo: { name: "Bigger bandages", line: "Mends 195 health at a time, not 150.", mods: { dmg: 1.3 } },
   maggie: { name: "Stronger magnet", line: "Pulls buckets off from a square and a half further.", mods: { reach: 1.5 } },
   dolly: { name: "Extra stuffing", line: "Takes a third more eating.", mods: { hp: 4 / 3 } },
+  olive: { name: "Strong shoulder", line: "Olives hit 30% harder.", mods: { dmg: 1.3 } },
+  fidget: { name: "Good eye", line: "Eggs hit a quarter harder.", mods: { dmg: 1.25 } },
 };
 
 /** The other one each could have instead. */
@@ -51,6 +53,8 @@ export const SECOND: Record<FlockId, Upgrade> = {
   flo: { name: "Spare aprons", line: "Costs 75 corn, not 100.", mods: { cost: 0.75 } },
   maggie: { name: "Sharp nails", line: "Nails hit a third harder.", mods: { dmg: 4 / 3 } },
   dolly: { name: "Louder frock", line: "Raiders come over from a square further off.", mods: { reach: 1 } },
+  olive: { name: "Job lot", line: "Costs 35 corn, not 50.", mods: { cost: 0.7 } },
+  fidget: { name: "Good shoes", line: "Can be sent again after 8 seconds, not 12.", mods: {} },
 };
 
 /** Both of a bird's, the first first. */

@@ -120,7 +120,7 @@ export function clearSand(g: Game, all: boolean): boolean {
   g.bales = g.bales.map(() => ({ ...READY }));
   if (!all) return true;
   for (const { row, col } of [...g.birds, ...(g.kit?.out ?? [])]) g.events.push({ type: "shoo", row, col, back: 0 });
-  Object.assign(g, { birds: [], shots: [], drops: [], gold: 0, put: [null, null], wet: null, kit: { ...newKit(), dried: (g.kit?.dried ?? 0) + 1 } });
+  Object.assign(g, { birds: [], trots: undefined, shots: [], drops: [], gold: 0, put: [null, null], wet: null, kit: { ...newKit(), dried: (g.kit?.dried ?? 0) + 1 } });
   g.mud = (g.level.terrain?.mud ?? []).map(([r, c]) => [r, c]);
   if (g.level.storm) g.stormClock = sec(g.level.storm.every);
   g.clear = nobody();
@@ -139,7 +139,7 @@ export interface Laid {
 }
 
 /** Who is standing where. A Pepper is as good as gone. */
-export const laidOut = (g: Game): Laid[] => g.birds.filter((b) => b.kind !== "pepper").map(({ kind, row, col, rank }) => ({ kind, row, col, rank }));
+export const laidOut = (g: Game): Laid[] => [...g.birds, ...(g.trots ?? []).map((t) => t.bird)].filter((b) => b.kind !== "pepper").map(({ kind, row, col, rank }) => ({ kind, row, col, rank }));
 
 /** Makes a flock out of whatever was kept, leaving out anything that is not one of ours. The squares are for the yard to judge. */
 export const readLaid = (x: unknown): Laid[] =>

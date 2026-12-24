@@ -14,8 +14,10 @@ import { popcornStep, newPopcorn } from "../nights/popcorn";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, THORNY } from "../birds/grow";
-import { RALLY_TICKS, BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, THROWS, USED_TO, BOOT_REACH } from "./numbers";
+import { RALLY_TICKS, BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, PAST, THROWS, USED_TO, BOOT_REACH, throwsAhead } from "./numbers";
 import { powerStep } from "../birds/powers";
+import { BACK_WALL, slip, throwBack } from "../birds/olive";
+import { trotStep } from "../birds/fidget";
 import { DOLLY_REACH, lure, magnet, nurse, tinTakes } from "../birds/helpers";
 import { earlyRest, emptyPockets, inCompany, readTraits, takesTraits, type Traits } from "../birds/traits";
 import { readChicks, withChicks, type Chicks } from "../birds/chicks";
@@ -64,7 +66,7 @@ import { hurt, loose, settle, spawn, wake } from "./yard";
 const BALE_LINE = -0.3;
 const LOST = -1.05;
 
-const SHOT_SPEED: Record<ShotKind, number> = { egg: 5.6, honey: 5, quill: 8, boot: 0, stone: 6.4, clod: 5, nail: 6.8 };
+const SHOT_SPEED: Record<ShotKind, number> = { egg: 5.6, honey: 5, quill: 8, boot: 0, stone: 6.4, clod: 5, nail: 6.8, olive: 6.2 };
 /** How much of a raider's pace honey takes, and thick honey. */
 const STICKY = 0.5;
 const THICK = 0.72;
@@ -267,7 +269,7 @@ function target(g: Game, row: number, col: number): Raider | null {
   const far = seesTo(g, row, col);
   let best: Raider | null = null;
   for (const r of g.raiders) {
-    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + 0.15 || r.x > far || isHidden(g, r) || lostInCorn(g, r)) continue;
+    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + PAST || r.x > far || isHidden(g, r) || lostInCorn(g, r)) continue;
     if (!best || r.x < best.x) best = r;
   }
   return best;
@@ -395,6 +397,7 @@ function birds(g: Game) {
     if (b.hurt > 0) b.hurt--;
     if (b.proof > 0) b.proof--;
     if (b.balm > 0) b.balm--;
+    if (b.legs) b.legs--;
     inCompany(g, b);
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
@@ -452,6 +455,9 @@ function birds(g: Game) {
         magnet(g, b, mods);
         throwAt(g, b, mods);
         break;
+      case "olive":
+        throwBack(g, b, mods);
+        break;
       default:
         throwAt(g, b, mods);
     }
@@ -483,7 +489,8 @@ function stick(g: Game, r: Raider, by: Doer | undefined) {
 function strike(g: Game, s: Shot, r: Raider) {
   const by = throwerOf(s);
   const onBucket = hurt(g, r, s.dmg, s.kind === "quill", by);
-  if (s.heavy && !isStubborn(r) && r.knock <= 0 && !r.flying && r.landAt === null) {
+  if (s.back && s.heavy) slip(r);
+  else if (s.heavy && !isStubborn(r) && r.knock <= 0 && !r.flying && r.landAt === null) {
     r.knock = sec(KNOCK_EVERY);
     const was = r.x;
     r.x = Math.min(ENTRY, r.x + KNOCK * RAIDERS[r.kind].give);
@@ -520,13 +527,14 @@ function shots(g: Game) {
       thud(g, s);
       return false;
     }
-    s.x += (SHOT_SPEED[s.kind] * gust(g)) / HZ;
-    if (s.x > ENTRY + 0.4) return false;
+    const to = s.back ? -1 : 1;
+    s.x += (to * SHOT_SPEED[s.kind] * gust(g, to)) / HZ;
+    if (s.x > ENTRY + 0.4 || s.x < BACK_WALL) return false;
     // The nearest raider the shot has reached, and not already gone through.
     let struck: Raider | null = null;
     for (const r of g.raiders) {
       if (r.row !== s.row || r.hp <= 0 || r.under || isHopping(r) || s.hit.includes(r.id)) continue;
-      if (s.x >= r.x - 0.05 && s.x <= r.x + 0.75 && (!struck || r.x < struck.x)) struck = r;
+      if (s.x >= r.x - 0.05 && s.x <= r.x + 0.75 && (!struck || r.x * to < struck.x * to)) struck = r;
     }
     if (!struck) return true;
     strike(g, s, struck);
@@ -537,8 +545,8 @@ function shots(g: Game) {
       s.dmg *= s.through;
       return true;
     }
-    // A skimmed stone skips on, with less behind it.
-    if (s.kind !== "stone" || s.hit.length > (s.skips ?? 1)) return false;
+    // A skimmed stone skips on, with less behind it. So does an olive, if it is the great one.
+    if (s.hit.length > (s.kind === "stone" ? s.skips ?? 1 : s.back ? s.skips ?? 0 : 0)) return false;
     s.dmg *= s.keep ?? SKIP;
     return true;
   });
@@ -819,7 +827,7 @@ function sweep(g: Game) {
     if (b.hp > 0 || getsUp(g, b)) continue;
     g.birds.splice(g.birds.indexOf(b), 1);
     g.tally.lost++;
-    if (THROWS[b.kind]) g.tally.eaten[b.row]++;
+    if (throwsAhead(b.kind)) g.tally.eaten[b.row]++;
     emptyPockets(g, b);
     if (g.nests) denAte(g, b);
     g.events.push({ type: "birdDown", row: b.row, col: b.col, kind: b.kind });
@@ -871,6 +879,7 @@ export function step(g: Game) {
   sightStep(g);
   if (g.barrow) barrowStep(g);
   if (g.dog) dogStep(g);
+  if (g.trots) trotStep(g);
   birds(g);
   shots(g);
   raiders(g);

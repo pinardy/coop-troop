@@ -283,6 +283,16 @@ const SFX = {
     tone(c, { wave: "triangle", from: 1500, to: 900, dur: 0.06, gain: 0.08 });
     noise(c, { dur: 0.04, gain: 0.05, filter: 4200, type: "bandpass" });
   },
+  // An olive, over the shoulder: an egg the other way up, and a hollow pop at the end of it.
+  olive: (c) => {
+    tone(c, { wave: "triangle", from: 360, to: 640, dur: 0.09, gain: 0.09 });
+    tone(c, { from: 880, to: 520, at: 0.07, dur: 0.05, gain: 0.07 });
+  },
+  // Running shoes on grass, going away.
+  trot: (c) => {
+    for (let i = 0; i < 6; i++) noise(c, { at: i * 0.085, dur: 0.045, gain: 0.14 - i * 0.017, filter: i % 2 ? 900 : 620, type: "bandpass" });
+    bok(c, 0, 1050, 0.05);
+  },
   // Somebody calling to be looked at.
   cooee: (c) => {
     tone(c, { wave: "triangle", from: 620, to: 600, dur: 0.12, gain: 0.09 });

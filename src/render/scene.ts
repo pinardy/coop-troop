@@ -8,6 +8,7 @@ import { WET_TICKS } from "../game/nights/storm";
 import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
 import { POP_LIES } from "../game/nights/popcorn";
 import { whyNotGild } from "../game/nights/golden";
+import { whyNotStop } from "../game/birds/fidget";
 import { wayFrom, whyNotTool } from "../game/nights/tools";
 import { TIN } from "../game/birds/helpers";
 import { LINE } from "../game/puzzles/puzzles";
@@ -49,6 +50,7 @@ import { boostsOn } from "../game/birds/neighbours";
 import { drawPopcorn } from "./yard/popcorn";
 import { drawAimLane, drawAimUnder, drawCarried } from "./yard/aims";
 import { LampFog } from "./yard/lampfog";
+import { drawRest, drawTrot, inHand, laneOf, markTrots } from "./yard/trot";
 import { dogInHand, laneAt, markDog, yardDog } from "./yard/dog";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
@@ -102,6 +104,8 @@ export interface Ui {
   wheeling?: boolean;
   /** Fern is in hand, waiting for a lane. While she is dragged, `dragging` too. */
   dogging?: boolean;
+  /** The Fidget in hand, by her number, waiting for a square: see yard/trot.ts. While she is dragged, `dragging` too. */
+  trotting?: number | null;
   /** With two playing, the other one. */
   pal?: string;
   /** The raider or the card there is a panel up about. */
@@ -306,6 +310,7 @@ export class Stage {
         const { kind, rank, by } = s.bird;
         drawOut(ctx, g, l, s, BIRD * drawnIn(g, kind).size * (rank ? PROUD : 1), wornBy(kind, by !== g.who), tick);
       }
+      if (g.trots) for (const t of g.trots) if (laneOf(t) === row) drawTrot(ctx, g, l, t, BIRD * (t.bird.rank ? PROUD : 1), tick);
       if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
       if (g.dog && Math.round(g.dog.at) === row) yardDog(ctx, g, l, !!ui.dogging, ui.hud, this.clock);
       if (g.aim) drawAimLane(ctx, g, l, row, this.clock);
@@ -484,6 +489,10 @@ export class Stage {
       this.reached = markBarrow(ctx, g, l, !!ui.wheeling, over?.col === g.barrow.col ? over : null, this.clock);
       drawReach(ctx, l, this.reached, false);
     }
+    if (ui.trotting || g.trots?.length) {
+      this.reached = markTrots(ctx, g, l, inHand(g, ui.trotting), hover, this.clock);
+      drawReach(ctx, l, this.reached, false);
+    }
     if (g.dog && ui.dogging) markDog(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (ui.gilding) {
       // Everyone who could have it, lit.
@@ -568,6 +577,7 @@ export class Stage {
       drawBarrowFront(ctx, x, y, ui.pointer.y * 0.07, 1);
       ctx.restore();
     }
+    if (ui.trotting && ui.pointer && (hover || ui.dragging)) return this.sending(ctx, g, l, ui.pointer, hover, inHand(g, ui.trotting));
     if (ui.dogging && ui.dragging && ui.pointer) return dogInHand(ctx, ui.pointer, this.clock);
     if (ui.tool && ui.pointer) {
       const fits = hover && !whyNotTool(g, ui.tool, hover.row, hover.col);
@@ -590,6 +600,20 @@ export class Stage {
     else ctx.translate(ui.pointer.x, ui.pointer.y + 30);
     ctx.scale(BIRD * def.size, BIRD * def.size);
     drawChicken(ctx, def, idlePose(this.clock, 3));
+    ctx.restore();
+  }
+
+  /** A Fidget in hand, see-through: on the square she would go to, or under the finger that has her. */
+  private sending(ctx: Ctx, g: Game, l: Layout, at: { x: number; y: number }, hover: { row: number; col: number } | null, b: Bird | null) {
+    if (!b || (hover?.row === b.row && hover.col === b.col)) return;
+    const free = hover && !whyNotStop(g, hover.row, hover.col);
+    const size = BIRD * drawnIn(g, b.kind).size * (b.rank ? PROUD : 1);
+    ctx.save();
+    ctx.globalAlpha = free ? 0.6 : 0.4;
+    if (free) ctx.translate(standX(l, hover.col), standY(l, hover.row));
+    else ctx.translate(at.x, at.y + 30);
+    ctx.scale(size, size);
+    drawChicken(ctx, drawnIn(g, b.kind), idlePose(this.clock, 3), undefined, b.rank);
     ctx.restore();
   }
 
@@ -640,6 +664,7 @@ export class Stage {
     const helped = boostsOn(g, b).length;
     if (helped) drawBoosted(ctx, x - 37, y - 2, helped, tick);
     if (cold || (mood === "play" && snapComing(g) && feelsCold(b) && !isWarm(g, b.row, b.col))) drawCold(ctx, x + 36, y - 74 * size, cold);
+    if (b.legs) drawRest(ctx, g, l, b);
     if (b.kind === "shelly") drawMound(ctx, x, y, b.armed, tick);
     // Not until it has got there.
     if (b.tin > 0 && !this.pails.some((p) => p.tx === x + PAIL && p.ty === standY(l, b.row) + 2)) drawPail(ctx, x + PAIL, y + 2, b.tin / TIN);

@@ -66,6 +66,8 @@ const WORK: Record<FlockId, readonly [what: keyof Doings, one: string, more: str
   flo: ["helped", "health mended", "health mended", "it"],
   maggie: ["helped", "bucket pulled off", "buckets pulled off", "them"],
   dolly: ["helped", "raider drawn over", "raiders drawn over", "them"],
+  olive: DAMAGE,
+  fidget: DAMAGE,
 };
 
 /**

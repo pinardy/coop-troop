@@ -79,7 +79,7 @@ type Of<K extends GameEvent["type"]> = Extract<GameEvent, { type: K }>;
 type At = Show & { x: number; y: number };
 
 const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | void } = {
-  throw: (e) => e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : "egg",
+  throw: (e) => e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : e.kind === "olive" ? "olive" : "egg",
   hit: (e, { P, x, y }) => {
     if (e.kind === "honey") P.drops(x + 8, y - 44, "#f0b840", 6);
     else if (e.kind === "quill" || e.kind === "nail") P.spark(x + 8, y - 44, 9);
@@ -87,6 +87,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
       P.spark(x + 8, y - 52, 10);
       P.shards(x + 8, y - 52, [CREAM, CREAM_DEEP], 3);
     } else if (e.kind === "clod") P.shards(x + 8, y - 44, [SOIL, "#5a3b22"], 6);
+    else if (e.kind === "olive") P.shards(x + 40, y - 44, ["#8fa445", "#5f7030", BARN], 6);
     else {
       P.splat(x + 14, y - 44, 7);
       P.shards(x + 8, y - 44, [CREAM, CREAM_DEEP], 3);
@@ -472,6 +473,14 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   letGo: (_, { P, x, y }) => {
     P.dust(x, y, CREAM_DEEP, 8);
     P.ring(x, y - 20, 40, STRAW, 0, 18);
+    return "land";
+  },
+  trot: (_, { P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 7);
+    return "trot";
+  },
+  trotted: (_, { P, x, y }) => {
+    P.dust(x, y, CREAM_DEEP, 5);
     return "land";
   },
   madeOff: (_, { l, P, x, y }) => {

@@ -268,6 +268,10 @@ const YOURS: [string, string, Draw][] = [
     ctx.scale(1.3, 1.3);
     drawDog(ctx, { how: "alert", t: 0 });
   }],
+  ["Olive and Fidget", "Olive throws behind her, at what has got past. Tap Fidget, then a square, and she trots there.", (ctx) => {
+    hen(ctx, "olive", 34, 92, 0.6);
+    hen(ctx, "fidget", 76, 97, 0.6);
+  }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {
     hen(ctx, "goldie", 40, 95, 0.72, { eye: "happy" });
@@ -425,6 +429,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
   ["Send Fern", "Her, then a lane. Or drag", "", <Key>D</Key>],
+  ["Move Fidget", "Her, then a square. Or drag", "", <><Key>M</Key>, then <Key>Enter</Key></>],
   ["Turn the signpost", "Tap the hedge end of a lane", "", <><Key>↑</Key> <Key>↓</Key></>],
   ["Fill the lantern, fetch the basket", "Tap it", "", <Key>O</Key>],
   ["Dens: send her out, or call her home", "Her, then the button", "", <Key>R</Key>],

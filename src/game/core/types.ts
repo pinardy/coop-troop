@@ -15,6 +15,7 @@ import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
+import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
 import type { Wade } from "../raiders/basics";
 import type { Rival, RivalGoes, RivalPlan } from "../raiders/rival";
@@ -49,6 +50,9 @@ export interface Look {
   apron?: boolean;
   magnet?: boolean;
   frills?: string;
+  /** A basket of olives on her back, or long legs with running shoes at the end of them and a band round her head. */
+  basket?: boolean;
+  runner?: boolean;
 }
 
 /** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
@@ -62,12 +66,13 @@ export interface ChickenDef {
   young?: number;
 }
 
-export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
+export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember"
+  | "flo" | "maggie" | "dolly" | "olive" | "fidget";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
   | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
-export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
+export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail" | "olive";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
 
@@ -152,6 +157,8 @@ export interface Bird {
   /** Maggie: ticks until her magnet is ready, and what the bucket in front of her can still take. */
   pull: number;
   tin: number;
+  /** Fidget: ticks before she can be sent somewhere else. Nobody has it who has not been: see birds/fidget.ts. */
+  legs?: number;
 }
 
 export interface Raider {
@@ -291,6 +298,8 @@ export interface Shot {
   from?: number;
   /** What kind she is, as she may be gone by the time it lands. */
   thrower?: FlockId;
+  /** Thrown towards the henhouse, over a shoulder: see birds/olive.ts. */
+  back?: true;
 }
 
 export interface Corn {
@@ -663,6 +672,7 @@ export type GameEvent =
   | { type: "scorch"; row: number; x: number }
   | { type: "lift"; row: number; col: number }
   | { type: "letGo"; row: number; col: number }
+  | { type: "trot" | "trotted"; row: number; col: number }
   | { type: "madeOff"; row: number; x: number }
   | { type: "charge"; row: number; x: number }
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
@@ -747,6 +757,8 @@ export interface Game {
   barrow: Barrow | null;
   /** The popcorn still to come, on a night that has any: see popcorn.ts. */
   pop: Popcorn | null;
+  /** Fidgets on their way from one square to another, once one has been sent. They are in no square, and not in `birds`: see birds/fidget.ts. */
+  trots?: Trot[];
   /** With two playing: whose corn and cards `corn` and `recharge` are just now, and the other's. See pair.ts. */
   who: Who;
   mate: Purse | null;
