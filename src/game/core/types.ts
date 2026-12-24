@@ -48,6 +48,8 @@ export interface Look {
   apron?: boolean;
   magnet?: boolean;
   frills?: string;
+  /** An umbrella in one wing, and wellingtons of this colour. */
+  wellies?: string;
 }
 
 /** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
@@ -61,7 +63,7 @@ export interface ChickenDef {
   young?: number;
 }
 
-export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
+export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly" | "brolly";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
   | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
@@ -634,6 +636,9 @@ export type GameEvent =
   | { type: "hush"; row: number; x: number }
   | { type: "slide"; row: number; x: number; back: boolean }
   | { type: "snap"; what: "coming" | "on" | "over" }
+  | { type: "flood"; what: "coming" | "on" | "over"; rows: number[] }
+  | { type: "brolly"; row: number; col: number }
+  | { type: "cloudburst"; rows: number[] }
   | { type: "singe"; row: number; x: number }
   | { type: "tool"; row: number; col: number; kind: ToolId }
   | { type: "toolDown"; row: number; col: number; kind: ToolId }

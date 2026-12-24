@@ -63,8 +63,8 @@ describe("a save as a code", () => {
 
   it("is laid beside what is here", () => {
     const lines = compare(fresh, full);
-    expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 20, of: 20 });
-    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 72, of: 72 });
+    expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 25, of: 25 });
+    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 87, of: 87 });
     expect(lines.length).toBe(11);
     // With nothing done on either side there is still something to look at.
     expect(compare(fresh, fresh).map((l) => l.what)).toEqual(["Nights held", "Stars"]);

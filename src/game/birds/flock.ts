@@ -133,10 +133,21 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     colors: { body: "#f0a3b8", belly: "#dc7f9a", wing: "#e58fa8", comb: BARN, beak: CARROT, leg: CARROT, tail: "#dc7f9a", eye: INK },
     look: { comb: 0.9, wattle: 1.1, tail: "tuft", spots: CREAM, frills: CREAM },
   },
+  brolly: {
+    id: "brolly", name: "Brolly", breed: "hen", role: "Shelter", size: 1,
+    tip: "Brolly keeps the squares round her dry, and shoos raiders back a step.",
+    blurb: "Has never once been caught in the rain. She can be put down in a flood, and in one she keeps the eight squares round her dry. Wet or dry, whatever walks up to her gets an umbrella in the face, and goes back a step.",
+    cost: 75, recharge: 10, hp: 220,
+    colors: { body: "#8fa6bf", belly: "#dfe6ea", wing: "#6f89a5", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#6f89a5", eye: INK },
+    look: { comb: 0.8, wattle: 0.8, tail: "tuft", wellies: LEAF },
+  },
 };
 
 /** The order they join in, which is the order of the cards. */
-export const FLOCK_ORDER: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly"];
+export const FLOCK_ORDER: readonly FlockId[] = [
+  "goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly",
+  "brolly",
+];
 
 /**
  * Those a yard may be dealt when it is worked out from a date, a seed or a code. These are the ones there were when the

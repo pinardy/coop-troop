@@ -19,7 +19,7 @@ import { ENTRY, THROWS } from "./numbers";
 // ---- Birds ----
 
 /** How long after she is put down a bird first does her thing. */
-const firstGo = (kind: FlockId) => (kind === "goldie" ? sec(6) : kind === "rusty" ? sec(1) : kind === "flo" ? sec(1.5) : THROWS[kind] ? sec(0.5) : 0);
+const firstGo = (kind: FlockId) => (kind === "goldie" ? sec(6) : kind === "rusty" || kind === "brolly" ? sec(1) : kind === "flo" ? sec(1.5) : THROWS[kind] ? sec(0.5) : 0);
 
 /** Stands a bird on a square, however she was come by. The caller has checked that she can go there and paid for her. */
 export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 0): Bird {

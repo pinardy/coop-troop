@@ -141,8 +141,8 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     const l = yard.layout;
     // Mud that has come since the backdrop was painted goes on square by square.
     const muddy = !!level.storm || !!g.kit;
-    if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, isCold(level), isHarvestYard(level)))) {
-      backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, isCold(level), isHarvestYard(level));
+    if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, isCold(level), isHarvestYard(level), !!level.flood))) {
+      backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, isCold(level), isHarvestYard(level), !!level.flood);
       paintedFor = l;
       dried = g.kit?.dried ?? 0;
     }

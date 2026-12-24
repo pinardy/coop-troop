@@ -1,7 +1,7 @@
 import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
-  WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
+  WINTER, HARVEST, SPRING, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
   readTools, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type ToolId, type Memories,
   type TraitId, type Nest, type RivalRecord,
@@ -278,6 +278,9 @@ export const reach = (save: Save) => Math.min(ROAD.length, held(save) + 1);
 export const winterWaits = (save: Save) => LEVELS.every((l) => save.stars[l.id]) && !WINTER.some((l) => save.stars[l.id]);
 /** The same of the harvest, once the winter has been held as well. */
 export const harvestWaits = (save: Save) => [...LEVELS, ...WINTER].every((l) => save.stars[l.id]) && !HARVEST.some((l) => save.stars[l.id]);
+
+/** And of the spring, once all twenty have. */
+export const springWaits = (save: Save) => [...LEVELS, ...WINTER, ...HARVEST].every((l) => save.stars[l.id]) && !SPRING.some((l) => save.stars[l.id]);
 
 /** The furthest night held. Nights can be held in any order, so there may be some before it that have not been. */
 export const furthest = (save: Save) => ROAD.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);

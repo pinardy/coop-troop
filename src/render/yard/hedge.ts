@@ -97,7 +97,7 @@ export class Hedge {
   /** `copy` puts a kept picture on the screen at a place in the yard's units. False if there was no room to keep it. */
   draw(ctx: Ctx, g: Game, l: Layout, clock: number, copy: (x: number, y: number, what: Subject) => boolean) {
     if (!this.shown.some(Boolean)) return;
-    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level));
+    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level), !!g.level.flood);
     const moves = lively();
     // On the edge of the leaves, or as near as there is room for.
     const edge = Math.min(l.sw - 34, l.fx + COLS * CELL + 104);

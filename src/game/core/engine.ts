@@ -1,13 +1,14 @@
 import type { Bird, Challenge, Corn, FlockId, Game, Level, Raider, Shot, ShotKind, Wave } from "./types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { emberStep, quickened } from "../birds/ember";
+import { coveredFrom, snapStep } from "../birds/brolly";
 import { coldStep, numb, skids, slides, slips, warmedBy } from "../nights/cold";
 import { RAIDERS } from "../raiders/raiders";
 import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "./grid";
 import { makePlan, seedFor } from "../nights/plan";
 import { between, next } from "./rng";
 import { barrowStep, newBarrow } from "../nights/barrow";
-import { inBarrow, rolling, flatten, birdAt, groundFor, isMud } from "./ground";
+import { inBarrow, rolling, flatten, birdAt, groundFor, isFlooded, isMud } from "./ground";
 import { beltStep } from "../nights/belt";
 import { dogStep, newDog, takesDog } from "../nights/dog";
 import { popcornStep, newPopcorn } from "../nights/popcorn";
@@ -31,7 +32,7 @@ import { hedgehog, newt, spill } from "../raiders/tricks";
 import { dropBounty, endlessWave, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
 import { aimStep, newAim } from "../nights/aims";
-import { floodStep, newFlood } from "../nights/flood";
+import { WADING, bobbing, driedBy, floodStep, isWading, newFlood } from "../nights/flood";
 import { gateStep, newGate } from "../nights/gate";
 import { newPedlar, pedlarStep } from "../nights/pedlar";
 import { newSiege, siegeStep } from "../nights/siege";
@@ -359,6 +360,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   if (!aim) return;
   credit(g, litBy(g, b, aim), "helped");
   credit(g, warmedBy(g, b), "helped");
+  if (g.flood) credit(g, driedBy(g, b), "helped");
   // Now that she has something to throw at, whoever is standing next to her counts.
   mods = withNeighbours(g, b, mods, true);
   const dmg = weight * mods.dmg;
@@ -396,7 +398,7 @@ function birds(g: Game) {
     inCompany(g, b);
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
-    if (b.cd > 0 && !numb(g, b)) b.cd--;
+    if (b.cd > 0 && !numb(g, b) && !bobbing(g, b)) b.cd--;
     if (b.rank) powerStep(g, b);
     if (b.rally > 0 && b.rally-- % 2 && b.cd > 0) b.cd--;
     if (b.cd > 0 && quickened(g, b)) b.cd--;
@@ -418,6 +420,11 @@ function birds(g: Game) {
         g.events.push({ type: "lay", x: mid, y: b.row + 0.4 });
         break;
       case "shelly":
+        // Under water she neither digs nor goes off, and the hole she had begun fills in.
+        if (isFlooded(g, b.row)) {
+          if (!b.armed) b.age = Math.max(0, b.age - 2);
+          break;
+        }
         if (!b.armed && b.age >= sec(SHELLY_DIG * mods.pace)) {
           b.armed = true;
           g.events.push({ type: "armed", row: b.row, col: b.col });
@@ -442,6 +449,9 @@ function birds(g: Game) {
         break;
       case "tom":
       case "dolly":
+        break;
+      case "brolly":
+        snapStep(g, b, mods);
         break;
       case "flo":
         nurse(g, b, mods);
@@ -632,7 +642,7 @@ function walk(g: Game, r: Raider, stuck: number) {
   if (!meal && g.kit && atTool(g, r, stuck)) return;
   if (!meal) {
     r.windup = 0;
-    const wading = isMud(g, r.row, Math.floor(r.x)) ? 0.5 : 1;
+    const wading = isMud(g, r.row, Math.floor(r.x)) || isWading(g, r) ? WADING : 1;
     const step = (def.speed * stuck * wading) / HZ;
     r.x -= step;
     r.stride += step * 14;
@@ -646,7 +656,7 @@ function walk(g: Game, r: Raider, stuck: number) {
     g.events.push({ type: "swat", row: meal.row, col: meal.col });
   } else if (--r.biteCd <= 0) {
     r.biteCd = Math.round(sec(def.biteEvery) / stuck);
-    if (!meal.proof) meal.hp -= tinTakes(meal, biteOn(g, meal, def.bite));
+    if (!meal.proof) meal.hp -= tinTakes(meal, coveredFrom(g, meal, biteOn(g, meal, def.bite)));
     meal.hurt = 8;
     if (meal.kind === "tom") credit(g, meal, "helped");
     spoil(g, meal.id);
@@ -854,7 +864,8 @@ export function step(g: Game) {
   // Nor does anything catch fire there before a raid is on.
   if (g.harvest && (!g.sand || isOut(g))) harvestStep(g);
   if (g.weather) weatherStep(g);
-  if (g.flood) floodStep(g);
+  // Nor does the river come up.
+  if (g.flood && (!g.sand || isOut(g))) floodStep(g);
   sightStep(g);
   if (g.barrow) barrowStep(g);
   if (g.dog) dogStep(g);

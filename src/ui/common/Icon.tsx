@@ -262,6 +262,14 @@ const PICTURES = {
       <path d="M8 14.4h8M12 18.4v3.4" {...line(CUT, 2)} />
     </>
   ),
+  /** A daffodil, with a leaf to each side. */
+  spring: (
+    <>
+      <path d="M12 12v10.6M12 22.4c-.6-4.2-2.6-6.4-6.4-7M12 22.4c.6-4.2 2.6-6.4 6.4-7" {...line(BODY, 2.3)} />
+      {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} transform={`rotate(${a} 12 8.4)`} d="M12 8.4C9.4 6 9.8 3 12 .8c2.2 2.2 2.6 5.2 0 7.6z" fill={GOLD} />)}
+      <circle cx="12" cy="8.4" r="2.9" fill={RED} />
+    </>
+  ),
   /** Two paths that cross, one over the other. */
   cross: (
     <>

@@ -1,6 +1,6 @@
 import {
-  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SPELL, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
-  readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type FlockId, type Game, type Level, type Traits,
+  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SPELL, TOOL_ORDER, WEATHER_WARNING, makeRaider, newFlood, newGame, newHarvest, newKit,
+  newWeather, noDoings, readChicks, readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type FlockId, type Game, type Level, type Traits,
 } from "../../game";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
@@ -128,6 +128,13 @@ function fitsHarvest(h: unknown, level: Level): boolean {
 const fitsWeather = (w: unknown, level: Level) => like(w, newWeather(level, 1)) && whole(w.seed, ...SEED) && whole(w.n, 0, LOTS) && whole(w.t, 0, sec(WEATHER_WARNING + SPELL))
   && Math.abs(w.way as number) === 1 && whole(w.wave, 0, level.endless ? LOTS : level.waves) && whole(w.after, 0, 1e4);
 
+/** The river in none but the lanes it goes into, and not on its way into some while it is still in others. */
+function fitsFlood(f: unknown, level: Level): boolean {
+  if (!like(f, newFlood(level, 1))) return false;
+  const lanes: Check = (list) => allOf(list, (row) => level.flood!.lanes.includes(row as number)) && new Set(list).size === list.length;
+  return lanes(f.under) && lanes(f.coming) && lanes(f.was) && !((f.under as unknown[]).length && (f.coming as unknown[]).length) && whole(f.clock, 0, LOTS) && whole(f.seed, ...SEED);
+}
+
 const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
 
 /** Those parts, each there on just the nights that a new yard has it. A mate is only for two, and so is a team. */
@@ -142,6 +149,7 @@ const SOME = {
   marks: (x, _, model) => like(x.marks, model.marks!) && allOf(x.marks.met, (k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, LOTS),
   harvest: (x, level) => fitsHarvest(x.harvest, level),
   weather: (x, level) => fitsWeather(x.weather, level),
+  flood: (x, level) => fitsFlood(x.flood, level),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

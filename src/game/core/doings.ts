@@ -61,6 +61,7 @@ function helpWords(g: Game, kind: FlockId, n: number): string {
     case "flo": return `mended ${count(n)}`;
     case "maggie": return some(n, "bucket pulled off", "buckets pulled off");
     case "dolly": return `drew ${count(n)} over`;
+    case "brolly": return some(n, "throw kept dry", "throws kept dry");
     default: return "";
   }
 }

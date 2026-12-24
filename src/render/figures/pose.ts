@@ -106,6 +106,13 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Re
         return { ...base, rot: -0.12 + 0.3 * (1 - k), hx: 2 + 5 * (1 - k), wing: 2.6 - 2.2 * (1 - k), wingExt: 1.3, beak: k * 0.6, eye: "angry" };
       }
       return base;
+    case "brolly":
+      if (b.act < 30) {
+        // Out it comes, all at once, and back over her shoulder a good deal more slowly.
+        const k = b.act < 5 ? (b.act + 1) / 5 : 1 - Math.max(0, b.act - 14) / 16;
+        return { ...base, brolly: k, rot: 0.05 + 0.12 * k, hx: 2 + 3 * k, wing: -0.4 + 3 * k, wingExt: 1.05, beak: k * 0.5, eye: "angry" };
+      }
+      return base;
     case "ember":
       if (b.act < 24) {
         // Fanning the coals: the wing goes, and she leans over them.

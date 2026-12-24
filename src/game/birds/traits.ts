@@ -72,6 +72,7 @@ export const OFFERS: Record<FlockId, readonly TraitId[]> = {
   flo: ["early", "steady", "keen"],
   maggie: ["steady", "keen", "sport"],
   dolly: ["pockets", "early", "keen"],
+  brolly: ["early", "company", "steady"],
 };
 
 /**

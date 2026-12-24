@@ -13,6 +13,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { isHidden } from "../raiders/winter";
 import { headsUp, lostInCorn } from "../nights/harvest";
 import { SPARKS, burn } from "./ember";
+import { pressing, takeCover } from "./brolly";
 import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
 import { keenly } from "./traits";
 import { workOf } from "./chicks";
@@ -46,6 +47,7 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
   flo: { name: "Doing her rounds", line: "A big mend for everyone in her lane and the lanes either side.", every: 45 },
   maggie: { name: "Clean sweep", line: "Every bucket out of three lanes, and six nails down her own.", every: 45 },
   dolly: { name: "Coo-ee!", line: "Every raider on foot in the lanes beside hers comes over, and trips.", every: 45 },
+  brolly: { name: "Everybody under", line: "Nothing can hurt her or anyone in the squares round her for three seconds.", every: 45 },
 };
 
 /** The power a bird has now, if she has one. */
@@ -94,6 +96,7 @@ function marks(g: Game, b: Bird): Raider[] {
     case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
     case "dolly": return charmed(g, b);
     case "flo": return [];
+    case "brolly": return pressing(g, b);
     default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
   }
 }
@@ -181,6 +184,9 @@ export function doPower(g: Game, row: number, col: number): boolean {
       break;
     case "dolly":
       charm(g, b);
+      break;
+    case "brolly":
+      takeCover(g, b);
       break;
     // Henrietta, Pip and Maggie throw theirs one at a time: see powerStep.
   }

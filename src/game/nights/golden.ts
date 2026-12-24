@@ -5,6 +5,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS, SHELLY_DIG, THROWS } from "../core/numbers";
 import { credit, spoil } from "../core/doings";
 import { BLAZE, BONFIRE, burn } from "../birds/ember";
+import { cloudburst } from "../birds/brolly";
 import { charm, matron, pullOff, tinned } from "../birds/helpers";
 import { birdAt, groundFor } from "../core/ground";
 import { dropCorn } from "../core/corn";
@@ -20,7 +21,7 @@ export const GOLD_LIES = 25 * HZ;
 export const GOLDEN_NAME: Record<Bird["kind"], string> = {
   goldie: "Golden goose", henrietta: "Sunday brunch", tom: "Barn door", shelly: "Shell scatter", pepper: "", clover: "Honey flood",
   puddles: "Duck and drake", rusty: "Wake-up call", pip: "Chirp chain", ziggy: "Quill volley", duke: "Hayloft drop", dot: "Dust devil", ember: "Bonfire",
-  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball",
+  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball", brolly: "Cloudburst",
 };
 export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   goldie: "Six cobs of corn, at once.",
@@ -39,6 +40,7 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   flo: "Everyone in the yard is mended, all the way, and nothing can hurt them for three seconds.",
   maggie: "Every bucket in front of her in three lanes, and sixteen big nails down her own.",
   dolly: "Nothing hurts her for six seconds. Every raider on foot ahead comes over, and trips.",
+  brolly: "Rain on every raider in the yard. They are washed back up their lanes, and any flood goes down.",
 };
 
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
@@ -148,6 +150,9 @@ export function gild(g: Game, row: number, col: number): boolean {
       b.hp = b.maxHp;
       b.proof = 6 * HZ;
       charm(g, b, ROWS);
+      break;
+    case "brolly":
+      cloudburst(g, b, about);
       break;
   }
   return true;

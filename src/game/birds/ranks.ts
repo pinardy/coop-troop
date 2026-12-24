@@ -67,6 +67,10 @@ export const RANKS: Partial<Record<FlockId, readonly [Promotion, Promotion]>> = 
     { name: "Well padded", line: "More than twice as sturdy", mods: { hp: 2.2 } },
     { name: "Head turner", line: "Draws them from further, and they trip", mods: { hp: 1.5, reach: 1.5 } },
   ],
+  brolly: [
+    { name: "Quick catch", line: "Snaps it open far more often, and harder", mods: { pace: 0.6, dmg: 1.5, hp: 1.5 } },
+    { name: "Big umbrella", line: "A quarter off every bite round her", mods: { hp: 1.5 } },
+  ],
 };
 
 export const rankMods = (kind: FlockId, rank: Rank = 1): Partial<Mods> => (rank && RANKS[kind]?.[rank - 1].mods) || {};
