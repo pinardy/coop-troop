@@ -7,6 +7,7 @@ import { RANKS, promotePrice, rebuildPrice, whyNotPromote, whyNotRebuild } from 
 import { feetY } from "../yard/barrow";
 import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { drawRosette, rosetteOf } from "../figures/chicken";
+import { drawnIn } from "../figures/chicks";
 import { CELL, inRect, standX, standY, type Layout, type Rect } from "../layout";
 import { text } from "../text";
 import { drawCorn, fillRound, roundRect } from "../yard/things";
@@ -100,7 +101,7 @@ export function drawBaleTag(ctx: Ctx, g: Game, l: Layout, row: number) {
 /** Her rosette again, over the fog, or a promoted bird out there would look like any other. */
 export function rosetteInFog(ctx: Ctx, g: Game, l: Layout, b: Bird, scale: number) {
   if (!b.rank || b.col + 0.9 < fogAt(g, b.row)) return;
-  const at = rosetteOf(FLOCK[b.kind].breed);
+  const at = rosetteOf(drawnIn(g, b.kind));
   ctx.globalAlpha = 0.85;
   drawRosette(ctx, standX(l, b.col) + at.x * scale, feetY(g, l, b) + at.y * scale, at.r * scale, b.rank);
   ctx.globalAlpha = 1;

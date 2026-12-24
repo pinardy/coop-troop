@@ -1,6 +1,6 @@
-import type { BeltCard, FlockId, Game } from "../../game/core/types";
+import type { BeltCard, FlockDef, Game } from "../../game/core/types";
 import { BELT_SLIDE } from "../../game/nights/belt";
-import { FLOCK } from "../../game/birds/flock";
+import { drawnIn } from "../figures/chicks";
 import { HZ } from "../../game/nights/levels";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
 import { cardBird, cardKey } from "./card";
@@ -74,28 +74,28 @@ export class BeltView {
     ctx.clip();
     ctx.drawImage(canvas, px(belt.x) - (px(this.run) % Math.max(1, px(PLANK))), top);
     g.belt.forEach((card, i) => {
-      if (card.id !== picked) this.card(ctx, belt, card, i, false, keys, k);
+      if (card.id !== picked) this.card(ctx, belt, card, drawnIn(g, card.kind), i, false, keys, k);
     });
     // The one in hand last, so nothing sliding up behind her covers her.
     const hand = g.belt.findIndex((c) => c.id === picked);
     if (hand >= 0) {
       const card = g.belt[hand];
-      this.card(ctx, belt, card, hand, true, keys, k);
+      this.card(ctx, belt, card, drawnIn(g, card.kind), hand, true, keys, k);
       const r = cardRect(belt, card);
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      cardBird(ctx, card.kind, frameAt(r.x, r.y + 6), SIZE, clock);
+      cardBird(ctx, card.kind, frameAt(r.x, r.y + 6), SIZE, clock, 1, drawnIn(g, card.kind));
     }
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ends(ctx, belt);
     ctx.restore();
   }
 
-  private card(ctx: Ctx, belt: Rect, c: BeltCard, i: number, picked: boolean, keys: boolean, k: number) {
+  private card(ctx: Ctx, belt: Rect, c: BeltCard, def: FlockDef, i: number, picked: boolean, keys: boolean, k: number) {
     const px = (n: number) => Math.round(n * k);
     const r = cardRect(belt, c);
     const x = px(r.x);
     const y = px(r.y + (picked ? 6 : 0));
-    ctx.drawImage(this.keep(`${c.kind} ${picked} ${wornBy(c.kind)}`, CARD_W, CARD_H + 3, k, (pen) => face(pen, c.kind, picked)), x, y);
+    ctx.drawImage(this.keep(`${c.kind} ${def.young} ${picked} ${wornBy(c.kind)}`, CARD_W, CARD_H + 3, k, (pen) => face(pen, def, picked)), x, y);
     if (keys && i < 9) ctx.drawImage(this.keep(`key ${i}`, 18, 18, k, (pen) => cardKey(pen, 9, 9, i + 1)), x + px(3), y + px(3));
   }
 
@@ -135,12 +135,12 @@ export class BeltView {
 }
 
 /** A card at the origin. Nothing here has a price, so it says what she does instead. A picked bird moves, so she is drawn live. */
-function face(pen: Ctx, kind: FlockId, picked: boolean) {
+function face(pen: Ctx, def: FlockDef, picked: boolean) {
   fillRound(pen, 0, 3, CARD_W, CARD_H, 11, "rgba(20,8,2,0.4)");
   fillRound(pen, 0, 0, CARD_W, CARD_H, 11, picked ? STRAW : CREAM_DEEP);
   fillRound(pen, 4, 4, CARD_W - 8, CARD_H - 27, 8, CREAM);
-  text(pen, FLOCK[kind].role, CARD_W / 2, CARD_H - 6, 18, INK, "center", 600, 0);
-  if (!picked) cardBird(pen, kind, frameAt(0, 0), SIZE);
+  text(pen, def.role, CARD_W / 2, CARD_H - 6, 18, INK, "center", 600, 0);
+  if (!picked) cardBird(pen, def.id, frameAt(0, 0), SIZE, 0, 1, def);
 }
 
 /** The post the front card stops at, and the striped hatch the cards come out of. */

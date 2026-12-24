@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, readTrick, takesTrick, teachDog, type TrickId, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId, nightWork, type NightWork, type Traits, weathered, weatherFor,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, readTrick, takesTrick, teachDog, type TrickId, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId, nightWork, type NightWork, type Traits, weathered, weatherFor, bringChicks, chicksOut, takesTraits, type Chick,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -19,6 +19,7 @@ import { handFor, type LiveYard, type Phase } from "./hand";
 import { coarse } from "../common/stage";
 import { LinkLine } from "../together/Rejoin";
 import { VersusBrief, VersusOver } from "../together/VersusSheets";
+import { ChicksHereCtx } from "../flock/chicksHere";
 import type { Going, Night } from "../save/resume";
 import type { FarmHere } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
@@ -151,6 +152,10 @@ interface Props extends Before {
   both?: readonly FlockId[];
   /** The traits of those who have one. */
   traits?: Traits;
+  /** The chicks out of the nest, as they are just now, what to do when one is to come along or to stay at home, and whoever has hatched or grown up tonight. */
+  chicks?: readonly Chick[];
+  onChick?(kind: FlockId, along: boolean): void;
+  newChicks?: readonly Chick[];
   /** Stars to spend on the flock, once this night has brought in enough for an upgrade, or 0. */
   spend: number;
   /** The cards taken last time. */
@@ -216,7 +221,7 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, auto, fast, slow,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [], onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, auto, fast, slow,
   best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
@@ -282,7 +287,7 @@ export function Battle({
   // A new night, or the same one again.
   useMemo(() => {
     const old = run === 0 ? from : undefined;
-    const g = old ? Object.assign(old.g, { level }) : newGame(level, pair ? pair.seed : (Date.now() & 0x7fffffff) ^ (run * 7919), { upgrades, second, both, traits });
+    const g = old ? Object.assign(old.g, { level }) : newGame(level, pair ? pair.seed : (Date.now() & 0x7fffffff) ^ (run * 7919), { upgrades, second, both, traits, chicks: chicksOut(chicks) });
     if (level.stand && !old) for (const a of yard.stood) act(g, a);
     sand?.begin(g);
     if (pair) {
@@ -316,6 +321,7 @@ export function Battle({
   yard.g.autoCollect = auto;
   // Until the night begins. In the sandbox she does whatever she was last asked to.
   if (phase === "brief") teachDog(yard.g, trick);
+  if (phase === "brief" && takesTraits(level)) bringChicks(yard.g, traits, chicksOut(chicks));
 
   useEffect(() => {
     startMusic((level.endless && !sand) || level.rush ? "boss" : level.den ? "henhouse" : TUNE[level.time]);
@@ -687,6 +693,7 @@ export function Battle({
   const { g } = yard;
   const told = { about: { level, hard, streak, kept, own, pair }, game: g, before, onAgain: again, onExit };
   return (
+    <ChicksHereCtx.Provider value={{ out: yard.g.chicks, all: chicks, onAlong: onChick, news: newChicks }}>
     <div className="battle">
       <canvas
         ref={canvasRef}
@@ -748,5 +755,6 @@ export function Battle({
       {pair && !pair.gone && phase !== "won" && phase !== "lost" && (pair.shaky || quiet) && <LinkLine pal={pair.pal} shaky={pair.shaky} onStop={pair.onStop} />}
       {pair?.gone && g.status === "playing" && pair.sheet}
     </div>
+    </ChicksHereCtx.Provider>
   );
 }

@@ -15,6 +15,7 @@ import { SPARKS, burn } from "./ember";
 import { RALLY_TICKS } from "./grow";
 import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
 import { keenly } from "./traits";
+import { workOf } from "./chicks";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
 // Powers. A promoted chicken has one, whichever way she was promoted, and it goes off when she is tapped. Each is
@@ -49,8 +50,8 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
 
 /** The power a bird has now, if she has one. */
 export const powerOf = (b: Bird): Power | undefined => (b.rank ? POWERS[b.kind] : undefined);
-/** In a yard it goes by her trait too. */
-const coolsFor = (kind: FlockId, g?: Game) => sec((POWERS[kind]?.every ?? 0) * (g ? keenly(g, kind) : 1));
+/** In a yard it goes by her trait too, and by how much there is of her. */
+const coolsFor = (kind: FlockId, g?: Game) => sec((POWERS[kind]?.every ?? 0) * (g ? keenly(g, kind) / workOf(g, kind) : 1));
 /** How long one just promoted waits for her first: half of what she will wait between them. */
 export const firstPower = (kind: FlockId, g?: Game) => Math.round(coolsFor(kind, g) / 2);
 /** How far along she is to the next, from 0 to 1. */

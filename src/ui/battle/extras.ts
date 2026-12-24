@@ -1,4 +1,4 @@
-import { TOOLS, TRICKS, WEATHER, handicapPoints, type HandicapId, type ToolId, type TrickId, type WeatherId } from "../../game";
+import { TOOLS, TRICKS, WEATHER, chickName, handicapPoints, type Chick, type HandicapId, type ToolId, type TrickId, type WeatherId } from "../../game";
 import { HANDICAP_SIGN } from "./HandicapSheet";
 
 // Extras: whatever a night may have beyond the cards and the difficulty. The sheet before a night shows on one button
@@ -10,13 +10,15 @@ export interface Extras {
   tools?: readonly ToolId[];
   /** What Fern will do tonight, and what she has learnt. */
   trick?: { on: TrickId | null; open: readonly TrickId[] };
+  /** The chicks out of the nest there are to take, each in place of the grown one of her kind. */
+  chicks?: readonly Chick[];
   /** The handicaps that are on, those there are to take, and the most points the night has been held for. */
   handicaps?: { on: readonly HandicapId[]; open: readonly HandicapId[]; best: number };
   /** The weather there is to be had, and whether it has not been turned down. */
   sky?: { id: WeatherId; on: boolean };
 }
 
-export type PartId = "tools" | "trick" | "handicaps" | "weather";
+export type PartId = "tools" | "trick" | "chicks" | "handicaps" | "weather";
 export interface Part {
   id: PartId;
   name: string;
@@ -32,10 +34,14 @@ const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 export const skyName = (id: WeatherId) => capital(WEATHER[id].name.replace(/^a /, ""));
 
 /** The parts there are tonight, in the order they are shown. */
-export function partsOf({ tools, trick, handicaps, sky }: Extras): Part[] {
+export function partsOf({ tools, trick, chicks, handicaps, sky }: Extras): Part[] {
   const out: Part[] = [];
   if (tools) out.push({ id: "tools", name: "Tools", word: capital(tools.map((k) => TOOLS[k].name.toLowerCase()).join(" and ") || "none"), on: tools.length > 0 });
   if (trick) out.push({ id: "trick", name: "Fern's trick", word: trick.on ? TRICKS[trick.on].name : "None", on: !!trick.on });
+  if (chicks) {
+    const along = chicks.filter((c) => c.along);
+    out.push({ id: "chicks", name: "Chicks", word: along.length > 2 ? `${along.length} of them` : along.map(chickName).join(" and ") || "None", on: along.length > 0 });
+  }
   if (handicaps) {
     const points = handicapPoints(handicaps.on);
     out.push({ id: "handicaps", name: "Handicaps", word: points ? `${HANDICAP_SIGN} ${points}` : handicaps.best ? `None, best ${handicaps.best}` : "None", say: points ? `worth ${points}` : undefined, on: points > 0 });

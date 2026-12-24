@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, teamsUp, WEATHER } from "../../game";
+import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, teamsUp, WEATHER } from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { ExtrasChip, ExtrasSheet } from "./ExtrasSheet";
 import { HandicapLine, HandicapsHeld } from "./HandicapSheet";
@@ -23,6 +23,8 @@ import { HatNews } from "../flock/Wardrobe";
 import { TrickNews } from "./TrickSheet";
 import { TraitMark, TraitNews, type TraitTold } from "../flock/Traits";
 import { ToolNews, ToolPicture } from "./ToolSheet";
+import { ChickNews } from "../flock/Chicks";
+import { useChicksHere } from "../flock/chicksHere";
 import { AskWho } from "./WhoDid";
 import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
@@ -158,14 +160,15 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
   const same = !!(level.daily || level.stand);
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
+  const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
-  const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky };
+  const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
   const [packing, setPacking] = useState(false);
   if (packing) {
     return (
       <ExtrasSheet
         game={game} pal={pair?.pal} guest={pair?.me === 1} extras={extras}
-        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onDone={() => setPacking(false)}
+        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onAlong={onAlong} loadout={loadout} onDone={() => setPacking(false)}
       />
     );
   }
@@ -256,7 +259,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         )}
         {own?.extra}
         {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
-        {(tools || trick || handicaps || sky) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setPacking(true)} />}
+        {(tools || trick || handicaps || sky || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setPacking(true)} />}
         <button disabled={(choosing || !!pair) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
           {!pair ? "Start" : ready ? `Waiting for ${pair.pal}` : "Ready"}
@@ -343,6 +346,7 @@ export function Won({ about, game, result, before, newHats, newTraits, spend, ba
       {newTrick && <TrickNews trick={newTrick} />}
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
+      <ChickNews />
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
@@ -372,6 +376,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ba
       {daily && <CopyResult text={shareText(daily, game)} />}
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
+      <ChickNews />
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
         <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>

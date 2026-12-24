@@ -35,6 +35,8 @@ export const ENDLESS_NIGHT = 10;
 export interface NightWork {
   at: number;
   did: Partial<Record<FlockId, number>>;
+  /** Those of them who were a chick out of the nest. What she did goes down to her kind, as it would have for the grown one. */
+  chicks?: FlockId[];
 }
 
 /** A puzzle, and a yard out of the editor, go by what they are and not by which. */
@@ -78,7 +80,8 @@ export function nightWork(g: Game): NightWork | undefined {
     const mine = g.who ? theirs : all - theirs;
     if (mine > 0) did[k] = mine === all ? Math.round(tally.did[k]?.[WORK[k][0]] ?? 0) : 0;
   }
-  return { at: level.own ? OWN : isPuzzle(level) ? PUZZLE : level.leg ?? level.id, did };
+  const chicks = FLOCK_ORDER.filter((k) => did[k] !== undefined && g.chicks[k]);
+  return { at: level.own ? OWN : isPuzzle(level) ? PUZZLE : level.leg ?? level.id, did, ...(chicks.length > 0 && { chicks }) };
 }
 
 /** Puts a night into what the flock remembers. */

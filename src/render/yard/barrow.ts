@@ -4,6 +4,7 @@ import { BARROW_REST, boundFor, inBarrow, rolling } from "../../game/nights/barr
 import type { Bird, Game } from "../../game/core/types";
 import { BARN, BARN_DEEP, CREAM, INK, STRAW } from "../../palette";
 import { CELL, standX, standY, type Layout } from "../layout";
+import { drawnIn } from "../figures/chicks";
 import { reachOf, type Reached } from "./reach";
 import { fillRound, oval } from "./things";
 
@@ -19,7 +20,7 @@ const WOOD_LIT = "#96703f";
 /** Either side of the middle of the column. */
 const GAUGE = 25;
 /** How far off the grass she sits. The longer her legs, the further down in it, so that they do not show. Shelly's heap of earth has to clear the rim. */
-export const liftOf = (b: Bird) => b.kind === "shelly" ? 28 : ({ chick: 17, hen: 10, rooster: 5 })[FLOCK[b.kind].breed];
+export const liftOf = (g: Game, { kind }: Bird) => kind === "shelly" ? 28 : ({ chick: 17, hen: 10, rooster: 5 })[FLOCK[kind].breed] + 11 * (drawnIn(g, kind).young ?? 0);
 
 /** The rail: sleepers bedded in the grass, two lines of steel, and a stop at either end. Painted once. */
 export function paintRail(ctx: Ctx, l: Layout, col: number) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf, takeAlong, type FlockId } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -32,6 +32,7 @@ import {
 import { Viewport } from "./ui/common/stage";
 import { useNewHats } from "./ui/flock/Wardrobe";
 import { useNewTraits } from "./ui/flock/Traits";
+import { useNewChicks } from "./ui/flock/Chicks";
 import { yardsText } from "./ui/editor/yardcode";
 
 type Screen =
@@ -180,6 +181,7 @@ export default function App({ first }: { first: Save }) {
             onFast={(fast) => change({ fast })}
             onTools={(tools) => change({ tools })}
             onTrick={(trick) => change({ trick })}
+            onChick={(k, along) => setSave((s) => ({ ...s, nest: takeAlong(s.nest, k, along) }))}
             onDone={(yard, o) => {
               const kept = bales + o.bales;
               // Written down at once, so that the run is there to go on with wherever it is left. A loss leaves nothing.
@@ -267,6 +269,7 @@ export default function App({ first }: { first: Save }) {
               setSave((s) => pickTrait(s, k, id));
               play("pick");
             }}
+            onNest={(turn) => setSave((s) => ({ ...s, nest: turn(s) }))}
             onWear={(k, hat) => setSave((s) => ({ ...s, hats: { ...s.hats, [k]: hat } }))}
             onBack={home}
           />
@@ -324,7 +327,7 @@ export default function App({ first }: { first: Save }) {
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
-function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onDone, onNext, onAgain, onExit }: {
+function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onChick, onDone, onNext, onAgain, onExit }: {
   save: Save;
   at: Yard & { from?: Night };
   settings(close: () => void): ReactNode;
@@ -332,6 +335,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
   onFast(fast: boolean): void;
   onTools(tools: ToolId[]): void;
   onTrick(trick: TrickId | null): void;
+  onChick(kind: FlockId, along: boolean): void;
   onDone(level: Level, o: Outcome): void;
   onNext(corn: number): void;
   onAgain(): void;
@@ -355,6 +359,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
   const { money, ...night } = start;
   const hats = useNewHats(save);
   const traits = useNewTraits(save);
+  const chicks = useNewChicks(save);
   return (
     <Battle
       {...night}
@@ -362,6 +367,9 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
       farm={farmHere(save, start.level)}
       newHats={hats.fresh}
       newTraits={traits.fresh}
+      chicks={save.nest.chicks}
+      onChick={onChick}
+      newChicks={chicks.fresh}
       settings={settings}
       first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
       streak={at.streak}
@@ -379,6 +387,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
       onDone={(o) => {
         hats.before();
         traits.before();
+        chicks.before();
         onDone(start.level, o);
       }}
       onNext={onNext}

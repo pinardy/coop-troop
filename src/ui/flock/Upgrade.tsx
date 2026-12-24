@@ -6,9 +6,10 @@ import "../../styles/upgrades.css";
 
 /** What her card says she costs, on the fives like the rest, and how long before she is ready again, with the upgrades she has. */
 const times = (k: FlockId, save: Save, of: keyof Mods) => upgradesOf(save, k).reduce((n, u) => n * (u.mods[of] ?? 1), 1);
-export const priceOf = (k: FlockId, save: Save) => Math.round((FLOCK[k].cost * times(k, save, "cost")) / 5) * 5;
+/** `part` is how much of her there is, for a chick. */
+export const priceOf = (k: FlockId, save: Save, part = 1) => Math.round((FLOCK[k].cost * part * times(k, save, "cost")) / 5) * 5;
 export const readyOf = (k: FlockId, save: Save) => Math.round(FLOCK[k].recharge * times(k, save, "recharge"));
-export const healthOf = (k: FlockId, save: Save) => Math.round(FLOCK[k].hp * times(k, save, "hp"));
+export const healthOf = (k: FlockId, save: Save, part = 1) => Math.round(FLOCK[k].hp * part * times(k, save, "hp"));
 
 /** The small star on a bird who has her upgrade, and two for one who has both. */
 export const UpgradeMark = ({ both = false }: { both?: boolean }) => <span className={both ? "upgrade-mark both" : "upgrade-mark"} role="img" aria-label={both ? "Upgraded, both ways" : "Upgraded"}>{both ? <>★<br />★</> : "★"}</span>;

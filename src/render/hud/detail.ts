@@ -13,6 +13,7 @@ import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
 import { TRAITS } from "../../game/birds/traits";
+import { chickIs, chickName } from "../../game/birds/chicks";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { beltCardAt } from "./belt";
@@ -133,9 +134,9 @@ export function doesWhat(g: Game, k: FlockId): string {
   const t = THROWS[k];
   if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${gap(t.every * m.pace)}, ${Math.round(t.dmg * m.dmg)} each.`;
   if (k === "goldie") return `${cobValue(g)} corn every ${Math.round(GOLDIE_EVERY * m.pace)} seconds.`;
-  if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
-  if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
-  if (k === "rusty") return `Crows every ${RUSTY_EVERY} seconds, with raiders about.`;
+  if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${Math.round(BLAST * m.dmg)}.` : `Dug in at once. One blast of ${Math.round(BLAST * m.dmg)}.`;
+  if (k === "pepper") return `One blast of ${Math.round(BLAST * m.dmg)}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
+  if (k === "rusty") return `Crows every ${secs(RUSTY_EVERY * m.pace)} seconds, with raiders about.`;
   if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
   if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
   return "Throws nothing.";
@@ -223,15 +224,15 @@ interface Content {
   lines: string[];
   /** A line with a star to it for each upgrade she has. */
   stars: string[];
-  /** And one with a heart to it for her trait. */
-  heart?: string;
+  /** And one with a heart to it for her trait, or each of a chick's two. */
+  hearts: string[];
   face: RaiderId | null;
   mark?: MarkId;
   bars: { now: number; full: number; color: string; word: string }[];
 }
 
 function content(g: Game, ui: Ui, d: Detail): Content | null {
-  const blank = { side: "", facts: [], price: null, stars: [], face: null, bars: [] };
+  const blank = { side: "", facts: [], price: null, stars: [], hearts: [], face: null, bars: [] };
   if (d.kind === "raider") {
     const r = g.raiders.find((o) => o.id === d.id);
     if (!r || r.hp <= 0) return null;
@@ -270,12 +271,13 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   if (!bird) return null;
   const def = FLOCK[bird];
   const stars = upgradesOf(g, bird).map((u) => `${u.name}: ${u.line}`);
-  const trait = g.traits[bird];
-  const heart = trait && `${TRAITS[trait.id].name}: ${TRAITS[trait.id].line(bird, trait.grown)}`;
+  const trait = g.traits[bird], chick = g.chicks[bird];
+  const hearts = [...(trait ? [trait] : []), ...(chick ? [{ id: chick.traits[1], grown: false }] : [])].map((t) => `${TRAITS[t.id].name}: ${TRAITS[t.id].line(bird, t.grown)}`);
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
-  const lines = [doesWhat(g, bird), JOB[bird]];
-  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${heart}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars, heart };
+  // A small Maggie is slower with her magnet as well.
+  const lines = [doesWhat(g, bird), JOB[bird].replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
+  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${hearts.join()} ${chick?.name}`, w: 410, title: chick ? chickName(chick) : def.name, side: chick ? chickIs(bird, chick.size) : def.role, price, facts, lines, stars, hearts };
 }
 
 const leftWords = (n: number) => (n > 0 ? `${n} left tonight` : "No more tonight");
@@ -350,7 +352,7 @@ export class DetailView {
     const w = (this.w = Math.min(WIDEST, Math.max(c.w, ...c.lines.map((s) => Math.ceil(pen.measureText(s).width) + PAD * 2 + 2))));
     const inner = w - PAD * 2;
     const lines = c.lines.flatMap((s) => wrap(pen, s, inner));
-    const stars = [...c.stars, ...(c.heart ? [c.heart] : [])].map((s) => wrap(pen, s, inner - 26));
+    const stars = [...c.stars, ...c.hearts].map((s) => wrap(pen, s, inner - 26));
     const starred = stars.reduce((n, s) => n + s.length * 26, 0);
     const head = c.face ? 38 + c.bars.length * 21 : 40;
     const facts = c.facts.length ? 30 : 0;

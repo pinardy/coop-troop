@@ -9,6 +9,7 @@ import type { TwistId } from "../nights/twists";
 import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
+import type { Chicks } from "../birds/chicks";
 import type { Haul } from "../raiders/harvest";
 
 // What the yard is made of. Nothing here touches the DOM.
@@ -50,6 +51,8 @@ export interface ChickenDef {
   breed: Breed;
   colors: Palette;
   look: Look;
+  /** How much of a chick there still is in her, from 1 as she hatches down to nothing. Only one out of the nest has it: see render/figures/chicks.ts. */
+  young?: number;
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
@@ -653,6 +656,8 @@ export interface Game {
   both: readonly FlockId[];
   /** The trait each chicken has who has one, fixed for the night as well. Nobody has any on a night they do not count in: see traits.ts. */
   traits: Traits;
+  /** The chicks that are along in place of the grown ones of their kind, fixed for the night too. There are none where traits do not count: see chicks.ts. */
+  chicks: Chicks;
   /** Boons picked so far in the endless night, and the three on offer. The yard stands still while there is an offer. */
   boons: BoonId[];
   offer: BoonId[] | null;

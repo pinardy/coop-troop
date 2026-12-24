@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { FLOCK, type FlockId, type HatId, type MarkId, type RaiderId } from "../../game";
 import { drawChicken, hatFit, REST } from "../../render/figures/chicken";
+import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../../render/figures/critters";
 import { drawMark } from "../../render/figures/marks";
 import { wornBy } from "../../render/figures/hats";
+import { useChicksHere } from "../flock/chicksHere";
 
 interface Props {
   bird?: FlockId;
@@ -15,11 +17,15 @@ interface Props {
   /** She has on what she wears in the yard, or this, or, with `pal`, what the other player has given her. */
   hat?: HatId | null;
   pal?: boolean;
+  /** How grown she is, if it is a chick out of the nest. Not given, it is whichever of her kind is in the yard. */
+  grown?: number;
 }
 
 /** A picture of a bird or a raider, standing still, on a small canvas of its own. */
-export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = false, hat = bird ? wornBy(bird, pal) : null }: Props) {
+export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = false, hat = bird ? wornBy(bird, pal) : null, grown }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { out } = useChicksHere();
+  const stage = grown ?? (bird && out[bird]?.size);
   useEffect(() => {
     const canvas = ref.current!;
     const sharp = Math.min(3, window.devicePixelRatio || 1);
@@ -30,8 +36,8 @@ export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = fal
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (bird) {
-      const def = FLOCK[bird];
-      const z = def.breed === "chick" ? 1.25 : def.breed === "hen" ? 0.88 : 0.72;
+      const def = drawnAt(bird, stage);
+      const z = (def.breed === "chick" ? 1.25 : def.breed === "hen" ? 0.88 : 0.72) * (def.size / FLOCK[bird].size);
       const fit = z * hatFit(def, hat, 92 / z);
       ctx.translate(46, 94);
       ctx.scale(fit, fit);
@@ -48,6 +54,6 @@ export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = fal
       ctx.restore();
       if (mark) drawMark(ctx, mark, 76, 24, 17);
     }
-  }, [bird, raider, mark, size, hat]);
+  }, [bird, raider, mark, size, hat, stage]);
   return <canvas ref={ref} className={dim ? "portrait dim" : "portrait"} style={{ width: size, height: size }} aria-hidden="true" />;
 }

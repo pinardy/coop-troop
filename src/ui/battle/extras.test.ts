@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readNest } from "../../game";
 import { extrasLabel, partsOf } from "./extras";
 
 describe("extras before a night", () => {
@@ -14,6 +15,15 @@ describe("extras before a night", () => {
     expect(parts.map((p) => p.word)).toEqual(["Fence and scarecrow", "Herd", "✚ 4", "Clear moon"]);
     expect(parts.every((p) => p.on)).toBe(true);
     expect(extrasLabel(parts)).toBe("Extras: Tools, Fence and scarecrow; Fern's trick, Herd; Handicaps, worth 4; Weather, Clear moon");
+  });
+
+  it("have the chicks there are by name, and only those who go along", () => {
+    const chick = (kind: string, name: number, along: boolean) => ({ kind, name, along, age: 1, traits: ["steady", "keen"] });
+    const { chicks } = readNest({ chicks: [chick("henrietta", 0, true), chick("pip", 1, true), chick("duke", 2, false)] });
+    expect(chicks).toHaveLength(3);
+    expect(partsOf({ chicks })).toEqual([{ id: "chicks", name: "Chicks", word: "Button and Biscuit", on: true }]);
+    expect(partsOf({ chicks: chicks.map((c) => ({ ...c, along: true })) })[0].word).toBe("3 of them");
+    expect(partsOf({ chicks: chicks.slice(2) })[0]).toMatchObject({ word: "None", on: false });
   });
 
   it("say so when there is nothing on, with the best there has been in handicaps", () => {

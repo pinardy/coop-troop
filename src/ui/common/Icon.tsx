@@ -398,6 +398,14 @@ const PICTURES = {
     </>
   ),
   heart: <path d="M12 21.2C5 16 1.8 12.4 1.8 8.4A5.4 5.4 0 0 1 12 5.9a5.4 5.4 0 0 1 10.2 2.5c0 4-3.2 7.6-10.2 12.8z" fill={RED} stroke={BODY} strokeWidth={1.6} strokeLinejoin="round" />,
+  // An egg sitting up in a bowl of straw.
+  nest: (
+    <>
+      <path d="M12 2.2c3.2 0 5.7 4.6 5.7 8.4 0 3.4-2.4 5.6-5.7 5.6s-5.7-2.2-5.7-5.6c0-3.8 2.5-8.4 5.7-8.4z" fill={BODY} />
+      <path d="M1.8 12.6h20.4c0 5.4-4.4 9.2-10.2 9.2S1.8 18 1.8 12.6z" fill={GOLD} />
+      <path d="M4.6 16.2l5-1.4M9.4 19l6.4-2.4M14.6 14.4l5 1.2" {...line(CUT, 1.4)} />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PICTURES;
