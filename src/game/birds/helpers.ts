@@ -7,6 +7,7 @@ import { inBarrow, rolling } from "../nights/barrow";
 import { crossingIn } from "../nights/crossing";
 import { COLS, HZ, sec } from "../nights/levels";
 import { isBoss } from "../raiders/bosses";
+import { isStubborn } from "../raiders/marks";
 
 // Three who win nothing by themselves and make the others better at it: Flo the nurse, Maggie with her magnet, and
 // Dolly, who has raiders come over to her. What each does on her own is here, and so is what her power and a golden
@@ -115,7 +116,7 @@ const mid = (b: Bird) => b.col + 0.5;
  */
 function comes(g: Game, b: Bird, r: Raider, reach: number, lanes: number): boolean {
   const off = Math.abs(r.row - b.row);
-  if (!off || off > lanes || r.hp <= 0 || r.flying || r.under || r.fled || r.eating || r.push > 0 || r.daze > 0 || r.kind === "magpie" || isBoss(r.kind)) return false;
+  if (!off || off > lanes || r.hp <= 0 || r.flying || r.under || r.fled || r.eating || r.push > 0 || r.daze > 0 || r.kind === "magpie" || isBoss(r.kind) || isStubborn(r)) return false;
   if (r.x <= mid(b) + PAST || r.x > mid(b) + reach) return false;
   // Where the paths cross on the way to her, going over would only bring it out in another lane.
   for (const row of [r.row, b.row]) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WINTER, challengeText, dailyLevel, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level } from "../../game";
+import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WINTER, challengeText, dailyLevel, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
@@ -292,6 +292,23 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { sav
                 <div>
                   <h3>{seen ? def.name : "Not yet seen"}</h3>
                   <p className={seen ? "" : "fine"}>{seen ? def.blurb : "Something you have not had in the yard yet."}</p>
+                </div>
+              </li>
+            );
+          })}
+          <li className="marks-head">
+            <h3>Marked raiders</h3>
+            <p>From night 4 on, now and then one of them has a badge and something different about it. Next shows who. See it off for corn.</p>
+          </li>
+          {MARK_ORDER.map((k) => {
+            const def = MARKS[k];
+            const seen = save.marks.includes(k);
+            return (
+              <li key={k} className={seen ? "" : "unmet"}>
+                <Portrait raider={def.on[0]} mark={k} size={76} dim={!seen} />
+                <div>
+                  <h3>{seen ? def.name : "Not yet seen"}</h3>
+                  <p className={seen ? "" : "fine"}>{seen ? `${def.line} ${def.answer}` : "A mark nobody in your yard has had yet."}</p>
                 </div>
               </li>
             );

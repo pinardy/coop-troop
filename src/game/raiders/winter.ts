@@ -4,6 +4,7 @@ import { CLOSE, lantern } from "../core/sight";
 import { ENTRY, makeRaider, spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
 import { ROWS, sec } from "../nights/levels";
+import { hurry } from "./marks";
 import { letOut, toughOf } from "./tricks";
 
 // Who comes when it snows: the stoat nobody can pick out, a sledge with three foxes on it, and Boreas, the white wolf.
@@ -62,9 +63,9 @@ export function winterStep(r: Raider) {
   else if (r.shift > 0) r.shift--;
 }
 
-/** How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, and from a howl. */
+/** How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, from a howl, and from being a quick one. */
 export function quickness(g: Game, r: Raider): number {
-  let q = r.keen ? BOREAS.hurry : 1;
+  let q = (r.keen ? BOREAS.hurry : 1) * hurry(r);
   if (r.kind === "sledge" && !r.eating) {
     q *= 1 - ((1 - SLEDGE.from) * r.shift) / sec(SLEDGE.run);
     if (g.level.terrain?.ice?.some(([row, col]) => row === r.row && col === Math.floor(r.x))) q *= SLEDGE.ice;

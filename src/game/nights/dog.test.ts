@@ -123,6 +123,17 @@ describe("whoever she barks at", () => {
     }
   });
 
+  it("is not wasted on a stubborn one: she goes past it for whoever is behind", () => {
+    const g = yard();
+    const set = Object.assign(raider(g, "fox", 1, 2), { mark: "stubborn" as const });
+    expect(whyNotDog(g, 1)).toBe("nobody");
+    const other = raider(g, "fox", 1, 4);
+    expect(send(g, 1)).toBe(true);
+    expect(bark(g)).toBe(true);
+    expect([set.push, set.daze, set.heard]).toEqual([0, 0, 0]);
+    expect(other.heard).toBe(1);
+  });
+
   it("minds her less each time, as with a crow, and a heavy one less to begin with", () => {
     const g = yard();
     const fox = raider(g, "fox", 0, 4), badger = raider(g, "badger", 0, 4.2);

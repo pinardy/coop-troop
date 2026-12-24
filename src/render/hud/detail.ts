@@ -1,4 +1,4 @@
-import type { FlockId, Game, Raider, RaiderId, ToolId } from "../../game/core/types";
+import type { FlockId, Game, MarkId, Raider, RaiderId, ToolId } from "../../game/core/types";
 import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
 import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY } from "../../game/birds/helpers";
@@ -8,6 +8,7 @@ import { ROWS } from "../../game/nights/levels";
 import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
+import { bountyOf, markedName, sneaksTo } from "../../game/raiders/marks";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
@@ -76,6 +77,26 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
   const [first, ...rest] = DEAL[r.kind];
   const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1);
   return next ? [first[0], next[0]] : [first[0]];
+}
+
+/** The same for a mark. The first is for anyone. */
+const MARKED: Record<MarkId, readonly Tip[]> = {
+  padded: [["What is thrown at it does half as much."], ["Ziggy's quills go through the padding.", "ziggy"], ["One of Duke's boots knocks it off.", "duke"], ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane will do it."]],
+  quick: [["Half as fast again as the others."], ["Honey takes all of that off it.", "clover"], ["Tom holds it up.", "tom"], ["Put somebody in its way."]],
+  stubborn: [["Nothing slows it, shoves it or turns it."], ["Tom still stops it.", "tom"], ["Pepper still blows it up.", "pepper"], ["One more thrower in the lane will do it."]],
+  sneaky: [["It slips into the next lane, once."], ["Have something there that throws."]],
+  rowdy: [["Near it, the others take a third less harm."], ["Rusty's crow shuts it up.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See it off first."]],
+};
+
+/** What to say about a marked raider's mark, as it is just now, and what it is worth. */
+export function markLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
+  if (!r.mark) return [];
+  const worth = `Worth ${bountyOf(g)} corn when it is seen off.`;
+  if (r.spent) return [r.mark === "padded" ? "The padding is off it." : "It has changed lanes, and will not again.", worth];
+  const to = sneaksTo(g, r);
+  const [first, ...rest] = MARKED[r.mark];
+  const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest[rest.length - 1];
+  return [to === null ? first[0] : `Half way along, it slips into ${laneName(to)}.`, next[0], worth];
 }
 
 /** What a bird is for, where the almanac takes longer over it. */
@@ -199,6 +220,7 @@ interface Content {
   /** A line with a star to it for each upgrade she has. */
   stars: string[];
   face: RaiderId | null;
+  mark?: MarkId;
   bars: { now: number; full: number; color: string; word: string }[];
 }
 
@@ -214,12 +236,17 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     // Where the paths cross, what most wants knowing is where this one will come out.
     const end = endsIn(g.level.terrain, r);
     if (end !== r.row) lines.push(`Its path crosses into ${laneName(end)}.`);
+    if (r.mark) {
+      // Its mark is what wants knowing. What it is otherwise is worth a line for all but a fox.
+      const [about] = lines;
+      lines.splice(0, 2, ...markLines(g, r, hand), ...(r.kind === "fox" ? [] : [about]));
+    }
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
     const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
     // The bucket goes first, so it is the bar on top.
     if (armor > 0) bars.unshift({ now: armor, full: Math.max(def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
-    return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: def.name, lines, face: r.kind, bars };
+    return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: markedName(r.kind, r.mark), lines, face: r.kind, mark: r.mark, bars };
   }
   const { bird, raider, tool } = d.card;
   if (raider) {
@@ -330,7 +357,7 @@ export class DetailView {
       pen.save();
       pen.translate(PAD + 23, PAD + 24);
       pen.scale(1.2, 1.2);
-      face(pen, c.face, 0, 0);
+      face(pen, c.face, 0, 0, c.mark);
       pen.restore();
     }
     text(pen, c.title, PAD + left, y + 25, TITLE, INK, "left", 700, 0);

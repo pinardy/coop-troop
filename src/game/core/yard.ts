@@ -1,9 +1,10 @@
-import type { Bale, Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, ShotKind, Tool } from "./types";
+import type { Bale, Bird, Corn, FlockId, Game, MarkId, Raider, RaiderId, Shot, ShotKind, Tool } from "./types";
 import { BRUIN, REYNARD } from "../raiders/bosses";
 import { COLS, ROWS, isWater, sec, toughness } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { NEWT } from "../raiders/tricks";
+import { comeMarked, isStubborn, softened } from "../raiders/marks";
 import { BOREAS, SLEDGE, STOAT, hush } from "../raiders/winter";
 import { next } from "./rng";
 import { cobValue, hpOf } from "./stats";
@@ -119,7 +120,7 @@ export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Rai
   };
 }
 
-export function spawn(g: Game, kind: RaiderId, row: number, gold = false) {
+export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
   const r = makeRaider(g, kind, row, ENTRY + next(g) * 0.5);
   if (g.level.endless) {
     const tough = toughness(g.wave);
@@ -127,12 +128,14 @@ export function spawn(g: Game, kind: RaiderId, row: number, gold = false) {
     r.armor = Math.round(r.armor * tough);
   }
   r.gold = gold;
+  if (mark) comeMarked(g, r, mark);
   g.raiders.push(r);
 }
 
 /** Hurts a raider. Buckets take it first, unless it goes straight through. `by` is the bird whose doing it is, if it is anyone's. Returns whether the bucket took it. */
 export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer): boolean {
   r.hurt = 8;
+  dmg = softened(g, r, dmg, through);
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
   if (r.kind === "stoat") r.shift = sec(STOAT.seen);
@@ -164,6 +167,7 @@ export function surface(g: Game, r: Raider) {
 
 /** Out of the ground and out of the air, `push` squares back down the lane, and left blinking for `daze` seconds. `give` is how much of that gets through to it. */
 export function wake(g: Game, r: Raider, push: number, daze: number, give = RAIDERS[r.kind].give) {
+  if (isStubborn(r)) return;
   r.push = Math.max(r.push, push * give);
   r.daze = Math.max(r.daze, sec(daze * give));
   if (r.under) surface(g, r);

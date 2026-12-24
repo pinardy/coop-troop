@@ -312,7 +312,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onDone, onNe
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
-      tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id),
+      marks: save.marks, tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id),
     };
   });
   const { money, ...night } = start;

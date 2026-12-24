@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -23,7 +23,7 @@ import type { Going, Night } from "../save/resume";
 import type { FarmHere } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
 import { stored } from "../save/store";
-import { DOG_LEARNT, hintFor, pairsUnder } from "./words";
+import { DOG_LEARNT, hintFor, meetMark, pairsUnder } from "./words";
 import "../../styles/resume.css";
 
 // A night in the yard: the canvas, the loop that runs it, keeping two devices together, and which sheet is up.
@@ -35,6 +35,8 @@ export interface Outcome {
   bales: number;
   waves: number;
   met: RaiderId[];
+  /** And the marks some of them had. */
+  marks?: MarkId[];
   /** The night's challenge was met. */
   feat: boolean;
   /** The night was played on Hard, or on Easy. */
@@ -146,6 +148,8 @@ interface Props extends Before {
   /** The tools taken last time, once there are any to be had, and what to do when others are picked. */
   tools?: readonly ToolId[];
   onTools?(ids: ToolId[]): void;
+  /** The marks seen before tonight, which need no telling about. */
+  marks?: readonly MarkId[];
   auto: boolean;
   fast: boolean;
   /** Half speed while there is something in hand. */
@@ -192,7 +196,7 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, tools, onTools, auto, fast, slow,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, tools, onTools, marks, auto, fast, slow,
   best, far, featDone, handicapBest, newHats, newTools, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
@@ -268,7 +272,7 @@ export function Battle({
       flock: loadout, pack, tools: kit, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
       speed: fast ? 2 : 1, hint: "", keys: fine(), hud: true, pal: pair?.pal, looks: pair && new Looks(pair.me), best: level.rush && before.best,
     };
-    yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5, power: level.id < 5, dog: { from: -1, learnt: stored(DOG_LEARNT) !== null } };
+    yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5, power: level.id < 5, dog: { from: -1, learnt: stored(DOG_LEARNT) !== null }, marks: [...(yard.lesson?.marks ?? marks ?? []), ...(g.marks?.met ?? [])], mark: null };
     met.current = new Set(old?.met ?? pair?.kept?.met);
   }, [level, run]);
   useMemo(() => {
@@ -367,7 +371,7 @@ export function Battle({
     const finish = () => {
       const won = g.status === "won";
       const out: Outcome = {
-        won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current],
+        won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current], marks: g.marks?.met,
         feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g), barn: farm?.fills ? intoBarn(g) : 0,
         ...(g.rush && { time: rushTime(g), rounds: roundsDown(g) }),
       };
@@ -454,6 +458,7 @@ export function Battle({
       ui.pairs = pairsUnder(g, ui, l);
       const { lesson, note } = yard;
       if (lesson.from < 0 && (level.id === 2 || level.id === 3) && timeToPromote(g)) lesson.from = g.tick;
+      meetMark(g, lesson);
       ui.hint = phase !== "play" || ui.detail?.kind === "card" ? "" : now < note.until ? note.text : hintFor(g, ui, lesson, l);
       stage.draw(ctx, g, l, ui, backdrop, sharp);
     };

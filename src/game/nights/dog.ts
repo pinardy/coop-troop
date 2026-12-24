@@ -5,6 +5,7 @@ import { USED_TO } from "../core/engine";
 import { wake } from "../core/yard";
 import { isBoss } from "../raiders/bosses";
 import { RAIDERS } from "../raiders/raiders";
+import { isStubborn } from "../raiders/marks";
 
 // Fern, a sheepdog. She waits between the henhouse and the grass until she is sent down a lane. There she runs up to
 // the nearest raider on foot and barks: it and those close behind it go back about a step, and it is kept standing
@@ -52,8 +53,8 @@ export const takesDog = (l: Level) =>
 
 export const newDog = (): Dog => ({ row: 2, at: 2, x: DOG.home, doing: "home", bark: 0, rest: 0, runs: 0 });
 
-/** Whether a raider minds a dog at all: anything on foot but a boss. */
-export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && !isBoss(r.kind);
+/** Whether a raider minds a dog at all: anything on foot but a boss, or a stubborn one. */
+export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && !isBoss(r.kind) && !isStubborn(r);
 
 /** Whoever she would go for in a lane: the nearest who minds her, if it is near enough. She has a nose, so neither fog nor snow hides anyone from her. */
 export function quarry(g: Game, row: number): Raider | null {

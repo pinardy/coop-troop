@@ -5,6 +5,7 @@ import { THROWS, groundFor, isMud, land, birdAt, toolAt } from "../core/yard";
 import { RAIDERS } from "../raiders/raiders";
 import { hasDifficulty } from "./difficulty";
 import { isBoss } from "../raiders/bosses";
+import { isStubborn } from "../raiders/marks";
 import { spoil } from "../core/undo";
 
 // Tools: things to stand in the yard that are not chickens. A fence turns raiders into the lane beside, a sprinkler
@@ -164,7 +165,7 @@ export function atTool(g: Game, r: Raider, stuck: number): boolean {
   const t = g.kit!.out.find((o) => noseAt(r, o));
   if (!t) return false;
   spoil(g, t.id);
-  if (t.kind === "fence" && !r.turned) {
+  if (t.kind === "fence" && !r.turned && !isStubborn(r)) {
     r.turned = true;
     r.row += t.way;
     t.hp -= t.maxHp / FENCE_TURNS;

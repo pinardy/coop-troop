@@ -3,7 +3,7 @@ import { FLOCK_ORDER } from "../birds/flock";
 import { emberStep, quickened } from "../birds/ember";
 import { coldStep, numb, skids, slides, slips, warmedBy } from "../nights/cold";
 import { RAIDERS } from "../raiders/raiders";
-import { COLS, HZ, NOWHERE, ROWS, fogFrom, makePlan, makeWave, sec, seedFor } from "../nights/levels";
+import { COLS, HZ, NOWHERE, ROWS, fogFrom, makePlan, sec, seedFor } from "../nights/levels";
 import { between, next } from "./rng";
 import { barrowStep, inBarrow, newBarrow, rolling } from "../nights/barrow";
 import { beltStep } from "../nights/belt";
@@ -21,6 +21,7 @@ import { newRush, rushStep } from "../nights/rush";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
+import { dropBounty, endlessWave, isStubborn, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
@@ -91,7 +92,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge } } : null,
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
     bales: lanes(() => ({ ...READY, state: level.hard || level.den ? "gone" : "ready" })),
-    plan: makePlan(level, seed), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
+    plan: markPlan(level, makePlan(level, seed), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
     second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
@@ -104,7 +105,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.den) plantDen(g);
   if (level.versus) pitch(g);
   if (level.rider && g.barrow) settle(g, level.rider, g.barrow.row, g.barrow.col);
-  if (level.endless) g.upcoming = makeWave(level, 0, g);
+  if (level.endless) g.upcoming = endlessWave(level, 0, g);
   if (level.draft) startDraft(g);
   const rush = newRush(level);
   if (rush) g.rush = rush;
@@ -112,6 +113,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (takesTools(level)) g.kit = newKit();
   if (takesDog(level)) g.dog = newDog();
   if (teamsUp(level)) g.team = newTeam();
+  if (takesMarks(level)) g.marks = newMarks();
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -252,7 +254,7 @@ function waves(g: Game) {
   // Send whoever is due.
   while (g.queue.length && g.queue[0].at <= g.waveClock) {
     const s = g.queue.shift()!;
-    spawn(g, s.kind, s.row, s.gold);
+    spawn(g, s.kind, s.row, s.gold, s.mark);
   }
   if (g.sand) return sandStep(g);
   if (g.rush) rushStep(g, g.rush);
@@ -264,7 +266,7 @@ function waves(g: Game) {
   // In the endless night there may be a boon to pick first. The wave is still due when that is done.
   if (g.level.endless && offerBoons(g)) return;
   const wave = nextWave(g)!;
-  if (g.level.endless) g.upcoming = makeWave(g.level, g.wave + 1, g);
+  if (g.level.endless) g.upcoming = endlessWave(g.level, g.wave + 1, g);
   g.wave++;
   g.waveClock = 0;
   g.called = false;
@@ -433,6 +435,7 @@ function thud(g: Game, s: Shot) {
   for (const r of g.raiders) {
     if (r.kind === "magpie") continue;
     const dx = Math.abs(r.x + 0.15 - s.x);
+    if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) unpad(g, r);
     if (r.row === s.row && dx <= 0.6) hurt(g, r, s.dmg, false, by);
     else if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) hurt(g, r, s.dmg * BOOT_SPLASH, false, by);
   }
@@ -450,7 +453,7 @@ function stick(g: Game, r: Raider, by: Doer | undefined) {
 function strike(g: Game, s: Shot, r: Raider) {
   const by = throwerOf(s);
   const onBucket = hurt(g, r, s.dmg, s.kind === "quill", by);
-  if (s.heavy && r.knock <= 0 && !r.flying && r.landAt === null) {
+  if (s.heavy && !isStubborn(r) && r.knock <= 0 && !r.flying && r.landAt === null) {
     r.knock = sec(KNOCK_EVERY);
     const was = r.x;
     r.x = Math.min(ENTRY, r.x + KNOCK * RAIDERS[r.kind].give);
@@ -658,6 +661,8 @@ function raiders(g: Game) {
   for (const r of all) {
     if (r.hurt > 0) r.hurt--;
     if (r.kind === "newt") newt(r);
+    // Whatever has been put on its feet, it takes no notice.
+    if (isStubborn(r)) r.slow = r.thick = 0;
     winterStep(r);
     const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
@@ -691,6 +696,7 @@ function raiders(g: Game) {
     if (g.kit) trample(g, r);
     if (r.kind === "bruin") bruin(g, r);
     if (r.kind === "hedgehog") hedgehog(g, r);
+    if (r.mark) sneak(g, r);
     if (r.kind === "reynard" && reynard(g, r)) continue;
     if (r.kind === "boreas" && boreas(g, r)) continue;
     if (r.flying) fly(g, r, stuck);
@@ -767,6 +773,7 @@ function sweep(g: Game) {
     if (r.fled) continue;
     g.tally.downed++;
     if (r.gold) dropGold(g, r);
+    if (r.mark) dropBounty(g, r);
     // What a magpie was carrying falls where it was hit.
     if (r.loot > 0) dropCorn(g, Math.max(0.3, Math.min(COLS - 0.3, r.x + 0.3)), r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ);
     g.events.push({ type: "raiderDown", row: r.row, x: r.x, kind: r.kind, flying: r.flying });

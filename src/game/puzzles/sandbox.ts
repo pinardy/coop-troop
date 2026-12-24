@@ -1,7 +1,8 @@
 import type { FlockId, Game, Level, Raider, RaiderId, Rank, Wave } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
-import { ENDLESS, ROAD, ROWS, SPECIALS, isPond, makeWave, nightLabel, sec } from "../nights/levels";
+import { ENDLESS, ROAD, ROWS, SPECIALS, isPond, nightLabel, sec } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
+import { endlessWave } from "../raiders/marks";
 import { newBarrow } from "../nights/barrow";
 import { carrier } from "../nights/golden";
 import { READY, spawn } from "../core/yard";
@@ -41,7 +42,7 @@ export function openSand(g: Game) {
 }
 
 /** Wave `n` of the night, from 1. However often it is sent it is the same raid, so that two flocks can be tried against it. */
-const waveOf = (g: Game, n: number): Wave => (g.level.endless ? makeWave(g.level, n - 1, { seed: fork(g.sand!.seed, n) }) : g.plan[n - 1]);
+const waveOf = (g: Game, n: number): Wave => (g.level.endless ? endlessWave(g.level, n - 1, { seed: fork(g.sand!.seed, n) }) : g.plan[n - 1]);
 
 /** Picks the wave that will come when one is next sent for. */
 export function pickWave(g: Game, n: number): boolean {

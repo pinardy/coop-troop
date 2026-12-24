@@ -20,12 +20,14 @@ import { inBarrow, rolling } from "../game/nights/barrow";
 import { bendAt, bendOf } from "../game/nights/crossing";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG, isMending } from "../game/raiders/tricks";
+import { ROWDY, isEgged } from "../game/raiders/marks";
 import { BOREAS, isHidden } from "../game/raiders/winter";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
 import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
 import { wornBy } from "./figures/hats";
 import type { Detail } from "./hud/detail";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critters";
+import { drawMark } from "./figures/marks";
 import { FOG_DRIFT, type Backdrop } from "./yard/field";
 import { canRebuild, drawBaleTag, drawFocus, markFocus, rosetteInFog, type Focus } from "./hud/focus";
 import { Hud } from "./hud/hud";
@@ -45,7 +47,7 @@ import { drawRain, drawWet } from "./yard/rain";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { text } from "./text";
-import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval } from "./yard/things";
+import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval, roundRect } from "./yard/things";
 
 // One frame of the yard: the painted backdrop, then lane by lane from the back, then whatever
 // is in the air, then the tray along the top.
@@ -110,7 +112,7 @@ const YES = "rgba(255,246,227,0.38)";
 const NO = "rgba(181,57,44,0.38)";
 const SOIL = "#7a5233";
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
-const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure"]);
+const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty"]);
 const GOLD = "#ffd24a";
 
 interface Gone {
@@ -340,6 +342,21 @@ export class Stage {
         case "goldDrop":
           P.stars(x, y, GOLD, 9);
           cues.push("crate");
+          break;
+        case "bounty":
+          P.stars(x + 30, y - 24, GOLD, 8);
+          P.word(Math.max(l.fx + 60, x + 30), y - 66, "Bounty!", GOLD, 24);
+          cues.push("crate");
+          break;
+        case "unpad":
+          P.feathers(x + 40, y - 40, CREAM, 14);
+          P.shards(x + 40, y - 40, ["#3f7fc0", "#7fb0de"], 6, 4);
+          cues.push("flap");
+          break;
+        case "sneak":
+          P.dust(x + 40, standY(l, e.from), CREAM_DEEP, 7);
+          P.stars(x + 40, y - 40, "#c79be2", 4);
+          cues.push("swingHeavy");
           break;
         case "popcorn":
           // Down with a bounce to turn an eye that way, or gone off with nobody there to have it.
@@ -989,6 +1006,24 @@ export class Stage {
     ctx.stroke();
   }
 
+  /** The badge over a marked raider, clear of a bar if it has one, and a line on the grass round a rowdy one as far as it can be heard. */
+  private mark(ctx: Ctx, l: Layout, r: Raider, mid: number, y: number, tick: number, barred: boolean) {
+    if (r.mark === "rowdy" && r.daze <= 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(l.fx, l.fy, (COLS + 1) * CELL, ROWS * CELL);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(181,57,44,0.55)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 9]);
+      ctx.lineDashOffset = -tick * 0.25;
+      roundRect(ctx, mid - ROWDY.reach * CELL, l.fy + (r.row - ROWDY.lanes) * CELL + 6, ROWDY.reach * 2 * CELL, (ROWDY.lanes * 2 + 1) * CELL - 12, 40);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawMark(ctx, r.mark!, mid, y - raiderHeight(r.kind) - (barred ? 34 : 18) + Math.sin(tick * 0.08 + r.id) * 2, 12, !!r.spent);
+  }
+
   private raider(ctx: Ctx, g: Game, l: Layout, r: Raider, tick: number) {
     const def = RAIDERS[r.kind];
     const x = l.fx + r.x * CELL;
@@ -1037,7 +1072,10 @@ export class Stage {
       }
     }
     if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
+    const barred = ["badger", "wolf", "coat", "newt", "sledge"].includes(r.kind) && r.hp < r.maxHp;
+    if (r.mark) this.mark(ctx, l, r, mid, y, tick, barred);
+    if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);
     // While a newt grows back the bar is green, and going the wrong way.
-    if (["badger", "wolf", "coat", "newt", "sledge"].includes(r.kind) && r.hp < r.maxHp) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
+    if (barred) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
   }
 }
