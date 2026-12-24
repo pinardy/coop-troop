@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DAILY_ID, FLOCK_ORDER, HANDICAP_ORDER, HZ, ROAD, SPECIALS, botStep, handicapped, hardLevel, levelById, newGame, pickLoadout, step, type Game, type HandicapId, type Level } from "../../game";
+import {
+  DAILY_ID, FLOCK_ORDER, HANDICAP_ORDER, HZ, ROAD, SPECIALS, botStep, handicapped, hardLevel, levelById,
+  newGame, pickLoadout, step, takesHandicaps, type Game, type HandicapId, type Level,
+} from "../../game";
 import type { Outcome } from "../battle/outcome";
 import { goalRows } from "../pages/goals";
 import { forgetNight, keepNight, nightText, nightWords, readNight, type Yard } from "./resume";
@@ -80,7 +83,7 @@ describe("what a night held with handicaps leaves behind", () => {
     const s = readSave({ stars: each(all, 1), handicaps: { 1: 11, 2: 4, 101: 6 } });
     const row = goalRows(s).find((r) => r.id === "handicaps")!;
     expect([row.have, row.want]).toEqual([21, HANDICAP_MOST]);
-    expect(row.goals).toHaveLength(24);
+    expect(row.goals).toHaveLength(all.filter((id) => takesHandicaps(levelById(id))).length);
     expect(row.goals.slice(0, 3).map((g) => [g.points, g.most, g.done])).toEqual([[11, 11, true], [4, 11, false], [0, 11, false]]);
     expect(row.goals[20]).toMatchObject({ points: 6, most: 6, done: true, shut: "", start: { level: 101 } });
   });

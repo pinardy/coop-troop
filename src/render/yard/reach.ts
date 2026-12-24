@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, Rank } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/core/grid";
+import { COLS, rowsOf } from "../../game/core/grid";
 import { BOOT_REACH, THROWS } from "../../game/core/numbers";
 import { PEPPER_REACH, RUSTY_REACH } from "../../game/core/engine";
 import { EMBER_REACH } from "../../game/nights/cold";
@@ -31,7 +31,7 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
   const { reach } = modsFor(g, kind, { rank });
   /** Adds the squares of a lane that lie between two points on it, unless they are there already. */
   const lane = (r: number, from: number, to: number, most: 1 | 0.5 = 1) => {
-    if (r < 0 || r >= ROWS) return;
+    if (r < 0 || r >= rowsOf(g.level)) return;
     for (let c = Math.max(0, Math.floor(from)); c < Math.min(COLS, to); c++) {
       const part = Math.min(to, c + 1) - Math.max(from, c);
       // A sliver of a square is not worth promising.
@@ -48,7 +48,7 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
     for (const r of [row, row - 1, row + 1]) lane(r, col + 0.1, mid + RUSTY_REACH + reach);
   } else if (kind === "flo") {
     // All round her, and nothing to raiders.
-    for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row
+    for (let r = Math.max(0, row - 1); r <= Math.min(rowsOf(g.level) - 1, row
       + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
   } else if (kind === "dolly") {
     // Where they come over from, in the lanes beside, and the square they are after.
@@ -72,7 +72,7 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
 export function helpsOf(g: Game, kind: FlockId, row: number, col: number, rank: Rank): Reached[] {
   if (rank !== 2) return [];
   const out: Reached[] = [];
-  for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) for (let c = 0; c < COLS; c++) {
+  for (let r = Math.max(0, row - 1); r <= Math.min(rowsOf(g.level) - 1, row + 1); r++) for (let c = 0; c < COLS; c++) {
     const fog = c >= fogAt(g, r);
     // A mother hen does for the squares all round her, and so do banked coals. A rallying cry is heard from end to end of three lanes, and a big lantern lights them as far as they are dark.
     if (kind === "goldie" || kind === "ember" || kind === "flo" ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });

@@ -262,6 +262,13 @@ const PICTURES = {
       <path d="M8 14.4h8M12 18.4v3.4" {...line(CUT, 2)} />
     </>
   ),
+  /** Five bars and a brace, between two posts. */
+  gate: (
+    <>
+      <path d="M4 8h16M4 12.6h16M4 17.2h16M5 17.2L19 8" {...line(GOLD, 2.2)} />
+      <path d="M3.4 3.4v18.2M20.6 3.4v18.2" {...line(BODY, 3.4)} />
+    </>
+  ),
   /** Two paths that cross, one over the other. */
   cross: (
     <>

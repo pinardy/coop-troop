@@ -1,6 +1,6 @@
 import type { Bird, Game, MarkId, RaiderId, Wave } from "./types";
 import { isBoss } from "../raiders/basics";
-import { NOWHERE, ROWS, fogFrom } from "./grid";
+import { NOWHERE, fogFrom, rowsOf } from "./grid";
 import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
 import { CARRY, isMoonlit, windOf } from "../nights/weather";
@@ -44,7 +44,7 @@ export function hearsFog(g: Game, b: Bird, reachesTo: number): boolean {
 /** Blows the fog off the lanes a crow covers. Nothing happens on a night without any. */
 export function blowClear(g: Game, row: number) {
   if (fogFrom(g.level) >= NOWHERE) return;
-  const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < ROWS);
+  const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < rowsOf(g.level));
   for (const r of rows) g.clear[r] = CLEAR_TICKS;
   g.events.push({ type: "clear", rows });
 }

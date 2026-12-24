@@ -1,0 +1,13 @@
+/* The nights with a gate: their cards on the Nights page. */
+.night-special.gate {
+  color: var(--cream);
+  background: linear-gradient(90deg, #5e4a24, #3f6b45);
+}
+
+.night-special.gate .stars {
+  color: rgba(255, 246, 227, 0.25);
+}
+
+.night-special.gate :is(.feat.on, .handicap-best) {
+  color: var(--straw);
+}

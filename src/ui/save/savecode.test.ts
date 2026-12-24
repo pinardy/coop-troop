@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FLOCK_ORDER, OFFERS, RAIDER_ORDER } from "../../game";
-import { readSave, type Save } from "./save";
+import { STARRED, readSave, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
 const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 101, 102, 103, 104].map((n) => [n, v]));
@@ -64,7 +64,7 @@ describe("a save as a code", () => {
   it("is laid beside what is here", () => {
     const lines = compare(fresh, full);
     expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 20, of: 20 });
-    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 72, of: 72 });
+    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 72, of: 3 * STARRED.length });
     expect(lines.length).toBe(11);
     // With nothing done on either side there is still something to look at.
     expect(compare(fresh, fresh).map((l) => l.what)).toEqual(["Nights held", "Stars"]);

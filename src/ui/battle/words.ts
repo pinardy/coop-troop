@@ -3,7 +3,8 @@ import {
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell,
-  spellComing, spellLeft, challengeStands, type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
+  spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, THROWS,
+  type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
@@ -74,6 +75,7 @@ function featWords(g: Game, lesson: Lesson): string {
       const who = FLOCK[c.birds.find((k) => g.tally.used.includes(k))!].name;
       return back ? `The challenge is to do without ${who}. Undo, or it is missed.` : `${who} was to stay at home. That is the challenge missed.`;
     }
+    case "unbarred": return "The gate has been barred, and that is the challenge missed.";
   }
 }
 
@@ -109,6 +111,18 @@ const DOG_NEAR = 4;
 const DOG_LESSON = 14 * HZ;
 /** Whether there is somebody near enough for her to be of use. */
 const wantsDog = (g: Game) => dogReady(g) && g.bales.some((_, row) => (quarry(g, row)?.x ?? 99) <= DOG_NEAR);
+
+/** What there is to say about the gate: when it is about to go, if there is nobody there for it, and once before that what can be done about it. */
+function gateWords(g: Game): string {
+  const now = nextOpening(g);
+  if (!now || g.gate!.open) return "";
+  const { barred, bars, n } = g.gate!;
+  if (gateIn(g)) {
+    if (barred) return `They will try the gate in ${gateIn(g)}. The bar will hold.`;
+    if (!g.birds.some((b) => b.row === PADDOCK && THROWS[b.kind])) return `The gate opens in ${gateIn(g)}, and nobody in the paddock can throw.`;
+  }
+  return !n && !bars && !barred && g.wave === now[0] - 1 && g.wave > 0 ? `The gate opens on wave ${now[0]}. Fill the paddock, or tap the gate to bar it.` : "";
+}
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
 export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
@@ -164,6 +178,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   }
   const playing = g.status === "playing";
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
+  if (playing && g.gate && !ui.focus) {
+    const words = gateWords(g);
+    if (words) return words;
+  }
   if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
   if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
   // Until it has been done once, where there has not been a barrow before or the night hangs on it.
@@ -280,6 +298,7 @@ export function groundNotes(level: Level): string[] {
   if (level.stand) notes.push("Nothing moves until you press Go. No corn falls, there are no bales, and the raids are the same every time.");
   if (level.id === 2) notes.push("Fern the sheepdog starts tonight. Tap her, then a lane: whoever is nearest on foot backs off for a moment.");
   if (level.belt && !level.eggs) notes.push("Every card is free. Send a wave early and the next card comes at once.");
+  if (level.gate) notes.push(`Past the last lane is a paddock, with a bale of its own. The gate there rattles for ${RATTLE} seconds, then opens. Tap it to bar it once, for corn.`);
   if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");
   if (t.ice?.length || (t.frozen && t.pond?.length)) notes.push("Ice: a raider that steps on to it slides a square, past anyone standing there. One shoved over it slides back a square further.");
   if (level.cold) notes.push("Cold snaps: while one is on, chickens who throw or scratch are a third slower, unless Ember is beside them.");

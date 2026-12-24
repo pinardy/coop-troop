@@ -312,7 +312,7 @@ export function Battle({
         onPointerCancel={hand.leave}
         onPointerLeave={hand.leave}
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
-        aria-label={`${level.name}: a yard of five lanes. Chickens on the left hold off raiders coming from the right.`}
+        aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. Chickens on the left hold off raiders coming from the right.`}
       />
 
       {phase === "brief" && level.versus && pair && (

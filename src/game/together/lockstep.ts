@@ -56,6 +56,7 @@ export function fingerprint(g: Game): number {
       for (const f of fires) { mix(f.row * 9 + f.col); mix(f.t); }
       for (const n of shown) mix(n);
     }
+    if (g.gate) for (const n of [+g.gate.open, g.gate.n, g.gate.t, +g.gate.barred, g.gate.bars]) mix(n);
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
     return h;
   });

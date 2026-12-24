@@ -1,5 +1,5 @@
 import type { Game, Bird, Tool, FlockId } from "./types";
-import { ROWS, COLS, isWater, sec } from "./grid";
+import { COLS, isWater, rowsOf, sec } from "./grid";
 import type { Fire } from "../nights/harvest";
 
 // What is standing or lying on a square, and whether there is room there for anyone else.
@@ -14,7 +14,7 @@ export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g
 export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" {
   const { barrow } = g;
   if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
-  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
+  if (row < 0 || row >= rowsOf(g.level) || col < 0 || col >= COLS) return "off";
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
   if (birdAt(g, row, col) || toolAt(g, row, col)) return "taken";

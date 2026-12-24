@@ -381,7 +381,8 @@ export type Challenge =
   | { kind: "noLoss" }
   | { kind: "maxBirds"; n: number }
   | { kind: "without"; birds: FlockId[] }
-  | { kind: "early"; n: number };
+  | { kind: "early"; n: number }
+  | { kind: "unbarred" };
 
 /** A run with a scratch flock, as it stands between two of its yards: see nights/draft.ts. */
 export interface Draft {
@@ -660,6 +661,7 @@ export type GameEvent =
   | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
   | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; plan: RivalPlan; row: number; x: number }
+  | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

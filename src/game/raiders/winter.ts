@@ -5,7 +5,7 @@ import { lantern } from "../core/sight";
 import { makeRaider, STOAT, SLEDGE, BOREAS, hush } from "./basics";
 import { spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
-import { ROWS, sec } from "../core/grid";
+import { ROWS, beside, sec } from "../core/grid";
 import { MOONLIT, isMoonlit } from "../nights/weather";
 import { hurry } from "./marks";
 import { letOut, toughOf } from "./tricks";
@@ -50,7 +50,7 @@ export function tumble(g: Game, r: Raider) {
   let behind = 0;
   for (const side of [0, -1, 1]) {
     const row = r.row + side;
-    const wide = side !== 0 && row >= 0 && row < ROWS && !g.birds.some((b) => b.row === row && b.col + 1 > x);
+    const wide = side !== 0 && beside(r.row).includes(row) && !g.birds.some((b) => b.row === row && b.col + 1 > x);
     const at = Math.min(ENTRY, x + (wide ? 1 : behind++) * SLEDGE.apart);
     const o = makeRaider(g, "fox", wide ? row : r.row, at);
     o.maxHp = Math.round(o.hp * toughOf(r));

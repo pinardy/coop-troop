@@ -98,6 +98,6 @@ describe("the stand-in player", () => {
   }, 240000);
 
   it("can hold every night on Hard, with two upgrades for the last ones", () => {
-    for (const l of NIGHTS) expect(SEEDS.some((seed) => holds(hardLevel(l), seed, l.id === 9 || l.id === 10 ? 2 : 0)), l.name).toBe(true);
+    for (const l of NIGHTS) expect(SEEDS.some((seed) => holds(hardLevel(l), seed, l.id === 9 || l.id === 10 || l.id === 109 ? 2 : 0)), l.name).toBe(true);
   }, 240000);
 });

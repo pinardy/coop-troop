@@ -3,7 +3,7 @@ import { FLOCK_ORDER } from "../birds/flock";
 import { emberStep, quickened } from "../birds/ember";
 import { coldStep, numb, skids, slides, slips, warmedBy } from "../nights/cold";
 import { RAIDERS } from "../raiders/raiders";
-import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "./grid";
+import { COLS, HZ, NOWHERE, ROWS, beside, fogFrom, rowsOf, sec } from "./grid";
 import { makePlan, seedFor } from "../nights/plan";
 import { between, next } from "./rng";
 import { barrowStep, newBarrow } from "../nights/barrow";
@@ -104,7 +104,7 @@ const IN_HAND = 10;
 
 export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[]; both?: readonly FlockId[]; traits?: Traits; chicks?: Chicks } = {}): Game {
   const recharge = Object.fromEntries(FLOCK_ORDER.map((id) => [id, 0])) as Record<FlockId, number>;
-  const lanes = <T>(fill: () => T) => Array.from({ length: ROWS }, fill);
+  const lanes = <T>(fill: () => T) => Array.from({ length: rowsOf(level) }, fill);
   const chicks = takesTraits(level) ? readChicks(opts.chicks) : {};
   const g: Game = {
     level, seed: seedFor(level, seed), tick: 0, nextId: 1, status: "playing", lostRow: -1, lostTo: null,
@@ -301,7 +301,7 @@ function sky(g: Game) {
   if (g.level.sky <= 0) return;
   if (--g.skyClock > 0) return;
   g.skyClock = sec(g.level.sky * between(g, 0.85, 1.15));
-  dropCorn(g, between(g, 0.7, COLS - 0.7), -1.1, between(g, 0.7, ROWS - 0.5), 0, 1.25 / HZ);
+  dropCorn(g, between(g, 0.7, COLS - 0.7), -1.1, between(g, 0.7, rowsOf(g.level) - 0.5), 0, 1.25 / HZ);
 }
 
 function blast(g: Game, row: number, x: number, reachX: number, rows: number, dmg: number, size: number, by: Doer) {
@@ -354,8 +354,8 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   const special = b.rank === 2;
   // And so is the second upgrade, for some.
   const second = hasSecond(g, b.kind);
-  const beside = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => row >= 0 && row < ROWS) : [];
-  const aim = target(g, b.row, b.col) ?? beside.map((row) => target(g, row, b.col)).find(Boolean);
+  const sides = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => row >= 0 && row < rowsOf(g.level)) : [];
+  const aim = target(g, b.row, b.col) ?? sides.map((row) => target(g, row, b.col)).find(Boolean);
   if (!aim) return;
   credit(g, litBy(g, b, aim), "helped");
   credit(g, warmedBy(g, b), "helped");
@@ -382,7 +382,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
     keep: second && b.kind === "puddles" ? FLAT_SKIP : undefined,
     through: second && b.kind === "henrietta" ? BOILED : undefined,
   });
-  for (const row of beside) loose(g, b, dmg, row);
+  for (const row of sides) loose(g, b, dmg, row);
 }
 
 function birds(g: Game) {
@@ -562,7 +562,7 @@ function magpie(g: Game, r: Raider, stuck: number) {
     }
   }
   if (best) {
-    const row = Math.max(0, Math.min(ROWS - 1, Math.floor(best.y)));
+    const row = Math.max(0, Math.min(rowsOf(g.level) - 1, Math.floor(best.y)));
     const dx = best.x - r.x;
     if (Math.abs(dx) < 2.5) r.row = row;
     r.x += Math.max(-pace, Math.min(pace, dx));
@@ -595,8 +595,8 @@ function bruin(g: Game, r: Raider) {
   }
   if (--r.shift <= 0 && !r.eating) {
     r.shift = sec(BRUIN.shiftEvery * between(g, 0.8, 1.2));
-    const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < ROWS);
-    r.row = lanes[Math.floor(next(g) * lanes.length)];
+    const lanes = beside(r.row);
+    if (lanes.length) r.row = lanes[Math.floor(next(g) * lanes.length)];
   }
 }
 
@@ -880,11 +880,12 @@ export function step(g: Game) {
 /** Bales that have stood all night. One built back up guards its lane but is not counted, for stars or for the score. */
 export const keptBales = (g: Game) => g.bales.filter((b) => b.state === "ready" && !b.rebuilt).length;
 
-/** Bales kept all night: three stars for all five, two for three or four, one otherwise. One is all there is on Easy. */
+/** Bales kept all night: three stars for every one, two if no more than two are gone, one otherwise. One is all there is on Easy. */
 export function stars(g: Game): number {
   if (g.level.easy) return 1;
   const left = keptBales(g);
-  return left === ROWS ? 3 : left >= 3 ? 2 : 1;
+  const all = rowsOf(g.level);
+  return left === all ? 3 : left >= all - 2 ? 2 : 1;
 }
 
 /** Whether the night's challenge was met. Only a night that was held counts. */
@@ -895,6 +896,7 @@ export function challengeMet(g: Game, c: Challenge | undefined = g.level.challen
     case "maxBirds": return g.tally.placed <= c.n;
     case "without": return !c.birds.some((k) => g.tally.used.includes(k));
     case "early": return g.tally.early >= c.n;
+    case "unbarred": return !g.gate?.bars;
   }
 }
 
@@ -929,6 +931,7 @@ export function challengeStands(g: Game, c: Challenge | undefined = g.level.chal
         return kept(!out.length, out.length === 1 && out[0] === last && tally.calls[last] === 1);
       }
       case "early": return { state: tally.early >= c.n ? "met" : !over && tally.early + earlyLeft(g) >= c.n ? "on" : "missed", now: tally.early, of: c.n };
+      case "unbarred": return kept(!g.gate?.bars, false);
     }
   };
   return g.status === "lost" ? { ...stands(), state: "missed", back: undefined } : stands();

@@ -1,5 +1,5 @@
 import type { Bird, Game, Raider, Spawn } from "../core/types";
-import { COLS, HZ, ROWS, sec } from "../core/grid";
+import { COLS, HZ, lanesOf, rowsOf, sec } from "../core/grid";
 import { HEADS_UP, headsUp } from "./harvest";
 import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS, SHELLY_DIG, THROWS } from "../core/numbers";
@@ -70,7 +70,7 @@ export function gild(g: Game, row: number, col: number): boolean {
   spoil(g, b.id);
   b.act = 0;
   g.events.push({ type: "golden", row, col, kind: b.kind });
-  const lanes = Array.from({ length: ROWS }, (_, r) => r);
+  const lanes = lanesOf(g.level);
   const about = g.raiders.filter((r) => r.hp > 0 && r.kind !== "magpie");
   switch (b.kind) {
     case "goldie":
@@ -147,7 +147,7 @@ export function gild(g: Game, row: number, col: number): boolean {
     case "dolly":
       b.hp = b.maxHp;
       b.proof = 6 * HZ;
-      charm(g, b, ROWS);
+      charm(g, b, rowsOf(g.level));
       break;
   }
   return true;
@@ -162,6 +162,6 @@ export function barrage(g: Game, b: Bird) {
   if (--b.fury % GAP) return;
   b.act = 0;
   b.cd = sec(THROWS[b.kind]!.every);
-  for (const row of b.kind === "pip" ? [b.row, b.row - 1, b.row + 1] : [b.row]) if (row >= 0 && row < ROWS) loose(g, b, BIG_EGG, row);
+  for (const row of b.kind === "pip" ? [b.row, b.row - 1, b.row + 1] : [b.row]) if (row >= 0 && row < rowsOf(g.level)) loose(g, b, BIG_EGG, row);
 }
 

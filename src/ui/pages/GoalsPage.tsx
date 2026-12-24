@@ -19,7 +19,7 @@ const PICTURE: Record<GoalRow["id"] | "night" | "run", IconName> = {
 };
 const RUN_PICTURE: Record<Run["id"], IconName> = { daily: "daily", endless: "endless", basket: "puzzles", den: "raiders", long: "long", draft: "flock", rush: "rush", way: "way" };
 /** The nights off the main road go by their signs on the Nights page, having no numbers. */
-const SIGN: Record<number, IconName> = { 101: "market", 102: "storm", 103: "barrow", 104: "cross" };
+const SIGN: Record<number, IconName> = { 101: "market", 102: "storm", 103: "barrow", 104: "cross", 108: "gate", 109: "gate" };
 
 /** Whoever a night is known for: the one who leads it, the one first met there, or the worst of those who come. */
 const faceOf = ({ boss, meet, pool }: Level): RaiderId => boss ?? meet ?? [...RAIDER_ORDER].reverse().find((k) => pool[k]) ?? "fox";

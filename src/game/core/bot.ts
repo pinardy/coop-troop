@@ -1,4 +1,5 @@
 import type { Bird, FlockId, Game, Level, Raider } from "./types";
+import { barGate, nextOpening } from "../nights/gate";
 import { gild, whyNotGild } from "../nights/golden";
 import { crack } from "../puzzles/puzzles";
 import { LOADOUT } from "../birds/flock";
@@ -11,7 +12,7 @@ import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
-import { COLS, HZ, ROWS, isWater } from "./grid";
+import { COLS, HZ, PADDOCK, isWater, lanesOf } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
 import { THROWS } from "./numbers";
@@ -70,9 +71,18 @@ export interface BotOptions {
   powers?: boolean;
   /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
   dog?: boolean;
+  /** What it does about a gate: holds the lane behind it, as it does unless it is told otherwise; bars it whenever it can; or leaves both alone. */
+  gate?: "hold" | "bar" | "leave";
 }
 
-const LANES = Array.from({ length: ROWS }, (_, row) => row);
+/** Raids ahead of the gate opening that it starts to see to the lane behind it. */
+const READY_BY = 2;
+/** The lanes it minds: all of them, less one behind a gate that nobody is about to come by. */
+function lanesFor(g: Game, opts: BotOptions): number[] {
+  if (!g.gate || g.raiders.some((r) => r.row === PADDOCK)) return lanesOf(g.level).filter((row) => row !== PADDOCK || opts.gate !== "leave");
+  const due = g.gate.barred ? null : nextOpening(g);
+  return lanesOf(g.level).filter((row) => row !== PADDOCK || (due && opts.gate !== "leave" && g.wave + READY_BY >= due[0]));
+}
 /** What there is to get through, with the biggest counted for no more than she could be asked to. */
 const bulk = (rs: Raider[]) => rs.reduce((sum, r) => sum + Math.min(r.hp, 1500) + r.armor, 0);
 
@@ -87,8 +97,8 @@ function spot(g: Game, k: FlockId, row: number, from: number, to: number): numbe
 }
 
 /** The lanes and who is coming down them, in order of how badly they are losing. `power` is what a lane deals a second. */
-const worstFirst = (g: Game, power: (row: number) => number) =>
-  LANES.map((row) => {
+const worstFirst = (g: Game, power: (row: number) => number, lanes = lanesOf(g.level)) =>
+  lanes.map((row) => {
     const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie");
     const closest = rs.reduce((m, r) => Math.min(m, r.x), 99);
     return { row, rs, closest, short: bulk(rs) / Math.max(1, closest) - power(row) * 3 };
@@ -97,7 +107,7 @@ const worstFirst = (g: Game, power: (row: number) => number) =>
 /** Where an Ember would keep the most chickens warm who are not yet, and how many: Goldies and throwers on the squares round her. */
 function bestHearth(g: Game) {
   let best = { warms: 0, row: 0, col: 0 };
-  for (const row of LANES) for (let col = 0; col < 6; col++) {
+  for (const row of lanesOf(g.level)) for (let col = 0; col < 6; col++) {
     if (!free(g, "ember", row, col)) continue;
     const warms = g.birds.filter((b) => Math.abs(b.row - row) <= 1 && Math.abs(b.col - col) <= 1 && feelsCold(b) && !isWarm(g, b.row, b.col)).length;
     if (warms > best.warms) best = { warms, row, col };
@@ -108,7 +118,7 @@ function bestHearth(g: Game) {
 /** Where a Pepper would do most, if her blast goes `reach` squares: a crowd, or something close. */
 function bestBlast(g: Game, reach: number) {
   let best = { score: 0, row: 0, col: 0 };
-  for (const row of LANES) for (let col = 0; col < COLS; col++) {
+  for (const row of lanesOf(g.level)) for (let col = 0; col < COLS; col++) {
     if (!free(g, "pepper", row, col)) continue;
     const near = g.raiders.filter((r) => Math.abs(r.row - row) <= 1 && Math.abs(r.x - (col + 0.5)) <= reach);
     const score = bulk(near) + (near.some((r) => r.x < 2.5 && !r.under) ? 300 : 0);
@@ -127,6 +137,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   for (const d of [...g.drops]) if (d.landed && d.life < 600 && (!d.pop || opts.popcorn)) collect(g, d.id);
   if (g.tick % 20 !== 0) return;
   if (g.eggs?.length) crackOne(g);
+  if (opts.gate === "bar") barGate(g);
+  const lanes = lanesFor(g, opts);
   if (g.gold > 0) spendGold(g);
   if (opts.powers) for (const b of g.birds) if (b.rank) doPower(g, b.row, b.col);
   if (g.belt) return beltBot(g, opts);
@@ -152,11 +164,11 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   // With something to throw in every lane and the yard quiet, send for the next wave and take the corn.
   const gap = waveGap(g) * HZ;
-  const ready = LANES.every((row) => power(row) > 0);
+  const ready = lanes.every((row) => power(row) > 0);
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
 
-  if (opts.dog) dogBot(g, worstFirst(g, power));
+  if (opts.dog) dogBot(g, worstFirst(g, power, lanes));
 
   // A crowd, or something big and close: Pepper.
   if (can("pepper")) {
@@ -175,7 +187,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   if (g.barrow && !opts.still && barrowBot(g, capped ? [] : flock, deals)) return;
 
-  const need = worstFirst(g, power);
+  const need = worstFirst(g, power, lanes);
 
   // A lane with raiders in it and nothing to throw at them comes first.
   for (const n of need) {
@@ -205,7 +217,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (opts.cap !== undefined) wanted = Math.min(wanted, Math.max(4, Math.floor(opts.cap * 0.3)));
   const calm = need[0].short <= 0;
   if (goldies < wanted && can("goldie") && (calm || goldies < 2)) {
-    for (const col of [0, 1]) for (const row of [2, 1, 3, 0, 4]) if (free(g, "goldie", row, col)) { place(g, "goldie", row, col); return; }
+    for (const col of [0, 1]) for (const row of [2, 1, 3, 0, 4, PADDOCK]) if (lanes.includes(row) && free(g, "goldie", row, col)) { place(g, "goldie", row, col); return; }
   }
 
   const covered = need.filter((n) => power(n.row) > 0).length;
@@ -305,7 +317,7 @@ const EVERY_LANE: Partial<Record<FlockId, number>> = { ziggy: 0.5, duke: 0.5, pu
 /** Gives a golden cob to whoever would do most with it, once a lane is in trouble. */
 function spendGold(g: Game) {
   // Whoever is close counts twice.
-  const all = LANES.map((row) => g.raiders.reduce((n, r) => (r.row === row && r.kind !== "magpie" ? n + bulk([r]) * (r.x < 4 ? 2 : 1) : n), 0));
+  const all = lanesOf(g.level).map((row) => g.raiders.reduce((n, r) => (r.row === row && r.kind !== "magpie" ? n + bulk([r]) * (r.x < 4 ? 2 : 1) : n), 0));
   const total = all.reduce((a, b) => a + b, 0);
   const worth = (b: Bird) => {
     if (b.kind === "henrietta") return Math.min(all[b.row], 720);
@@ -352,7 +364,7 @@ function barrowBot(g: Game, flock: readonly FlockId[], dps: (b: Bird) => number)
     return (["pip", "henrietta", "puddles"] as const).some((k) => flock.includes(k) && place(g, k, b.row, b.col));
   }
   if (rolling(g) || b.want >= 0 || b.rest > 0) return false;
-  const need = LANES.map((row) => {
+  const need = lanesOf(g.level).map((row) => {
     const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie" && !r.under && r.x > b.col + 0.4);
     const near = rs.reduce((m, r) => Math.min(m, r.x), 99);
     const fixed = g.birds.reduce((n, o) => n + (o !== rider && o.row === row ? dps(o) : 0), 0);
@@ -373,7 +385,7 @@ function beltBot(g: Game, opts: BotOptions) {
 
   const gap = waveGap(g) * HZ;
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock <= gap * 0.75;
-  if (opts.early !== false && quiet && LANES.every((row) => power(row) > 0) && canCallEarly(g)) callEarly(g);
+  if (opts.early !== false && quiet && lanesOf(g.level).every((row) => power(row) > 0) && canCallEarly(g)) callEarly(g);
 
   const pepper = card((k) => k === "pepper");
   if (pepper) {
