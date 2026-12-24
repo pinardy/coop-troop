@@ -1,0 +1,59 @@
+/* The boss rush: its row on the Nights page, its square on the Goals page, and what its sheets have of their own. */
+.night-special.rush {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: max(2.6em, 40px);
+  padding-block: 0.2em;
+  color: var(--cream);
+  background: linear-gradient(90deg, #7a4f2e, var(--barn-deep));
+}
+
+.night-special.rush .night-name {
+  align-self: center;
+}
+
+.night-special.rush .night-foot {
+  display: flex;
+  flex: 1;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-self: center;
+  gap: 1em;
+}
+
+/* It shares what is left of its line with the two beside it. */
+.goal.run.rush {
+  padding-inline: 0.5em;
+  background: linear-gradient(90deg, #7a4f2e, var(--barn-deep));
+}
+
+.rounds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em;
+  margin: 0.2em 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86em;
+  font-weight: 600;
+}
+
+.rounds li + li::before {
+  content: "→";
+  margin-right: 0.35em;
+  opacity: 0.55;
+}
+
+.rush-clock {
+  font-size: 2.4em;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rush-clock.best {
+  color: var(--straw);
+}

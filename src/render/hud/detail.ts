@@ -1,12 +1,15 @@
-import type { FlockId, Game, Raider, RaiderId } from "../../game/core/types";
+import type { FlockId, Game, Raider, RaiderId, ToolId } from "../../game/core/types";
 import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
+import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY } from "../../game/birds/helpers";
 import { bendOf, endsIn } from "../../game/nights/crossing";
 import { laneName } from "../../game/guide/loss";
 import { ROWS } from "../../game/nights/levels";
+import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { fogAt } from "../../game/core/sight";
+import { SINGE } from "../../game/birds/ember";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
@@ -29,6 +32,7 @@ export interface CardRef {
   key: string;
   bird?: FlockId;
   raider?: RaiderId;
+  tool?: ToolId;
   /** The middle of it, across the stage. */
   x: number;
 }
@@ -45,7 +49,7 @@ type Tip = [line: string, ...needs: FlockId[]];
 
 const DEAL: Record<RaiderId, readonly Tip[]> = {
   fox: [["Anything that throws will see it off."], ["Nine of Henrietta's eggs do it.", "henrietta"]],
-  bucket: [["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."]],
+  bucket: [["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."]],
   weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
   magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"]],
   hawk: [["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"], ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."]],
@@ -57,8 +61,11 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   rat: [["Quick, and two eggs see it off."]],
   hedgehog: [["Patches up every raider near it, but not itself."], ["Ziggy's quills go through to it.", "ziggy"], ["Duke's boots land on it.", "duke"], ["Dizzy from Rusty's crow, it can do nothing.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See off whoever is in front, and it is next."]],
   newt: [["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."]],
+  stoat: [["Hard to see on snow until it is close, or hit."], ["Dot's lantern shows it up.", "dot"], ["A Tom out in front spots it for the lane.", "tom"], ["A chicken out in front spots it for the lane."]],
+  sledge: [["Quick once it is going. Three foxes fall off it."], ["A Pepper gets it and all three.", "pepper"], ["So does a Shelly it runs on to.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."]],
   reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
+  boreas: [["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"], ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."]],
 };
 
 /** One or two lines on what to do about a raider, as it is just now, with the cards there are. */
@@ -85,8 +92,12 @@ const JOB: Record<FlockId, string> = {
   ziggy: "Goes through every raider in the lane, buckets and all.",
   duke: "Jolts everything near where it lands, moles too.",
   dot: "Lights her lane in fog. A clod brings down a hawk.",
+  ember: "Keeps the eight squares round her warm in the cold.",
+  flo: "Whoever is worst hurt in the squares round her.",
+  maggie: `Pulls a bucket off every ${MAGGIE_EVERY} seconds, in three lanes.`,
+  dolly: "Raiders on foot in the lanes beside come over to her.",
 };
-const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod" } as const;
+const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail" } as const;
 
 const secs = (s: number) => String(Math.round(s * 10) / 10);
 const gap = (s: number) => (secs(s) === "1" ? "second" : `${secs(s)} seconds`);
@@ -100,6 +111,8 @@ export function doesWhat(g: Game, k: FlockId): string {
   if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
   if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
   if (k === "rusty") return `Crows every ${RUSTY_EVERY} seconds, with raiders about.`;
+  if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
+  if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
   return "Throws nothing.";
 }
 
@@ -152,6 +165,9 @@ export function cardAt(g: Game, l: Layout, ui: Ui, x: number, y: number): CardRe
   if (y > BAR_H) return null;
   const c = beltCardAt(g, l, x, y);
   if (c) return { key: `belt ${c.id}`, bird: c.kind, x };
+  const n = l.tools?.findIndex((r) => inRect(r, x, y, 2)) ?? -1;
+  const tool = ui.tools?.[n];
+  if (tool) return { key: tool, tool, x: l.tools![n].x + l.tools![n].w / 2 };
   const i = l.cards.findIndex((r) => inRect(r, x, y, 2));
   if (i < 0) return null;
   const at = l.cards[i].x + l.cards[i].w / 2;
@@ -205,13 +221,18 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     if (armor > 0) bars.unshift({ now: armor, full: Math.max(def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
     return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: def.name, lines, face: r.kind, bars };
   }
-  const { bird, raider } = d.card;
+  const { bird, raider, tool } = d.card;
   if (raider) {
     const def = RAIDERS[raider];
     const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
     // In the sandbox the player is on both sides of it, and wants to know what to do about them.
     const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
     return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: g.sand ? null : sendPrice(g, raider) ?? null, facts, lines };
+  }
+  if (tool) {
+    const { name, role, hp, lines } = TOOLS[tool];
+    const facts = [...(g.sand ? [] : [leftWords(toolsLeft(g, tool))]), `Health ${hp}`];
+    return { ...blank, key: `${tool} ${facts.join()}`, w: 410, title: name, side: role, price: g.sand ? null : toolPrice(g, tool), facts, lines: [...lines] };
   }
   if (!bird) return null;
   const def = FLOCK[bird];
@@ -221,6 +242,8 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   const lines = [doesWhat(g, bird), JOB[bird]];
   return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars };
 }
+
+const leftWords = (n: number) => (n > 0 ? `${n} left tonight` : "No more tonight");
 
 /** Breaks a line to fit. */
 function wrap(pen: Ctx, s: string, w: number): string[] {

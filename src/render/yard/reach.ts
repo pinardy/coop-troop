@@ -1,6 +1,8 @@
 import type { Bird, FlockId, Game, Rank } from "../../game/core/types";
 import { COLS, ROWS } from "../../game/nights/levels";
 import { BOOT_REACH, PEPPER_REACH, RUSTY_REACH, THROWS } from "../../game/core/engine";
+import { EMBER_REACH } from "../../game/nights/cold";
+import { DOLLY_REACH, MAGGIE_REACH } from "../../game/birds/helpers";
 import { fogAt, seesTo } from "../../game/core/sight";
 import { modsFor } from "../../game/core/stats";
 import { CELL, type Layout } from "../layout";
@@ -38,14 +40,26 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
   };
   if (kind === "pepper") {
     for (const r of [row, row - 1, row + 1]) lane(r, mid - PEPPER_REACH - reach, mid + PEPPER_REACH + reach);
+  } else if (kind === "ember") {
+    const far = EMBER_REACH + reach;
+    for (let r = row - far; r <= row + far; r++) lane(r, col - far, col + 1 + far);
   } else if (kind === "rusty") {
     for (const r of [row, row - 1, row + 1]) lane(r, col + 0.1, mid + RUSTY_REACH + reach);
+  } else if (kind === "flo") {
+    // All round her, and nothing to raiders.
+    for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
+  } else if (kind === "dolly") {
+    // Where they come over from, in the lanes beside, and the square they are after.
+    lane(row, col, col + 1);
+    for (const r of [row - 1, row + 1]) lane(r, col + 1, mid + DOLLY_REACH + reach);
   } else if (THROWS[kind]) {
     // Her lantern comes with her, so Dot sees all of a lane that is still dark.
     const far = seesTo(g, row, col, kind === "dot");
     lane(row, col + 0.15, far);
     // Side eggs go when there is something to be seen in the lanes beside, from where she stands.
     if (kind === "pip" && rank === 2) for (const r of [row - 1, row + 1]) lane(r, col + 0.15, seesTo(g, r, col));
+    // Her nails keep to her own lane, and it is only the magnet that gets to the lanes beside.
+    if (kind === "maggie") for (const r of [row - 1, row + 1]) lane(r, col + 0.15, Math.min(mid + MAGGIE_REACH + reach, seesTo(g, r, col)), 0.5);
     // A boot lands a little short of what it is thrown at, and jolts either side of where it lands.
     if (kind === "duke") for (const r of [row, row - 1, row + 1]) lane(r, col, far - 0.3 + BOOT_REACH + reach, 0.5);
   } else lane(row, col, col + 1);
@@ -58,8 +72,8 @@ export function helpsOf(g: Game, kind: FlockId, row: number, col: number, rank: 
   const out: Reached[] = [];
   for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) for (let c = 0; c < COLS; c++) {
     const fog = c >= fogAt(g, r);
-    // A mother hen does for the squares all round her. A rallying cry is heard from end to end of three lanes, and a big lantern lights them as far as they are dark.
-    if (kind === "goldie" ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });
+    // A mother hen does for the squares all round her, and so do banked coals. A rallying cry is heard from end to end of three lanes, and a big lantern lights them as far as they are dark.
+    if (kind === "goldie" || kind === "ember" || kind === "flo" ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });
   }
   return out;
 }

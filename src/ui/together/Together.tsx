@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, RAIDER_ORDER, VS_ID, VS_LULL, nightLabel, pairLevel, readWorn, swapSides, versusById, type FlockId } from "../../game";
+import { DEALT, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, RAIDER_ORDER, VS_ID, VS_LULL, nightLabel, pairLevel, readWorn, swapSides, versusById, type FlockId } from "../../game";
 import { NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
@@ -309,7 +309,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         settings={settings}
         pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet, vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) } }}
         // In a versus night whoever keeps the coop has the pick of the whole flock, so neither is the better off for what they have held.
-        flock={level.versus ? FLOCK_ORDER : flockFor(save, level)}
+        flock={level.versus ? DEALT : flockFor(save, level)}
         upgrades={[]}
         spend={0}
         saved={save.loadout}
@@ -383,7 +383,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
                 {score[0] + score[1] > 0 && <p className="vs-score">{scoreLine(score, 0, pal)}</p>}
                 <p className="fine">
                   The den wins by getting one raider into the henhouse, which takes a lane whose bale has gone. The keeper wins by lasting the night. Nobody is sent for the first {VS_LULL} seconds.
-                  Whoever keeps the coop has the pick of all twelve chickens. No upgrades.
+                  Whoever keeps the coop has the pick of the whole flock. No upgrades.
                 </p>
               </>
             )}

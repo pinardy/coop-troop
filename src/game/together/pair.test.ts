@@ -80,11 +80,13 @@ describe("two devices", () => {
     const junk = [
       null, 4, {}, { k: "fly" }, { k: "place", bird: "dodo", row: 1, col: 1 }, { k: "place", row: 1, col: 1 }, { k: "place", bird: "tom", col: 1 },
       { k: "card", id: 3 }, { k: "shoo", row: 1.5, col: 1 }, { k: "power", row: 1.5, col: 1 }, { k: "power" }, { k: "promote", row: 1, col: 1, rank: 3 }, { k: "rebuild" }, { k: "corn" }, { k: "wheel" },
+      // Tools: some that make no sense, and one that does, which a night for two has none of.
+      { k: "tool", tool: "gnome", row: 1, col: 1 }, { k: "tool", tool: "fence", row: 1 }, { k: "turn", row: 1.5, col: 1 }, { k: "turn" }, { k: "tool", tool: "fence", row: 1, col: 1 },
     ];
     for (let n = 0; n < 4; n++) s.receive({ k: "t", s: 5, n, a: junk as Cmd[] });
     s.receive({ k: "yard", s: 5, n: 0, g: { birds: "none" }, paused: false, speed: 1 });
     for (let i = 0; i < 3 * TURN; i++) expect(s.tick(() => as(g, 0, () => step(g)))).toBe("ran");
-    expect([g.tick, g.birds, s.mended]).toEqual([3 * TURN, [], 0]);
+    expect([g.tick, g.birds, g.kit, s.mended]).toEqual([3 * TURN, [], undefined, 0]);
   });
 
   it("pause and change speed together", () => {

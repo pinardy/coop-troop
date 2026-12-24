@@ -191,6 +191,15 @@ describe("what does not fit", () => {
     return JSON.parse(nightText()!);
   };
 
+  it("is there again from before Flo, Maggie and Dolly, with their cards ready", () => {
+    const n = good();
+    for (const k of ["flo", "maggie", "dolly"]) delete n.g.recharge[k];
+    for (const b of n.g.birds) for (const f of ["balm", "pull", "tin"]) delete b[f];
+    const back = readNight(JSON.stringify(n))!;
+    expect(back.g.recharge).toEqual(g.recharge);
+    expect(back.g.birds).toEqual(g.birds);
+  });
+
   it("is dropped, whatever is wrong with it", () => {
     const wrong: Record<string, (n: any) => unknown> = {
       "another version": (n) => (n.v = 99),
@@ -207,6 +216,7 @@ describe("what does not fit", () => {
       "a bird off the grass": (n) => (n.g.birds[0].col = 40),
       "a bird short of something": (n) => delete n.g.birds[0].fury,
       "a raider nobody has heard of": (n) => n.g.raiders.push({ ...n.g.raiders[0], kind: "yeti" }),
+      "a howl with no end to it": (n) => n.g.raiders.push({ ...n.g.raiders[0], keen: null }),
       "four bales": (n) => n.g.bales.pop(),
       "somebody else's cards": (n) => (n.loadout = ["emu"]),
       "a wave past the last": (n) => (n.g.wave = 500),
@@ -221,6 +231,23 @@ describe("what does not fit", () => {
     }
     for (const text of ["", "null", "[]", "7", "{", '{"v":1}', JSON.stringify(good()).slice(0, 900)]) expect(readNight(text), text.slice(0, 20)).toBeNull();
   });
+});
+
+it("a night from before Ember joined comes back with her card ready, and one with a slide that is no number does not come back", () => {
+  const yard = { level: 4, go: 1 };
+  const g = start(yard);
+  play(g, yard, 60 * HZ);
+  expect(g.raiders.length).toBeGreaterThan(0);
+  keep(yard, g);
+  const read = (change: (n: any) => void) => {
+    const n = JSON.parse(nightText()!);
+    change(n);
+    return readNight(JSON.stringify(n));
+  };
+  expect(read((n) => delete n.g.recharge.ember)?.g.recharge).toEqual(g.recharge);
+  expect(read((n) => (n.g.raiders[0].slip = 0.5))?.g.raiders[0].slip).toBe(0.5);
+  expect(read((n) => (n.g.raiders[0].slip = "far"))).toBeNull();
+  expect(read((n) => (n.g.birds[0].blaze = null))).toBeNull();
 });
 
 it("a night from before promoted chickens had powers comes back with them ready", () => {
@@ -333,5 +360,55 @@ describe("what it is called", () => {
     expect(say({ level: 202, go: 1 })).toBe("Mixed grill");
     expect(say({ level: DEN_ID, go: 1, streak: 2 })).toBe("All night long, yard 3");
     expect(say({ level: LONG_ID, go: 1, streak: 4 })).toBe("One long night, night 5, before the first wave");
+  });
+});
+
+describe("a night with tools in it", () => {
+  const yard: Yard = { level: 6, go: 1 };
+  const kept = () => {
+    const g = start(yard);
+    g.corn = 500;
+    act(g, { k: "tool", tool: "sprinkler", row: 1, col: 4 });
+    act(g, { k: "tool", tool: "fence", row: 3, col: 6 });
+    play(g, yard, 20 * HZ);
+    expect(g.kit!.wet.length).toBeGreaterThan(0);
+    keepNight(yard, { g, hard: false, loadout: cards(yard), met: [], tools: ["fence", "sprinkler"] });
+    return g;
+  };
+
+  it("has them standing where they stood, and those that were taken along", () => {
+    const g = kept();
+    const back = readNight(nightText()!)!;
+    expect(back.tools).toEqual(["fence", "sprinkler"]);
+    expect(whole(back.g)).toBe(whole(g));
+    for (const y of [g, back.g]) play(y, yard, 120 * HZ);
+    expect(whole(back.g)).toBe(whole(g));
+  });
+
+  it("goes on without any if it was kept from before there were tools", () => {
+    kept();
+    const n = JSON.parse(nightText()!);
+    delete n.g.kit;
+    delete n.tools;
+    const back = readNight(JSON.stringify(n))!;
+    expect(back.tools).toEqual([]);
+    expect(back.g.kit).toEqual({ out: [], used: { fence: 0, sprinkler: 0, scarecrow: 0 }, wet: [], dried: 0 });
+  });
+
+  it("is dropped if they are not as they should be", () => {
+    kept();
+    const wrong: Record<string, (kit: { out: Record<string, unknown>[]; used: unknown; wet: unknown }) => void> = {
+      "of no known kind": (k) => (k.out[0].kind = "gnome"),
+      "off the grass": (k) => (k.out[0].col = 12),
+      "two on a square": (k) => k.out.push({ ...k.out[0] }),
+      "pointing nowhere": (k) => (k.out[1].way = 0),
+      "a count that is not one": (k) => (k.used = { fence: "two", sprinkler: 0, scarecrow: 0 }),
+      "mud that is nowhere": (k) => (k.wet = [[9, 9]]),
+    };
+    for (const [what, spoil] of Object.entries(wrong)) {
+      const n = JSON.parse(nightText()!);
+      spoil(n.g.kit);
+      expect(readNight(JSON.stringify(n)), what).toBeNull();
+    }
   });
 });

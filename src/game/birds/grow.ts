@@ -5,6 +5,7 @@ import { HZ, ROWS } from "../nights/levels";
 import { costOf, modsFor } from "../core/stats";
 import { spentOn } from "../core/doings";
 import { ribbonsOff } from "../nights/boons";
+import { loftOff, ribbonBox } from "../nights/farm";
 import { spoil } from "../core/undo";
 import { READY, birdAt } from "../core/yard";
 import { firstPower } from "./powers";
@@ -65,6 +66,22 @@ export const RANKS: Partial<Record<FlockId, readonly [Promotion, Promotion]>> = 
     { name: "Big boots", line: "Harder boots, wider jolt", mods: { dmg: 1.45, pace: 0.88, hp: 1.5, reach: 0.5 } },
     { name: "Quick lobs", line: "Lobs far more often", mods: { pace: 0.6, hp: 1.5 } },
   ],
+  ember: [
+    { name: "Bigger fire", line: "Warms and singes two squares off", mods: { hp: 1.5, reach: 1 } },
+    { name: "Banked coals", line: "Throwers round her throw sooner", mods: { dmg: 1.25, hp: 1.5 } },
+  ],
+  flo: [
+    { name: "Quick hands", line: "Mends far more often", mods: { pace: 0.6, hp: 1.5 } },
+    { name: "Whole ward", line: "Mends everyone round her at once", mods: { hp: 1.5 } },
+  ],
+  maggie: [
+    { name: "Quick nails", line: "Throws and pulls far more often", mods: { pace: 0.59, hp: 1.5 } },
+    { name: "Big magnet", line: "Two buckets at a time, from further", mods: { dmg: 1.4, hp: 1.5, reach: 1.5 } },
+  ],
+  dolly: [
+    { name: "Well padded", line: "More than twice as sturdy", mods: { hp: 2.2 } },
+    { name: "Head turner", line: "Draws them from further, and they trip", mods: { hp: 1.5, reach: 1.5 } },
+  ],
 };
 
 /** A mother hen: ticks between one bit of healing and the next, and how much of a bird's full health each is. */
@@ -78,7 +95,7 @@ export const THORNY = 11;
 export const rankMods = (kind: FlockId, rank: Rank = 1): Partial<Mods> => (rank && RANKS[kind]?.[rank - 1].mods) || {};
 
 /** Two of her, at tonight's price, less whatever ribbons have been marked down by. */
-export const promotePrice = (g: Game, b: Bird) => Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons)) / 5) * 5;
+export const promotePrice = (g: Game, b: Bird) => Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons) * ribbonBox(g)) / 5) * 5;
 
 /** Why a bird cannot be promoted, or "" when she can: there is no corn on a belt night, some are used up in one go, once is all, or it costs too much. */
 export function whyNotPromote(g: Game, b: Bird): "" | "over" | "belt" | "once" | "done" | "corn" {
@@ -113,7 +130,10 @@ const REBUILD = 200;
 const REBUILD_MORE = 100;
 
 /** Each bale built back up makes the next one dearer, in whichever lane it is. The one Easy puts back in a lane is not counted. */
-export const rebuildPrice = (g: Game) => REBUILD + REBUILD_MORE * g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0);
+export function rebuildPrice(g: Game): number {
+  const bought = g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0);
+  return (REBUILD + REBUILD_MORE * bought) * loftOff(g, bought);
+}
 
 /** Why a bale cannot be built back up, or "" when it can. A raider whose nose is past the grass is standing where it goes. */
 export function whyNotRebuild(g: Game, row: number): "" | "over" | "belt" | "standing" | "raider" | "corn" {

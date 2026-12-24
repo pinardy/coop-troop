@@ -26,7 +26,7 @@ const PAD = 9;
 /** The middle of each face and how much of the animal round it to show, in the measure it is drawn in. */
 const FACE: Record<RaiderId, [x: number, y: number, r: number]> = {
   fox: [13.5, -15.5, 10.5], bucket: [12.5, -19, 13], weasel: [14.5, -10, 8.5], magpie: [9, -28, 10], hawk: [10, -32, 11],
-  badger: [13, -11.5, 9.5], mole: [14, -8.5, 9.5], wolf: [17, -20, 12.5], coat: [5, -33, 12], rats: [7, -17, 12], rat: [11, -8, 9], hedgehog: [8, -10, 11.5], newt: [15, -10, 9.5], reynard: [13.5, -15.5, 10.5], bruin: [15.5, -20, 11.5],
+  badger: [13, -11.5, 9.5], mole: [14, -8.5, 9.5], wolf: [17, -20, 12.5], coat: [5, -33, 12], rats: [7, -17, 12], rat: [11, -8, 9], hedgehog: [8, -10, 11.5], newt: [15, -10, 9.5], stoat: [14.5, -10.5, 8.5], sledge: [6, -17, 16], reynard: [13.5, -15.5, 10.5], bruin: [15.5, -20, 11.5], boreas: [15.5, -20, 13],
 };
 
 /** A raider's face in a round frame. */

@@ -31,7 +31,7 @@ export const NEWT = {
 export const isMending = (r: Raider) => r.kind === "newt" && r.shift <= 0 && r.hp > 0 && r.hp < r.maxHp;
 
 /** How much tougher this one is than the first of its kind, late in a night with no end. */
-const toughOf = (r: Raider) => r.maxHp / RAIDERS[r.kind].hp;
+export const toughOf = (r: Raider) => r.maxHp / RAIDERS[r.kind].hp;
 
 /** A newt that has been let alone long enough grows back what it has lost. */
 export function newt(r: Raider) {
@@ -72,12 +72,14 @@ export function spill(g: Game, r: Raider) {
     Object.assign(o, { slow: r.slow, thick: r.thick, daze: sec(TUMBLE), hurt: 8 });
     // One that lands back over a crossing is still on the path the coat was on, and comes out where the coat did.
     follow(g, o, r.x);
-    if (o.hp > 0) {
-      g.raiders.push(o);
-      continue;
-    }
-    g.tally.downed++;
-    g.events.push({ type: "raiderDown", row: o.row, x: o.x, kind, flying: false });
-    spill(g, o);
+    letOut(g, o);
   }
+}
+
+/** Puts one that was inside another on the grass, or sees it off there and then if the blow went right through it. */
+export function letOut(g: Game, o: Raider) {
+  if (o.hp > 0) return void g.raiders.push(o);
+  g.tally.downed++;
+  g.events.push({ type: "raiderDown", row: o.row, x: o.x, kind: o.kind, flying: false });
+  spill(g, o);
 }

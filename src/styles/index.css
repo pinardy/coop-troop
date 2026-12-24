@@ -525,11 +525,21 @@ button:disabled {
 .sheet.brief.wide {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  grid-template-rows: 1fr auto;
-  align-items: start;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.5em 1.3em;
   width: min(100%, 52em);
   padding: 0.8em 1.3em 0.9em;
+  overflow: hidden;
+}
+
+/* A flock too big for three rows of four goes six to a row, and the sheet is let out for it. */
+.sheet.brief.wide.many {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  width: min(100%, 62em);
+}
+
+.many .pick-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .brief-main,
@@ -548,6 +558,31 @@ button:disabled {
 .sheet.brief.wide .brief-main,
 .sheet.brief.wide .brief-pick {
   gap: 0.35em;
+  max-height: 100%;
+  /* Each half scrolls by itself, so the name of the night and the way in are always there. */
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
+  padding-bottom: 0.2em;
+}
+
+/* Where there is more of a half below, the foot of it fades out until it has been scrolled to. */
+@property --more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .sheet.brief.wide .brief-main {
+    mask-image: linear-gradient(to top, transparent, #000 var(--more));
+    animation: more-below linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+@keyframes more-below {
+  0%, 80% { --more: 44px; }
+  100% { --more: 0px; }
 }
 
 .sheet.brief.wide .brief-go {

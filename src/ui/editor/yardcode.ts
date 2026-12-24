@@ -1,5 +1,5 @@
 import { fromB64, seal, toB64, unseal } from "../../codec";
-import { COLS, FLOCK_ORDER, HZ, LOADOUT, ROWS, THROWS, botStep, newGame, pickLoadout, stars, step, type Daylight, type FlockId, type Level, type RaiderId, type Terrain } from "../../game";
+import { COLS, DEALT, HZ, LOADOUT, ROWS, THROWS, botStep, newGame, pickLoadout, stars, step, type Daylight, type FlockId, type Level, type RaiderId, type Terrain } from "../../game";
 import { store, stored } from "../save/store";
 
 // Yards the player makes. A sketch is the plain description the editor works on. tidy() makes one out of anything
@@ -119,7 +119,7 @@ export function tidy(x: unknown): Sketch {
     build: whole(o.build, 0, BUILDS.length - 1, base.build),
     raiders,
     boss: BOSSES.includes(o.boss as BossId) ? (o.boss as BossId) : null,
-    deal: FLOCK_ORDER.filter((k) => cards.includes(k)).slice(0, LOADOUT),
+    deal: DEALT.filter((k) => cards.includes(k)).slice(0, LOADOUT),
     bales: o.bales !== false,
   };
 }

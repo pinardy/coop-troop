@@ -17,11 +17,14 @@ const EARSHOT = 1.5;
 /** A crow that carries this far into the fog does enough by itself. */
 const FAR_ENOUGH = 1;
 
+/** Whether there is the light of a lantern down a lane. */
+export const lantern = (g: Game, row: number) => g.birds.some((b) => b.kind === "dot" && Math.abs(b.row - row) <= (b.rank === 2 ? 1 : 0));
+
 /** The first column lost in the fog in this lane just now, or a number past the end of it when the lane is clear. */
 export function fogAt(g: Game, row: number): number {
   const from = fogFrom(g.level);
   if (from >= NOWHERE || g.clear[row] > 0) return NOWHERE;
-  return g.birds.some((b) => b.kind === "dot" && Math.abs(b.row - row) <= (b.rank === 2 ? 1 : 0)) ? NOWHERE : from;
+  return lantern(g, row) ? NOWHERE : from;
 }
 
 /** How far along lane `row` a bird in column `col` can throw at anything. `lit` is for asking about a lane as if it had a lantern. */

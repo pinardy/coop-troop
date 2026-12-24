@@ -25,15 +25,17 @@ export interface RaiderPose {
   /** A magpie with something in its beak, and one on its way out (drawn facing the other way). */
   loot?: boolean;
   away?: boolean;
-  /** Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. */
+  /** Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. Boreas: 0 to 1 through putting his head back. */
   windup?: number;
   /** Reynard: at full stretch, and which way he is looking while he crouches: up a lane, down one, or straight ahead. */
   dash?: boolean;
   look?: -1 | 0 | 1;
-  /** Rats: seen off, so there is only what they had on. A newt: how much of it there is, 0 to 1. A hedgehog: a leaf held out. */
+  /** Rats: seen off, so there is only what they had on. A newt: how much of it there is, 0 to 1. A hedgehog: a leaf held out. A sledge has those last two as well: nobody on it, and how much of it is left. */
   empty?: boolean;
   whole?: number;
   leaf?: boolean;
+  /** A stoat lost against the snow: only its eyes, its nose and the tip of its tail show. */
+  hidden?: boolean;
 }
 
 /** Standing still, for a picture of one. */
@@ -54,8 +56,11 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   rat: { z: 1.75, nose: 17, top: 13 },
   hedgehog: { z: 2.2, nose: 19, top: 21 },
   newt: { z: 2.2, nose: 25, top: 18 },
+  stoat: { z: 2, nose: 22, top: 17 },
+  sledge: { z: 2.15, nose: 29, top: 30 },
   reynard: { z: 3.05, nose: 28, top: 32 },
   bruin: { z: 4.1, nose: 23, top: 30 },
+  boreas: { z: 3.95, nose: 28, top: 32 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -849,8 +854,232 @@ function bruin(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.restore();
 }
 
+/** What shades something white. Darker than any snow, so that it shows against that as well as against grass. */
+const SHADE = "#8398ad";
+const FROST = "#c3d1de";
+const SNOW = "#fbfdff";
+
+/** A stoat in ermine: a weasel's shape and bound, white all over but for its eyes, its nose and the end of its tail. */
+function stoat(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const arch = Math.sin(p.stride) * 1.8;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const up = Math.abs(arch) * 0.5;
+  ctx.save();
+  if (p.hidden) ctx.globalAlpha *= 0.22;
+  legs(ctx, [-10, 9], -4, 4.4, p.stride, c(FROST), c(SHADE), 2.1);
+  // Each part twice, a little apart, so that there is an edge to it all round.
+  for (const [fill, d] of [[SHADE, 0.9], [SNOW, 0]] as const) {
+    ctx.strokeStyle = c(fill);
+    ctx.lineWidth = 3.4 + d * 2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-12, -7.5);
+    ctx.quadraticCurveTo(-19, -8 - arch, -23.5, -13 + arch * 0.6);
+    ctx.stroke();
+    oval(ctx, 0, -7.4 - up, 14.5 + d, 4.5 + d, c(fill));
+    oval(ctx, 11.8 + lunge * 3, -13.6 + lunge, 2.1 + d, 2.1 + d, c(fill));
+    oval(ctx, 15 + lunge * 3, -9.7 + lunge, 5.4 + d, 4.1 + d, c(fill));
+  }
+  oval(ctx, 0, -4.9 - up * 0.8, 11.5, 1.9, c(FROST));
+  oval(ctx, 11.9 + lunge * 3, -13.4 + lunge, 1.1, 1.1, c("#e8b3ae"));
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 19.5, -6.4, 23.5, -6.6, 20, -4.6 + lunge);
+  ctx.restore();
+  // The tip, dipped in ink, and a face, which show whatever is behind it.
+  oval(ctx, -26, -14.6 + arch * 0.6, 4.3, 2.9, INK, 0.75);
+  oval(ctx, 20.5 + lunge * 3, -9 + lunge, 1.5, 1.3, INK);
+  oval(ctx, 16 + lunge * 3, -11 + lunge, 1.7, 1.8, INK);
+  oval(ctx, 16.5 + lunge * 3, -11.6 + lunge, 0.6, 0.6, SNOW);
+}
+
+/** A fox sat up on a sledge, from the chest up: the same head as the others have, with a scarf on. */
+function rider(ctx: Ctx, c: (hex: string) => string, x: number, y: number, scarf: string, lean: number, lunge: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(lean);
+  oval(ctx, -1, 1, 5.4, 7.6, c("#d9662a"));
+  oval(ctx, 1.4, 1.6, 3, 5.4, c("#f0d9b8"));
+  ctx.translate(-11 + lunge * 2, 5.4 + lunge);
+  oval(ctx, 12, -13, 6, 5, c("#e2742f"));
+  tri(ctx, c("#e2742f"), 8.6, -16, 10, -23.5, 13, -17);
+  tri(ctx, c("#e2742f"), 12.6, -16.5, 15, -22.5, 16.8, -15);
+  tri(ctx, c("#3f2316"), 9.6, -19.5, 10, -23.5, 11.2, -20);
+  tri(ctx, c("#3f2316"), 14.2, -19.6, 15, -22.5, 15.7, -19);
+  oval(ctx, 17, -11, 4, 2.4, c(CREAM));
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 15, -9.6, 20.5, -9.8, 16, -7.6 + lunge);
+  oval(ctx, 20.5, -11.5, 1.3, 1.3, INK);
+  oval(ctx, 13.5, -14.5, 1.1, 1.1, INK);
+  // The ends of it stream out behind.
+  tri(ctx, c(scarf), 9, -8.6, -1, -11.4 + lean * 20, 0, -6.8 + lean * 26);
+  oval(ctx, 11.4, -7.6, 5, 1.9, c(scarf), 0.1);
+  ctx.restore();
+}
+
+/** A sledge out of somebody's barn, with three foxes on it, and a front of boards that takes the eggs for them. */
+function sledge(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const bump = Math.sin(p.stride * 1.3) * 0.5;
+  const whole = p.whole ?? 1;
+  ctx.save();
+  ctx.translate(0, bump);
+  if (!p.empty) {
+    // Back to front, so that each sits before the one behind.
+    oval(ctx, -26, -11 + bump, 6.5, 3, c("#d9662a"), 0.3);
+    oval(ctx, -31, -12.6 + bump, 2.8, 2.3, c(CREAM), 0.3);
+    rider(ctx, c, -17, -14.5, LEAF, -0.1 + bump * 0.06, 0);
+    rider(ctx, c, -4.5, -15.5, STRAW, -0.06 - bump * 0.06, 0);
+    rider(ctx, c, 8, -14.5, "#4f7fae", lunge * 0.2, lunge);
+  }
+  // The seat and its struts, then the runners, which turn up at the front.
+  ctx.fillStyle = c("#8a5a34");
+  ctx.fillRect(-25, -8.6, 43, 3.4);
+  ctx.fillStyle = c("#a8733f");
+  ctx.fillRect(-25, -8.6, 43, 1.4);
+  ctx.strokeStyle = c("#5e3b22");
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const x of [-18, -4, 10]) {
+    ctx.moveTo(x, -6);
+    ctx.lineTo(x, -1.6);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = c("#59646e");
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-27, -1.2);
+  ctx.lineTo(18, -1.2);
+  ctx.quadraticCurveTo(28.4, -1.6, 27.4, -9);
+  ctx.quadraticCurveTo(26, -13, 22.6, -10.4);
+  ctx.stroke();
+  // The front: three boards, painted, and the worse for wear as it takes eggs.
+  ctx.save();
+  ctx.translate(18, -8);
+  ctx.rotate(0.2);
+  for (const [i, fill] of [BARN, CREAM, BARN].entries()) {
+    if (i === 1 && whole < 0.34) continue;
+    ctx.save();
+    ctx.translate(0, -i * 5);
+    if (whole < 0.67 && i === 2) ctx.rotate(0.24);
+    ctx.fillStyle = c(i === 1 ? CREAM_DEEP : BARN_DEEP);
+    ctx.fillRect(-2.6, -5, 7.4, 5.2);
+    ctx.fillStyle = c(fill);
+    ctx.fillRect(-2.6, -5, 5, 5.2);
+    oval(ctx, -0.2, -2.4, 0.7, 0.7, c("#5e3b22"));
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+/** Boreas, the white wolf: a ruff like a drift, pale eyes, and a head that goes right back before he howls. */
+function boreas(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride) * 1;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const up = p.windup ?? 0;
+  // Slowly at first, then all the way, and there it stays.
+  const back = up > 0 ? Math.min(1, up * 1.5) ** 1.4 : 0;
+  const steel = "#5f7389";
+  legs(ctx, [-10.5, 8.5], -9, 9.4, up > 0 ? 0.9 : p.stride, c("#9fb2c4"), c(steel), 3);
+  // The brush, blown about, with frost on the end.
+  ctx.save();
+  ctx.translate(-12, -14);
+  ctx.rotate(0.3 + run * 0.05 - back * 0.3);
+  for (const [fill, s] of [[SHADE, 1], [SNOW, 0.8]] as const) {
+    ctx.fillStyle = c(fill);
+    ctx.beginPath();
+    ctx.moveTo(3, -3 * s);
+    ctx.quadraticCurveTo(-8, -9 * s, -20 * s, -2);
+    ctx.lineTo(-15 * s, 0.6);
+    ctx.lineTo(-18 * s, 4.4 * s);
+    ctx.quadraticCurveTo(-8, 7 * s, 3, 3.4 * s);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.translate(0, run * 0.2);
+  oval(ctx, 0, -14.4, 15.4, 7.8, c(SHADE));
+  oval(ctx, 0, -14, 14.6, 6.8, c(SNOW));
+  oval(ctx, -9, -13, 7, 6.8, c(SNOW));
+  oval(ctx, 0, -9.6, 11.4, 2.6, c(FROST));
+  // A dark saddle, broken up along its lower edge.
+  ctx.fillStyle = c(SHADE);
+  ctx.beginPath();
+  ctx.moveTo(-14, -16.6);
+  ctx.quadraticCurveTo(-3, -24.6, 9, -21);
+  ctx.lineTo(8, -16.4);
+  for (let i = 0; i < 5; i++) {
+    ctx.lineTo(4.6 - i * 4, -18.6 + (i % 2));
+    ctx.lineTo(2.6 - i * 4, -15.4);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  // The ruff and the head together lean back about the shoulder.
+  ctx.save();
+  ctx.translate(lunge * 4.4 - back * 2, lunge * 2 + run * 0.2 - back * 0.5);
+  ctx.translate(8, -15);
+  ctx.rotate(-back * 0.95 + (up > 0.85 ? Math.sin(p.tick * 0.9) * 0.02 : 0));
+  ctx.translate(-8, 15);
+  for (const [fill, d] of [[SHADE, 1.1], [SNOW, 0]] as const) {
+    ctx.fillStyle = c(fill);
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const r = (i % 2 ? 6.8 : 9) + d;
+      ctx.lineTo(9.6 + Math.cos(a) * r, -16.6 + Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Ears lie flat as the head goes back.
+  for (const [x, tip, fill] of [[9.4, -31.4, SHADE], [14.4, -30.6, FROST]] as const) {
+    ctx.save();
+    ctx.translate(x, -23);
+    ctx.rotate(-0.1 - back * 0.7);
+    tri(ctx, c(SHADE), -3.2, 1.6, 0.4, tip + 23, 3.6, 1);
+    tri(ctx, c(fill), -1.4, 1, 0.4, tip + 25.4, 2.2, 0.8);
+    ctx.restore();
+  }
+  oval(ctx, 14, -19.4, 7.8, 6.6, c(SHADE));
+  oval(ctx, 14, -19.2, 7, 5.9, c(SNOW));
+  // Upper jaw, and the lower one, which drops as he bites and when it comes.
+  const gape = Math.max(lunge, up > 0.75 ? 1 : back * 0.35);
+  ctx.save();
+  ctx.translate(16, -14.8);
+  ctx.rotate(gape * 0.42);
+  tri(ctx, c("#7d2a22"), -1, -2, 10, -2.4, 0, 2);
+  oval(ctx, 4.4, 0, 5.4, 1.8, c(FROST));
+  ctx.restore();
+  oval(ctx, 20.6, -17.4, 7, 3.2, c(SHADE));
+  oval(ctx, 20.4, -17.4, 6.2, 2.6, c(SNOW));
+  if (gape > 0.3) for (let i = 0; i < 3; i++) tri(ctx, c(SNOW), 20 + i * 2, -15.2, 21.4 + i * 2, -15.2, 20.7 + i * 2, -13);
+  oval(ctx, 27, -18.2, 1.9, 1.6, INK);
+  // Pale eyes. They shut as he howls.
+  if (back > 0.6) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(16.4, -21.6, 1.8, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+  } else {
+    oval(ctx, 16.6, -21, 2.3, 2, c(steel));
+    oval(ctx, 16.8, -21, 1.8, 1.6, c("#7fd3ee"));
+    oval(ctx, 17.2, -21, 0.7, 1.2, INK);
+    ctx.strokeStyle = c(steel);
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(13.6, -24.2);
+    ctx.lineTo(19, -22.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => string) => void> = {
-  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt,
+  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas,
 };
 
 /**

@@ -3,7 +3,7 @@ import { inBarrow } from "../nights/barrow";
 import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/bosses";
 import { rebuildPrice } from "../birds/grow";
-import { ROWS, isPond } from "../nights/levels";
+import { ROWS, isWater } from "../nights/levels";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS } from "../core/yard";
@@ -69,7 +69,7 @@ export function lossReport(g: Game, hand: readonly FlockId[]): LossReport {
   const head = `${named(who)} got through ${laneName(g.lostRow)}.`;
   const then = baleWords(g);
   if (g.eggs) return { who, head, then, facts: [{ name: "Eggs left", value: count(g.eggs.length) }, lost, downed], advice };
-  const facts = [{ name: "Wave", value: level.endless ? String(g.wave) : `${g.wave} of ${g.plan.length}` }, lost, downed];
+  const facts = [{ name: g.rush ? "Round" : "Wave", value: level.endless ? String(g.wave) : `${g.wave} of ${g.plan.length}` }, lost, downed];
   if (level.stand) facts.push({ name: "Corn left", value: count(g.corn) });
   else if (!g.belt) facts.push({ name: "Corn gathered", value: count(tally.corn) });
   return { who, head, then, facts, advice };
@@ -97,7 +97,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (waiting >= 2) return `There were ${waiting} chickens still waiting on the belt. Set them down before cracking any more.`;
     return "Crack the furthest out first, and in a lane with something in it that throws.";
   }
-  if (never && isPond(g.level, row)) {
+  if (never && isWater(g.level, row)) {
     if (has("puddles")) return "There was no Puddles in the flooded lane, and nobody else can stand on water.";
     // Some yards deal the cards, and it is no use asking for others.
     return `Only Puddles can stand in the flooded lane${g.level.given ? ", and she was not among the cards dealt." : ". Take her next time."}`;
@@ -132,6 +132,12 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
   if (who === "reynard") return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";
+  if (who === "boreas") {
+    if (has("rusty")) return "Boreas stops before he howls. Rusty's crow in that moment spoils it, so keep his power for it.";
+    return has("tom") ? "Boreas stops before he howls. A Tom right in front of him cuts it short, and nobody comes when he calls." : "Boreas stops before he howls. Hit him hard enough while his head goes back and nothing comes of it.";
+  }
+  if (who === "stoat" && g.level.cold) return has("dot") ? "Nobody can throw at a stoat she cannot see. Dot's lantern shows it up all down her lane." : "Nobody can throw at a stoat she cannot see. A chicken well out in front spots it for the rest of the lane.";
+  if (who === "sledge") return `The first chicken in the way stops a sledge dead. ${has("tom") ? "Stand a Tom well out in front, where the rest can throw at it." : "Keep one well out in front, where the rest can throw at it."}`;
   if (who === "newt") return `A great newt mends as soon as it is let alone. ${has("pepper") ? "A Pepper gets it in one, and" : "Any"} two throwers in a lane keep it from it.`;
   if (g.raiders.some((r) => r.kind === "hedgehog" && r.hp > 0)) return `There was a hedgehog about, patching up the rest. ${has("ziggy") ? "Ziggy's quills go through to it." : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next."}`;
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;

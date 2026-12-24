@@ -1,6 +1,6 @@
 import {
-  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, undoLeft,
-  whyNot, whyNotGild, whyNotLet, whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, type Act, type BeltCard, type Bird, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId,
+  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS,
+  whyNot, whyNotGild, whyNotLet, whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
@@ -40,7 +40,7 @@ type Point = { x: number; y: number };
 type Cell = { row: number; col: number };
 
 /** What is in hand, of which there is only ever one thing. */
-const holding = ({ selected, beltPick, sending, shooing, gilding, looking, wheeling }: Ui) => ({ selected, beltPick, sending, shooing, gilding, looking, wheeling });
+const holding = ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling }: Ui) => ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling });
 
 /** A finger that is down, or a mouse button. */
 interface Press extends Point {
@@ -116,7 +116,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   // ---- What is in hand ----
 
   const dropAll = () => {
-    Object.assign(yard.ui, { selected: null, beltPick: null, sending: null, shooing: false, gilding: false, looking: false, wheeling: false, focus: null, detail: null });
+    Object.assign(yard.ui, { selected: null, beltPick: null, sending: null, tool: null, shooing: false, gilding: false, looking: false, wheeling: false, focus: null, detail: null });
     yard.peek = null;
   };
   /** Takes Shoo or the golden cob in hand, or puts it back. */
@@ -138,7 +138,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
    * Picks a card up, or puts it back if it is in hand `already`. Says whether it is in hand now. One that is not `ready` is
    * refused, unless it may be held to `wait`: then it is taken all the same, and says no only when it is put down too soon.
    */
-  const pick = (card: Partial<Ui>, kind: FlockId | RaiderId, already: boolean, ready: boolean, wait = false): boolean => {
+  const pick = (card: Partial<Ui>, kind: FlockId | RaiderId | ToolId, already: boolean, ready: boolean, wait = false): boolean => {
     if (!already && !ready) {
       yard.stage.refuse(kind);
       play("guard");
@@ -153,6 +153,12 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   /** A bird in hand gives way to whichever is asked for next, whether or not there is the corn for her yet: the hand goes where the player's eye has. */
   const pickBird = (kind: FlockId) => pick({ selected: kind }, kind, yard.ui.selected === kind, yard.g.recharge[kind] <= 0 && yard.g.corn >= costOf(yard.g, kind), !!yard.ui.selected);
   const pickRaider = (kind: RaiderId) => pick({ sending: kind }, kind, yard.ui.sending === kind, yard.g.corn >= sendPrice(yard.g, kind)!);
+  const pickTool = (kind: ToolId) => {
+    const { g, ui } = yard;
+    const left = toolsLeft(g, kind) > 0;
+    if (!left && ui.tool !== kind) tell(`No more ${TOOLS[kind].name.toLowerCase()}s tonight.`);
+    return pick({ tool: kind }, kind, ui.tool === kind, left && g.corn >= toolPrice(g, kind), left && !!(ui.selected || ui.tool));
+  };
   const pickSliding = ({ id, kind }: BeltCard) => pick({ selected: kind, beltPick: id }, kind, yard.ui.beltPick === id, true);
 
   // ---- What it does to the yard ----
@@ -187,6 +193,33 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     }
     does(g.belt ? { k: "card", id: ui.beltPick!, row, col } : { k: "place", bird: kind, row, col });
     ui.selected = ui.beltPick = null;
+  };
+  const setTool = (kind: ToolId, { row, col }: Cell) => {
+    const { g, ui } = yard;
+    const why = whyNotTool(g, kind, row, col);
+    if (why) {
+      if (why === "corn" || why === "spent") return yard.stage.refuse(kind);
+      const name = TOOLS[kind].name.toLowerCase();
+      if (why === "mud") tell(`Too muddy there for a ${name}.`);
+      if (why === "water") tell(`A ${name} cannot stand on the water.`);
+      if (why === "rail") tell("Only the wheelbarrow stands on the rail.");
+      return play("guard");
+    }
+    does({ k: "tool", tool: kind, row, col });
+    ui.tool = null;
+    if (kind === "fence") tell(fenceWords(toolAt(g, row, col)), 3200);
+  };
+  /** Which lane a fence sends them to, and how to change that if it can be. */
+  const fenceWords = (t?: Tool) => (!t ? "" : `Raiders turn ${t.way > 0 ? "down" : "up"} a lane here.${t.row > 0 && t.row < ROWS - 1 ? ` Tap the fence for ${t.way > 0 ? "up" : "down"}.` : ""}`);
+  /** A tap on a tool with nothing in hand turns a fence round, and any other says what it is for. */
+  const tapTool = (t: Tool) => {
+    yard.ui.focus = null;
+    if (t.kind !== "fence") {
+      play("tap");
+      return tell(`${TOOLS[t.kind].name}: ${TOOLS[t.kind].tip}`, 3200);
+    }
+    if (!does({ k: "turn", row: t.row, col: t.col })) play("tap");
+    tell(fenceWords(t), 3200);
   };
   /** Sends the raider in hand, who stays in hand while there is the corn for another. */
   const sendOff = (kind: RaiderId, cell: Cell) => {
@@ -352,7 +385,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       // Between two cards on a belt there is still only the belt.
       if (!card) return !!l.belt && over(l.belt, 4);
       const sliding = beltCardAt(g, l, press.x, press.y);
-      press.fromCard = ui.dragging = sliding ? pickSliding(sliding) : card.raider ? pickRaider(card.raider) : pickBird(card.bird!);
+      press.fromCard = ui.dragging = sliding ? pickSliding(sliding) : card.tool ? pickTool(card.tool) : card.raider ? pickRaider(card.raider) : pickBird(card.bird!);
       yard.peek = { card, due: performance.now() + HOLD, hover: false };
     }
     return true;
@@ -376,11 +409,12 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     }
     const egg = cell && g.eggs?.find((o) => o.row === cell.row && o.col === cell.col);
     if (ui.shooing) {
-      if (cell && birdAt(g, cell.row, cell.col)) does({ k: "shoo", ...cell });
+      if (cell && (birdAt(g, cell.row, cell.col) || toolAt(g, cell.row, cell.col))) does({ k: "shoo", ...cell });
       ui.shooing = false;
     } else if (ui.gilding) gild(cell);
     else if (ui.sending && cell) sendOff(ui.sending, cell);
     else if (ui.selected && cell) setDown(ui.selected, cell);
+    else if (ui.tool && cell) setTool(ui.tool, cell);
     else if (egg) does({ k: "crack", id: egg.id });
     else if (cell && !(ui.focus && onBubble(l, ui.focus, press.x, press.y)) && isBarrowAt(g, cell.row, cell.col)) {
       // A first tap takes the barrow in hand. A second lets go of it, and asks about promoting whoever is in it, as a tap on her anywhere else would.
@@ -394,14 +428,14 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else {
       ui.wheeling = false;
       press.swiping = true;
-      if (!ui.selected) press.tap = button ? "button" : "yard";
+      if (!ui.selected && !ui.tool) press.tap = button ? "button" : "yard";
     }
   };
 
   /** A mouse resting on a card asks about it. Once one has answered, the next does so at once. */
   const hover = (p: Point) => {
     const { ui } = yard;
-    const idle = !ui.selected && !ui.sending && !ui.shooing && !ui.gilding;
+    const idle = !ui.selected && !ui.tool && !ui.sending && !ui.shooing && !ui.gilding;
     const card = idle ? cardAt(yard.g, yard.layout, ui, p.x, p.y) : null;
     const open = ui.detail?.kind === "card" && ui.detail.hover ? ui.detail : null;
     if (!card) {
@@ -457,6 +491,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       // Dragged off a card and let go over the grass: she goes there. Let go anywhere else and she stays in hand.
       if (press.fromCard && !read && cell && far > DRAG) {
         if (ui.selected) setDown(ui.selected, cell);
+        else if (ui.tool) setTool(ui.tool, cell);
         else if (ui.sending) sendOff(ui.sending, cell);
       }
       // Let go over the grass, the barrow goes to that lane, however far to the side the finger has strayed. Anywhere else, nothing has happened.
@@ -480,6 +515,9 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (f && onBubble(l, f, p.x, p.y)) return;
     const able = readyAt(cellAt(l, p.x, p.y));
     if (able) return usePower(able);
+    const at = cellAt(l, p.x, p.y);
+    const tool = at && !raiding() && toolAt(g, at.row, at.col);
+    if (tool) return tapTool(tool);
     const next = spendable(p);
     // A second tap on the same one closes the bubble again.
     const same = !!f && !!next && f.kind === next.kind && f.row === next.row && (f.kind === "bale" || next.kind === "bale" || f.col === next.col);
@@ -542,6 +580,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       const i = CARD_KEYS.indexOf(k);
       const sliding = g.belt?.[i];
       if (sliding) pickSliding(sliding);
+      else if (ui.tools?.[i - yard.layout.cards.length]) pickTool(ui.tools[i - yard.layout.cards.length]);
+      else if (!yard.layout.cards[i]) return;
       else if (ui.pack?.[i]) pickRaider(ui.pack[i]);
       else if (ui.flock[i]) pickBird(ui.flock[i]);
       return;
@@ -552,9 +592,9 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (k === "l" && ui.looks) takeFlag();
     else if (k === "f") changeSpeed();
     else if (k === "u" || k === "i") {
-      const f = ui.selected || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer, true));
+      const f = ui.selected || ui.tool || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer, true));
       if (f) buy(f, k === "i" ? 2 : 1);
-    } else if (k === "q" && !raiding() && !ui.selected && !ui.shooing && !ui.gilding) {
+    } else if (k === "q" && !raiding() && !ui.selected && !ui.tool && !ui.shooing && !ui.gilding) {
       const cell = ui.pointer && cellAt(yard.layout, ui.pointer.x, ui.pointer.y);
       const b = cell && birdAt(g, cell.row, cell.col);
       const able = readyAt(cell);

@@ -8,7 +8,10 @@ import { inBarrow, rolling } from "../nights/barrow";
 import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../nights/levels";
 import { isStill } from "../puzzles/stand";
 import { RAIDERS } from "../raiders/raiders";
+import { isHidden } from "../raiders/winter";
+import { SPARKS, burn } from "./ember";
 import { RALLY_TICKS } from "./grow";
+import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
 // Powers. A promoted chicken has one, whichever way she was promoted, and it goes off when she is tapped. Each is
@@ -35,6 +38,10 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
   ziggy: { name: "Long quill", line: "One great quill through every raider in the lane.", every: 40 },
   duke: { name: "Boot sale", line: "Three boots, on the three raiders nearest the henhouse.", every: 45 },
   dot: { name: "Dust cloud", line: "Clears the fog from three lanes, and stops or brings down whoever is in them.", every: 40 },
+  ember: { name: "Shower of sparks", line: "Sparks on every raider in her lane and the lanes either side.", every: 45 },
+  flo: { name: "Doing her rounds", line: "A big mend for everyone in her lane and the lanes either side.", every: 45 },
+  maggie: { name: "Clean sweep", line: "Every bucket out of three lanes, and six nails down her own.", every: 45 },
+  dolly: { name: "Coo-ee!", line: "Every raider on foot in the lanes beside hers comes over, and trips.", every: 45 },
 };
 
 /** The power a bird has now, if she has one. */
@@ -45,8 +52,8 @@ export const firstPower = (kind: FlockId) => Math.round(coolsFor(kind) / 2);
 /** How far along she is to the next, from 0 to 1. */
 export const powerUp = (b: Bird) => 1 - Math.min(1, b.power / Math.max(1, coolsFor(b.kind)));
 
-/** The two who throw one after another: how many throws, how hard, and ticks between them. */
-const VOLLEY: Partial<Record<FlockId, { n: number; dmg: number }>> = { henrietta: { n: 6, dmg: 35 }, pip: { n: 4, dmg: 28 } };
+/** Those who throw one after another: how many throws, how hard, and ticks between them. */
+const VOLLEY: Partial<Record<FlockId, { n: number; dmg: number }>> = { henrietta: { n: 6, dmg: 35 }, pip: { n: 4, dmg: 28 }, maggie: { n: 6, dmg: 25 } };
 const GAP = 6;
 const STONE = 120;
 const QUILL = 110;
@@ -73,15 +80,23 @@ const noPie = (r: Raider) => r.kind !== "magpie";
 function marks(g: Game, b: Bird): Raider[] {
   switch (b.kind) {
     case "tom": return inLanes(g, [b.row]).filter((r) => noPie(r) && r.x > b.col && r.x < b.col + 3);
-    case "clover": return inLanes(g, about(b)).filter(noPie);
+    case "clover":
+    case "ember": return inLanes(g, about(b)).filter(noPie);
     // He is heard under the ground and in the fog, and by magpies too.
     case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < ON_GRASS);
     case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < ON_GRASS);
     // Out of the fog, or he would be throwing at nothing he could see.
-    case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
-    default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col));
+    case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
+    case "dolly": return charmed(g, b);
+    case "flo": return [];
+    default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r));
   }
 }
+
+/** Those a Maggie's power would pull a bucket off. */
+const buckets = (g: Game, b: Bird) => (b.kind === "maggie" ? tinned(g, b, COLS) : []);
+/** Whether there is anything for her to do. Flo's and Goldie's have nothing to do with raiders. */
+const called = (g: Game, b: Bird) => b.kind === "goldie" || (b.kind === "flo" ? wardOf(g, b) : [...marks(g, b), ...buckets(g, b)]).length > 0;
 
 /** Why a bird cannot use her power, or "" when she can. */
 export function whyNotPower(g: Game, b: Bird): "" | "over" | "none" | "still" | "rolling" | "busy" | "wait" | "nobody" {
@@ -92,7 +107,7 @@ export function whyNotPower(g: Game, b: Bird): "" | "over" | "none" | "still" | 
   if (b.power > 0) return "wait";
   if (rolling(g) && inBarrow(g) === b) return "rolling";
   if (b.fury > 0 || b.proof > 0) return "busy";
-  return b.kind === "goldie" || marks(g, b).length ? "" : "nobody";
+  return called(g, b) ? "" : "nobody";
 }
 
 /** Has the bird on a square use her power. */
@@ -150,7 +165,19 @@ export function doPower(g: Game, row: number, col: number): boolean {
       }
       lift(g, about(b));
       break;
-    // Henrietta and Pip throw theirs one at a time: see powerStep.
+    case "ember":
+      burn(g, b, on, SPARKS);
+      break;
+    case "flo":
+      rounds(g, b);
+      break;
+    case "maggie":
+      for (const r of buckets(g, b)) pullOff(g, b, r);
+      break;
+    case "dolly":
+      charm(g, b);
+      break;
+    // Henrietta, Pip and Maggie throw theirs one at a time: see powerStep.
   }
   return true;
 }

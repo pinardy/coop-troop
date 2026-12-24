@@ -249,6 +249,12 @@ const PICTURES = {
       <circle cx="17.3" cy="18" r="1.7" fill={CUT} />
     </>
   ),
+  /** A snowflake. */
+  winter: (
+    <g {...line(BODY, 2.3)}>
+      {[0, 60, 120].map((a) => <path key={a} transform={`rotate(${a} 12 12)`} d="M12 1.6v20.8M8.8 3.2L12 6.4l3.2-3.2M8.8 20.8l3.2-3.2 3.2 3.2" />)}
+    </g>
+  ),
   /** Two paths that cross, one over the other. */
   cross: (
     <>
@@ -269,6 +275,13 @@ const PICTURES = {
   ),
 
   // Settings.
+  rush: (
+    <>
+      <path d="M9.6 2.2h4.8M12 2.4v3.4M18.4 5.4l1.8 1.8" {...line(SHADE, 2.6)} />
+      <circle cx="12" cy="13.6" r="8.6" fill={BODY} />
+      <path d="M12 9v4.8l3.4 2.2" {...line(CUT, 2.3)} />
+    </>
+  ),
   sound: (
     <>
       <path d="M2.5 8.5h4L12 3.7c.7-.6 1.7-.1 1.7.8v15c0 .9-1 1.4-1.7.8l-5.5-4.8h-4c-.8 0-1.3-.6-1.3-1.3V9.8c0-.7.5-1.3 1.3-1.3z" fill={BODY} />
@@ -358,6 +371,14 @@ const PICTURES = {
       <rect x="3.6" y="11.5" width="4.4" height="7.4" rx="1.2" fill={RED} />
       <rect x="9.8" y="3" width="4.4" height="15.9" rx="1.2" fill={GOLD} />
       <rect x="16" y="7.6" width="4.4" height="11.3" rx="1.2" fill={BODY} />
+    </>
+  ),
+  farm: (
+    <>
+      <path d="M12 1.6l8.2 5.2 1.6 5.4h-1.3v9.3h-17v-9.3H2.2l1.6-5.4z" fill={RED} />
+      <path d="M2.4 11.8l1.7-5.2L12 1.9l7.9 4.7 1.7 5.2" {...line(BODY, 2)} />
+      <path d="M7.6 21.5v-7.7h8.8v7.7M7.6 13.8l8.8 7.7M16.4 13.8l-8.8 7.7" {...line(BODY, 1.7)} />
+      <circle cx="12" cy="8.8" r="1.8" fill={GOLD} />
     </>
   ),
 } satisfies Record<string, ReactNode>;

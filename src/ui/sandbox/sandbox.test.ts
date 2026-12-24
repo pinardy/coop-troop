@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLOCK_ORDER, HZ, LEVELS, PLENTY, SAND_YARDS, act, layOut, newGame, sandboxLevel } from "../../game";
+import { FLOCK_ORDER, HZ, LEVELS, PLENTY, SAND_YARDS, TOOL_ORDER, act, layOut, newGame, sandboxLevel, standTools, toolsOut } from "../../game";
 import { put, raider, ticks } from "../../game/testkit";
 import { CARD_KEYS } from "../../render/hud/card";
 import { sandLayout } from "../../render/hud/sand";
@@ -22,12 +22,12 @@ function sitDown(w = 844, h = 340) {
 describe("The tray in the sandbox", () => {
   it("has room for the whole flock, on a phone and on a desk, with nothing over anything else", () => {
     // What is left of each screen above the strip.
-    for (const [w, h] of [[844, 340], [667, 325], [1280, 750], [1024, 718]]) {
-      const l = sandLayout(makeLayout(w, h, 12), 12);
+    for (const n of [12, FLOCK_ORDER.length, 16]) for (const [w, h] of [[844, 340], [667, 325], [1280, 750], [1024, 718]]) {
+      const l = sandLayout(makeLayout(w, h, n), n);
       const across = [l.corn, ...l.cards, l.shoo, l.speed, l.pause];
       across.forEach((r, i) => i && expect(r.x, `${w}: ${i}`).toBeGreaterThanOrEqual(across[i - 1].x + across[i - 1].w));
       expect(l.pause.x + l.pause.w).toBeLessThanOrEqual(l.sw);
-      if (w >= 844) expect(l.cards[0].w * l.u).toBeGreaterThan(44);
+      if (w >= 844) expect(l.cards[0].w * l.u).toBeGreaterThan(n > 12 ? 39 : 44);
     }
   });
 
@@ -73,12 +73,26 @@ describe("How the sandbox was left", () => {
     put(g, "duke", 0, 3);
     act(g, { k: "promote", row: 0, col: 3, rank: 2 });
     act(g, { k: "wave", n: 11 });
-    const back = readSetup(JSON.stringify(asItStands({ from: 9, pick: 1, bare: true, flock: [] }, g)));
-    expect(back).toEqual({ from: 9, pick: 11, bare: true, flock: [{ kind: "duke", row: 0, col: 3, rank: 2 }] });
+    const back = readSetup(JSON.stringify(asItStands({ from: 9, pick: 1, bare: true, flock: [], tools: [] }, g)));
+    expect(back).toEqual({ from: 9, pick: 11, bare: true, flock: [{ kind: "duke", row: 0, col: 3, rank: 2 }], tools: [] });
+  });
+
+  it("has the tools standing where they stood, and all of them to hand on a tray of their own", () => {
+    const g = newGame(sandboxLevel(LEVELS[4]), 1);
+    for (const [i, tool] of [...TOOL_ORDER, "fence", "fence"].entries()) expect(act(g, { k: "tool", tool: tool as "fence", row: 2, col: i })).toBe(true);
+    act(g, { k: "turn", row: 2, col: 0 });
+    const back = newGame(sandboxLevel(LEVELS[4]), 1);
+    standTools(back, readSetup(JSON.stringify(asItStands({ from: 5, pick: 1, bare: true, flock: [], tools: [] }, g))).tools);
+    expect(toolsOut(back)).toEqual(toolsOut(g));
+    act(back, { k: "clear", all: true });
+    expect(toolsOut(back)).toEqual([]);
+    const l = sandLayout(makeLayout(844, 340, 12), TOOL_ORDER.length, true);
+    expect([l.cards.length, l.tools!.length]).toEqual([0, 3]);
+    expect(l.shoo.x).toBeGreaterThan(l.tools![2].x + l.tools![2].w);
   });
 
   it("is as it was the first time where what was kept makes no sense", () => {
-    const first = { from: SAND_YARDS[0].id, pick: 1, bare: false, flock: [] };
+    const first = { from: SAND_YARDS[0].id, pick: 1, bare: false, flock: [], tools: [] };
     for (const text of [null, "", "null", "{", "[]", '{"from":101,"pick":"x","flock":7}', '{"flock":[null,{"kind":"fox","row":0,"col":0,"rank":0}]}']) expect(readSetup(text)).toEqual(first);
     const g = newGame(sandboxLevel(LEVELS[0]), 1);
     layOut(g, [{ kind: "tom", row: 99, col: -4, rank: 0 }, { kind: "tom", row: 0, col: 0, rank: 0 }]);

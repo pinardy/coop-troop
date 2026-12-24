@@ -27,6 +27,10 @@ export const UPGRADES: Record<FlockId, Upgrade> = {
   ziggy: { name: "Sharp quills", line: "Quills hit 30% harder.", mods: { dmg: 1.3 } },
   duke: { name: "A second boot", line: "Lobs a third more often: every 2¼ seconds, not every 3.", mods: { pace: 0.75 } },
   dot: { name: "Cheap candles", line: "Costs 50 corn, not 75.", mods: { cost: 2 / 3 } },
+  ember: { name: "Dry kindling", line: "Singes raiders half as hard again.", mods: { dmg: 1.5 } },
+  flo: { name: "Bigger bandages", line: "Mends 195 health at a time, not 150.", mods: { dmg: 1.3 } },
+  maggie: { name: "Stronger magnet", line: "Pulls buckets off from a square and a half further.", mods: { reach: 1.5 } },
+  dolly: { name: "Extra stuffing", line: "Takes a third more eating.", mods: { hp: 4 / 3 } },
 };
 
 /** The other one each could have instead. */
@@ -43,6 +47,10 @@ export const SECOND: Record<FlockId, Upgrade> = {
   ziggy: { name: "Spare quills", line: "Costs 175 corn, not 225.", mods: { cost: 7 / 9 } },
   duke: { name: "A size twelve", line: "The boot's jolt reaches half a square further.", mods: { reach: 0.5 } },
   dot: { name: "Flint in the clods", line: "Clods hit a third harder.", mods: { dmg: 4 / 3 } },
+  ember: { name: "Coals to spare", line: "Costs 50 corn, not 75.", mods: { cost: 2 / 3 } },
+  flo: { name: "Spare aprons", line: "Costs 75 corn, not 100.", mods: { cost: 0.75 } },
+  maggie: { name: "Sharp nails", line: "Nails hit a third harder.", mods: { dmg: 4 / 3 } },
+  dolly: { name: "Louder frock", line: "Raiders come over from a square further off.", mods: { reach: 1 } },
 };
 
 /** Both of a bird's, the first first. */

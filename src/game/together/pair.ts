@@ -1,9 +1,10 @@
-import type { Game, Level, RaiderId, FlockId, BoonId, Who } from "../core/types";
+import type { Game, Level, RaiderId, FlockId, BoonId, ToolId, Who } from "../core/types";
 import { callEarly, collectNear, place, shoo } from "../core/engine";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
 import { gild } from "../nights/golden";
+import { placeTool, turnFence } from "../nights/tools";
 import { promote, rebuild } from "../birds/grow";
 import { doPower } from "../birds/powers";
 import { crack, send } from "../puzzles/puzzles";
@@ -18,6 +19,8 @@ export type Act =
   | { k: "place"; bird: FlockId; row: number; col: number }
   | { k: "card"; id: number; row: number; col: number }
   | { k: "shoo"; row: number; col: number }
+  | { k: "tool"; tool: ToolId; row: number; col: number }
+  | { k: "turn"; row: number; col: number }
   | { k: "undo" }
   | { k: "corn"; x: number; y: number; r: number }
   | { k: "early" }
@@ -67,6 +70,8 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "place": return place(g, a.bird, a.row, a.col);
       case "card": return placeFromBelt(g, a.id, a.row, a.col);
       case "shoo": return shoo(g, a.row, a.col);
+      case "tool": return placeTool(g, a.tool, a.row, a.col);
+      case "turn": return turnFence(g, a.row, a.col);
       case "undo": return undo(g);
       case "corn": return collectNear(g, a.x, a.y, a.r) > 0;
       case "early": return callEarly(g) >= 0;

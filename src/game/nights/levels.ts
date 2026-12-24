@@ -1,12 +1,13 @@
 import type { Challenge, FlockId, Level, RaiderId, Spawn, Terrain, Wave } from "../core/types";
-import { FLOCK, FLOCK_ORDER, LOADOUT } from "../birds/flock";
+import { DEALT, FLOCK, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { RAIDERS } from "../raiders/raiders";
 import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
 import { STAND_YARDS, standPlan } from "../puzzles/stand";
+import { RUSH, rushPlan } from "./rush";
 import { twisted } from "./twists";
 
-// Ten nights, each a little worse than the last, one that does not end, and one a day that is
+// Ten nights, each a little worse than the last, five more in the snow, one that does not end, and one a day that is
 // the same yard for everybody.
 
 /** Ticks in a second, and so many seconds in ticks. */
@@ -72,9 +73,50 @@ export const LEVELS: readonly Level[] = [
     id: 10, name: "Everything with teeth", line: "Hold until sunrise and the yard is yours. Bruin comes last.", time: "night",
     startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 12, from: 2, to: 24, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.5, 0.1], weasel: [0.45, 0.1], magpie: [0.15, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.25, 0.2], wolf: [0.06, 0.6] }, meet: "bruin",
-    terrain: { fog: 6, mud: [[0, 4], [4, 4], [2, 5]] }, boss: "bruin", challenge: { kind: "maxBirds", n: 42 },
+    terrain: { fog: 6, mud: [[0, 4], [4, 4], [2, 5]] }, boss: "bruin", challenge: { kind: "maxBirds", n: 42 }, unlock: "ember",
   },
 ];
+
+/**
+ * Winter: five more, numbered on from the ten and kept apart from them, since one long night, the hats and a night for two
+ * are all made of the ten. Each brings one thing the snow does, and the last two have all of it.
+ */
+export const WINTER: readonly Level[] = [
+  {
+    id: 11, name: "First snow", line: "White from the henhouse to the hedge. Now and then the cold snaps, and gets into everybody's feathers.", time: "day",
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 11, from: 1.5, to: 22, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.25] },
+    cold: { every: 34, lasts: 8 }, challenge: { kind: "early", n: 4 }, unlock: "flo",
+  },
+  {
+    id: 12, name: "Thin ice", line: "The puddles have frozen where they lay. Whatever sets foot on one keeps going.", time: "day",
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 23, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.35, 0.1], weasel: [0.35, 0.1], magpie: [0.15, 0.1], badger: [0.35, 0.25], mole: [0.2, 0.3], stoat: [0.3, 0.3] }, meet: "stoat",
+    terrain: { ice: [[0, 5], [1, 3], [2, 6], [3, 4], [4, 6]] }, cold: { every: 45, lasts: 7 }, challenge: { kind: "without", birds: ["pepper"] }, unlock: "maggie",
+  },
+  {
+    id: 13, name: "Skating on it", line: "The pond has frozen from end to end. It will bear a chicken now, and anything else that cares to cross.", time: "dusk",
+    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 22, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.35, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], coat: [0.15, 0.4], sledge: [0.22, 0.4] }, meet: "sledge",
+    terrain: { pond: [2], frozen: true }, cold: { every: 40, lasts: 8 }, challenge: { kind: "maxBirds", n: 34 }, unlock: "dolly",
+  },
+  {
+    id: 14, name: "Dark by teatime", line: "The shortest day there is. Ice on the grass, ice on the pond, and fog over the lot of it.", time: "night",
+    startCorn: 250, sky: 13, lull: 28, gap: 26, waves: 12, from: 1.5, to: 23, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], wolf: [0.06, 0.6], stoat: [0.3, 0.25], sledge: [0.2, 0.4] },
+    terrain: { fog: 6, pond: [3], frozen: true, ice: [[0, 4], [1, 6], [4, 5]] }, cold: { every: 34, lasts: 9 }, challenge: { kind: "without", birds: ["dot"] },
+  },
+  {
+    id: 15, name: "The white wolf", line: "Something out there howls, and everything else goes quiet. It comes last.", time: "night",
+    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 13, from: 2, to: 21, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], wolf: [0.06, 0.6], stoat: [0.3, 0.1], sledge: [0.2, 0.2] }, meet: "boreas",
+    terrain: { fog: 6, ice: [[0, 5], [1, 3], [4, 5]] }, cold: { every: 40, lasts: 8 },
+    boss: "boreas", challenge: { kind: "maxBirds", n: 42 },
+  },
+];
+/** Every night that goes by a number, in order. */
+export const ROAD: readonly Level[] = [...LEVELS, ...WINTER];
+export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
 
 /** The night that does not end: raids grow until something gets through. */
 export const ENDLESS: Level = {
@@ -86,7 +128,7 @@ export const ENDLESS: Level = {
 };
 
 /** The wave each raider first joins the endless night in. */
-const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, reynard: 999, bruin: 999, rats: 999, rat: 999 };
+const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, reynard: 999, bruin: 999, boreas: 999, rats: 999, rat: 999 };
 
 export const DAILY_ID = -1;
 /** The first day a daily yard may have a wheelbarrow in it, so that those before it are as they were. How many do, and where the rail goes. */
@@ -142,7 +184,7 @@ export function dealtLevel(key: string): Level {
   if (terrain.pond) given.push("puddles");
   if (pool.mole) given.push(next(box) < 0.5 ? "rusty" : "shelly");
   const called = given.length;
-  const rest = FLOCK_ORDER.filter((k) => !given.includes(k) && k !== "henrietta" && k !== "pip" && k !== "dot");
+  const rest = DEALT.filter((k) => !given.includes(k) && k !== "henrietta" && k !== "pip" && k !== "dot");
   while (given.length < LOADOUT) given.push(rest.splice(Math.floor(next(box) * rest.length), 1)[0]);
   const to = 11 + Math.floor(next(box) * 3);
   // On half the foggy days Dot takes the place of one of those drawn by lot. This is drawn for last, so nothing else about the yard depends on it.
@@ -197,15 +239,17 @@ export const SPECIALS: readonly Level[] = [
 ];
 
 export const levelById = (id: number): Level =>
-  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...LEVELS, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS].find((l) => l.id === id)!;
+  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH].find((l) => l.id === id)!;
 
 /** What a night is called in passing: its number, or its name if it has none. */
-export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : LEVELS.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
+export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
 
 /** One of the three kinds of yard that are puzzles and not nights. */
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;
 
 export const isPond = (level: Level, row: number) => !!level.terrain?.pond?.includes(row);
+/** A pond that has not frozen over, which only Puddles can stand on. */
+export const isWater = (level: Level, row: number) => isPond(level, row) && !level.terrain!.frozen;
 /** Where fog starts in a lane that has none: past the end of it. */
 export const NOWHERE = 99;
 /** The first column in the fog, or NOWHERE. */
@@ -298,6 +342,7 @@ export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level
 export function makePlan(level: Level, seed: number): Wave[] {
   if (level.endless) return [];
   if (level.stand) return standPlan(level);
+  if (level.rush) return rushPlan(seedFor(level, seed));
   const box = { seed: seedFor(level, seed) ^ 0x51f15e };
   const plan: Wave[] = [];
   for (let i = 0; i < level.waves; i++) plan.push(makeWave(level, i, box));

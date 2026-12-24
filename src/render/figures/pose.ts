@@ -67,11 +67,35 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Po
     }
     case "tom":
       return { ...base, rot: 0, wing: -0.5, eye: base.eye === "closed" ? "closed" : "angry" };
+    case "flo":
+      if (b.act < 40) {
+        // Leaning over somebody, one wing dabbing.
+        const k = Math.sin((b.act / 40) * Math.PI);
+        return { ...base, rot: 0.05 + 0.16 * k, hx: 2 + 5 * k, hy: -3 * k, hrot: 0.12 * k, wing: -0.4 + k * (2.9 + Math.sin(b.act * 0.7) * 0.3), wingExt: 1.05, eye: "happy" };
+      }
+      return base;
+    case "dolly": {
+      if (b.act < 50) {
+        // Look at me: up on her toes, one wing waving.
+        const k = Math.sin((b.act / 50) * Math.PI);
+        return { ...base, by: 5 * k, hy: 4 * k, rot: -0.1 * k, wing: 1.2 + Math.sin(b.act * 0.6) * 0.6, wingExt: 1.15, beak: k, eye: "happy", tail: 0.25 * Math.sin(b.act * 0.5) * k };
+      }
+      // Never quite still: a swish of the tail now and then.
+      const sway = Math.sin(tick * 0.05 + b.id);
+      return { ...base, tail: sway * 0.16, hrot: sway * 0.08 };
+    }
     case "duke":
       if (b.act < 26) {
         // The lob: a big overarm swing of the wing.
         const k = 1 - b.act / 26;
         return { ...base, rot: -0.12 + 0.3 * (1 - k), hx: 2 + 5 * (1 - k), wing: 2.6 - 2.2 * (1 - k), wingExt: 1.3, beak: k * 0.6, eye: "angry" };
+      }
+      return base;
+    case "ember":
+      if (b.act < 24) {
+        // Fanning the coals: the wing goes, and she leans over them.
+        const k = Math.sin((b.act / 24) * Math.PI);
+        return { ...base, rot: 0.12 * k, hx: 2 + 4 * k, hy: base.hy - 2 * k, wing: -0.2 + Math.abs(Math.sin(b.act * 0.55)) * 1.3, wingExt: 1.1, eye: "angry" };
       }
       return base;
     default:

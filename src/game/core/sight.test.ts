@@ -27,7 +27,8 @@ function harms(kind: FlockId, row: number, col: number, r: number, c: number, te
 }
 
 describe("what a bird would reach", () => {
-  const kinds = FLOCK_ORDER.filter((k) => !["goldie", "tom", "shelly"].includes(k));
+  // Flo does nothing to raiders and Dolly only calls them over: theirs are below.
+  const kinds = FLOCK_ORDER.filter((k) => !["goldie", "tom", "shelly", "flo", "dolly"].includes(k));
   for (const [name, terrain] of [["on a clear night", undefined], ["in fog", FOG]] as const) {
     for (const kind of kinds) {
       it(`${FLOCK[kind].name} ${name}: the squares lit are the squares she hits`, () => {
@@ -55,8 +56,8 @@ describe("what a bird would reach", () => {
     expect(lit.some((o) => o.row === 0 || o.row === 4)).toBe(false);
   });
 
-  // The four whose promotion changes who she reaches. Dot's changes who the rest can.
-  for (const [name, terrain] of [["on a clear night", undefined], ["in fog", FOG]] as const) for (const [kind, rank] of [["rusty", 1], ["rusty", 2], ["duke", 1], ["pip", 1], ["pip", 2], ["dot", 2]] as const) {
+  // The five whose promotion changes who she reaches. Dot's changes who the rest can.
+  for (const [name, terrain] of [["on a clear night", undefined], ["in fog", FOG]] as const) for (const [kind, rank] of [["rusty", 1], ["rusty", 2], ["duke", 1], ["pip", 1], ["pip", 2], ["dot", 2], ["ember", 1], ["ember", 2]] as const) {
     it(`${FLOCK[kind].name} promoted the ${rank === 1 ? "first" : "second"} way, ${name}: the same again`, () => {
       for (const [row, col] of [[2, 1], [0, 4], [4, 6]]) {
         const lit = reachOf(yard({ terrain }), kind, row, col, rank);
@@ -80,6 +81,35 @@ describe("what a bird would reach", () => {
       run(g, 1.1);
       const helped = g.birds.filter((b) => b.kind === "henrietta" && (kind === "goldie" ? b.hp > 60 : b.rally > 0)).map((b) => [b.row, b.col]);
       expect(helped, kind).toEqual(lit.filter((o) => o.row !== row || o.col !== col).map((o) => [o.row, o.col]));
+    }
+  });
+
+  it("Flo mends in just the squares lit for her", () => {
+    for (const [row, col] of [[2, 1], [0, 4], [4, 8]]) {
+      const lit = reachOf(yard(), "flo", row, col);
+      expect(lit.every((o) => o.aid)).toBe(true);
+      const g = yard();
+      settle(g, "flo", row, col).rank = 2;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (r !== row || c !== col) settle(g, "henrietta", r, c).hp = 60;
+      run(g, 1.6);
+      expect(g.birds.filter((b) => b.kind === "henrietta" && b.hp > 60).map((b) => [b.row, b.col])).toEqual(lit.filter((o) => o.row !== row || o.col !== col).map((o) => [o.row, o.col]));
+    }
+  });
+
+  it("raiders come over to Dolly from the squares lit beside her lane, and a magnet reaches the ones half lit", () => {
+    for (const [kind, rank] of [["dolly", 0], ["dolly", 2], ["maggie", 0], ["maggie", 2]] as const) for (const [row, col] of [[2, 1], [0, 4], [4, 5]]) {
+      const lit = reachOf(yard(), kind, row, col, rank);
+      for (const r of [row - 1, row + 1]) for (let c = 0; c < COLS; c++) {
+        if (r < 0 || r >= ROWS) continue;
+        const here = lit.find((o) => o.row === r && o.col === c);
+        // Of one she only reaches a part of, the middle proves nothing for Dolly, and there may be next to nothing left of it for Maggie.
+        if (here && here.strength < 1 && (kind === "dolly" || c > col + 3)) continue;
+        const g = yard();
+        settle(g, kind, row, col).rank = rank;
+        const it = raider(g, "bucket", r, c + 0.5);
+        run(g, 0.05);
+        expect(kind === "dolly" ? it.row === row : it.armor === 0, `${kind} at ${row},${col} and a raider at ${r},${c}`).toBe(!!here);
+      }
     }
   });
 

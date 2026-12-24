@@ -151,6 +151,18 @@
   width: 100%;
 }
 
+/* There are more of them than a phone has room for, so there they scroll by themselves. The last one showing is cut through, to say so. */
+.stage.short .sand-yards {
+  --row: calc(max(2em, 30px) + 0.3em);
+  max-height: calc(var(--row) * 6.5);
+  /* Room for the ring round the one picked, which would be cut off at the edge. */
+  width: calc(100% + 0.6em);
+  margin: -0.3em;
+  padding: 0.3em;
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
+}
+
 .sand-yards .night.yard-pick {
   justify-content: flex-start;
   height: max(2em, 30px);

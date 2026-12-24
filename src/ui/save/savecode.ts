@@ -1,5 +1,5 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
-import { DRAFT_NAME, LEVELS } from "../../game";
+import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, farmSteps } from "../../game";
 import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
@@ -7,8 +7,8 @@ import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 /** Which parts of a save are what the player has done, and go with the code. The rest are how this device is set up, and stay. */
 const GOES: Record<keyof Save, boolean> = {
   stars: true, feats: true, hard: true, easy: true, owed: true, handicaps: true, together: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
-  upgrades: true, second: true, both: true, loadout: true, puzzles: true, basket: true, long: true, den: true, draft: true, met: true, name: true, taught: true,
-  diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
+  upgrades: true, second: true, both: true, loadout: true, tools: true, puzzles: true, basket: true, long: true, den: true, draft: true, rush: true, met: true, name: true, taught: true, barn: true,
+  farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
 };
 const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof Save)[];
 
@@ -42,12 +42,19 @@ export async function readCode(text: string, here: Save): Promise<Save | Unread>
 }
 
 /** One line of what two saves have, side by side. */
-interface Line {
+export interface Line {
   what: string;
   here: number;
   there: number;
   of?: number;
+  /** How a number is written, where it is not as it stands. */
+  words?(n: number): string;
+  /** The smaller one is the better, unless it is none at all. */
+  low?: boolean;
 }
+
+/** Whether `a` is better than `b`, on a line of its kind. */
+export const beats = (l: Line, a: number, b: number) => (l.low ? a > 0 && (!b || a < b) : a > b);
 
 const yes = (marks: Record<number, unknown>) => Object.values(marks).filter(Boolean).length;
 const sum = (marks: Record<number, number>) => Object.values(marks).reduce((a, b) => a + b, 0);
@@ -56,7 +63,7 @@ const sum = (marks: Record<number, number>) => Object.values(marks).reduce((a, b
 export function compare(here: Save, there: Save): Line[] {
   const line = (what: string, of: (s: Save) => number, most?: number): Line => ({ what, here: of(here), there: of(there), of: most });
   return [
-    line("Nights held", held, LEVELS.length),
+    line("Nights held", held, ROAD.length),
     line("Stars", (s) => sum(s.stars), STARRED.length * 3),
     line("Challenges met", (s) => yes(s.feats)),
     line("Held on Hard", (s) => yes(s.hard), STARRED.length),
@@ -69,5 +76,8 @@ export function compare(here: Save, there: Save): Line[] {
     line("Best bottomless basket", (s) => s.basket),
     line("Best night as the foxes", (s) => s.den),
     line(`Best ${DRAFT_NAME.toLowerCase()}`, (s) => s.draft.score),
+    line("Boss rush, rounds seen off", (s) => s.rush.rounds, ROUNDS.length),
+    { ...line("Best boss rush", (s) => s.rush.time), words: (n: number) => (n ? clockWords(n, true) : "None"), low: true },
+    line("Built on the farm", (s) => farmSteps(s.barn.farm), farmSteps(WHOLE_FARM)),
   ].filter((l, i) => i < 2 || l.here > 0 || l.there > 0);
 }

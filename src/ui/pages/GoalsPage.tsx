@@ -1,11 +1,12 @@
 import { Fragment, useState } from "react";
-import { todayKey } from "../../game";
+import { ROAD, isWinter, todayKey } from "../../game";
 import { Icon, type IconName } from "../common/Icon";
 import { Page } from "./Menus";
 import { goalRows, nextGoal, runs, type Goal, type GoalRow, type Run, type Start } from "./goals";
 import type { Save } from "../save/save";
 import "../../styles/goals.css";
 import "../../styles/draft.css";
+import "../../styles/rush.css";
 
 // Everything there is to do, on one page: a line for each kind of thing with a square for every night, and the runs
 // that have no end beside the puzzles. A square starts what it stands for, or says why it cannot yet.
@@ -13,8 +14,8 @@ import "../../styles/draft.css";
 const MARK: Partial<Record<GoalRow["id"], string>> = { feats: "✦", hard: "●", handicaps: "✚" };
 /** What each line is about. */
 const PICTURE: Record<GoalRow["id"], IconName> = { stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap" };
-/** The heads of the fourteen columns: ten nights, and the four off the main road by their signs on the Nights page. */
-const HEADS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", <Icon name="market" />, <Icon name="storm" />, <Icon name="barrow" />, <Icon name="cross" />];
+/** The heads of the columns: the ten nights, winter's five, and the four off the main road by their signs on the Nights page. */
+const HEADS = [...ROAD.map((l) => l.id), <Icon name="market" />, <Icon name="storm" />, <Icon name="barrow" />, <Icon name="cross" />];
 
 function Square({ row, goal, no, onStart, onShut }: { row: GoalRow; goal: Goal; no: number; onStart(s: Start): void; onShut(why: string): void }) {
   const how = goal.shut || (goal.most ? `${goal.points} of ${goal.most} points` : goal.done ? "Done" : goal.stars ? `${goal.stars} of 3 stars` : "Not done yet");
@@ -32,7 +33,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
   const rows = goalRows(save);
   const today = todayKey();
   const next = nextGoal(save, today);
-  const [daily, endless, basket, den, long, draft] = runs(save, today);
+  const [daily, endless, basket, den, long, draft, rush] = runs(save, today);
   const run = (r: Run, look = "goal run") => (
     <button className={look} disabled={!!r.shut} onClick={() => onStart(r.start)}>
       <strong>{r.name}</strong>
@@ -43,7 +44,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
     <Page title="Goals" icon="goals" onBack={onBack} aside={<button className="goal-next" onClick={() => onStart(next.start)}><Icon name="next" /><small>Next</small> {next.line}</button>}>
       <div className="goals">
         <span className="goal-heads" aria-hidden="true">Night</span>
-        {HEADS.map((h, i) => <span key={i} className="goal-head" aria-hidden="true">{h}</span>)}
+        {HEADS.map((h, i) => <span key={i} className={isWinter(i + 1) ? "goal-head winter" : "goal-head"} aria-hidden="true">{h}</span>)}
         {rows.map((r) => (
           <Fragment key={r.id}>
             <h3 className={r.have === r.want ? "all" : ""}>
@@ -51,9 +52,9 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
               <span>{r.name}<small>{r.have} of {r.want}</small></span>
             </h3>
             {r.goals.map((g, i) => <Square key={g.id} row={r} goal={g} no={i + 1} onStart={onStart} onShut={setWhy} />)}
-            {r.id === "together" && run(long, "goal run rest")}
-            {r.id === "eggs" && <>{run(draft, "goal run draft")}{run(basket)}{run(daily)}</>}
-            {r.id === "den" && <><span className="goal-gap" />{run(den)}{run(endless)}</>}
+            {r.id === "together" && <div className="goal-runs" style={{ gridColumn: `${r.goals.length + 2} / -1` }}>{run(long)}</div>}
+            {r.id === "eggs" && <div className="goal-runs" style={{ gridColumn: `${r.goals.length + 2} / -1` }}>{run(draft, "goal run draft")}{run(basket)}{run(daily)}</div>}
+            {r.id === "den" && <div className="goal-runs" style={{ gridColumn: `${r.goals.length + 2} / -1` }}>{run(rush, "goal run rush")}{run(den)}{run(endless)}</div>}
           </Fragment>
         ))}
       </div>

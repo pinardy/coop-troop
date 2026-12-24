@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, type Level } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, type Level, type ToolId } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -11,6 +11,7 @@ import { Goals } from "./ui/pages/GoalsPage";
 import { nextGoal, type Start } from "./ui/pages/goals";
 import { Yards } from "./ui/editor/Editor";
 import { inAddress } from "./ui/together/handoff";
+import { FarmPage } from "./ui/pages/Farm";
 import { HowTo } from "./ui/pages/HowTo";
 import { MoveSave } from "./ui/save/MoveSave";
 import { useInstallPrompt } from "./ui/common/pwa";
@@ -22,7 +23,7 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyBoth, buyUpgrade, canUpgradeAny, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, unbuild, writeSave, hasTools, opensTools,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -32,7 +33,11 @@ import { yardsText } from "./ui/editor/yardcode";
 type Screen =
   /** The settings are open over the title. In a yard it is the pause that opens them. */
   | { at: "title"; settings?: boolean }
-  | { at: "nights" | "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
+  /** `from` is the yard just come away from, if there was one. */
+  | { at: "nights"; from?: number }
+  | { at: "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
+  /** It is come to from the title or from the nights, and goes back to whichever that was. */
+  | { at: "farm"; from: "title" | "nights" }
   /** `go` is when a link to one was opened, since the same one may be opened twice. */
   | { at: "yards"; code?: string; go?: number }
   | { at: "reply"; code: string }
@@ -121,7 +126,7 @@ export default function App({ first }: { first: Save }) {
   const onward = (): Onward | undefined => {
     if (waiting) return { label: "Carry on", line: nightWords(waiting), go: carryOn };
     const next = reach(save);
-    return held(save) < LEVELS.length ? { label: `Night ${next}`, line: LEVELS[next - 1].name, go: () => toYard(next) } : undefined;
+    return held(save) < ROAD.length ? { label: `Night ${next}`, line: ROAD[next - 1].name, go: () => toYard(next) } : undefined;
   };
   const taught = () => setSave((s) => (s.taught ? s : { ...s, taught: true }));
 
@@ -137,7 +142,7 @@ export default function App({ first }: { first: Save }) {
             keepBetween(next);
             go({ at: "yard", ...next });
           };
-          return <DraftPick key={screen.go} draft={screen.draft} best={save.draft.score} onPick={taken} onExit={() => go({ at: "nights" })} />;
+          return <DraftPick key={screen.go} draft={screen.draft} best={save.draft.score} onPick={taken} onExit={() => go({ at: "nights", from: level })} />;
         }
         // The next of the ten in one long night is waiting, but it is this one.
         const itself = waiting?.between && (level === LONG_ID || level === DRAFT_ID) && waiting.yard.streak === streak;
@@ -149,6 +154,7 @@ export default function App({ first }: { first: Save }) {
             settings={settingsOver}
             waiting={waiting && !screen.from && !itself ? { words: nightWords(waiting), back: carryOn } : undefined}
             onFast={(fast) => change({ fast })}
+            onTools={(tools) => change({ tools })}
             onDone={(yard, o) => {
               const kept = bales + o.bales;
               // Written down at once, so that the run is there to go on with wherever it is left. A loss leaves nothing.
@@ -162,12 +168,31 @@ export default function App({ first }: { first: Save }) {
               else toYard(level, { streak: streak + 1, corn: corn + RUN_PAY });
             }}
             onAgain={() => toYard(level)}
-            onExit={() => go({ at: level >= BASKET_ID && level !== LONG_ID ? "puzzles" : "nights" })}
+            onExit={() => go(level >= BASKET_ID && level !== LONG_ID ? { at: "puzzles" } : { at: "nights", from: level })}
           />
         );
       }
       case "nights":
-        return <Nights save={save} onPick={toYard} onBack={home} />;
+        return <Nights save={save} from={screen.from} onPick={toYard} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
+      case "farm":
+        return (
+          <FarmPage
+            save={save}
+            onBuild={(id) => {
+              setSave((s) => build(s, id));
+              play("pick");
+            }}
+            onUnbuild={(id) => {
+              setSave((s) => unbuild(s, id));
+              play("tap");
+            }}
+            onUse={(farming) => {
+              change({ farming });
+              play("tap");
+            }}
+            onBack={() => go({ at: screen.from })}
+          />
+        );
       case "puzzles":
         return <Puzzles save={save} onPick={toYard} onYards={() => go({ at: "yards" })} onSand={() => go({ at: "sandbox" })} onBack={home} />;
       case "sandbox":
@@ -243,9 +268,10 @@ export default function App({ first }: { first: Save }) {
                   : needsTeaching(save) ? <FirstPlay fresh={isNew(save)} onTutorial={() => go({ at: "tutorial" })} onNight={() => toYard(1)} />
                   : undefined
               }
-              onPlay={() => (held(save) >= LEVELS.length ? start(nextGoal(save, todayKey()).start) : toYard(reach(save)))}
+              onPlay={() => (held(save) >= ROAD.length ? start(nextGoal(save, todayKey()).start) : toYard(reach(save)))}
               onDaily={() => toYard(DAILY_ID)}
               onOpen={(at) => go({ at })}
+              onFarm={() => go({ at: "farm", from: "title" })}
               onSettings={() => go({ at: "title", settings: true })}
               under={screen.settings}
             />
@@ -263,12 +289,13 @@ export default function App({ first }: { first: Save }) {
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
-function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAgain, onExit }: {
+function YardScreen({ save, at, settings, waiting, onFast, onTools, onDone, onNext, onAgain, onExit }: {
   save: Save;
   at: Yard & { from?: Night };
   settings(close: () => void): ReactNode;
   waiting?: { words: string; back(): void };
   onFast(fast: boolean): void;
+  onTools(tools: ToolId[]): void;
   onDone(level: Level, o: Outcome): void;
   onNext(corn: number): void;
   onAgain(): void;
@@ -279,12 +306,13 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
     const { id } = level;
     const run = at.streak !== undefined;
     // A night on the main road has another after it, a puzzle the next of its kind, and a run always one more, but for the long night's ten.
-    const hasNext = level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < LEVELS.length);
+    const hasNext = level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
     return {
-      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, money: toSpend(save), best: bestAt(save, level),
+      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds,
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
+      tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id),
     };
   });
   const { money, ...night } = start;
@@ -293,6 +321,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
     <Battle
       {...night}
       flock={flockFor(save, start.level)}
+      farm={farmHere(save, start.level)}
       newHats={hats.fresh}
       settings={settings}
       first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
@@ -306,6 +335,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
       waiting={waiting}
       onKeep={(now) => (now ? keepNight(at, now) : forgetNight())}
       onFast={onFast}
+      onTools={onTools}
       onDone={(o) => {
         hats.before();
         onDone(start.level, o);

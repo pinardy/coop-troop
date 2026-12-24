@@ -1,4 +1,4 @@
-import { SAND_YARDS, laidOut, readLaid, type Game, type Laid } from "../../game";
+import { SAND_YARDS, laidOut, readLaid, readStood, toolsOut, type Game, type Laid, type Stood } from "../../game";
 import { store, stored } from "../save/store";
 
 // How the sandbox was left, so that a flock that took a while to set out is still standing the next time. It is
@@ -11,6 +11,7 @@ export interface Setup {
   /** The flock goes without its star upgrades. */
   bare: boolean;
   flock: Laid[];
+  tools: Stood[];
 }
 
 const KEY = "coop-troop/sandbox";
@@ -24,10 +25,10 @@ export function readSetup(text = stored(KEY)): Setup {
     /* the first time, then */
   }
   const from = SAND_YARDS.some((l) => l.id === o.from) ? o.from! : SAND_YARDS[0].id;
-  return { from, pick: Number.isInteger(o.pick) ? o.pick! : 1, bare: o.bare === true, flock: readLaid(o.flock) };
+  return { from, pick: Number.isInteger(o.pick) ? o.pick! : 1, bare: o.bare === true, flock: readLaid(o.flock), tools: readStood(o.tools) };
 }
 
 /** A setup with the yard as it stands just now. */
-export const asItStands = (s: Setup, g: Game | null): Setup => (g?.sand ? { ...s, pick: g.sand.pick, flock: laidOut(g) } : s);
+export const asItStands = (s: Setup, g: Game | null): Setup => (g?.sand ? { ...s, pick: g.sand.pick, flock: laidOut(g), tools: toolsOut(g) } : s);
 
 export const keepSetup = (s: Setup) => void store(KEY, JSON.stringify(s));

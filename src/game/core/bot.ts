@@ -5,36 +5,45 @@ import { LOADOUT } from "../birds/flock";
 import { inBarrow, rolling, wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
-import { COLS, HZ, ROWS, isPond } from "../nights/levels";
+import { COLS, HZ, ROWS, isWater } from "../nights/levels";
+import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
 import { THROWS, groundFor } from "./yard";
 
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
 // use it to check that every night can be held with the birds a player has by then.
 
-const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7 };
+const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8 };
+
+/** Whether Dot's light is wanted: there is fog, or there are stoats to be lost against the snow. */
+const wantsLight = (level: Level) => level.terrain?.fog !== undefined || (!!level.cold && !!level.pool.stoat);
 
 /** The six cards the stand-in player would take into a night, from the birds it has. */
-export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readonly FlockId[] = []): FlockId[] {
+export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readonly FlockId[] = [], most = LOADOUT + morePerches(level)): FlockId[] {
   if (level.given) return [...level.given];
   const has = (k: FlockId) => flock.includes(k) && !ban.includes(k);
-  const pond = !!level.terrain?.pond?.length;
+  const pond = !!level.terrain?.pond?.length && !level.terrain.frozen;
   // Corn, something cheap that throws (on a flooded night Puddles is that, and saves a card), something better, and a blast.
   const order: FlockId[] = ["goldie", pond && has("puddles") ? "puddles" : "henrietta"];
   if (has("pip")) order.push("pip");
   // Shelly is the cheap answer to a mole, until there is something better to spend a card on.
   else order.push(level.pool.mole ? "shelly" : "puddles");
   order.push("pepper");
-  if (level.pool.mole || level.pool.hawk) order.push("rusty");
-  if (level.terrain?.fog !== undefined) order.push("dot");
+  if (level.pool.mole || level.pool.hawk || level.boss === "boreas") order.push("rusty");
+  if (wantsLight(level)) order.push("dot");
+  if (isCold(level)) order.push("ember");
   order.push("tom");
   if (level.pool.bucket) order.push("ziggy");
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
+  // Whoever came later fills what places the twelve leave.
+  if (level.pool.bucket) order.push("maggie");
+  order.push("dolly", "flo", "maggie");
   const out: FlockId[] = [];
-  for (const k of order) if (has(k) && !out.includes(k) && out.length < LOADOUT) out.push(k);
+  for (const k of order) if (has(k) && !out.includes(k) && out.length < most) out.push(k);
   return out;
 }
 
@@ -81,6 +90,17 @@ const worstFirst = (g: Game, power: (row: number) => number) =>
     return { row, rs, closest, short: bulk(rs) / Math.max(1, closest) - power(row) * 3 };
   }).sort((a, b) => b.short - a.short);
 
+/** Where an Ember would keep the most chickens warm who are not yet, and how many: Goldies and throwers on the squares round her. */
+function bestHearth(g: Game) {
+  let best = { warms: 0, row: 0, col: 0 };
+  for (const row of LANES) for (let col = 0; col < 6; col++) {
+    if (!free(g, "ember", row, col)) continue;
+    const warms = g.birds.filter((b) => Math.abs(b.row - row) <= 1 && Math.abs(b.col - col) <= 1 && feelsCold(b) && !isWarm(g, b.row, b.col)).length;
+    if (warms > best.warms) best = { warms, row, col };
+  }
+  return best;
+}
+
 /** Where a Pepper would do most, if her blast goes `reach` squares: a crowd, or something close. */
 function bestBlast(g: Game, reach: number) {
   let best = { score: 0, row: 0, col: 0 };
@@ -119,7 +139,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const power = (row: number) => g.birds.reduce((sum, b) => (b.row !== row || b === rider ? sum : sum + deals(b)), 0);
   /** What throws in this lane: on water, only Puddles can. */
   const basic = (row: number): FlockId => {
-    if (isPond(g.level, row)) return "puddles";
+    if (isWater(g.level, row)) return "puddles";
     return (["henrietta", "puddles"] as const).find((k) => flock.includes(k)) ?? "pip";
   };
   /** Puts Rusty where his crow covers most: the second and fourth lanes, a few squares out. */
@@ -183,15 +203,23 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
 
   const covered = need.filter((n) => power(n.row) > 0).length;
-  if (g.level.pool.hawk && can("rusty") && calm && covered >= 4 && rustyOut()) return;
+  if ((g.level.pool.hawk || g.level.boss === "boreas") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
+
+  // On a cold night a fire where it would do most, once there are enough to sit round it.
+  if (isCold(g.level) && can("ember") && calm && covered >= 4) {
+    const best = bestHearth(g);
+    if (best.warms >= 3 && place(g, "ember", best.row, best.col)) return;
+  }
 
   // Something for the big ones to chew on.
   for (const n of need) {
-    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "reynard"].includes(r.kind));
+    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas"].includes(r.kind));
     if (!heavy || !can("tom") || count("tom", n.row) > 0) continue;
     const col = spot(g, "tom", n.row, 6, 4);
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }
   }
+
+  if (calls(g, need, can, power)) return;
 
   // More to throw, where it is most needed; on a quiet yard, wherever is thinnest. Lanes with no room are left alone.
   const roomy = need.filter((n) => spot(g, basic(n.row), n.row, 2, 6) >= 0);
@@ -202,16 +230,17 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const reserve = calm && goldies < wanted ? 50 : 0;
   // What this lane would most like next, best first. The plain thrower is for lanes with next to nothing.
   const pick: FlockId[] = [];
-  if (isPond(g.level, row)) pick.push("puddles");
+  if (isWater(g.level, row)) pick.push("puddles");
   else {
     if (rs.some((r) => r.kind === "bucket") && count("ziggy", row) === 0) pick.push("ziggy");
-    if (g.level.terrain?.fog !== undefined && power(row) >= 14 && count("dot", row) === 0) pick.push("dot");
+    if (rs.some((r) => r.armor > 0) && !g.birds.some((b) => b.kind === "maggie" && Math.abs(b.row - row) <= 1)) pick.push("maggie");
+    if (wantsLight(g.level) && power(row) >= 14 && count("dot", row) === 0) pick.push("dot");
     if (power(row) >= 28 && count("clover", row) === 0) pick.push("clover");
     if (power(row) >= 28 && count("duke", row) === 0) pick.push("duke");
     pick.push("pip");
     if (power(row) < 28 || !flock.includes("pip")) pick.push("henrietta", "puddles");
     // Dealt none of the plain throwers, it makes do.
-    if (!plain) pick.push("ziggy", "dot", "clover", "duke");
+    if (!plain) pick.push("ziggy", "dot", "clover", "duke", "maggie");
   }
   for (const k of pick) {
     if (!flock.includes(k)) continue;
@@ -225,6 +254,23 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     place(g, k, row, col);
     return;
   }
+}
+
+/** Flo and Dolly, who are only any use next to somebody. Says whether it called either out. */
+function calls(g: Game, need: ReturnType<typeof worstFirst>, can: (k: FlockId) => boolean, power: (row: number) => number): boolean {
+  // Flo behind whoever has been bitten, or beside them, where nobody else is seeing to them.
+  if (can("flo")) for (const b of g.birds) {
+    if (b.hp > b.maxHp * 0.7 || b.kind === "pepper" || g.birds.some((o) => o.kind === "flo" && Math.abs(o.row - b.row) <= 1 && Math.abs(o.col - b.col) <= 1)) continue;
+    for (const [row, col] of [[b.row, b.col - 1], [b.row - 1, b.col - 1], [b.row + 1, b.col - 1], [b.row - 1, b.col], [b.row + 1, b.col]]) if (free(g, "flo", row, col) && place(g, "flo", row, col)) return true;
+  }
+  // Dolly out in front of the lane that throws hardest, when one next to it is losing.
+  if (can("dolly")) for (const n of need) {
+    if (n.short <= 0 || !n.rs.length) continue;
+    const to = [n.row - 1, n.row + 1].filter((row) => power(row) >= 28 && power(row) > power(n.row) * 1.5 && !g.birds.some((b) => b.kind === "dolly" && Math.abs(b.row - row) <= 1)).sort((a, b) => power(b) - power(a))[0];
+    const col = to === undefined ? -1 : spot(g, "dolly", to, 6, 4);
+    if (col >= 0 && n.closest > col + 1 && place(g, "dolly", to, col)) return true;
+  }
+  return false;
 }
 
 /** Promotes a bird, or builds a bale back up, with corn that nothing on the cards needs. `rows` are the lanes, worst off first. */
@@ -255,6 +301,7 @@ function spendGold(g: Game) {
   const worth = (b: Bird) => {
     if (b.kind === "henrietta") return Math.min(all[b.row], 720);
     if (b.kind === "pip") return Math.min(all[b.row] + ((all[b.row - 1] ?? 0) + (all[b.row + 1] ?? 0)) * 0.7, 1100);
+    if (b.kind === "maggie") return Math.min(all[b.row], 680);
     return total * (EVERY_LANE[b.kind] ?? 0);
   };
   let best: { score: number; row: number; col: number } | null = null;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, type Act, type Game, type Level } from "../../game";
+import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, type Act, type Game, type Level } from "../../game";
 import { play } from "../../audio/sounds";
-import { Battle, type SandAt } from "../battle/Battle";
+import { Battle, type SandAt, type Swapped } from "../battle/Battle";
 import { groundNotes } from "../battle/words";
 import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
@@ -73,6 +73,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
         height: STRIP,
         begin(g) {
           layOut(g, setup.flock);
+          standTools(g, setup.tools);
           // The one before may have had more waves than this one.
           pickWave(g, Math.max(1, Math.min(sandWaves(level), setup.pick)));
           game.current = g;
@@ -104,7 +105,7 @@ function useDoes({ hand, yard }: SandAt) {
 
 /** The buttons under the yard. */
 function Strip({ at, name }: { at: SandAt; name: string }) {
-  const { yard, phase, raiders, onRaiders, onChoose } = at;
+  const { yard, phase, tray, onTray, onChoose } = at;
   const { g } = yard;
   const does = useDoes(at);
   const s = g.sand!;
@@ -112,7 +113,7 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
 
   // The yard is not React's, so it is looked at a few times a second, and drawn again only when something here has changed.
   const [, again] = useReducer((n: number) => n + 1, 0);
-  const seen = () => `${yard.g.sand!.pick} ${canCallEarly(yard.g)} ${isOut(yard.g)} ${yard.g.birds.length > 0}`;
+  const seen = () => `${yard.g.sand!.pick} ${canCallEarly(yard.g)} ${isOut(yard.g)} ${yard.g.birds.length > 0 || yard.g.kit?.out.length}`;
   const shown = useRef("");
   shown.current = seen();
   useEffect(() => {
@@ -125,18 +126,20 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
     if (n >= 1 && n <= waves) does({ k: "wave", n });
     again();
   };
-  const swap = () => {
+  const swap = (what: Swapped) => {
     play("tap");
-    onRaiders(!raiders);
+    onTray(tray === what ? "" : what);
   };
-  const keys = useRef({ turn, swap });
-  keys.current = { turn, swap };
+  const tools = takesTools(g.level);
+  const keys = useRef({ turn, swap, tools });
+  keys.current = { turn, swap, tools };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (yard.phase !== "play" || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowLeft") keys.current.turn(-1);
       else if (e.key === "ArrowRight") keys.current.turn(1);
-      else if (e.key.toLowerCase() === "r" && !e.repeat) keys.current.swap();
+      else if (e.key.toLowerCase() === "r" && !e.repeat) keys.current.swap("raiders");
+      else if (e.key.toLowerCase() === "t" && !e.repeat && keys.current.tools) keys.current.swap("tools");
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -158,10 +161,11 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
         </button>
         <button className="ghost sand-turn" aria-label="The wave after" disabled={s.pick >= waves} onClick={tap(() => turn(1))}>+</button>
         <button className="sand-send" disabled={!can} onClick={tap(() => does({ k: "early" }))}><Icon name="play" />{can ? "Send them" : "On their way"}</button>
-        <button className={raiders ? "chip on" : "chip"} aria-pressed={raiders} onClick={tap(swap)}><Icon name="raiders" />One at a time</button>
+        <button className={tray === "raiders" ? "chip on" : "chip"} aria-pressed={tray === "raiders"} onClick={tap(() => swap("raiders"))}><Icon name="raiders" />One at a time</button>
+        {tools && <button className={tray === "tools" ? "chip on" : "chip"} aria-pressed={tray === "tools"} onClick={tap(() => swap("tools"))}>Tools</button>}
         <span className="sand-gap" />
         <button className="chip" disabled={!isOut(g)} onClick={tap(() => does({ k: "clear", all: false }))}><Icon name="bin" />Clear raiders</button>
-        <button className="chip" disabled={!isOut(g) && !g.birds.length} onClick={tap(() => does({ k: "clear", all: true }))}><Icon name="bin" />Clear yard</button>
+        <button className="chip" disabled={!isOut(g) && !g.birds.length && !g.kit?.out.length} onClick={tap(() => does({ k: "clear", all: true }))}><Icon name="bin" />Clear yard</button>
       </div>
     </div>
   );
@@ -177,6 +181,12 @@ function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Leve
   const wave = nextWave(g)!;
   const who = whoComes(wave);
   const begun = phase !== "brief";
+  // On a phone the nights are a list that scrolls, which opens where the one picked is.
+  const yards = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = yards.current!, on = list.querySelector<HTMLElement>(".on");
+    if (on) list.scrollTop = on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2;
+  }, []);
   const turn = (n: number) => {
     if (n !== pick && n >= 1 && n <= waves) does({ k: "wave", n });
     again();
@@ -203,7 +213,7 @@ function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Leve
         </div>
         <div className="brief-pick">
           <p className="pick-head">The ground and the raids of</p>
-          <div className="sand-yards">
+          <div className="sand-yards" ref={yards}>
             {SAND_YARDS.map((l) => (
               <button key={l.id} className={`night yard-pick at-${l.time}${l === source ? " on" : ""}`} aria-pressed={l === source} onClick={() => l !== source && onPick(l.id)}>
                 <span>{nightLabel(l) === l.name ? "" : <b>{l.id}</b>}{l.name}{l.endless && ", without end"}</span>
