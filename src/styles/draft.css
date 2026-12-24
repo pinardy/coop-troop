@@ -9,11 +9,6 @@
   background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
 }
 
-/* On a stage much wider than it is tall, a phone on its side, the ten give up a little height for that row, so the page still fits without scrolling. */
-:where(.stage.wide) .nights .night {
-  min-height: 5.6em;
-}
-
 /* Dusk over the grass, for a choice that is made with no yard behind it. */
 .battle.draft-yard {
   background: linear-gradient(180deg, #2f3f68 0%, #80593a 46%, #3d6b4a 46%, #2a4a33 100%);

@@ -1,14 +1,4 @@
-/* Handicaps: the sheet they are chosen on, and the marks they leave on the sheets and the Nights page. */
-.sheet.handicaps {
-  width: min(100%, 44em);
-  gap: 0.45em;
-  padding: 0.8em 1.3em 0.9em;
-}
-
-.sheet.handicaps h2 {
-  font-size: 1.5em;
-}
-
+/* Handicaps: what they are chosen by, and the marks they leave on the sheets and the Nights page. */
 .handicap-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -52,21 +42,6 @@
   color: var(--ink);
   background: var(--straw);
   box-shadow: 0 0.19em 0 var(--straw-deep);
-}
-
-.sheet .handicap-foot {
-  align-items: center;
-  gap: 0.6em 1.2em;
-  margin-top: 0.2em;
-}
-
-.handicap-foot button {
-  min-height: 40px;
-}
-
-/* The sheet before a night has one more button along the bottom, so where it is the narrow one it is a little less so. */
-.sheet.brief:not(.wide):has(.handicap-chip) {
-  width: min(100%, 37em);
 }
 
 .handicap-line,

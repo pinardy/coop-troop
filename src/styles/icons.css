@@ -15,7 +15,7 @@
 }
 
 /* On straw the words are ink, and so are the pictures. */
-button:not(.ghost, .switch, .night, .goal, .quiet button, .chip:not(.on)) .icon,
+button:not(.ghost, .switch, .night, .goal, .title-corner button, .chip:not(.on)) .icon,
 .night-special:not(.locked, .market, .wet, .rail, .cross, .endless, .long, .rush, .draft, .way) .icon {
   --i-body: var(--ink);
   --i-shade: #6b4a30;

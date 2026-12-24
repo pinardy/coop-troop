@@ -4,10 +4,11 @@ import { boonMods, cornBonus } from "../nights/boons";
 import { rankMods } from "../birds/grow";
 import { upgradeMods } from "../birds/upgrades";
 import { traitMods } from "../birds/traits";
+import { chickMods } from "../birds/chicks";
 import { guardOf, neighbourMods } from "../birds/neighbours";
 
 // What a bird costs, takes and does tonight: her card's numbers, changed by her upgrade, her trait, her
-// rank and any boons. The engine, the tray and the stand-in player all ask here, so they can never disagree.
+// rank and any boons, and by how big she is if it is a chick. The engine, the tray and the stand-in player all ask here, so they can never disagree.
 
 export interface Mods {
   /** Everything she deals, times this. */
@@ -28,7 +29,7 @@ export function modsFor(g: Game, kind: FlockId, b?: Pick<Bird, "rank">): Mods {
   const out: Mods = { dmg: 1, pace: 1, hp: 1, cost: 1, recharge: 1, reach: 0 };
   const has = g.upgrades.includes(kind);
   const second = g.second.includes(kind);
-  for (const m of [has ? upgradeMods(kind, second) : null, has && g.both.includes(kind) ? upgradeMods(kind, !second) : null, b?.rank ? rankMods(kind, b.rank) : null, traitMods(g, kind), g.boons.length ? boonMods(g.boons, kind) : null]) {
+  for (const m of [has ? upgradeMods(kind, second) : null, has && g.both.includes(kind) ? upgradeMods(kind, !second) : null, b?.rank ? rankMods(kind, b.rank) : null, traitMods(g, kind), chickMods(g, kind), g.boons.length ? boonMods(g.boons, kind) : null]) {
     if (!m) continue;
     for (const f of FIELDS) out[f] *= m[f] ?? 1;
     out.reach += m.reach ?? 0;

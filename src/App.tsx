@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf, takeAlong, type FlockId } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -10,7 +10,8 @@ import { WayStop } from "./ui/battle/WayStop";
 import { Almanac, Nights, Title } from "./ui/pages/Menus";
 import { CarryOn } from "./ui/save/CarryOn";
 import { Goals } from "./ui/pages/GoalsPage";
-import { nextGoal, type Start } from "./ui/pages/goals";
+import type { Start } from "./ui/pages/goals";
+import { offerOf, type Group, type Tab } from "./ui/pages/places";
 import { Yards } from "./ui/editor/Editor";
 import { inAddress } from "./ui/together/handoff";
 import { FarmPage } from "./ui/pages/Farm";
@@ -25,19 +26,20 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools, pickTrait,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, reach, returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools, pickTrait,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
 import { useNewHats } from "./ui/flock/Wardrobe";
 import { useNewTraits } from "./ui/flock/Traits";
+import { useNewChicks } from "./ui/flock/Chicks";
 import { yardsText } from "./ui/editor/yardcode";
 
 type Screen =
   /** The settings are open over the title. In a yard it is the pause that opens them. */
   | { at: "title"; settings?: boolean }
-  /** `from` is the yard just come away from, if there was one. */
-  | { at: "nights"; from?: number }
+  /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
+  | { at: "nights"; from?: number; open?: Tab }
   | { at: "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
   /** It is come to from the title or from the nights, and goes back to whichever that was. */
   | { at: "farm"; from: "title" | "nights" }
@@ -107,8 +109,12 @@ export default function App({ first }: { first: Save }) {
     };
   }, []);
 
+  /** The places that are open on the title. They stay so while the player goes in and out of them, and are put away by a yard. */
+  const [group, setGroup] = useState<Group | null>(null);
+
   const go = (next: Screen) => {
     play("tap");
+    if (next.at === "yard") setGroup(null);
     setScreen(next);
   };
   const home = () => go({ at: "title" });
@@ -175,6 +181,7 @@ export default function App({ first }: { first: Save }) {
             onFast={(fast) => change({ fast })}
             onTools={(tools) => change({ tools })}
             onTrick={(trick) => change({ trick })}
+            onChick={(k, along) => setSave((s) => ({ ...s, nest: takeAlong(s.nest, k, along) }))}
             onDone={(yard, o) => {
               const kept = bales + o.bales;
               // Written down at once, so that the run is there to go on with wherever it is left. A loss leaves nothing.
@@ -194,7 +201,7 @@ export default function App({ first }: { first: Save }) {
         );
       }
       case "nights":
-        return <Nights save={save} from={screen.from} onPick={toYard} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
+        return <Nights save={save} from={screen.from} open={screen.open} onPick={toYard} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
       case "farm":
         return (
           <FarmPage
@@ -262,6 +269,7 @@ export default function App({ first }: { first: Save }) {
               setSave((s) => pickTrait(s, k, id));
               play("pick");
             }}
+            onNest={(turn) => setSave((s) => ({ ...s, nest: turn(s) }))}
             onWear={(k, hat) => setSave((s) => ({ ...s, hats: { ...s.hats, [k]: hat } }))}
             onBack={home}
           />
@@ -284,19 +292,24 @@ export default function App({ first }: { first: Save }) {
           forgetNight();
           home();
         };
+        const offer = offerOf(save, todayKey(), !!waiting);
         return (
           <>
             <Title
               save={save}
+              offer={offer}
               carryOn={
                 waiting ? <CarryOn night={waiting} onGo={carryOn} onGiveUp={giveUp} />
-                  : needsTeaching(save) ? <FirstPlay fresh={isNew(save)} onTutorial={() => go({ at: "tutorial" })} onNight={() => toYard(1)} />
+                  : offer.kind === "first" ? <FirstPlay fresh={isNew(save)} onTutorial={() => go({ at: "tutorial" })} onNight={() => toYard(1)} />
                   : undefined
               }
-              onPlay={() => (held(save) >= ROAD.length ? start(nextGoal(save, todayKey()).start) : toYard(reach(save)))}
-              onDaily={() => toYard(DAILY_ID)}
-              onOpen={(at) => go({ at })}
-              onFarm={() => go({ at: "farm", from: "title" })}
+              group={group}
+              onGroup={(open) => {
+                play("tap");
+                setGroup(open);
+              }}
+              onPlay={() => offer.kind === "next" && start(offer.start)}
+              onOpen={(at) => (at === "daily" ? toYard(DAILY_ID) : go(at === "special" ? { at: "nights", open: "special" } : at === "farm" ? { at, from: "title" } : { at }))}
               onSettings={() => go({ at: "title", settings: true })}
               under={screen.settings}
             />
@@ -314,7 +327,7 @@ export default function App({ first }: { first: Save }) {
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
-function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onDone, onNext, onAgain, onExit }: {
+function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onChick, onDone, onNext, onAgain, onExit }: {
   save: Save;
   at: Yard & { from?: Night };
   settings(close: () => void): ReactNode;
@@ -322,6 +335,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
   onFast(fast: boolean): void;
   onTools(tools: ToolId[]): void;
   onTrick(trick: TrickId | null): void;
+  onChick(kind: FlockId, along: boolean): void;
   onDone(level: Level, o: Outcome): void;
   onNext(corn: number): void;
   onAgain(): void;
@@ -345,6 +359,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
   const { money, ...night } = start;
   const hats = useNewHats(save);
   const traits = useNewTraits(save);
+  const chicks = useNewChicks(save);
   return (
     <Battle
       {...night}
@@ -352,6 +367,10 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
       farm={farmHere(save, start.level)}
       newHats={hats.fresh}
       newTraits={traits.fresh}
+      chicks={save.nest.chicks}
+      onChick={onChick}
+      newChicks={chicks.fresh}
+      rival={save.rival}
       settings={settings}
       first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
       streak={at.streak}
@@ -369,6 +388,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
       onDone={(o) => {
         hats.before();
         traits.before();
+        chicks.before();
         onDone(start.level, o);
       }}
       onNext={onNext}

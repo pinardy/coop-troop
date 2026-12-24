@@ -1,3 +1,0 @@
-/* What weather is coming, on the sheet before a night, with the way to have it without. */
-.weather-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 4px 0; }
-.weather-line p { margin: 0; }

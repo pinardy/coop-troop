@@ -9,10 +9,12 @@ import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { bountyOf, markedName, sneaksTo } from "../../game/raiders/marks";
+import { SLINK, planOf, slinksTo, type RivalPlan } from "../../game/raiders/rival";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
 import { TRAITS } from "../../game/birds/traits";
+import { chickIs, chickName } from "../../game/birds/chicks";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { beltCardAt } from "./belt";
@@ -69,6 +71,8 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
   boreas: [["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"], ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."]],
+  // He never comes the same way for long, so what to do goes by his plan: see SLY.
+  slink: [["He has a plan. He always has."]],
   tusker: [["Paws the ground, then charges down his lane."], ["Run into Tom, he reels. Hit him then.", "tom"], ["Honey trips him up. Hit him then.", "clover"], ["Rusty's crow puts him off for a moment.", "rusty"], ["Run into a fence or mud, he reels. Hit him then."]],
 };
 
@@ -81,6 +85,28 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
   const [first, ...rest] = DEAL[r.kind];
   const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1);
   return next ? [first[0], next[0]] : [first[0]];
+}
+
+/** What to do about Slink, by what he has come with. */
+const SLY: Record<RivalPlan, readonly Tip[]> = {
+  bucket: [["What is thrown has to break his bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off him.", "maggie"], ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly he walks on to.", "shelly"], ["It wants three throwers in the lane."]],
+  edge: [["He goes over to a lane that throws less, once."], ["Have as many throwers there as here."]],
+  spade: [["He means to dig under the first chicken he meets."], ["Rusty's crow brings him up early.", "rusty"], ["A Shelly right behind her will be waiting.", "shelly"], ["A Tom right behind her stops him.", "tom"], ["Put somebody right behind her."]],
+  sack: [["After corn. Three cobs, and he is off home."], ["Pick yours up before he does."]],
+  mask: [["He changes lanes twice before he is done."], ["Keep a Pepper back until he has.", "pepper"], ["Rusty's crow is heard in three lanes.", "rusty"], ["Have something that throws in every lane."]],
+};
+/** The same as he is just now, once some of it is behind him. */
+function slyLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
+  const plan = planOf(g);
+  if (r.under) return ["Nothing thrown can reach him down there.", ...(hand.includes("rusty") ? ["Rusty's crow brings him up."] : [])];
+  if (r.loot > 0) return [`He has ${r.loot} of your corn in there.`, "Beat him before he is home, and it is yours again."];
+  if (plan === "bucket" && r.armor <= 0) return ["His bucket has gone. He is only a fox, if a tough one."];
+  if ((plan === "edge" || plan === "mask") && r.roar <= 0) return ["He has changed lanes, and will not again."];
+  if (plan === "spade" && r.roar <= 0) return ["He has had his go with the spade."];
+  const to = plan === "edge" ? slinksTo(g, r) : null;
+  const [first, ...rest] = SLY[plan];
+  const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1)!;
+  return [to === null ? first[0] : `He has his eye on ${laneName(to)}.`, next[0]];
 }
 
 /** The same for a mark. The first is for anyone. */
@@ -133,9 +159,9 @@ export function doesWhat(g: Game, k: FlockId): string {
   const t = THROWS[k];
   if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${gap(t.every * m.pace)}, ${Math.round(t.dmg * m.dmg)} each.`;
   if (k === "goldie") return `${cobValue(g)} corn every ${Math.round(GOLDIE_EVERY * m.pace)} seconds.`;
-  if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
-  if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
-  if (k === "rusty") return `Crows every ${RUSTY_EVERY} seconds, with raiders about.`;
+  if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${Math.round(BLAST * m.dmg)}.` : `Dug in at once. One blast of ${Math.round(BLAST * m.dmg)}.`;
+  if (k === "pepper") return `One blast of ${Math.round(BLAST * m.dmg)}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
+  if (k === "rusty") return `Crows every ${secs(RUSTY_EVERY * m.pace)} seconds, with raiders about.`;
   if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
   if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
   return "Throws nothing.";
@@ -223,21 +249,21 @@ interface Content {
   lines: string[];
   /** A line with a star to it for each upgrade she has. */
   stars: string[];
-  /** And one with a heart to it for her trait. */
-  heart?: string;
+  /** And one with a heart to it for her trait, or each of a chick's two. */
+  hearts: string[];
   face: RaiderId | null;
   mark?: MarkId;
   bars: { now: number; full: number; color: string; word: string }[];
 }
 
 function content(g: Game, ui: Ui, d: Detail): Content | null {
-  const blank = { side: "", facts: [], price: null, stars: [], face: null, bars: [] };
+  const blank = { side: "", facts: [], price: null, stars: [], hearts: [], face: null, bars: [] };
   if (d.kind === "raider") {
     const r = g.raiders.find((o) => o.id === d.id);
     if (!r || r.hp <= 0) return null;
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
-    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
+    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : r.kind === "slink" ? slyLines(g, r, hand) : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
     // Where the paths cross, what most wants knowing is where this one will come out.
     const end = endsIn(g.level.terrain, r);
@@ -251,7 +277,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     const armor = Math.ceil(r.armor);
     const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
     // The bucket goes first, so it is the bar on top.
-    if (armor > 0) bars.unshift({ now: armor, full: Math.max(def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
+    if (armor > 0) bars.unshift({ now: armor, full: Math.max(r.kind === "slink" ? SLINK.bucket : def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
     return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: markedName(r.kind, r.mark), lines, face: r.kind, mark: r.mark, bars };
   }
   const { bird, raider, tool } = d.card;
@@ -270,12 +296,13 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   if (!bird) return null;
   const def = FLOCK[bird];
   const stars = upgradesOf(g, bird).map((u) => `${u.name}: ${u.line}`);
-  const trait = g.traits[bird];
-  const heart = trait && `${TRAITS[trait.id].name}: ${TRAITS[trait.id].line(bird, trait.grown)}`;
+  const trait = g.traits[bird], chick = g.chicks[bird];
+  const hearts = [...(trait ? [trait] : []), ...(chick ? [{ id: chick.traits[1], grown: false }] : [])].map((t) => `${TRAITS[t.id].name}: ${TRAITS[t.id].line(bird, t.grown)}`);
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
-  const lines = [doesWhat(g, bird), JOB[bird]];
-  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${heart}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars, heart };
+  // A small Maggie is slower with her magnet as well.
+  const lines = [doesWhat(g, bird), JOB[bird].replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
+  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${hearts.join()} ${chick?.name}`, w: 410, title: chick ? chickName(chick) : def.name, side: chick ? chickIs(bird, chick.size) : def.role, price, facts, lines, stars, hearts };
 }
 
 const leftWords = (n: number) => (n > 0 ? `${n} left tonight` : "No more tonight");
@@ -350,7 +377,7 @@ export class DetailView {
     const w = (this.w = Math.min(WIDEST, Math.max(c.w, ...c.lines.map((s) => Math.ceil(pen.measureText(s).width) + PAD * 2 + 2))));
     const inner = w - PAD * 2;
     const lines = c.lines.flatMap((s) => wrap(pen, s, inner));
-    const stars = [...c.stars, ...(c.heart ? [c.heart] : [])].map((s) => wrap(pen, s, inner - 26));
+    const stars = [...c.stars, ...c.hearts].map((s) => wrap(pen, s, inner - 26));
     const starred = stars.reduce((n, s) => n + s.length * 26, 0);
     const head = c.face ? 38 + c.bars.length * 21 : 40;
     const facts = c.facts.length ? 30 : 0;

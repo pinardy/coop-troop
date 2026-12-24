@@ -1,32 +1,40 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId } from "../../game";
+import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, clockWords, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId, type Nest } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
+import { useEscape } from "../common/hooks";
 import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
-import { many, nextGoal } from "./goals";
-import { RushTile } from "./RushTile";
-import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, medalsOf, reach, streakOn, toSpend, type Save, winterWaits, harvestWaits, traitsWaiting } from "../save/save";
+import { many } from "./goals";
+import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
+import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, streakOn, toSpend, type Save, winterWaits, harvestWaits, traitsWaiting } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
 import { TraitDot, TraitMark, TraitWaits } from "../flock/Traits";
+import { NestDot, NestPage } from "../flock/NestPage";
 import "../../styles/nights.css";
 import "../../styles/winter.css";
 import "../../styles/harvest.css";
+import "../../styles/rush.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
-export function Title({ save, carryOn, onPlay, onDaily, onOpen, onFarm, onSettings, under }: {
+/** Where the title's buttons go. The special nights are a tab of the Nights page. */
+export type Place = "nights" | "special" | "daily" | "puzzles" | "together" | "flock" | "farm" | "goals" | "how";
+
+export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, onSettings, under }: {
   save: Save;
-  /** Stands in for the big button while a night is waiting to be gone back to. */
+  offer: Offer;
+  /** Stands in for the big button while a night is waiting to be gone back to, or before the first. */
   carryOn?: ReactNode;
+  /** The group of places that is open, and how another is. */
+  group: Group | null;
+  onGroup(open: Group | null): void;
   onPlay(): void;
-  onDaily(): void;
-  onOpen(page: "nights" | "puzzles" | "together" | "flock" | "goals" | "how"): void;
-  onFarm(): void;
+  onOpen(page: Place): void;
   onSettings(): void;
   /** The settings are over it, so its buttons are out of sight and out of the way of the keyboard. */
   under?: boolean;
@@ -37,12 +45,42 @@ export function Title({ save, carryOn, onPlay, onDaily, onOpen, onFarm, onSettin
     if (was.current && !under) gear.current?.focus();
     was.current = under;
   }, [under]);
-  const next = reach(save);
-  const done = held(save) >= ROAD.length;
-  /** The ten are held, and there is something new to be told about. */
-  const winter = winterWaits(save);
-  /** And the same once the winter is held. */
-  const harvest = harvestWaits(save);
+  const heads = useRef<Partial<Record<Group, HTMLButtonElement | null>>>({});
+  useEscape(() => {
+    if (under || !group) return;
+    heads.current[group]?.focus();
+    onGroup(null);
+  });
+  /** There is something new to be told about, once the ten are held and again once the winter is. */
+  const fresh = winterWaits(save) ? <NewDot /> : harvestWaits(save) && <NewDot of="harvest" />;
+  const traits = traitsWaiting(save).length;
+  const spend = <>{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}{traits > 0 && <TraitDot n={traits} />}</>;
+  const place = (at: Place, icon: IconName, name: string, mark?: ReactNode) => <button className="ghost" onClick={() => onOpen(at)}><Icon name={icon} />{name}{mark}</button>;
+  /** What is in each group, and the mark on its button. That is there for as long as the group is shut, and then it is on the place it is about. */
+  const groups: Record<Group, { name: string; icon: IconName; mark: ReactNode; places: ReactNode }> = {
+    play: {
+      name: "More to play", icon: "nights", mark: fresh,
+      places: (
+        <>
+          {place("nights", "nights", "Nights", fresh)}
+          {place("daily", "daily", "Daily yard", save.daily?.key === todayKey() && save.daily.won ? " ✓" : "")}
+          {place("special", "cross", "Special nights")}
+          {place("puzzles", "puzzles", "Puzzles")}
+          {place("together", "pair", "Two players")}
+        </>
+      ),
+    },
+    farmyard: {
+      name: "Your farmyard", icon: "farm", mark: spend,
+      places: (
+        <>
+          {place("flock", "flock", "The flock", spend)}
+          {place("farm", "farm", "The farm")}
+          {place("goals", "goals", "Goals")}
+        </>
+      ),
+    },
+  };
   return (
     <div className="title">
       <Demo />
@@ -53,25 +91,24 @@ export function Title({ save, carryOn, onPlay, onDaily, onOpen, onFarm, onSettin
         </h1>
         <p className="tagline">Place your chickens. Keep the foxes out.</p>
         <div className="title-buttons">
-          {carryOn ?? (
+          {carryOn ?? (offer.kind === "next" && (
             <button className="big" onClick={onPlay}>
-              <span><Icon name={done ? "next" : winter ? "winter" : harvest ? "harvest" : "play"} />{done ? "Next" : winter ? "Winter is here" : harvest ? "Harvest is here" : held(save) ? "Carry on" : "Play"}</span>
-              <small>{done ? nextGoal(save, todayKey()).line : `Night ${next}: ${ROAD[next - 1].name}`}</small>
+              <span><Icon name={offer.icon} />{offer.word}</span>
+              <small>{offer.line}</small>
             </button>
-          )}
-          <div className="row">
-            <button className="ghost" onClick={() => onOpen("nights")}><Icon name="nights" />Nights{winter ? <NewDot /> : harvest && <NewDot of="harvest" />}</button>
-            <button className="ghost" onClick={onDaily}><Icon name="daily" />Daily yard{save.daily?.key === todayKey() && save.daily.won ? " ✓" : ""}</button>
-            <button className="ghost" onClick={() => onOpen("puzzles")}><Icon name="puzzles" />Puzzles</button>
-            <button className="ghost" onClick={() => onOpen("together")}><Icon name="pair" />Two players</button>
+          ))}
+          <div className="row title-groups">
+            {groupsOf(save).map((k) => (
+              <button key={k} ref={(el) => { heads.current[k] = el; }} className={k === group ? "ghost open" : "ghost"} aria-expanded={k === group} aria-controls="title-places" onClick={() => onGroup(k === group ? null : k)}>
+                <Icon name={groups[k].icon} />{groups[k].name}{k !== group && groups[k].mark}
+              </button>
+            ))}
           </div>
-          <div className="row quiet">
-            <button onClick={() => onOpen("flock")}><Icon name="flock" />The flock{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}{traitsWaiting(save).length > 0 && <TraitDot n={traitsWaiting(save).length} />}</button>
-            <button onClick={onFarm}><Icon name="farm" />The farm</button>
-            <button onClick={() => onOpen("goals")}><Icon name="goals" />Goals</button>
-            <button onClick={() => onOpen("how")}><Icon name="how" />How to play</button>
-            <button onClick={onSettings} ref={gear}><Icon name="settings" />Settings</button>
-          </div>
+          <div className={group ? "row title-places" : "row title-places shut"} id="title-places" role="group" aria-label={group ? groups[group].name : undefined}>{group && groups[group].places}</div>
+        </div>
+        <div className="title-corner">
+          <button onClick={() => onOpen("how")}><Icon name="how" />How to play</button>
+          <button onClick={onSettings} ref={gear}><Icon name="settings" />Settings</button>
         </div>
       </div>
     </div>
@@ -124,7 +161,7 @@ function signOf(level: Level): { look: string; icon: IconName; line: string } {
   return { look: "market", icon: "market", line: "No corn. Cards come along a belt." };
 }
 
-/** One of the eight below the ten nights. `best` is how it stands. */
+/** One of the special nights. `best` is how it stands. */
 function Special({ look = "", icon, name, line, best, onPick }: { look?: string; icon: IconName; name: ReactNode; line: string; best?: ReactNode; onPick(): void }) {
   return (
     <button className={`night night-special ${look}`} onClick={onPick}>
@@ -156,63 +193,57 @@ function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(i
   );
 }
 
-/** `from` is the yard just come away from, if there was one. */
-export function Nights({ save, from, onPick, onFarm, onBack }: { save: Save; from?: number; onPick(id: number): void; onFarm(): void; onBack(): void }) {
-  // Opens where the next night to hold is, or back where the player was. Whoever has just held the last of ten, or of the winter, is shown what comes after it.
-  const [tab, setTab] = useState<"ten" | "winter" | "harvest">(() => {
-    const back = from !== undefined && from !== LEVELS.length && from !== WINTER[WINTER.length - 1].id;
-    const at = back ? from : held(save) < ROAD.length ? reach(save) : 0;
-    return isHarvest(at) ? "harvest" : isWinter(at) || at === RUSH_ID ? "winter" : "ten";
-  });
+const TABS: readonly [Tab, IconName, string][] = [["ten", "nights", "Ten nights"], ["winter", "winter", "Winter"], ["harvest", "harvest", "Harvest"], ["special", "cross", "Special"]];
+
+/** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
+export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onFarm(): void; onBack(): void }) {
+  const [tab, setTab] = useState<Tab>(() => open ?? tabFor(save, from));
   const count = (of: (id: number) => unknown) => STARRED.filter((l) => of(l.id)).length;
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
+  const fresh: Partial<Record<Tab, ReactNode>> = { winter: winterWaits(save) && <NewDot />, harvest: harvestWaits(save) && <NewDot of="harvest" /> };
+  const list = (look: string, levels: readonly Level[]) => (
+    <ol className={`nights ${look}`}>
+      {levels.map((level) => <NightCard key={level.id} save={save} level={level} onPick={onPick} />)}
+    </ol>
+  );
+  return (
+    <Page
+      title="Nights" icon="nights" onBack={onBack} more={<FarmButton save={save} onOpen={onFarm} />}
+      aside={
+        <div className="row chips nights-tabs">
+          {TABS.map(([k, icon, name]) => <button key={k} className={tab === k ? "chip on" : "chip"} aria-pressed={tab === k} onClick={() => setTab(k)}><Icon name={icon} />{name}{fresh[k]}</button>)}
+        </div>
+      }
+    >
+      {tab === "ten" ? list("ten", LEVELS) : tab === "winter" ? list("winter", WINTER) : tab === "harvest" ? list("harvest", HARVEST) : <Specials save={save} onPick={onPick} />}
+      <p className="tally nights-tally">
+        <span>★ {total} of {STARRED.length * 3} stars</span>
+        <span>✦ {count((id) => save.feats[id])} challenges</span>
+        {DIFFICULTIES.map((d) => <span key={d} title={`Held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])} {DIFFICULTY_NAMES[d]}</span>)}
+        <span title={`The best of every night, out of ${HANDICAP_MOST}`}>{HANDICAP_SIGN} {handicapTotal(save)} in handicaps</span>
+      </p>
+    </Page>
+  );
+}
+
+/** Everything off the main road: the four with a rule of their own and stars to win, and those that go on for as long as the player does. */
+function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
   const today = todayKey();
   const twist = twistWords(dailyLevel(today));
   const played = save.daily?.key === today ? save.daily : null;
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
-  const head = {
-    title: "Nights", icon: "nights", onBack, more: <FarmButton save={save} onOpen={onFarm} />,
-    aside: (
-      <>
-        <div className="row chips nights-tabs">
-          <button className={tab === "ten" ? "chip on" : "chip"} aria-pressed={tab === "ten"} onClick={() => setTab("ten")}><Icon name="nights" />Ten nights</button>
-          <button className={tab === "winter" ? "chip on" : "chip"} aria-pressed={tab === "winter"} onClick={() => setTab("winter")}><Icon name="winter" />Winter{winterWaits(save) && <NewDot />}</button>
-          <button className={tab === "harvest" ? "chip on" : "chip"} aria-pressed={tab === "harvest"} onClick={() => setTab("harvest")}><Icon name="harvest" />Harvest{harvestWaits(save) && <NewDot of="harvest" />}</button>
-        </div>
-        <p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · {DIFFICULTIES.map((d) => <span key={d} className="tally-medal" aria-label={`${count((id) => medalsOf(save, id)[d])} held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])}</span>)} · <span title={`Handicaps: the best of every night, out of ${HANDICAP_MOST}`} aria-label={`${handicapTotal(save)} in handicaps`}>{HANDICAP_SIGN} {handicapTotal(save)}</span></p>
-      </>
-    ),
-  } as const;
-  if (tab === "harvest") {
-    return (
-      <Page {...head}>
-        <ol className="nights harvest">
-          {HARVEST.map((level) => <NightCard key={level.id} save={save} level={level} onPick={onPick} />)}
-        </ol>
-      </Page>
-    );
-  }
-  if (tab === "winter") {
-    return (
-      <Page {...head}>
-        <ol className="nights winter">
-          {WINTER.map((level) => <NightCard key={level.id} save={save} level={level} onPick={onPick} />)}
-        </ol>
-        <div className="specials"><RushTile save={save} onPick={onPick} /></div>
-      </Page>
-    );
-  }
   return (
-    <Page {...head}>
-      <ol className="nights">
-        {LEVELS.map((level) => <NightCard key={level.id} save={save} level={level} onPick={onPick} />)}
-      </ol>
-      <div className="specials">
+    <>
+      <h3 className="specials-head">A rule of their own</h3>
+      <div className="specials two">
         {SPECIALS.map((level) => {
           const name = <><span>{level.name}<Marks save={save} level={level} /></span><Stars n={save.stars[level.id] ?? 0} /></>;
           return <Special key={level.id} {...signOf(level)} name={name} onPick={() => onPick(level.id)} />;
         })}
+      </div>
+      <h3 className="specials-head">How far can you get?</h3>
+      <div className="specials">
         <Special
           icon="daily" name="Daily yard" line={twist ? `Today: ${twist.name}.` : "Six birds dealt, the same for all."} onPick={() => onPick(DAILY_ID)}
           best={`${!played ? "Not played today" : `${played.won ? "Held" : "Not held yet"} · ${played.best.toLocaleString()}`}${streak > 1 ? ` · ${streak} days running` : ""}`}
@@ -226,19 +257,23 @@ export function Nights({ save, from, onPick, onFarm, onBack }: { save: Save; fro
           best={nights > 0 && `Best: ${many(nights, "night")}, ${many(bales, "bale")}`}
         />
         <Special
-          look="draft" icon="flock" name={DRAFT_NAME} line="Two hens to start. Pick the rest as you go." onPick={() => onPick(DRAFT_ID)}
+          look="draft" icon="flock" name={DRAFT_NAME} line="Two hens to start. Pick as you go." onPick={() => onPick(DRAFT_ID)}
           best={save.draft.score > 0 && `Best: ${save.draft.score.toLocaleString()}, ${save.draft.yards} of ${DRAFT_YARDS} yards`}
         />
         <Special
           look="way" icon="way" name={WINDING_NAME} line="Pick your way over a map of yards." onPick={() => onPick(WINDING_ID)}
           best={save.way.score > 0 && `Best: ${save.way.steps === WAY_STEPS ? "all the way" : `${save.way.steps} of ${WAY_STEPS}`}, ${save.way.score.toLocaleString()}`}
         />
+        <Special
+          look="rush" icon="rush" name={RUSH.name} line="Boss after boss, against the clock." onPick={() => onPick(RUSH_ID)}
+          best={save.rush.rounds > 0 && (save.rush.time ? `Best: ${clockWords(save.rush.time, true)}` : `Best: ${save.rush.rounds} of ${ROUNDS.length} rounds`)}
+        />
       </div>
-    </Page>
+    </>
   );
 }
 
-export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onWear, onBack }: { save: Save; onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void } & Buying) {
+export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear, onBack }: { save: Save; /** Does something to the nest, given the save as it is when it is done. */ onNest(turn: (save: Save) => Nest): void; onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void } & Buying) {
   const [tab, setTab] = useState<"flock" | "raiders">("flock");
   /** The bird that is open. */
   const [bird, setBird] = useState<FlockId | null>(null);
@@ -251,6 +286,9 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onWear, onBack
     const level = STARRED.find((l) => l.unlock === k);
     return !level || level.special ? level?.name : `night ${level.id}`;
   };
+  /** The nest is open. */
+  const [nesting, setNesting] = useState(false);
+  if (nesting) return <NestPage save={save} onNest={onNest} onBack={() => setNesting(false)} />;
   if (hats) return <Wardrobe save={save} first={hats.bird} onWear={onWear} onBack={() => setHats(null)} />;
   return (
     <Page
@@ -260,6 +298,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onWear, onBack
       aside={
         <div className="row chips">
           <button className="chip" onClick={() => setHats({})}><Icon name="hat" />Hats</button>
+          <button className="chip" onClick={() => setNesting(true)}><Icon name="nest" />Nest<NestDot save={save} /></button>
           <Purse n={toSpend(save)} />
           <button className={tab === "flock" ? "chip on" : "chip"} aria-pressed={tab === "flock"} onClick={() => setTab("flock")}><Icon name="flock" />Chickens</button>
           <button className={tab === "raiders" ? "chip on" : "chip"} aria-pressed={tab === "raiders"} onClick={() => setTab("raiders")}><Icon name="raiders" />Raiders</button>

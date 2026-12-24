@@ -7,6 +7,7 @@ import { ROWS, isWater } from "../nights/levels";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS } from "../core/yard";
+import { planOf } from "../raiders/rival";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
 // doing about it. It goes by what the yard recorded and nothing else.
@@ -36,7 +37,7 @@ const UNSPENT = 100;
 /** This many chickens lost to fires is a good part of a yard. */
 const BURNT = 4;
 
-const named = (kind: RaiderId, a = "A") => (isBoss(kind) ? RAIDERS[kind].name : `${a} ${RAIDERS[kind].name.toLowerCase()}`);
+const named = (kind: RaiderId, a = "A") => (isBoss(kind) || kind === "slink" ? RAIDERS[kind].name : `${a} ${RAIDERS[kind].name.toLowerCase()}`);
 
 /** A few names one after another, as they are said. */
 const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
@@ -140,6 +141,13 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (who === "boreas") {
     if (has("rusty")) return "Boreas stops before he howls. Rusty's crow in that moment spoils it, so keep his power for it.";
     return has("tom") ? "Boreas stops before he howls. A Tom right in front of him cuts it short, and nobody comes when he calls." : "Boreas stops before he howls. Hit him hard enough while his head goes back and nothing comes of it.";
+  }
+  if (who === "slink") switch (planOf(g)) {
+    case "bucket": return `Slink's bucket takes a lot of eggs. ${has("ziggy") ? "Ziggy's quills go straight through it." : has("maggie") ? "Maggie pulls it off him." : has("pepper") ? "A Pepper does not notice it." : "It wants three throwers in his lane."}`;
+    case "edge": return "Slink goes over to a lane that throws less, once. Have as many throwers at the edges as in the middle.";
+    case "spade": return `Slink digs under the first chicken he meets, and only once. ${has("tom") ? "A Tom right behind her" : "Somebody right behind her"} is there when he comes up.`;
+    case "sack": return "Slink was after corn, and came through when there was none to be had. Two or three throwers to a lane stop him.";
+    case "mask": return `Slink changes lanes twice. ${has("pepper") ? "Keep a Pepper back until he has." : "Have something that throws in every lane."}`;
   }
   if (who === "stoat" && g.level.cold) return has("dot") ? "Nobody can throw at a stoat she cannot see. Dot's lantern shows it up all down her lane." : "Nobody can throw at a stoat she cannot see. A chicken well out in front spots it for the rest of the lane.";
   if (who === "sledge") return `The first chicken in the way stops a sledge dead. ${has("tom") ? "Stand a Tom well out in front, where the rest can throw at it." : "Keep one well out in front, where the rest can throw at it."}`;

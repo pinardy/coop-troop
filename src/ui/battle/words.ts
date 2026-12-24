@@ -68,7 +68,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const t = ui.pointer && ui.shoosTool;
     if (t) return `Take the ${TOOLS[t.kind].name.toLowerCase()} away${g.sand ? "" : ` for ${toolRefund(g, t)} corn`}.`;
     if (g.sand) return b ? `Send ${FLOCK[b.kind].name} back to the coop.` : "Tap a chicken to send her back to the coop.";
-    return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : Object.values(g.traits).some((t) => t.id === "sport") ? "at least half" : "half"} her corn.`;
+    return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : (Object.values(g.traits).some((t) => t.id === "sport") || Object.values(g.chicks).some((c) => c.traits.includes("sport"))) ? "at least half" : "half"} her corn.`;
   }
   if (ui.dogging) return `${ui.dragging ? "Let go in" : "Tap"} a lane. ${g.dog?.trick === "herd" ? "Fern sends the nearest raider out of it." : g.dog?.trick === "guard" ? "Fern barks at the nearest raider in it, or waits there." : "Fern barks at the nearest raider in it."}`;
   if (ui.wheeling) {
@@ -176,7 +176,7 @@ const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
 const SAID = 4 * HZ;
 const SUMMED = 10 * HZ;
 
-const named = (kind: RaiderId) => (isBoss(kind) ? RAIDERS[kind].name : `${/^[aeiou]/i.test(RAIDERS[kind].name) ? "an" : "a"} ${RAIDERS[kind].name.toLowerCase()}`);
+const named = (kind: RaiderId) => (isBoss(kind) || kind === "slink" ? RAIDERS[kind].name : `${/^[aeiou]/i.test(RAIDERS[kind].name) ? "an" : "a"} ${RAIDERS[kind].name.toLowerCase()}`);
 
 /** How it is going in the sandbox, where nobody getting in ends anything but it should not go by unseen. */
 function sandWords(g: Game, s: Sand): string {

@@ -1,36 +1,13 @@
-/* Tools: the button on the sheet before a night, and the sheet they are picked on. */
-.pick-top {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3em 1em;
-  width: 100%;
-}
-
-.tool-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25em;
-  min-height: 34px;
-  padding-block: 0;
-  white-space: nowrap;
-}
-
-.sheet.tool-sheet {
-  width: min(100%, 44em);
-  gap: 0.45em;
-  padding: 0.8em 1.3em 0.9em;
-}
-
-.sheet.tool-sheet h2 {
-  font-size: 1.5em;
-}
-
+/* Tools, Fern's tricks and the weather: the cards they are picked by, on the panel of extras. */
 .tool-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5em;
   width: 100%;
+}
+
+.tool-grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .tool {
@@ -61,11 +38,6 @@
   color: var(--ink);
   background: var(--straw);
   box-shadow: 0 0.19em 0 var(--straw-deep);
-}
-
-.sheet.tool-sheet > button {
-  min-height: 40px;
-  margin-top: 0.2em;
 }
 
 .tool-news {

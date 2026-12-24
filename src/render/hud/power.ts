@@ -1,7 +1,7 @@
 import type { Bird, Game } from "../../game/core/types";
 import { powerOf, powerUp, whyNotPower } from "../../game/birds/powers";
 import { birdAt } from "../../game/core/engine";
-import { FLOCK } from "../../game/birds/flock";
+import { drawnIn } from "../figures/chicks";
 import { INK, STRAW } from "../../palette";
 import { feetY } from "../yard/barrow";
 import { drawReach, gainOf, reachOf } from "../yard/reach";
@@ -33,7 +33,7 @@ export function drawBolt(ctx: Ctx, x: number, y: number, r: number, fill: string
 export function drawPower(ctx: Ctx, g: Game, l: Layout, b: Bird, clock: number) {
   if (!powerOf(b) || b.hp <= 0) return;
   const x = standX(l, b.col) - 34;
-  const y = feetY(g, l, b) - 64 * Math.min(1, FLOCK[b.kind].size);
+  const y = feetY(g, l, b) - 64 * Math.min(1, drawnIn(g, b.kind).size);
   if (b.power > 0) {
     oval(ctx, x, y, 11, 11, "rgba(43,26,18,0.6)");
     ctx.fillStyle = "rgba(240,194,79,0.75)";

@@ -37,6 +37,26 @@ export const RIGS: Record<Breed, Rig> = {
   chick: { hipY: 10, hipDX: 6, leg: 12, bodyUp: 15, rx: 18, ry: 16.5, headX: 4, headUp: 19, headR: 13.5, beak: 0.72, wing: 14, legW: 2.6, toe: 5.5 },
 };
 
+/** A chick just out of the egg, whatever she will be: mostly head. */
+const HATCHED: Rig = { hipY: 11, hipDX: 7.5, leg: 13, bodyUp: 18, rx: 21.5, ry: 19.5, headX: 5, headUp: 22, headR: 17.5, beak: 0.62, wing: 14, legW: 2.8, toe: 6 };
+/** And one whose kind stays small. */
+const TINY: Rig = { hipY: 8.5, hipDX: 5.5, leg: 10.5, bodyUp: 12.5, rx: 15, ry: 13.5, headX: 3.5, headUp: 16.5, headR: 14.5, beak: 0.56, wing: 10.5, legW: 2.3, toe: 4.8 };
+const growing = new Map<string, Rig>();
+
+/** What a bird is built on. For one still growing it is somewhere between the chick and the hen. */
+export function rigOf({ breed, young }: Pick<ChickenDef, "breed" | "young">): Rig {
+  if (!young) return RIGS[breed];
+  const key = `${breed}${young}`;
+  let r = growing.get(key);
+  if (!r) {
+    const small = breed === "chick" ? TINY : HATCHED;
+    r = { ...RIGS[breed] };
+    for (const k of Object.keys(r) as (keyof Rig)[]) r[k] += (small[k] - r[k]) * young;
+    growing.set(key, r);
+  }
+  return r;
+}
+
 type Eye = "open" | "angry" | "hurt" | "closed" | "happy";
 
 /** Offsets from the standing pose. x is forward, y is up, angles are radians (positive leans forward). */
@@ -75,26 +95,26 @@ export function mixHex(a: string, b: string, t: number): string {
   return `#${((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1)}`;
 }
 
-const flashCache = new Map<string, Palette>();
+const flashCache = new Map<ChickenDef, Palette>();
 /** The palette washed towards white, for the frame a hit lands. */
 export function flashPalette(def: ChickenDef): Palette {
-  let p = flashCache.get(def.id);
+  let p = flashCache.get(def);
   if (!p) {
     p = { ...def.colors };
     for (const k of Object.keys(p) as (keyof Palette)[]) p[k] = mixHex(def.colors[k], "#ffffff", 0.7);
-    flashCache.set(def.id, p);
+    flashCache.set(def, p);
   }
   return p;
 }
 
-const coldCache = new Map<string, Palette>();
+const coldCache = new Map<ChickenDef, Palette>();
 /** Her colours when she is cold: gone a little blue. */
 export function coldPalette(def: ChickenDef): Palette {
-  let p = coldCache.get(def.id);
+  let p = coldCache.get(def);
   if (!p) {
     p = { ...def.colors };
     for (const k of Object.keys(p) as (keyof Palette)[]) if (k !== "eye") p[k] = mixHex(def.colors[k], "#7fb6e6", 0.42);
-    coldCache.set(def.id, p);
+    coldCache.set(def, p);
   }
   return p;
 }
@@ -256,7 +276,7 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
   ctx.lineTo(0.48 * R, 0.84 * R);
   ctx.closePath();
   ctx.fill();
-  eye(ctx, p.eye, R, c);
+  eye(ctx, p.eye, R * (1 + 0.45 * (def.young ?? 0)), c);
   if (L.frills && p.eye !== "hurt") {
     // Lashes, and she knows it.
     ctx.lineWidth = 0.075 * R;
@@ -302,7 +322,7 @@ function redCross(ctx: Ctx, x: number, y: number, r: number) {
  * A promoted bird wears a rosette on her chest, red or blue by which way she was promoted.
  */
 export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palette, rosette: Rank = 0, hat: HatId | null = wornBy(def.id)) {
-  const r = RIGS[def.breed];
+  const r = rigOf(def);
   const c = palette ?? def.colors;
   const L = def.look;
   ctx.save();
@@ -333,6 +353,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
     ctx.restore();
   }
 
+  if ((def.young ?? 0) >= 0.5) down(ctx, r, by, c.body);
   oval(ctx, 0, by, r.rx, r.ry, c.body);
   oval(ctx, r.rx * 0.04, by + r.ry * 0.45, r.rx * 0.55, r.ry * 0.39, c.belly);
   if (L.spots) {
@@ -411,6 +432,19 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.restore();
 }
 
+/** Down all round her, which is what makes a chick look soft: a scalloped edge for the body to be drawn over. */
+function down(ctx: Ctx, r: Rig, by: number, colour: string) {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * Math.PI * 2;
+    const x = Math.cos(a) * r.rx * 0.95, y = by + Math.sin(a) * r.ry * 0.95;
+    ctx.moveTo(x + r.rx * 0.17, y);
+    ctx.arc(x, y, r.rx * 0.17, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
 /** A red horseshoe magnet on a bit of string, hanging from the origin with its ends down. */
 function magnet(ctx: Ctx) {
   ctx.strokeStyle = INK;
@@ -485,7 +519,10 @@ function brazier(ctx: Ctx) {
 const CHEST = 0.56;
 const ROSETTE = 11;
 /** The middle of a standing bird's rosette, and its size, in the rig's units: for drawing it again over the fog. */
-export const rosetteOf = (breed: Breed) => ({ x: RIGS[breed].rx * CHEST, y: -(RIGS[breed].hipY + RIGS[breed].bodyUp), r: ROSETTE });
+export function rosetteOf(def: ChickenDef) {
+  const { rx, hipY, bodyUp } = rigOf(def);
+  return { x: rx * CHEST, y: -(hipY + bodyUp), r: ROSETTE };
+}
 
 /** A straw rosette with a ribbon behind it: red for the first of the two promotions, blue for the second. */
 export function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: 1 | 2) {
@@ -517,6 +554,6 @@ export function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: 1 |
 /** How much smaller a standing bird has to be drawn for her hat to fit in a picture with room for `room` of the rig's units above her feet. */
 export function hatFit(def: ChickenDef, hat: HatId | null, room: number): number {
   if (!hat) return 1;
-  const r = RIGS[def.breed];
+  const r = rigOf(def);
   return Math.min(1, room / (r.hipY + r.bodyUp + r.headUp + r.headR * hatTop(hat, !!def.look.shell)));
 }
