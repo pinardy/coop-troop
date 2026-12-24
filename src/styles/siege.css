@@ -1,0 +1,14 @@
+/* The nights with dens to knock down, in the list of special ones. See siege.ts. */
+.night-special.siege {
+  color: var(--cream);
+  background: linear-gradient(90deg, #5a3b22, #7a4a5a);
+}
+
+.night-special.siege .stars {
+  color: rgba(255, 246, 227, 0.25);
+}
+
+.night-special.siege :is(.stars, .feat) .on,
+.night-special.siege .feat.on {
+  color: var(--straw);
+}

@@ -7,6 +7,7 @@ import { ROWS, isWater } from "../core/grid";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS } from "../core/numbers";
+import { densLeft } from "../nights/siege";
 import { planOf } from "../raiders/rival";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
@@ -73,10 +74,27 @@ export function lossReport(g: Game, hand: readonly FlockId[]): LossReport {
   const then = baleWords(g);
   if (g.eggs) return { who, head, then, facts: [{ name: "Eggs left", value: count(g.eggs.length) }, lost, downed], advice };
   const facts = [{ name: g.rush ? "Round" : "Wave", value: level.endless ? String(g.wave) : `${g.wave} of ${g.plan.length}` }, lost, downed];
-  if (level.stand) facts.push({ name: "Corn left", value: count(g.corn) });
+  if (g.siege) {
+    const { length } = g.siege.dens;
+    facts[0] = { name: "Dens down", value: `${length - densLeft(g)} of ${length}` };
+    facts.push({ name: "Wave", value: String(g.wave) });
+  } else if (level.stand) facts.push({ name: "Corn left", value: count(g.corn) });
   else if (!g.belt) facts.push({ name: "Corn gathered", value: count(tally.corn) });
   return { who, head, then, facts, advice };
 }
+
+/** On a night with dens, whether it was lost for want of going out to them. "" when it was not. */
+function siegeAdvice(g: Game): string {
+  const { dens, trips } = g.siege!;
+  const whole = g.level.siege!.hp;
+  if (!trips) return "Nobody was sent out, and the raids do not stop while a den stands. Tap a chicken in a lane with one, and send her.";
+  const hurt = dens.filter((d) => d.hp > 0 && d.hp < whole);
+  if (hurt.length > 1) return `${hurt.length === 2 ? "Two" : "Three"} dens were damaged and still standing. See to one at a time: once it is down, nobody else comes out of that lane.`;
+  if (g.level.siege!.mends && densLeft(g) === dens.length) return "Not one den came down, as each was built back up. Have the next chicken there before the last one is home.";
+  return trips < TOO_FEW ? `You sent somebody out only ${trips === 1 ? "once" : `${trips} times`}. A den takes about ten trips, so go whenever a lane is quiet.` : "";
+}
+/** Fewer trips than this and no den was ever going to come down. */
+const TOO_FEW = 9;
 
 /** One line of advice that follows from what happened. The first that fits is the one, so the plainest mistakes come first. `hand` is the cards there were. */
 export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
@@ -116,6 +134,10 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return !g.belt && g.corn >= 100
       ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.`
       : `Nothing in ${lane} could throw. Put one thrower in every lane before a second in any.`;
+  if (g.siege) {
+    const line = siegeAdvice(g);
+    if (line) return line;
+  }
   if (g.level.stand && isBoss(who) && has("pepper") && (tally.calls.pepper ?? 0) < 2) return `Two or three Peppers, one after another, take most of ${named(who)}. Keep the corn back for them.`;
   if (g.level.stand && g.corn >= UNSPENT) return `There were ${g.corn} corn unspent, and there is no tomorrow to keep it for.`;
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;

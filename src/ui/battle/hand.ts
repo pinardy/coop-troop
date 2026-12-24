@@ -1,13 +1,13 @@
 import {
   FLOCK, HZ, isBig, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
   promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, RAIDERS, whyNot, whyNotGild, whyNotLet,
-  whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
+  whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
   type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
 import { CARD_KEYS } from "../../render/hud/card";
-import { baleAt, onBubble, onButton, type Focus } from "../../render/hud/focus";
+import { baleAt, onBubble, onButton, sends, type Focus } from "../../render/hud/focus";
 import { BAR_H, CELL, cellAt, inRect, type Layout } from "../../render/layout";
 import { laneAt, onDog } from "../../render/yard/dog";
 import type { Stage, Ui } from "../../render/scene";
@@ -368,14 +368,48 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (row >= 0) return { kind: "bale", row };
     const cell = cellAt(layout, p.x, p.y);
     const b = cell && birdAt(g, cell.row, cell.col);
+    // Nobody at home, but she can be called back to it.
+    const out = cell && !b && outAt(g, cell.row, cell.col);
+    if (out) return { kind: "bird", ...cell, sally: { id: out.bird.id, only: true } };
     if (!b) return null;
     const why = whyNotPromote(g, b);
+    const goes = !["over", "lane", "pepper"].includes(whyNotSally(g, b));
+    if (goes && (why === "" || why === "corn" || !byKey)) return { kind: "bird", row: b.row, col: b.col, sally: { id: b.id, only: why !== "" && why !== "corn" } };
     if (why === "once") tell(`${FLOCK[b.kind].name} goes off once and is gone, so she is not for promoting.`);
     // With no bubble to say it in, what she has done so far goes here.
     const done = doingWords(g, b.kind, b.did);
     if (why === "done") tell(`${!byKey ? notNow(b) : `${FLOCK[b.kind].name} is promoted already, and once is all.`}${done && ` So far: ${done}.`}`, 3200);
     if (why === "belt" && done) tell(`${FLOCK[b.kind].name} so far: ${done}.`);
     return why === "" || why === "corn" ? { kind: "bird", row: b.row, col: b.col } : null;
+  };
+  /** Sends a chicken up her lane at the den, or calls her home. */
+  const sendOut = (id: number) => {
+    const { g, ui } = yard;
+    const b = g.birds.find((o) => o.id === id);
+    const why = b ? whyNotSally(g, b) : "";
+    if (!why) {
+      does({ k: "sally", id });
+      ui.focus = null;
+      yard.note.until = 0;
+      return;
+    }
+    const { name } = FLOCK[b!.kind];
+    const who = his(b!.kind) ? "he" : "she";
+    play("guard");
+    tell({
+      over: "Not just now.", lane: "There is no den at the end of that lane.", pepper: `${name} goes off where she is put. Put her by the door.`,
+      digging: `${name} is still digging in.`, tired: `${name} is out of breath. Let ${who === "he" ? "him" : "her"} rest first.`, busy: `${name} is busy just now.`,
+      full: "Three are out already. Wait for one to come home.",
+    }[why]);
+  };
+  /** The R key: for whoever the bubble is about, or is under the pointer, at home or out. */
+  const sendKey = () => {
+    const { g, ui, layout } = yard;
+    const cell = ui.pointer && cellAt(layout, ui.pointer.x, ui.pointer.y);
+    const id = (ui.focus?.kind === "bird" && ui.focus.sally?.id) || (cell && (birdAt(g, cell.row, cell.col) ?? outAt(g, cell.row, cell.col)?.bird)?.id);
+    if (id) return sendOut(id);
+    play("guard");
+    tell("Point at a chicken in a lane with a den first.");
   };
   /** Spends the corn. The only ways here are the buttons in the bubble and the U and I keys. `rank` is which of a bird's two promotions. */
   const buy = (f: Focus, rank: 1 | 2) => {
@@ -597,7 +631,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     const f = ui.focus;
     if (press.tap === "button") {
       const n = f ? onButton(l, f, p.x, p.y) : 0;
-      if (f && n) buy(f, n === 2 ? 2 : 1);
+      if (f && n && sends(f, n)) sendOut((f as Extract<Focus, { kind: "bird" }>).sally!.id);
+      else if (f && n) buy(f, n === 2 ? 2 : 1);
       return;
     }
     if (f && onBubble(l, f, p.x, p.y)) return;
@@ -680,11 +715,12 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (k === "g" && g.gold > 0) take("gilding");
     else if (k === "l" && ui.looks) takeFlag();
     else if (k === "d" && g.dog) takeDog();
+    else if (k === "r" && g.siege) sendKey();
     else if (k === "c" && yard.layout.give) giveCorn();
     else if (k === "f") changeSpeed();
     else if (k === "u" || k === "i") {
       const f = ui.selected || ui.tool || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer, true));
-      if (f) buy(f, k === "i" ? 2 : 1);
+      if (f && !(f.kind === "bird" && f.sally?.only)) buy(f, k === "i" ? 2 : 1);
     } else if (k === "q" && !raiding() && !ui.selected && !ui.tool && !ui.shooing && !ui.gilding) {
       const cell = ui.pointer && cellAt(yard.layout, ui.pointer.x, ui.pointer.y);
       const b = cell && birdAt(g, cell.row, cell.col);

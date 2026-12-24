@@ -13,6 +13,7 @@ import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { hedgeOf } from "../../render/yard/field";
+import { drawDen } from "../../render/yard/dens";
 import { drawEyes } from "../../render/yard/hedge";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
@@ -353,6 +354,11 @@ const NIGHTS: [string, string, Draw][] = [
     ctx.scale(1.25, 1.25);
     drawEgg(ctx, 0, 0, true, 0);
   }],
+  ["Dens", "On some special nights. Tap a chicken in a lane with one and send her at it. Knock down all three to win.", (ctx) => {
+    ctx.translate(54, 96);
+    ctx.scale(0.92, 0.92);
+    drawDen(ctx, 3);
+  }],
   ["Two players", "Side by side, scan each other's codes. Further apart, send links.", (ctx) => {
     hen(ctx, "rusty", 32, 92, 0.6);
     hen(ctx, "henrietta", 68, 95, 0.6);
@@ -414,6 +420,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
   ["Send Fern", "Her, then a lane. Or drag", "", <Key>D</Key>],
+  ["Dens: send her out, or call her home", "Her, then the button", "", <Key>R</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],

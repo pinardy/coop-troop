@@ -1,6 +1,7 @@
 import {
-  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SPELL, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
-  readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type FlockId, type Game, type Level, type Traits,
+  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SIEGE,
+  SPELL, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
+  readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
 } from "../../game";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
@@ -130,6 +131,19 @@ const fitsWeather = (w: unknown, level: Level) => like(w, newWeather(level, 1)) 
 
 const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
 
+/** Somebody out of her square, on her way along the lane she left it in. */
+const fitsOut = (s: unknown) => like(s, { bird: {}, from: 0, doing: "", cd: 0, knack: 0 }) && isHen({ ...(s.bird as Loose), col: s.from }) && among(["out", "home"])(s.doing)
+  && Number.isFinite((s.bird as Loose).col) && ((s.bird as Loose).col as number) >= (s.from as number) && ((s.bird as Loose).col as number) < COLS
+  && whole(s.cd, 0, 1e4) && whole(s.knack, 0, 1e4);
+
+/** The dens the night has, none with more to it than it began with, and no more chickens out than can be. */
+function fitsSiege(s: unknown, level: Level, model: Siege): boolean {
+  if (!like(s, model) || !allOf(s.dens, (d) => like(d, model.dens[0])) || !allOf(s.out, fitsOut) || s.out.length > SIEGE.most) return false;
+  const dens = s.dens as unknown as Den[];
+  return dens.length === model.dens.length && allOf(s.tired, (n) => whole(n, 0, LOTS)) && whole(s.trips, 0, LOTS) && whole(s.seed, ...SEED)
+    && dens.every((d, i) => d.row === model.dens[i].row && d.hp >= 0 && d.hp <= level.siege!.hp && whole(d.calm, 0, LOTS) && whole(d.burn, 0, 1e4) && whole(d.nip, 0, 1e4));
+}
+
 /** Those parts, each there on just the nights that a new yard has it. A mate is only for two, and so is a team. */
 const SOME = {
   belt: (x) => allOf(x.belt, (c) => like(c, { id: 0, kind: "", x: 0 }) && isBird(c.kind)),
@@ -142,10 +156,14 @@ const SOME = {
   marks: (x, _, model) => like(x.marks, model.marks!) && allOf(x.marks.met, (k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, LOTS),
   harvest: (x, level) => fitsHarvest(x.harvest, level),
   weather: (x, level) => fitsWeather(x.weather, level),
+  siege: (x, level, model) => fitsSiege(x.siege, level, model.siege!),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,
 } satisfies { [K in keyof Game]?: (x: Loose, level: Level, model: Game) => boolean };
+
+/** A plan is as long as the night, but for a night with dens, which goes on having another wave until they are down. */
+const fitsLength = (n: number, { plan, siege }: Game) => (siege ? whole(n, plan.length, 999) : n === plan.length);
 
 /** Whether `x` could be a yard of this level. */
 export function fits(x: unknown, level: Level): x is Game {
@@ -156,7 +174,7 @@ export function fits(x: unknown, level: Level): x is Game {
     && allOf(x.birds, isHen) && allOf(x.raiders, fitsRaider(level, !!model.kit))
     && allOf(x.shots, fitsShot) && allOf(x.drops, fitsCorn)
     && allOf(x.bales, fitsBale) && x.bales.length === ROWS
-    && allOf(x.plan, wave) && x.plan.length === model.plan.length && whole(x.wave, 0, level.endless ? LOTS : model.plan.length)
+    && allOf(x.plan, wave) && fitsLength(x.plan.length, model) && whole(x.wave, 0, level.endless ? LOTS : x.plan.length)
     && allOf(x.queue, fitsSpawn(level)) && (!model.upcoming || wave(x.upcoming))
     && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
     && [x.upgrades, x.second, x.both, x.dealt].every((list) => allOf(list, isBird))

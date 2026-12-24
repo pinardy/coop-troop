@@ -274,7 +274,7 @@ export function drawMound(ctx: Ctx, x: number, y: number, live: boolean, tick: n
 }
 
 /** The red of a bar: lighter than the barn's, which to some eyes is as dark as the bar it would be on. */
-const BAR_RED = "#e2604a";
+export const BAR_RED = "#e2604a";
 /** Below this much of her health, one of ours is in trouble. */
 const LOW = 0.4;
 

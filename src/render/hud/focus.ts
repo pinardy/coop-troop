@@ -4,6 +4,8 @@ import { fogAt } from "../../game/core/sight";
 import { doingWords } from "../../game/core/doings";
 import { FLOCK } from "../../game/birds/flock";
 import { RANKS } from "../../game/birds/ranks";
+import { DEN_PIECES, knackOf, sallyOf, whyNotSally, type NoSally } from "../../game/nights/siege";
+import { his } from "../../game/birds/traits";
 import { promotePrice, rebuildPrice, whyNotPromote, whyNotRebuild } from "../../game/birds/grow";
 import { feetY } from "../yard/barrow";
 import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
@@ -11,6 +13,7 @@ import { drawRosette, rosetteOf } from "../figures/chicken";
 import { drawnIn } from "../figures/chicks";
 import { CELL, inRect, standX, standY, type Layout, type Rect } from "../layout";
 import { fontOf, text } from "../text";
+import { drawDen } from "../yard/dens";
 import { drawCorn, fillRound, roundRect } from "../yard/things";
 
 // The bubble by a bird or a spent bale that has been tapped: what more corn would do, and the button
@@ -18,7 +21,12 @@ import { drawCorn, fillRound, roundRect } from "../yard/things";
 
 type Ctx = CanvasRenderingContext2D;
 /** A bird or a spent bale that has been tapped. */
-export type Focus = { kind: "bird"; row: number; col: number } | { kind: "bale"; row: number };
+export type Focus = { kind: "bird"; row: number; col: number; sally?: Outing } | { kind: "bale"; row: number };
+/** Where there is a den at the end of her lane, she can be sent at it too, or called home. That is all there is to do `only` when she cannot be promoted. */
+export interface Outing {
+  id: number;
+  only: boolean;
+}
 
 /** Tall enough for a thumb on the smallest phone. */
 const BUTTON_H = 74;
@@ -28,6 +36,8 @@ const HEAD = 34;
 /** And under a bird's name, a line on what she has done so far. */
 const DONE = 20;
 const EDGE = 8;
+/** The button that sends her out, down the side of the other two. */
+const SEND_W = 236;
 
 /** Where the bale stands, from the edge of the grass. */
 const BALE_X = -62;
@@ -37,8 +47,10 @@ const BALE_X = -62;
  * that was tapped, so a second tap in the same place cannot land on a button.
  */
 export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip: number; under: boolean } {
-  const n = f.kind === "bird" ? 2 : 1;
-  const w = n === 2 ? 424 : 284;
+  const out = f.kind === "bird" ? f.sally : undefined;
+  const n = f.kind === "bird" && !out?.only ? 2 : 1;
+  const wide = n === 2 ? 424 : 284;
+  const w = wide + (out && !out.only ? SEND_W + GAP : 0);
   const head = HEAD + (f.kind === "bird" ? DONE : 0);
   const h = head + BUTTON_H * n + GAP * (n - 1) + PAD + 2;
   const tip = f.kind === "bird" ? standX(l, f.col) : l.fx + BALE_X;
@@ -47,7 +59,8 @@ export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip
   const x = Math.max(EDGE, Math.min(l.sw - EDGE - w, tip - w / 2));
   // Close over her, or from the middle lane it would be under the tray.
   const y = under ? top + CELL + 10 : top - 10 - h;
-  const buttons = Array.from({ length: n }, (_, i) => ({ x: x + PAD, y: y + head + i * (BUTTON_H + GAP), w: w - PAD * 2, h: BUTTON_H }));
+  const buttons = Array.from({ length: n }, (_, i) => ({ x: x + PAD, y: y + head + i * (BUTTON_H + GAP), w: wide - PAD * 2, h: BUTTON_H }));
+  if (out && !out.only) buttons.push({ x: x + wide - PAD + GAP, y: y + head, w: SEND_W, h: BUTTON_H * n + GAP * (n - 1) });
   return { box: { x, y, w, h }, buttons, tip, under };
 }
 
@@ -67,15 +80,19 @@ export function baleAt(g: Game, l: Layout, x: number, y: number): number {
 }
 
 export const onBubble = (l: Layout, f: Focus, x: number, y: number) => inRect(bubbleAt(l, f).box, x, y);
-/** Which button is under a point, from 1, or 0 for none. */
+/** Which button is under a point, from 1, or 0 for none. The one that sends her out is the last there is: see `sends`. */
 export const onButton = (l: Layout, f: Focus, x: number, y: number) => bubbleAt(l, f).buttons.findIndex((b) => inRect(b, x, y, 3)) + 1;
 
 /** Whether what was tapped is still there to do something about: not eaten, not promoted, not rebuilt, and the night still on. */
 export function stillThere(g: Game, f: Focus): boolean {
   if (f.kind === "bale") return canRebuild(g, f.row);
   const b = birdAt(g, f.row, f.col);
+  if (f.sally?.only) return b?.id === f.sally.id ? !["over", "lane", "pepper"].includes(whyNotSally(g, b)) : sallyOf(g, f.sally.id)?.doing === "out";
   return !!b && ["", "corn"].includes(whyNotPromote(g, b));
 }
+
+/** Whether button `n` of a bubble is the one that sends her out or calls her home. */
+export const sends = (f: Focus, n: number) => f.kind === "bird" && !!f.sally && n === (f.sally.only ? 1 : 3);
 
 /** The square, or the end of the lane, that the bubble is about. Drawn on the grass, under everyone. */
 export function markFocus(ctx: Ctx, l: Layout, f: Focus) {
@@ -114,9 +131,33 @@ export function rosetteInFog(ctx: Ctx, g: Game, l: Layout, b: Bird, scale: numbe
   ctx.globalAlpha = 1;
 }
 
+/** Why she cannot go just now, as short as it will go on the button. */
+const NOT_NOW: Partial<Record<NoSally, string>> = { digging: "Still digging in", tired: "Out of breath", busy: "Busy just now", full: "Three are out already" };
+
+/** The button that sends her up the lane, with what she is like out there on it. The tall one has a den on it as well. */
+function sendButton(ctx: Ctx, g: Game, r: Rect, b: Bird) {
+  const why = whyNotSally(g, b);
+  const ink = why ? "#8b7660" : INK;
+  fillRound(ctx, r.x, r.y + 4, r.w, r.h - 4, 16, why ? "#cdbb95" : BARN_DEEP);
+  fillRound(ctx, r.x, r.y, r.w, r.h - 4, 16, why ? CREAM_DEEP : "#f3b39a");
+  const tall = r.h > BUTTON_H;
+  if (tall) {
+    ctx.save();
+    ctx.globalAlpha = why ? 0.5 : 1;
+    ctx.translate(r.x + r.w / 2, r.y + 76);
+    ctx.scale(0.62, 0.62);
+    drawDen(ctx, DEN_PIECES);
+    ctx.restore();
+  }
+  const y = tall ? r.y + 74 : r.y;
+  text(ctx, `Send ${his(b.kind) ? "him" : "her"} out`, r.x + r.w / 2, y + 31, 25, ink, "center", 700, 0);
+  text(ctx, NOT_NOW[why] ?? knackOf(b.kind).line, r.x + r.w / 2, y + 56, 19.5, ink, "center", 500, 0);
+}
+
 export function drawFocus(ctx: Ctx, g: Game, l: Layout, f: Focus) {
   if (!stillThere(g, f)) return;
-  const b = f.kind === "bird" ? birdAt(g, f.row, f.col)! : null;
+  const away = f.kind === "bird" && f.sally?.only ? sallyOf(g, f.sally.id)?.bird : undefined;
+  const b = f.kind === "bird" ? away ?? birdAt(g, f.row, f.col)! : null;
   const why = b ? whyNotPromote(g, b) : whyNotRebuild(g, f.row);
   const price = b ? promotePrice(g, b) : rebuildPrice(g);
   const { box, buttons, tip, under } = bubbleAt(l, f);
@@ -144,11 +185,21 @@ export function drawFocus(ctx: Ctx, g: Game, l: Layout, f: Focus) {
     text(ctx, String(price), right, y + size * 0.36, size, why === "corn" ? BARN_DEEP : ink, "right", 700, 0);
     drawCorn(ctx, right - String(price).length * size * 0.6 - size * 0.62, y, size * 0.54);
   };
+  if (b && f.kind === "bird" && f.sally?.only) {
+    text(ctx, FLOCK[b.kind].name, box.x + box.w / 2, box.y + 25, 20, INK, "center", 600, 0);
+    text(ctx, doingWords(g, b.kind, b.did) || "Nothing done yet", box.x + box.w / 2, box.y + 46, 19.5, "#6d5642", "center", 500, 0);
+    const [r] = buttons;
+    if (!away) return sendButton(ctx, g, r, b);
+    fillRound(ctx, r.x, r.y + 4, r.w, r.h - 4, 16, STRAW_DEEP);
+    fillRound(ctx, r.x, r.y, r.w, r.h - 4, 16, STRAW);
+    return text(ctx, `Call ${his(b.kind) ? "him" : "her"} home`, r.x + r.w / 2, r.y + 44, 26, INK, "center", 700, 0);
+  }
   if (b) {
     text(ctx, `Promote ${FLOCK[b.kind].name}`, box.x + PAD + 6, box.y + 25, 20, INK, "left", 600, 0);
-    cost(box.x + box.w - PAD - 6, box.y + 18, 22);
+    cost(buttons[0].x + buttons[0].w - 6, box.y + 18, 22);
     text(ctx, doingWords(g, b.kind, b.did) || "Nothing done yet", box.x + PAD + 6, box.y + 46, 19.5, "#6d5642", "left", 500, 0);
-    buttons.forEach((r, i) => {
+    if (buttons[2]) sendButton(ctx, g, buttons[2], b);
+    buttons.slice(0, 2).forEach((r, i) => {
       const way = RANKS[b.kind]![i];
       button(r);
       drawRosette(ctx, r.x + 30, r.y + 29, 15, (i + 1) as 1 | 2);
