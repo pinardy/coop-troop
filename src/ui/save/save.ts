@@ -1,5 +1,5 @@
 import {
-  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId,
+  MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -73,6 +73,8 @@ export interface Save {
   name: string;
   /** Raiders seen so far, for the almanac. */
   met: RaiderId[];
+  /** Marks seen so far, on whoever had them. */
+  marks: MarkId[];
   /** The tutorial has been played, or skipped. */
   taught: boolean;
   /** The barn, and what its corn has built. */
@@ -164,6 +166,7 @@ export function readSave(from?: unknown): Save {
     pairBest: { waves: count(o.pairBest?.waves), ...readRush(o.pairBest) },
     name: typeof o.name === "string" ? o.name.slice(0, NAME_MOST) : "",
     met: Array.isArray(o.met) ? RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) : [],
+    marks: Array.isArray(o.marks) ? MARK_ORDER.filter((k) => (o.marks as unknown[]).includes(k)) : [],
     taught: o.taught === true,
     barn: readBarn(o.barn, stars),
     farming: o.farming !== false,
@@ -387,14 +390,14 @@ export function bestAt(save: Save, { id, daily }: Level): number {
 
 // ---- What a yard leaves behind ----
 
-const metIn = (save: Save, o: Outcome) => [...new Set([...save.met, ...o.met])];
+const metIn = (save: Save, o: Outcome) => ({ met: [...new Set([...save.met, ...o.met])], marks: [...new Set([...save.marks, ...(o.marks ?? [])])] });
 
 /** Whichever yard it was, and however it went: who was met, and the cards that were taken. */
-export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, met: metIn(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
+export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, ...metIn(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
 
 /** A night played by two, held or not. */
 export function afterPair(before: Save, id: number, o: Outcome): Save {
-  const save = { ...before, met: metIn(before, o) };
+  const save = { ...before, ...metIn(before, o) };
   const best = save.pairBest;
   if (id === 0) return { ...save, pairBest: { ...best, waves: Math.max(best.waves, o.waves) } };
   if (id === RUSH_ID) return { ...save, pairBest: { ...best, ...afterRush(best, o) } };

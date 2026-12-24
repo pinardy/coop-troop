@@ -321,6 +321,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         best={level.rush ? save.pairBest.time : level.endless ? save.pairBest.waves : 0}
         far={save.pairBest.rounds}
         tools={hasTools(save) && !level.versus ? save.tools : undefined}
+        marks={save.marks}
         featDone={false}
         newHats={news.fresh}
         prize={null}

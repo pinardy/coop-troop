@@ -48,6 +48,8 @@ export interface ChickenDef {
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "reynard" | "bruin" | "boreas";
+/** What can be different about an ordinary raider: see raiders/marks.ts. */
+export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
@@ -188,6 +190,9 @@ export interface Raider {
   keen?: number;
   /** A fence has turned it into another lane, which works once. */
   turned?: boolean;
+  /** What is different about it, if it is a marked one, and whether that is over: its cushion is off, or it has changed lanes. */
+  mark?: MarkId;
+  spent?: boolean;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -305,6 +310,7 @@ export interface Spawn {
   kind: RaiderId;
   row: number;
   gold?: boolean;
+  mark?: MarkId;
 }
 
 export interface Wave {
@@ -460,6 +466,12 @@ export interface Sand {
   over: number;
 }
 
+/** The marks that have come over the fence tonight, and how many who had one have been seen off. */
+export interface Marks {
+  met: MarkId[];
+  down: number;
+}
+
 /** A card on the belt. `x` is where it is along it: 0 is the front, where it stops, and 1 a card further back. */
 export interface BeltCard {
   id: number;
@@ -526,6 +538,9 @@ export type GameEvent =
   | { type: "turn"; row: number; col: number }
   | { type: "turned"; row: number; x: number }
   | { type: "spook"; row: number; x: number }
+  | { type: "unpad"; row: number; x: number }
+  | { type: "sneak"; row: number; x: number; from: number }
+  | { type: "bounty"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -597,6 +612,8 @@ export interface Game {
   rush?: Rush;
   /** Only on a night that has tools: see tools.ts. */
   kit?: Kit;
+  /** Only on a night with marked raiders: see raiders/marks.ts. */
+  marks?: Marks;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

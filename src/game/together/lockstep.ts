@@ -2,6 +2,7 @@ import type { FlockId, Game, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
 import { step } from "../core/engine";
+import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
@@ -37,11 +38,12 @@ export function fingerprint(g: Game): number {
     mix(g.seed / 64);
     mix(g.gold);
     for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); }
-    for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); }
+    for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
     mix(g.drops.length);
     mix(g.boons.length);
+    mix(g.marks?.down ?? 0);
     for (const t of g.kit?.out ?? []) { mix(t.id); mix(t.hp); mix(t.way); }
     return h;
   });

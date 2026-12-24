@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, type Act, type Game, type Level } from "../../game";
+import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, markedName, type Act, type Game, type Level } from "../../game";
 import { play } from "../../audio/sounds";
 import { Battle, type SandAt, type Swapped } from "../battle/Battle";
 import { groundNotes } from "../battle/words";
@@ -65,6 +65,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
       settings={settings}
       best={0}
       spend={0}
+      marks={save.marks}
       featDone={false}
       prize={null}
       newHats={[]}
@@ -206,8 +207,8 @@ function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Leve
               <input type="range" min={1} max={waves} value={pick} aria-label="Wave" onChange={(e) => turn(Number(e.currentTarget.value))} />
               <button className="ghost sand-turn" aria-label="The wave after" disabled={pick >= waves} onClick={() => turn(pick + 1)}>+</button>
             </div>
-            <div className="sand-who" aria-label={`Coming: ${who.map(({ kind, n }) => `${n} ${kind}`).join(", ")}`}>
-              {who.map(({ kind, n }) => <span key={kind}><Portrait raider={kind} size={28} />{n}</span>)}
+            <div className="sand-who" aria-label={`Coming: ${who.map(({ kind, n, mark }) => `${n} ${markedName(kind, mark).toLowerCase()}`).join(", ")}`}>
+              {who.map(({ kind, n, mark }) => <span key={kind + (mark ?? "")}><Portrait raider={kind} mark={mark} size={28} />{n}</span>)}
             </div>
           </div>
         </div>

@@ -301,6 +301,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
         <p className="fine">
           {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
           {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
+          {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
         </p>
       )}
       {medals && !medals[played] && <MedalNews of={played} />}

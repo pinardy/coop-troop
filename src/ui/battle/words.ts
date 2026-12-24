@@ -1,5 +1,5 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft, COLS, MARKS, markedName, type MarkId,
   type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -33,6 +33,21 @@ export interface Lesson {
   gold: boolean;
   /** And whether a power does, the first time there is one to use. */
   power?: boolean;
+  /** The marks there is nothing more to say about, and the one the line is about now, with the tick it goes at. */
+  marks?: MarkId[];
+  mark?: { id: MarkId; kind: RaiderId; until: number } | null;
+}
+
+/** Ticks a new mark is told of for, once whoever has it is out of the hedge. */
+const MARK_FOR = 9 * HZ;
+/** Notices a mark that has not been seen before, so that the line under the tray can say what it is. */
+export function meetMark(g: Game, lesson: Lesson) {
+  if (lesson.mark && g.tick >= lesson.mark.until) lesson.mark = null;
+  if (!g.marks || lesson.mark) return;
+  const r = g.raiders.find((o) => o.mark && o.x < COLS && !lesson.marks?.includes(o.mark));
+  if (!r) return;
+  (lesson.marks ??= []).push(r.mark!);
+  lesson.mark = { id: r.mark!, kind: r.kind, until: g.tick + MARK_FOR };
 }
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
@@ -77,8 +92,9 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     if (g.corn < toolPrice(g, ui.tool)) return `${name}: ${toolPrice(g, ui.tool)} corn. Not enough yet.`;
     return `${tip} Tap a square.`;
   }
-  if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
   const playing = g.status === "playing";
+  if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
+  if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
   if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
   // Until it has been done once, where there has not been a barrow before or the night hangs on it.
   if (playing && g.barrow && !g.barrow.trips && boundFor(g.barrow) === g.barrow.row && g.wave < 3 && inBarrow(g)) return "Drag the wheelbarrow to another lane, or tap it and then a lane.";

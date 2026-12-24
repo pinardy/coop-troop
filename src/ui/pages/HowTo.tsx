@@ -3,6 +3,7 @@ import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } 
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
@@ -252,6 +253,11 @@ const MORE: [string, string, Draw][] = [
   ["Two odd cobs", "Golden: a raider drops it. Give it to a chicken. Red: popcorn, so tap it fast for " + POP_PAYS + " corn.", (ctx) => {
     drawGoldCob(ctx, 28, 34, 22, 0);
     drawPopcorn(ctx, 68, 64, 19, 0.72, 0);
+  }],
+  ["Marked raiders", "A badge means a twist, and corn on it. Tap the raider to ask.", (ctx) => {
+    raider(ctx, "fox", 6, 92, 0.84);
+    drawMark(ctx, "sneaky", 30, 20, 13);
+    drawMark(ctx, "quick", 74, 20, 13);
   }],
   ["Ice and cold", "Raiders slide a square on ice. A cold snap slows any chicken not beside Ember.", (ctx) => {
     ctx.save();
