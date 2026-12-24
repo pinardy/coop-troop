@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASKET_ID, DAILY_ID, DEN_YARDS, EGG_YARDS, LEVELS, SPECIALS } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_YARDS, EGG_YARDS, LEVELS, ROUNDS, RUSH_ID, SPECIALS } from "../../game";
 import { goalRows, nextGoal, runs } from "./goals";
 import { readSave, type Save } from "../save/save";
 
@@ -37,9 +37,11 @@ describe("goals", () => {
 
   it("knows how the runs and the daily yard stand", () => {
     const s = { ...puzzled, endless: 12, basket: 1, streak: 4, streakKey: "2026-12-22" };
-    expect(runs(s, TODAY).map((r) => r.line)).toEqual(["Not held today, 4 days running", "Best 12 waves", "Best 1 yard", "Not tried yet", "Not tried yet", "Not tried yet"]);
-    expect(runs(s, TODAY).map((r) => r.shut)).toEqual(["", "", "", "", "", ""]);
+    expect(runs(s, TODAY).map((r) => r.line)).toEqual(["Not held today, 4 days running", "Best 12 waves", "Best 1 yard", "Not tried yet", "Not tried yet", "Not tried yet", "Not tried yet"]);
+    expect(runs(s, TODAY).map((r) => r.shut)).toEqual(["", "", "", "", "", "", ""]);
     expect(runs({ ...s, draft: { score: 9420, yards: 6 } }, TODAY)[5]).toMatchObject({ id: "draft", line: "Best 9,420", next: "Scratch flock: beat 9,420" });
+    expect(runs({ ...s, rush: { time: 0, rounds: 2 } }, TODAY)[6]).toMatchObject({ id: "rush", line: `Best 2 of ${ROUNDS.length}`, next: "Win a boss rush", start: { level: RUSH_ID } });
+    expect(runs({ ...s, rush: { time: 20094, rounds: 4 } }, TODAY)[6]).toMatchObject({ line: "Best 5:34.9", next: "Boss rush: beat 5:34.9" });
     // A day missed, and it starts again.
     expect(runs(s, "2026-12-25")[0].line).toBe("Not held today");
     expect(runs({ ...s, daily: { key: TODAY, best: 900, won: true }, streak: 5, streakKey: TODAY }, TODAY)[0].line).toBe("Held today, 5 days running");

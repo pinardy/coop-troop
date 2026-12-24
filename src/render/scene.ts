@@ -13,6 +13,7 @@ import { cannotSend } from "../game/together/versus";
 import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { inBarrow, rolling } from "../game/nights/barrow";
 import { bendAt, bendOf } from "../game/nights/crossing";
+import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG, isMending } from "../game/raiders/tricks";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
 import { drawChicken, flashPalette } from "./figures/chicken";
@@ -81,6 +82,8 @@ export interface Ui {
   /** The flags the two have planted for each other, and whether one is in hand. */
   looks?: Looks;
   looking?: boolean;
+  /** In a boss rush, the best time there is to beat, in ticks. */
+  best?: number;
 }
 
 /** How big a bird is drawn in the yard. Pecking Order's rig is about a hundred tall; a cell is a hundred too. */
@@ -349,7 +352,8 @@ export class Stage {
           cues.push("wallop");
           break;
         case "wave":
-          if (e.last) this.say("The last of them!");
+          if (g.rush) this.say(`${ROUNDS[e.n - 1].name}!`);
+          else if (e.last) this.say("The last of them!");
           else if (e.big) this.say("A big raid is coming!");
           else if (e.n === 1) this.say("Here they come!");
           cues.push(e.big || e.last ? "bell3" : e.n === 1 ? "bell" : "dig");

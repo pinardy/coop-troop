@@ -8,6 +8,7 @@ import { isStill } from "../../game/puzzles/stand";
 import { isOut } from "../../game/puzzles/sandbox";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
+import { ROUNDS, clockWords, rushTime } from "../../game/nights/rush";
 import { dawnWords, sendPrice } from "../../game/together/versus";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { Ahead } from "./ahead";
@@ -377,21 +378,25 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
-/** A boss gets a bar of its own, opposite the night's. */
+/** A boss gets a bar of its own, opposite the night's. Where there are more than one of them they share the room. */
 function bossBar(ctx: Ctx, g: Game, l: Layout) {
-  const boss = g.raiders.find((r) => isBoss(r.kind));
-  if (!boss) return;
+  const bosses = g.raiders.filter((r) => isBoss(r.kind));
   const m = l.meter;
-  const w = 300;
-  fillRound(ctx, l.fx - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
-  fillRound(ctx, l.fx, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, boss.kind === "reynard" ? "#c9582c" : "#7a4f2e");
-  text(ctx, RAIDERS[boss.kind].name, l.fx + w + 16, m.y + m.h - 1, 18, CREAM, "left", 600, 2);
+  const each = 420 / bosses.length;
+  const w = bosses.length > 1 ? each - 92 : 300;
+  bosses.forEach((boss, i) => {
+    const x = l.fx + i * each;
+    fillRound(ctx, x - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
+    fillRound(ctx, x, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, boss.kind === "reynard" ? "#c9582c" : "#7a4f2e");
+    text(ctx, RAIDERS[boss.kind].name, x + w + (bosses.length > 1 ? 10 : 16), m.y + m.h - 1, 18, CREAM, "left", 600, 2);
+  });
 }
 
 /** What the bar says where there is no night to be part of the way through, or "". */
 function inWords(g: Game): string {
   if (g.nests) return `Nests ${g.nests.filter(Boolean).length} of ${ROWS}`;
   if (g.vs) return dawnWords(g);
+  if (g.rush) return g.wave ? `Round ${g.wave} of ${ROUNDS.length} · ${clockWords(rushTime(g))}` : `Quiet for ${clockWords(Math.ceil(lullLeft(g)) * HZ)}`;
   if (g.sand) {
     const got = g.sand.inside.reduce((a, b) => a + b, 0);
     return `${g.sand.on ? `Wave ${g.wave}` : isOut(g) ? "Let loose" : got ? "Quiet again" : "All quiet"}${got ? `: ${got} got in` : ""}`;
@@ -432,6 +437,7 @@ function nameOf(g: Game, ui: Ui): string {
   const name = nightLabel(level);
   if (ui.pal && g.mate) return `${name} · ${ui.pal} has ${g.mate.corn}`;
   if (level.easy) return `${name}, easy`;
+  if (level.rush) return ui.best ? `${name}, best ${clockWords(ui.best)}` : name;
   // The rest have no bales because of what they are, and not because anyone asked for it harder.
   return level.hard && !level.eggs && !level.own && !level.stand && !level.daily ? `${name}, hard` : name;
 }

@@ -269,6 +269,13 @@ const PICTURES = {
   ),
 
   // Settings.
+  rush: (
+    <>
+      <path d="M9.6 2.2h4.8M12 2.4v3.4M18.4 5.4l1.8 1.8" {...line(SHADE, 2.6)} />
+      <circle cx="12" cy="13.6" r="8.6" fill={BODY} />
+      <path d="M12 9v4.8l3.4 2.2" {...line(CUT, 2.3)} />
+    </>
+  ),
   sound: (
     <>
       <path d="M2.5 8.5h4L12 3.7c.7-.6 1.7-.1 1.7.8v15c0 .9-1 1.4-1.7.8l-5.5-4.8h-4c-.8 0-1.3-.6-1.3-1.3V9.8c0-.7.5-1.3 1.3-1.3z" fill={BODY} />

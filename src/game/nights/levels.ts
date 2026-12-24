@@ -4,6 +4,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
 import { STAND_YARDS, standPlan } from "../puzzles/stand";
+import { RUSH, rushPlan } from "./rush";
 import { twisted } from "./twists";
 
 // Ten nights, each a little worse than the last, one that does not end, and one a day that is
@@ -197,7 +198,7 @@ export const SPECIALS: readonly Level[] = [
 ];
 
 export const levelById = (id: number): Level =>
-  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...LEVELS, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS].find((l) => l.id === id)!;
+  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...LEVELS, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH].find((l) => l.id === id)!;
 
 /** What a night is called in passing: its number, or its name if it has none. */
 export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : LEVELS.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
@@ -298,6 +299,7 @@ export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level
 export function makePlan(level: Level, seed: number): Wave[] {
   if (level.endless) return [];
   if (level.stand) return standPlan(level);
+  if (level.rush) return rushPlan(seedFor(level, seed));
   const box = { seed: seedFor(level, seed) ^ 0x51f15e };
   const plan: Wave[] = [];
   for (let i = 0; i < level.waves; i++) plan.push(makeWave(level, i, box));

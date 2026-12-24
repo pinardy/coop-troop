@@ -69,7 +69,7 @@ export function lossReport(g: Game, hand: readonly FlockId[]): LossReport {
   const head = `${named(who)} got through ${laneName(g.lostRow)}.`;
   const then = baleWords(g);
   if (g.eggs) return { who, head, then, facts: [{ name: "Eggs left", value: count(g.eggs.length) }, lost, downed], advice };
-  const facts = [{ name: "Wave", value: level.endless ? String(g.wave) : `${g.wave} of ${g.plan.length}` }, lost, downed];
+  const facts = [{ name: g.rush ? "Round" : "Wave", value: level.endless ? String(g.wave) : `${g.wave} of ${g.plan.length}` }, lost, downed];
   if (level.stand) facts.push({ name: "Corn left", value: count(g.corn) });
   else if (!g.belt) facts.push({ name: "Corn gathered", value: count(tally.corn) });
   return { who, head, then, facts, advice };

@@ -1,6 +1,7 @@
 import type { Barrow } from "../nights/barrow";
 import type { HandicapId } from "../nights/handicaps";
 import type { Popcorn } from "../nights/popcorn";
+import type { Rush } from "../nights/rush";
 import type { TwistId } from "../nights/twists";
 
 // What the yard is made of. Nothing here touches the DOM.
@@ -376,6 +377,8 @@ export interface Level {
   draft?: Draft;
   /** For trying things out: corn without end, and nobody comes until they are sent for. See sandbox.ts. */
   sandbox?: true;
+  /** One boss after another, against the clock: see rush.ts. */
+  rush?: true;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -519,6 +522,8 @@ export interface Game {
   vs?: Versus;
   /** Only in the sandbox: see sandbox.ts. */
   sand?: Sand;
+  /** Only in a boss rush: see rush.ts. */
+  rush?: Rush;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

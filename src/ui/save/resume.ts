@@ -1,5 +1,5 @@
 import {
-  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS,
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID,
   atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey,
   type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId,
 } from "../../game";
@@ -146,6 +146,7 @@ function fits(x: unknown, level: Level): x is Game {
     && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row))
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
+    && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
     && allOf(x.queue, spawn) && (model.upcoming ? wave(x.upcoming) : true)
     && allOf(x.upgrades, isBird) && allOf(x.second, isBird) && allOf(x.both, isBird) && allOf(x.dealt, isBird) && allOf((x.tally as Loose).used, isBird)
     && Object.entries((x.tally as Loose).did as Loose).every(([k, d]) => isBird(k) && did(d))
@@ -179,7 +180,7 @@ function sinceKept(g: unknown, level: Level): Loose {
   };
 }
 
-const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
+const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, RUSH_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
 
 /** Makes a night out of what was kept, or nothing at all if any of it is not as it should be. */
 export function readNight(text: string, today = todayKey()): Night | null {
@@ -233,5 +234,6 @@ export function nightWords({ yard, g, hard, between }: Night): string {
   if (yard.streak !== undefined) return `${name}, yard ${yard.streak + 1}`;
   if (g.eggs || g.nests) return name;
   if (isStill(g)) return `${name}, still being set out`;
+  if (g.rush) return `${name}, ${g.wave ? `round ${g.wave}` : "before the first round"}`;
   return `${name}, ${g.wave ? `wave ${g.wave}` : "before the first wave"}`;
 }

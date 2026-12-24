@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "../common/Icon";
 import { forgetNight, nightWords, waitingNight } from "./resume";
 import type { Save } from "./save";
-import { codeOf, compare, readCode, type Unread } from "./savecode";
+import { beats, codeOf, compare, readCode, type Unread } from "./savecode";
 import "../../styles/movesave.css";
 
 // Moving a save to another device, or to another copy of the game: a code to take away, and a place to paste one in.
@@ -82,15 +82,15 @@ export function MoveSave({ save, onImport }: { save: Save; onImport(s: Save): vo
             {lines.map((l) => (
               <tr key={l.what}>
                 <th scope="row">{l.what}{l.of ? <small> of {l.of}</small> : null}</th>
-                <td className={l.here > l.there ? "more" : ""}>{l.here}</td>
-                <td className={l.there > l.here ? "more" : ""}>{l.there}</td>
+                <td className={beats(l, l.here, l.there) ? "more" : ""}>{l.words?.(l.here) ?? l.here}</td>
+                <td className={beats(l, l.there, l.here) ? "more" : ""}>{l.words?.(l.there) ?? l.there}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="fine">
           What is here now goes for good{night ? `, and so does the night you left (${nightWords(night)})` : ""}.
-          {lines.some((l) => l.here > l.there) && <strong> Some of it is better than what is in the code.</strong>}
+          {lines.some((l) => beats(l, l.here, l.there)) && <strong> Some of it is better than what is in the code.</strong>}
         </p>
         <div className="row">
           <button className="ghost" onClick={() => setStep({ at: "start" })} autoFocus>Keep mine</button>

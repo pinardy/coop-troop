@@ -1,5 +1,5 @@
 import {
-  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROWS, SPECIALS, STAND_YARDS, UPGRADE_COST,
+  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST,
   BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
@@ -63,6 +63,8 @@ export interface Save {
   den: number;
   /** The best run with a scratch flock: its score, and how many of the six yards it held. */
   draft: { score: number; yards: number };
+  /** The boss rush: the best time in ticks, or 0 if it has never been won, and the most rounds seen off. */
+  rush: { time: number; rounds: number };
   /** Best stars for each night held by two, and the name the other player sees. */
   together: Record<number, number>;
   name: string;
@@ -140,6 +142,8 @@ export function readSave(from?: unknown): Save {
     long: { nights: Math.min(LEVELS.length, count(o.long?.nights)), bales: Math.min(LEVELS.length * ROWS, count(o.long?.bales)) },
     den: count(o.den),
     draft: { score: count(o.draft?.score), yards: Math.min(DRAFT_YARDS, count(o.draft?.yards)) },
+    // Whoever has a time has seen them all off, and nobody else has.
+    rush: count(o.rush?.time) ? { time: count(o.rush?.time), rounds: ROUNDS.length } : { time: 0, rounds: Math.min(ROUNDS.length - 1, count(o.rush?.rounds)) },
     together,
     name: typeof o.name === "string" ? o.name.slice(0, NAME_MOST) : "",
     met: Array.isArray(o.met) ? RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) : [],
@@ -206,6 +210,8 @@ export function flockOf(save: Save): FlockId[] {
 function placeOf(level: Level): number {
   // One long night was made for a flock that has held all ten.
   if (level.leg) return LEVELS.length;
+  // And so was the boss rush, since that is who it takes to stop them.
+  if (level.rush) return LEVELS.length;
   if (level.special) return level.after ?? 0;
   if (level.id === 0) return ENDLESS_AFTER;
   if (level.id === DAILY_ID) return DAILY_AFTER;
@@ -290,12 +296,13 @@ export function dayBefore(key: string): string {
 /** The streak as it stands today: it lapses if yesterday was missed. */
 export const streakOn = (save: Save, today: string) => (save.streakKey === today || save.streakKey === dayBefore(today) ? save.streak : 0);
 
-/** The best there has been in a yard with no end or no stars to it: today's score, or how far a run has got. */
+/** The best there has been in a yard with no end or no stars to it: today's score, how far a run has got, or in a boss rush the time to beat. */
 export function bestAt(save: Save, { id, daily }: Level): number {
   if (daily) return save.daily?.key === daily ? save.daily.best : 0;
   if (id === BASKET_ID) return save.basket;
   if (id === DEN_ID) return save.den;
   if (id === DRAFT_ID) return save.draft.score;
+  if (id === RUSH_ID) return save.rush.time;
   return id === LONG_ID ? save.long.nights : save.endless;
 }
 
@@ -335,6 +342,7 @@ export function afterNight(before: Save, { id, daily, draft }: Level, o: Outcome
     const best = save.long;
     return o.won && (now > best.nights || (now === best.nights && bales > best.bales)) ? { ...save, long: { nights: now, bales } } : save;
   }
+  if (id === RUSH_ID) return { ...save, rush: afterRush(save.rush, o) };
   if (id === 0) return { ...save, endless: Math.max(save.endless, o.waves) };
   if (daily) return afterDaily(save, daily, o);
   if (!o.won) return save;
@@ -343,6 +351,10 @@ export function afterNight(before: Save, { id, daily, draft }: Level, o: Outcome
   const { [id]: _, ...owed } = save.owed;
   return { ...save, owed, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
 }
+
+const afterRush = (best: Save["rush"], { won, time = 0, rounds = 0 }: Outcome): Save["rush"] => ({
+  time: won && time && (!best.time || time < best.time) ? time : best.time, rounds: Math.max(best.rounds, rounds),
+});
 
 /** The best score of the day, and a day more on the run of days if this is the first time that day it was held. `key` is the yard's own day, which may be over by the time the yard is. */
 function afterDaily(save: Save, key: string, o: Outcome): Save {

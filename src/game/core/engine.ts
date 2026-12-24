@@ -13,6 +13,7 @@ import { powerStep } from "../birds/powers";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
 import { startDraft } from "../nights/draft";
 import { follow } from "../nights/crossing";
+import { newRush, rushStep } from "../nights/rush";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
@@ -98,6 +99,8 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.rider && g.barrow) settle(g, level.rider, g.barrow.row, g.barrow.col);
   if (level.endless) g.upcoming = makeWave(level, 0, g);
   if (level.draft) startDraft(g);
+  const rush = newRush(level);
+  if (rush) g.rush = rush;
   if (level.sandbox) openSand(g);
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
@@ -241,6 +244,7 @@ function waves(g: Game) {
     spawn(g, s.kind, s.row, s.gold);
   }
   if (g.sand) return sandStep(g);
+  if (g.rush) rushStep(g, g.rush);
   if (g.wave >= waveCount(g)) return;
   // Waves come on the clock, unless the next one has been sent for.
   const due = g.called || g.waveClock >= sec(waveGap(g));

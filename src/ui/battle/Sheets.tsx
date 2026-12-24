@@ -9,6 +9,7 @@ import { DraftBrief } from "./DraftSheet";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
 import { LossReport } from "./LossReport";
+import { RushBrief, RushClock } from "./RushSheet";
 import { Meet } from "./Meet";
 import { Portrait } from "../common/Portrait";
 import { GuestWaits } from "../together/Rejoin";
@@ -22,8 +23,10 @@ import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, type About } fro
 
 /** What the player had when a go at a night began. */
 export interface Before {
-  /** The best so far on the endless night or today's daily yard, to beat. */
+  /** The best so far on the endless night or today's daily yard, to beat. In a boss rush it is a time, in ticks. */
   best: number;
+  /** The most rounds of a boss rush seen off so far. */
+  far?: number;
   featDone: boolean;
   /** The medals the night has, if it is one with any. */
   medals?: Medals;
@@ -137,6 +140,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 6 ? 30 : 38} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
+        {level.rush && <RushBrief best={best} far={before.far ?? 0} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         <DifficultyLine level={level} hard={hard} />
         {meet && !known && <Meet raider={meet.id} title={level.id === 1 ? meet.name : `New: ${meet.name}`}>{meet.blurb}</Meet>}
@@ -267,7 +271,8 @@ export function Won({ about, game, result, before, newHats, spend, hasNext, onAg
     <Sheet label="Night held" game={game}>
       <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
       <h2>{heldHead(about, stars)}</h2>
-      {!level.hard && !puzzle && !own && (
+      {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
+      {!level.hard && !puzzle && !own && !level.rush && (
         <p className="stars" aria-label={`${stars} of 3 stars`}>
           {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? "on" : ""}>★</span>)}
         </p>
@@ -299,7 +304,7 @@ export function Lost({ about, game, result, before, hand, newHats, onAgain, onEx
   /** Every card there was to play tonight, between both players if there are two. */
   hand: readonly FlockId[];
 }) {
-  const { eyebrow, head, line } = lostWords(about, result, before.best);
+  const { eyebrow, head, line } = lostWords(about, result, before.best, before.far);
   const { daily } = about.level;
   return (
     <Sheet label="Night lost" game={game}>
