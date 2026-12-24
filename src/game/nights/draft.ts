@@ -183,7 +183,7 @@ export function readDraft(x: unknown): Draft | null {
   const { seed, held, picked, birds, boons, gone, score } = x as Record<string, unknown>;
   if (!whole(seed, -0x80000000, 0x7fffffff) || !whole(held, 0, DRAFT_YARDS - 1) || !whole(picked, Math.max(0, held - 1), held)) return null;
   if (!Array.isArray(birds) || !Array.isArray(boons) || !Array.isArray(gone) || !whole(score, 0, 1e7)) return null;
-  if (!birds.every((k) => FLOCK_ORDER.includes(k)) || !apart(birds) || birds.length > LOADOUT || !DRAFT_START.every((k) => birds.includes(k))) return null;
+  if (!birds.every((k) => DEALT.includes(k)) || !apart(birds) || birds.length > LOADOUT || !DRAFT_START.every((k) => birds.includes(k))) return null;
   if (!boons.every((id) => DRAFT_BOONS.includes(id) && id !== "bale") || !gone.every((r) => whole(r, 0, ROWS - 1)) || !apart(gone)) return null;
   // No more came of the picks than there were picks.
   if (birds.length - DRAFT_START.length + boons.length > picked) return null;

@@ -113,7 +113,7 @@ const allOf = (list: unknown, ok: (x: unknown) => boolean) => Array.isArray(list
 
 const isBird = among(FLOCK_ORDER);
 const isRaider = among(Object.keys(RAIDERS));
-const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod"]);
+const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod", "nail"]);
 const isTool = among(TOOL_ORDER);
 const isBale = among(["ready", "rolling", "gone"]);
 const isRow = (n: unknown) => whole(n, 0, ROWS - 1);
@@ -232,8 +232,10 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const handicaps = level.handicaps ?? [];
     // A night kept from before a bird had two upgrades to pick from has only firsts, and one from before she could have both has nobody with both.
     const g = { ...(o.g as Loose), second: (o.g as Loose | null)?.second ?? [], both: (o.g as Loose | null)?.both ?? [], level, events: [], ...sinceKept(o.g, level) } as Loose;
-    // And one from before promoted birds had powers has them all ready.
-    if (Array.isArray(g.birds)) g.birds = g.birds.map((b) => (isThing(b) && b.power === undefined ? { ...b, power: 0 } : b));
+    // And one from before promoted birds had powers has them all ready. The same goes for a nurse's balm, and for a magnet and its bucket.
+    if (Array.isArray(g.birds)) g.birds = g.birds.map((b) => (isThing(b) ? { ...b, power: b.power ?? 0, balm: b.balm ?? 0, pull: b.pull ?? 0, tin: b.tin ?? 0 } : b));
+    // A chicken nobody had heard of when it was kept has a card like the rest, and is ready.
+    if (isThing(g.recharge)) g.recharge = { ...g.recharge, ...Object.fromEntries(FLOCK_ORDER.filter((k) => !DEALT.includes(k)).map((k) => [k, (g.recharge as Loose)[k] ?? 0])) };
     if (!fits(g, level)) return null;
     return { yard, g, hard, handicaps, loadout: (o.loadout as FlockId[]).filter((k) => !level.barred?.includes(k)), met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)), tools: readTools(o.tools) };
   } catch {

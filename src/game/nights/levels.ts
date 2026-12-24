@@ -86,22 +86,19 @@ export const WINTER: readonly Level[] = [
     id: 11, name: "First snow", line: "White from the henhouse to the hedge. Now and then the cold snaps, and gets into everybody's feathers.", time: "day",
     startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 11, from: 1.5, to: 22, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.25] },
-    cold: { every: 34, lasts: 8 }, challenge: { kind: "early", n: 4 },
-    // joins: flo
+    cold: { every: 34, lasts: 8 }, challenge: { kind: "early", n: 4 }, unlock: "flo",
   },
   {
     id: 12, name: "Thin ice", line: "The puddles have frozen where they lay. Whatever sets foot on one keeps going.", time: "day",
     startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 25, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.35, 0.1], weasel: [0.35, 0.1], magpie: [0.15, 0.1], badger: [0.35, 0.25], mole: [0.2, 0.3], stoat: [0.35, 0.15] }, meet: "stoat",
-    terrain: { ice: [[0, 5], [1, 3], [2, 6], [3, 4], [4, 6]] }, cold: { every: 45, lasts: 7 }, challenge: { kind: "without", birds: ["pepper"] },
-    // joins: maggie
+    terrain: { ice: [[0, 5], [1, 3], [2, 6], [3, 4], [4, 6]] }, cold: { every: 45, lasts: 7 }, challenge: { kind: "without", birds: ["pepper"] }, unlock: "maggie",
   },
   {
     id: 13, name: "Skating on it", line: "The pond has frozen from end to end. It will bear a chicken now, and anything else that cares to cross.", time: "dusk",
     startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 23, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.35, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], coat: [0.15, 0.4], sledge: [0.25, 0.25] }, meet: "sledge",
-    terrain: { pond: [2], frozen: true }, cold: { every: 40, lasts: 8 }, challenge: { kind: "maxBirds", n: 34 },
-    // joins: dolly
+    terrain: { pond: [2], frozen: true }, cold: { every: 40, lasts: 8 }, challenge: { kind: "maxBirds", n: 34 }, unlock: "dolly",
   },
   {
     id: 14, name: "Dark by teatime", line: "The shortest day there is. Ice on the grass, ice on the pond, and fog over the lot of it.", time: "night",

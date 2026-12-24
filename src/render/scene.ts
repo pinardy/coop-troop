@@ -11,6 +11,7 @@ import { POP_LIES } from "../game/nights/popcorn";
 import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
 import { POWERS } from "../game/birds/powers";
 import { wayFrom, whyNotTool } from "../game/nights/tools";
+import { TIN } from "../game/birds/helpers";
 import { LINE } from "../game/puzzles/puzzles";
 import { cannotSend } from "../game/together/versus";
 import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
@@ -42,7 +43,7 @@ import { drawRain, drawWet } from "./yard/rain";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { text } from "./text";
-import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawRipple, drawShot, oval } from "./yard/things";
+import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval } from "./yard/things";
 
 // One frame of the yard: the painted backdrop, then lane by lane from the back, then whatever
 // is in the air, then the tray along the top.
@@ -105,7 +106,7 @@ const YES = "rgba(255,246,227,0.38)";
 const NO = "rgba(181,57,44,0.38)";
 const SOIL = "#7a5233";
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
-const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush"]);
+const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure"]);
 const GOLD = "#ffd24a";
 
 interface Gone {
@@ -121,10 +122,22 @@ interface Flyer {
   t: number;
 }
 
+/** A bucket in the air: from where, to where, and how long it has been. */
+interface Pail {
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  t: number;
+}
+/** Ticks one is in the air for, and how far in front of her it stands. */
+const PAIL_FLIES = 18;
+const PAIL = 40;
+
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe";
+  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -136,6 +149,8 @@ export class Stage {
   private flyers: Flyer[] = [];
   private banner: { text: string; t: number } | null = null;
   private shake = 0;
+  /** Buckets on their way to a Maggie. */
+  private pails: Pail[] = [];
   /** Counts every step, for the tray and the bird in hand. */
   private clock = 0;
   /** Counts steps since the yard stopped, so the winners can go on hopping. */
@@ -199,11 +214,11 @@ export class Stage {
       const y = "row" in e ? standY(l, e.row) + (BENDS.has(e.type) && "x" in e ? bendAt(g.level.terrain, e.row, e.x) * CELL : 0) : "y" in e ? l.fy + e.y * CELL : 0;
       switch (e.type) {
         case "throw":
-          cues.push(e.kind === "boot" ? "throw" : "egg");
+          cues.push(e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : "egg");
           break;
         case "hit":
           if (e.kind === "honey") P.drops(x + 8, y - 44, "#f0b840", 6);
-          else if (e.kind === "quill") P.spark(x + 8, y - 44, 9);
+          else if (e.kind === "quill" || e.kind === "nail") P.spark(x + 8, y - 44, 9);
           else if (e.armor) {
             P.spark(x + 8, y - 52, 10);
             P.shards(x + 8, y - 52, [CREAM, CREAM_DEEP], 3);
@@ -336,7 +351,23 @@ export class Stage {
           cues.push("super");
           break;
         case "mend":
-          P.stars(x, y - 46, "#9ed58a", 1);
+          // A nurse's is all at once, and a mother hen's a little at a time.
+          if (e.big) {
+            P.mending(x, y - 34, 5);
+            P.ring(x, y - 36, 40, "#cfe08a", 0, 18);
+            cues.push("mend");
+          } else P.stars(x, y - 46, "#9ed58a", 1);
+          break;
+        case "pull":
+          this.pails.push({ x: l.fx + e.x * CELL + 20, y: standY(l, e.from) - 34, tx: x + PAIL, ty: y + 2, t: 0 });
+          P.ring(l.fx + e.x * CELL + 20, standY(l, e.from) - 56, 30, "#c3cad0");
+          for (let i = 0; i < 3; i++) P.ring(x + 24, y - 62, 24 + i * 16, i % 2 ? "#c3cad0" : BARN, 3 + i, 16 + i * 3);
+          cues.push("clank");
+          break;
+        case "lure":
+          P.stars(x + 46, standY(l, e.from) - 60, "#f0a3b8", 5);
+          P.dust(x + 30, standY(l, e.from), CREAM_DEEP, 5);
+          cues.push("cooee");
           break;
         case "power":
           P.ring(x, y - 40, 62, STRAW, 0, 20);
@@ -549,6 +580,8 @@ export class Stage {
     const before = this.flyers.length;
     this.flyers = this.flyers.filter((f) => f.t < 26);
     if (this.flyers.length < before) this.hud.swell();
+    for (const p of this.pails) p.t++;
+    this.pails = this.pails.filter((p) => p.t < PAIL_FLIES);
     for (const d of this.gone) d.t++;
     this.gone = this.gone.filter((d) => d.t < 34);
   }
@@ -613,6 +646,11 @@ export class Stage {
       ctx.translate(-raiderLength(d.kind) / 2, raiderHeight(d.kind) / 2);
       drawRaider(ctx, d.kind, { ...STILL, stride: d.t * 0.8, bucket: 0, tick: d.t, empty: true });
       ctx.restore();
+    }
+
+    for (const p of this.pails) {
+      const u = p.t / PAIL_FLIES;
+      drawPail(ctx, p.x + (p.tx - p.x) * u, p.y + (p.ty - p.y) * u - Math.sin(u * Math.PI) * 46, 1, (1 - u) * 5);
     }
 
     if (this.ys.size > g.raiders.length + 24) {
@@ -874,6 +912,8 @@ export class Stage {
     if (helped) drawBoosted(ctx, x - 37, y - 2, helped, tick);
     if (cold || (mood === "play" && snapComing(g) && feelsCold(b) && !isWarm(g, b.row, b.col))) drawCold(ctx, x + 36, y - 74 * size, cold);
     if (b.kind === "shelly") drawMound(ctx, x, y, b.armed, tick);
+    // Not until it has got there.
+    if (b.tin > 0 && !this.pails.some((p) => p.tx === x + PAIL && p.ty === standY(l, b.row) + 2)) drawPail(ctx, x + PAIL, y + 2, b.tin / TIN);
     if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, b.hp / b.maxHp > 0.4 ? LEAF : BARN);
   }
 

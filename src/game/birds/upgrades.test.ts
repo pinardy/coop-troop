@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FLOCK, FLOCK_ORDER, GOLDIE_EVERY, HZ, LEVELS, SHELLY_DIG, THROWS, UPGRADES, UPGRADE_COST, costOf, dailyLevel, fitUpgrades, hpOf, modsFor, newGame,
+  DEALT, FLOCK, FLOCK_ORDER, GOLDIE_EVERY, HZ, LEVELS, SHELLY_DIG, THROWS, UPGRADES, UPGRADE_COST, costOf, dailyLevel, fitUpgrades, hpOf, modsFor, newGame,
   place, rechargeOf, type FlockId,
 } from "../index";
 import { QUIET, raider, run } from "../testkit";
@@ -66,8 +66,8 @@ describe("what there is to spend", () => {
   it("is enough in the end for one each for the whole flock, and then for both for some of them, until there is nothing to offer", () => {
     const all = Object.fromEntries([...LEVELS.map((l) => l.id), 101, 102].map((id) => [id, 3]));
     let s = readSave({ stars: all, feats: Object.fromEntries(LEVELS.map((l) => [l.id, true])) });
-    // Everyone who joins on those nights.
     const flock = flockOf(s);
+    expect(flock.length).toBeGreaterThanOrEqual(DEALT.length);
     for (const k of flock) s = buyUpgrade(s, k);
     expect(s.upgrades).toHaveLength(flock.length);
     expect(toSpend(s)).toBeGreaterThanOrEqual(0);

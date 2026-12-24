@@ -25,6 +25,7 @@ export const THROWS: Partial<Record<FlockId, { kind: ShotKind; dmg: number; ever
   duke: { kind: "boot", dmg: 70, every: 3 },
   puddles: { kind: "stone", dmg: 20, every: 1.4 },
   dot: { kind: "clod", dmg: 11, every: 1.6 },
+  maggie: { kind: "nail", dmg: 12, every: 1.5 },
 };
 
 /** Seconds a Shelly takes to dig in. */
@@ -57,7 +58,7 @@ export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" 
 // ---- Birds ----
 
 /** How long after she is put down a bird first does her thing. */
-const firstGo = (kind: FlockId) => (kind === "goldie" ? sec(6) : kind === "rusty" ? sec(1) : THROWS[kind] ? sec(0.5) : 0);
+const firstGo = (kind: FlockId) => (kind === "goldie" ? sec(6) : kind === "rusty" ? sec(1) : kind === "flo" ? sec(1.5) : THROWS[kind] ? sec(0.5) : 0);
 
 /** Stands a bird on a square, however she was come by. The caller has checked that she can go there and paid for her. */
 export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 0): Bird {
@@ -65,6 +66,7 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
   const b: Bird = {
     id: g.nextId++, kind, row, col, hp, maxHp: hp, cd: firstGo(kind), act: 999, hurt: 0, age: 0,
     armed: false, volley: 0, rank: 0, paid, by: g.who, rally: 0, fury: 0, proof: 0, power: 0, did: noDoings(),
+    balm: 0, pull: 0, tin: 0,
   };
   g.birds.push(b);
   g.tally.placed++;

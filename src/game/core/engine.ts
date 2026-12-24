@@ -12,6 +12,7 @@ import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
 import { powerStep } from "../birds/powers";
+import { DOLLY_REACH, lure, magnet, nurse, tinTakes } from "../birds/helpers";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
 import { startDraft } from "../nights/draft";
 import { follow } from "../nights/crossing";
@@ -41,7 +42,7 @@ export * from "./yard";
 const BALE_LINE = -0.3;
 const LOST = -1.05;
 
-const SHOT_SPEED: Record<ShotKind, number> = { egg: 5.6, honey: 5, quill: 8, boot: 0, stone: 6.4, clod: 5 };
+const SHOT_SPEED: Record<ShotKind, number> = { egg: 5.6, honey: 5, quill: 8, boot: 0, stone: 6.4, clod: 5, nail: 6.8 };
 /** How much of a raider's pace honey takes, and thick honey. */
 const STICKY = 0.5;
 const THICK = 0.72;
@@ -283,7 +284,8 @@ function blast(g: Game, row: number, x: number, reachX: number, rows: number, dm
 function mend(g: Game, b: Bird) {
   for (const o of g.birds) {
     if (o.hp <= 0 || o.hp >= o.maxHp || Math.abs(o.row - b.row) > 1 || Math.abs(o.col - b.col) > 1) continue;
-    o.hp = Math.min(o.maxHp, o.hp + o.maxHp * MEND);
+    // Half as much where a nurse has just been, or the two of them would make a wall out of Tom that three badgers could not eat.
+    o.hp = Math.min(o.maxHp, o.hp + o.maxHp * MEND * (o.balm > 0 ? 0.5 : 1));
     g.events.push({ type: "mend", row: o.row, col: o.col });
   }
 }
@@ -359,6 +361,7 @@ function birds(g: Game) {
     b.act++;
     if (b.hurt > 0) b.hurt--;
     if (b.proof > 0) b.proof--;
+    if (b.balm > 0) b.balm--;
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
     if (b.cd > 0 && !numb(g, b)) b.cd--;
@@ -405,6 +408,14 @@ function birds(g: Game) {
         emberStep(g, b, mods);
         break;
       case "tom":
+      case "dolly":
+        break;
+      case "flo":
+        nurse(g, b, mods);
+        break;
+      case "maggie":
+        magnet(g, b, mods);
+        throwAt(g, b, mods);
         break;
       default:
         throwAt(g, b, mods);
@@ -600,7 +611,7 @@ function walk(g: Game, r: Raider, stuck: number) {
     g.events.push({ type: "swat", row: meal.row, col: meal.col });
   } else if (--r.biteCd <= 0) {
     r.biteCd = Math.round(sec(def.biteEvery) / stuck);
-    if (!meal.proof) meal.hp -= biteOn(g, meal, def.bite);
+    if (!meal.proof) meal.hp -= tinTakes(meal, biteOn(g, meal, def.bite));
     meal.hurt = 8;
     if (meal.kind === "tom") credit(g, meal, "helped");
     spoil(g, meal.id);
@@ -684,6 +695,7 @@ function raiders(g: Game) {
   }
   // Wherever their feet, or a crow, have taken them.
   if (g.level.terrain?.cross) all.forEach((r, i) => follow(g, r, were[i]));
+  lure(g, (b) => DOLLY_REACH + modsFor(g, b.kind, b).reach);
 }
 
 function bales(g: Game) {

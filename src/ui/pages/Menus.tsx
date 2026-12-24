@@ -266,7 +266,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { sav
                       <p className="fine">{priceOf(k, save)} corn · ready again in {readyOf(k, save)}s</p>
                     </>
                   ) : (
-                    <p className="fine">Joins when {joinsAfter(k)} is held.</p>
+                    <p className="fine">{joinsAfter(k) ? `Joins when ${joinsAfter(k)} is held.` : "Joins further on."}</p>
                   )}
                 </div>
                 {have && (

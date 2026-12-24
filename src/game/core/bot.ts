@@ -17,7 +17,7 @@ import { THROWS, groundFor } from "./yard";
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
 // use it to check that every night can be held with the birds a player has by then.
 
-const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7 };
+const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8 };
 
 /** Whether Dot's light is wanted: there is fog, or there are stoats to be lost against the snow. */
 const wantsLight = (level: Level) => level.terrain?.fog !== undefined || (!!level.cold && !!level.pool.stoat);
@@ -39,6 +39,9 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   order.push("tom");
   if (level.pool.bucket) order.push("ziggy");
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
+  // Whoever came later fills what places the twelve leave.
+  if (level.pool.bucket) order.push("maggie");
+  order.push("dolly", "flo", "maggie");
   const out: FlockId[] = [];
   for (const k of order) if (has(k) && !out.includes(k) && out.length < most) out.push(k);
   return out;
@@ -216,6 +219,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }
   }
 
+  if (calls(g, need, can, power)) return;
+
   // More to throw, where it is most needed; on a quiet yard, wherever is thinnest. Lanes with no room are left alone.
   const roomy = need.filter((n) => spot(g, basic(n.row), n.row, 2, 6) >= 0);
   const thin = roomy.length > 0 && !capped && need.some((n) => power(n.row) < 28);
@@ -228,13 +233,14 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (isWater(g.level, row)) pick.push("puddles");
   else {
     if (rs.some((r) => r.kind === "bucket") && count("ziggy", row) === 0) pick.push("ziggy");
+    if (rs.some((r) => r.armor > 0) && !g.birds.some((b) => b.kind === "maggie" && Math.abs(b.row - row) <= 1)) pick.push("maggie");
     if (wantsLight(g.level) && power(row) >= 14 && count("dot", row) === 0) pick.push("dot");
     if (power(row) >= 28 && count("clover", row) === 0) pick.push("clover");
     if (power(row) >= 28 && count("duke", row) === 0) pick.push("duke");
     pick.push("pip");
     if (power(row) < 28 || !flock.includes("pip")) pick.push("henrietta", "puddles");
     // Dealt none of the plain throwers, it makes do.
-    if (!plain) pick.push("ziggy", "dot", "clover", "duke");
+    if (!plain) pick.push("ziggy", "dot", "clover", "duke", "maggie");
   }
   for (const k of pick) {
     if (!flock.includes(k)) continue;
@@ -248,6 +254,23 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     place(g, k, row, col);
     return;
   }
+}
+
+/** Flo and Dolly, who are only any use next to somebody. Says whether it called either out. */
+function calls(g: Game, need: ReturnType<typeof worstFirst>, can: (k: FlockId) => boolean, power: (row: number) => number): boolean {
+  // Flo behind whoever has been bitten, or beside them, where nobody else is seeing to them.
+  if (can("flo")) for (const b of g.birds) {
+    if (b.hp > b.maxHp * 0.7 || b.kind === "pepper" || g.birds.some((o) => o.kind === "flo" && Math.abs(o.row - b.row) <= 1 && Math.abs(o.col - b.col) <= 1)) continue;
+    for (const [row, col] of [[b.row, b.col - 1], [b.row - 1, b.col - 1], [b.row + 1, b.col - 1], [b.row - 1, b.col], [b.row + 1, b.col]]) if (free(g, "flo", row, col) && place(g, "flo", row, col)) return true;
+  }
+  // Dolly out in front of the lane that throws hardest, when one next to it is losing.
+  if (can("dolly")) for (const n of need) {
+    if (n.short <= 0 || !n.rs.length) continue;
+    const to = [n.row - 1, n.row + 1].filter((row) => power(row) >= 28 && power(row) > power(n.row) * 1.5 && !g.birds.some((b) => b.kind === "dolly" && Math.abs(b.row - row) <= 1)).sort((a, b) => power(b) - power(a))[0];
+    const col = to === undefined ? -1 : spot(g, "dolly", to, 6, 4);
+    if (col >= 0 && n.closest > col + 1 && place(g, "dolly", to, col)) return true;
+  }
+  return false;
 }
 
 /** Promotes a bird, or builds a bale back up, with corn that nothing on the cards needs. `rows` are the lanes, worst off first. */
@@ -278,6 +301,7 @@ function spendGold(g: Game) {
   const worth = (b: Bird) => {
     if (b.kind === "henrietta") return Math.min(all[b.row], 720);
     if (b.kind === "pip") return Math.min(all[b.row] + ((all[b.row - 1] ?? 0) + (all[b.row + 1] ?? 0)) * 0.7, 1100);
+    if (b.kind === "maggie") return Math.min(all[b.row], 680);
     return total * (EVERY_LANE[b.kind] ?? 0);
   };
   let best: { score: number; row: number; col: number } | null = null;
