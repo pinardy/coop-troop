@@ -15,7 +15,7 @@ import "../../styles/draft.css";
 // the sheet before a yard says about the run so far. The rules are in game/nights/draft.ts.
 
 const COUNT = ["No bale", "One bale", "Two bales", "Three bales", "Four bales", "Every bale"] as const;
-const balesLeft = (d: Draft) => `${COUNT[ROWS - d.gone.length]} standing`;
+export const balesLeft = (d: { gone: readonly number[] }) => `${COUNT[ROWS - d.gone.length]} standing`;
 const last = (d: Draft) => d.held === DRAFT_YARDS - 1;
 
 /** What the sheet before a yard says of the run: how it works to begin with, and after that how it stands. */

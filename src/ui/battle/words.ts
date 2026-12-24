@@ -1,11 +1,11 @@
 import {
   DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft,
-  type FlockId, type Game, type Level, type RaiderId, type Sand,
+  type FlockId, type Game, type Level, type RaiderId, type Sand, WAY_STEPS, WINDING_NAME, purseGets,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
 import type { Outcome, Own, Pair } from "./Battle";
-import type { Medals } from "../save/save";
+import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
 
@@ -177,6 +177,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
   if (level.leg) return `One long night: ${level.leg} of ${LEVELS.length}`;
   if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
+  if (level.way) return `${WINDING_NAME}: ${level.way.path.length} of ${WAY_STEPS}`;
   if (level.stand) return "Last stand";
   if (streak !== undefined) return `Yard ${streak + 1}`;
   if (level.eggs) return "Crack the eggs";
@@ -196,6 +197,7 @@ export function heldHead({ level, hard, own }: About, stars: number): string {
   if (level.easy) return "The eggs are safe";
   if (level.leg === LEVELS.length) return "All ten in one long night";
   if (level.draft?.held === DRAFT_YARDS - 1) return "A flock made from scratch";
+  if (level.way && level.boss) return "All the way to the end";
   if (level.stand) return "Held to the last cob";
   if (level.rush) return "Every last one of them";
   if (level.den) return "Every egg in the valley";
@@ -206,7 +208,7 @@ export function heldHead({ level, hard, own }: About, stars: number): string {
 const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
-export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals }, hasNext: boolean): string {
+export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"] }, hasNext: boolean): string {
   if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
   if (level.easy) return "One star is the most there is on Easy. The rest are for bales, on Normal.";
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
@@ -218,6 +220,11 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
     const left = ROWS - (r.spent?.length ?? 0);
     const bales = left === ROWS ? "every bale" : left === 0 ? "no bale" : left === 1 ? "one bale" : `${FEW[left].toLowerCase()} bales`;
     return hasNext ? `Score ${score.toLocaleString()} so far, with ${bales} standing. Now pick who or what goes on with you.` : `Score ${score.toLocaleString()}. ${beside}`;
+  }
+  if (level.way) {
+    const score = level.way.score + r.score;
+    const left = ROWS - (r.spent?.length ?? 0);
+    return hasNext ? `${left === ROWS ? "Every bale" : `${FEW[left]} of the five bales`} standing, and ${purseGets(level.way, r.purse ?? 0)} corn for your purse.` : `Score ${score.toLocaleString()} over ${level.way.held + 1} yards. ${wayBeats(level.way.path.length, score, before.way) ? "That is your best yet." : "You have walked it for more."}`;
   }
   // The time is on a line of its own.
   if (level.rush) return !before.best ? "That is the time to beat." : r.time! < before.best ? `Your best yet, by ${clockWords(before.best - r.time!, true)}.` : `Your best is ${clockWords(before.best, true)}.`;
@@ -232,7 +239,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
 }
 
 /** The top of the sheet for a night that was lost. */
-export function lostWords(about: About, r: Outcome, best: number, far = 0): { eyebrow: string; head: string; line?: string } {
+export function lostWords(about: About, r: Outcome, best: number, far = 0, way?: Save["way"]): { eyebrow: string; head: string; line?: string } {
   const { level, streak } = about;
   const beaten = (n: number) => (n > best ? "That is your best yet." : `Your best is ${best}.`);
   if (level.endless) return { eyebrow: "The endless night", head: `${r.waves} ${r.waves === 1 ? "wave" : "waves"} turned back`, line: beaten(r.waves) };
@@ -259,6 +266,16 @@ export function lostWords(about: About, r: Outcome, best: number, far = 0): { ey
       eyebrow: DRAFT_NAME,
       head: held === 0 ? "No yards held" : held === 1 ? "One yard held" : `${held} yards held`,
       line: `Score ${total.toLocaleString()}. ${total < best ? `Your best is ${best.toLocaleString()}.` : held ? "That is your best yet." : "The next flock starts from scratch."}`,
+    };
+  }
+  if (level.way) {
+    const { path, held, score } = level.way;
+    const steps = path.length - 1;
+    const total = score + r.score;
+    return {
+      eyebrow: WINDING_NAME,
+      head: steps ? `Lost at step ${path.length} of ${WAY_STEPS}` : "Lost at the first gate",
+      line: `${held === 0 ? "No yards" : held === 1 ? "One yard" : `${held} yards`} held, score ${total.toLocaleString()}. ${wayBeats(steps, total, way) ? "That is your best yet." : `Your best is ${way!.steps === WAY_STEPS ? "all the way" : `${way!.steps} of ${WAY_STEPS}`}, ${way!.score.toLocaleString()}.`}`,
     };
   }
   if (streak !== undefined) return { eyebrow: eyebrowOf(about), head: `${streak} ${streak === 1 ? "yard" : "yards"} ${level.den ? "robbed" : "cleared"}`, line: beaten(streak) };

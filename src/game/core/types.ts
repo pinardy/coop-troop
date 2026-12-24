@@ -357,6 +357,51 @@ export interface Draft {
   score: number;
 }
 
+/** Something on offer along the winding road, and all that comes with it: a chicken to join, an upgrade for one who has, a boon, bales put back or given up, and corn paid or asked. */
+export interface WayDeal {
+  bird?: FlockId;
+  up?: FlockId;
+  /** The upgrade is the second of her two. */
+  second?: boolean;
+  boon?: BoonId;
+  bales?: number;
+  corn?: number;
+}
+
+/** What can be done on the winding road: go to a place in the next step, hold a yard, take one of the things on offer, or go on from a stop. */
+export type WayMove =
+  | { k: "go"; to: number }
+  | { k: "held"; gone: number[]; corn: number; score: number }
+  | { k: "take"; n: number }
+  | { k: "on" };
+
+/** A run along the winding road, as it stands: see nights/winding.ts. */
+export interface Way {
+  /** What the map and everything on it are worked out from. */
+  seed: number;
+  /** Every move made, in order. The rest of this follows from the two of them. */
+  log: WayMove[];
+  /** The place gone to at each step so far. */
+  path: number[];
+  /** Whether there is a place to pick next, a yard to hold or something to see to where it is, or it is at its end. */
+  at: "road" | "yard" | "stop" | "end";
+  /** What is on offer here, which of those have been taken, and how many more can be. */
+  stock: WayDeal[];
+  took: number[];
+  left: number;
+  /** Who has joined, Goldie and Henrietta among them, those of them with an upgrade, and those whose upgrade is the second. */
+  birds: FlockId[];
+  ups: FlockId[];
+  second: FlockId[];
+  boons: BoonId[];
+  /** The lanes whose bale is spent. */
+  gone: number[];
+  /** Corn in the purse, yards held, and what they have scored. */
+  corn: number;
+  held: number;
+  score: number;
+}
+
 export interface Level {
   id: number;
   name: string;
@@ -434,6 +479,8 @@ export interface Level {
   versus?: { keeper: Who };
   /** A yard of a run with a scratch flock, and the run as it came into it: see draft.ts. */
   draft?: Draft;
+  /** A yard on the winding road, and the run as it came into it: see winding.ts. */
+  way?: Way;
   /** For trying things out: corn without end, and nobody comes until they are sent for. See sandbox.ts. */
   sandbox?: true;
   /** One boss after another, against the clock: see rush.ts. */
