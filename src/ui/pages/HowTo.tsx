@@ -14,6 +14,7 @@ import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { hedgeOf } from "../../render/yard/field";
 import { drawEyes } from "../../render/yard/hedge";
+import { chick, drawLamp } from "../../render/yard/aims";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
@@ -317,6 +318,10 @@ const NIGHTS: [string, string, Draw][] = [
     drawStand(ctx, 40, 68, 96);
     drawBlaze(ctx, 104, 96);
   }],
+  ["Something else to do", "Some nights have more to guard than bales: chicks, a lantern, a basket. The stars are for that.", (ctx) => {
+    drawLamp(ctx, 34, 90, 0.8, 0);
+    chick(ctx, 78, 90, REST, 0.72);
+  }],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
     // A round, a shield and a diamond, as the medals are.
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
@@ -414,6 +419,8 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
   ["Send Fern", "Her, then a lane. Or drag", "", <Key>D</Key>],
+  ["Turn the signpost", "Tap the hedge end of a lane", "", <><Key>↑</Key> <Key>↓</Key></>],
+  ["Fill the lantern, fetch the basket", "Tap it", "", <Key>O</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],

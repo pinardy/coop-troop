@@ -26,6 +26,7 @@ import "../../styles/nights.css";
 import "../../styles/winter.css";
 import "../../styles/rival.css";
 import "../../styles/harvest.css";
+import "../../styles/aims.css";
 import "../../styles/rush.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
@@ -158,6 +159,11 @@ function signOf(level: Level): { look: string; icon: IconName; line: string } {
   if (level.storm) return { look: "wet", icon: "storm", line: "It rains, and the mud spreads." };
   if (level.rider) return { look: "rail", icon: "barrow", line: "One wheelbarrow, for whichever lane needs it." };
   if (level.terrain?.cross) return { look: "cross", icon: "cross", line: "Two pairs of paths that change lanes." };
+  if (level.aim) switch (level.aim.kind) {
+    case "chicks": return { look: "chicks", icon: "signpost", line: "Six chicks to see home across the yard." };
+    case "lantern": return { look: "lantern", icon: "lantern", line: "Keep one lantern burning in the fog." };
+    case "basket": return { look: "basket", icon: "eggbasket", line: "Thieves carry the eggs off the wrong way." };
+  }
   return { look: "market", icon: "market", line: "No corn. Cards come along a belt." };
 }
 

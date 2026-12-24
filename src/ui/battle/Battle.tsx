@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import {
   FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, teachDog, TOOL_ORDER, weathered, bringChicks, chicksOut,
   takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId,
-  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord,
+  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, aimRules,
 } from "../../game";
 import { holdMusic, startMusic } from "../../audio/music";
 import { play, unlockAudio } from "../../audio/sounds";
@@ -312,7 +312,7 @@ export function Battle({
         onPointerCancel={hand.leave}
         onPointerLeave={hand.leave}
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
-        aria-label={`${level.name}: a yard of five lanes. Chickens on the left hold off raiders coming from the right.`}
+        aria-label={`${level.name}: a yard of five lanes. Chickens on the left hold off raiders coming from the right.${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
       />
 
       {phase === "brief" && level.versus && pair && (

@@ -3,6 +3,9 @@ import { callEarly, collectNear, place, shoo } from "../core/engine";
 import { ENDLESS, ROAD, isHarvest, isSpring, isWinter } from "../nights/levels";
 import { RUSH } from "../nights/rush";
 import { wheel } from "../nights/barrow";
+import { fetchBasket } from "../nights/basket";
+import { pointTo } from "../nights/chickline";
+import { fillLamp } from "../nights/lamp";
 import { placeFromBelt } from "../nights/belt";
 import { sendDog } from "../nights/dog";
 import { takeBoon } from "../nights/boons";
@@ -39,7 +42,10 @@ export type Act =
   | { k: "boon"; id: BoonId }
   | { k: "give"; n: number }
   | { k: "wave"; n: number }
-  | { k: "clear"; all: boolean };
+  | { k: "clear"; all: boolean }
+  | { k: "post"; row: number }
+  | { k: "oil" }
+  | { k: "basket" };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
 export function as<T>(g: Game, who: Who, run: () => T): T {
@@ -93,6 +99,9 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "give": return give(g, a.n);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);
+      case "post": return pointTo(g, a.row);
+      case "oil": return fillLamp(g);
+      case "basket": return fetchBasket(g);
       default: return false;
     }
   });

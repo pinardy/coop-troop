@@ -10,6 +10,7 @@ import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
+import { aimEffect } from "./aimeffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
@@ -405,6 +406,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     else if (e.what === "on") say("A cold snap!");
     return e.what === "over" ? "ready" : "wind";
   },
+  aim: (e, at) => aimEffect(e.what, at),
   weather: (e, { say }) => {
     if (e.id === "wind") {
       say(e.what === "coming" ? "The wind is getting up" : e.what === "over" ? "The wind has dropped" : e.way > 0 ? "Wind at your back!" : "Wind in your face!");

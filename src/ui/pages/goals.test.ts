@@ -16,7 +16,7 @@ describe("goals", () => {
   it("counts what is done of each kind", () => {
     const s = save({ stars: { 1: 3, 2: 2, 3: 1 }, feats: { 1: true }, hard: { 1: true }, together: { 1: 2 }, puzzles: [201] });
     expect(goalRows(s).map((r) => [r.id, r.have, r.want])).toEqual([
-      ["stars", 6, 72], ["feats", 1, 24], ["hard", 1, 24], ["together", 1, 20], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 258],
+      ["stars", 6, 81], ["feats", 1, 27], ["hard", 1, 27], ["together", 1, 20], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 258],
     ]);
   });
 

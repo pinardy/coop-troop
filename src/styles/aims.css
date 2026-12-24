@@ -1,0 +1,33 @@
+/* The nights with something to do besides hold the lanes, in the list: all three are dark, with cream on them. */
+.night-special:is(.chicks, .lantern, .basket) {
+  color: var(--cream);
+}
+
+.night-special.chicks {
+  background: linear-gradient(90deg, #6b4a30, #4c6b3a);
+}
+
+.night-special.lantern {
+  background: linear-gradient(90deg, #8a5a1f, #2b3557);
+}
+
+.night-special.basket {
+  background: linear-gradient(90deg, #7a4a2a, #5a2d3c);
+}
+
+.night.night-special:is(.chicks, .lantern, .basket) .icon {
+  --i-body: var(--cream);
+  --i-shade: #d9c191;
+  --i-cut: #4a2a1a;
+  --i-gold: var(--straw);
+  --i-red: #dc5341;
+  --i-fox: #ee8f3b;
+}
+
+.night.night-special:is(.chicks, .lantern, .basket) .stars {
+  color: rgba(255, 246, 227, 0.25);
+}
+
+.night.night-special:is(.chicks, .lantern, .basket) .feat.on {
+  color: var(--straw);
+}

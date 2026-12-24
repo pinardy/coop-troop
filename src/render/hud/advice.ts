@@ -85,6 +85,10 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
   return next ? [first[0], next[0]] : [first[0]];
 }
 
+/** What to do about whoever has the egg basket: see nights/basket.ts. */
+export const thiefLines = (hand: readonly FlockId[]): string[] =>
+  ["It has the egg basket. Knock it down before it gets to the hedge.", hand.includes("rusty") ? "Rusty's crow makes it drop the basket." : "Then tap the basket to send it home."];
+
 /** A raider as it sets out, before anything has been done to it. */
 const settingOut = (kind: RaiderId) => ({ kind, under: kind === "mole", flying: kind === "hawk" || kind === "magpie", fleeing: false, loot: 0 });
 

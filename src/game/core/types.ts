@@ -1,4 +1,4 @@
-import type { Aim, AimGoes } from "../nights/aims";
+import type { Aim, AimGoes, AimNews } from "../nights/aims";
 import type { Barrow } from "../nights/barrow";
 import type { Dog } from "../nights/dog";
 import type { Farm } from "../nights/farm";
@@ -660,6 +660,8 @@ export type GameEvent =
   | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
   | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; plan: RivalPlan; row: number; x: number }
+  /** On a night with something else to do: see aims.ts. */
+  | { type: "aim"; what: AimNews; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

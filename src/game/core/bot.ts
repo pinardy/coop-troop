@@ -3,6 +3,7 @@ import { gild, whyNotGild } from "../nights/golden";
 import { crack } from "../puzzles/puzzles";
 import { LOADOUT } from "../birds/flock";
 import { inBarrow, rolling, groundFor } from "./ground";
+import { aimBot } from "../nights/aimbot";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
@@ -70,6 +71,8 @@ export interface BotOptions {
   powers?: boolean;
   /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
   dog?: boolean;
+  /** Hold the lanes and leave alone whatever else there is to do tonight. */
+  aimless?: boolean;
 }
 
 const LANES = Array.from({ length: ROWS }, (_, row) => row);
@@ -156,6 +159,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
 
+  if (g.aim && !opts.aimless && aimBot(g, power)) return;
   if (opts.dog) dogBot(g, worstFirst(g, power));
 
   // A crowd, or something big and close: Pepper.
