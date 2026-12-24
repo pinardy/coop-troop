@@ -1,7 +1,8 @@
-import type { FlockId, Game, Who } from "../core/types";
+import type { FlockId, Game, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
 import { step } from "../core/engine";
+import { TOOL_ORDER } from "../nights/tools";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
 // did: the yard plays out the same way from the same seed and the same taps. Time is cut into short turns.
@@ -52,7 +53,8 @@ const sound = (c: unknown): c is Cmd => {
   switch (o.k) {
     case "place": return FLOCK_ORDER.includes(o.bird as FlockId) && whole("row", "col");
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
-    case "card": case "shoo": case "gild": case "power": return whole("row", "col");
+    case "tool": return TOOL_ORDER.includes(o.tool as ToolId) && whole("row", "col");
+    case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
     case "rebuild": return whole("row");
     case "wave": return whole("n");
     case "clear": return typeof o.all === "boolean";

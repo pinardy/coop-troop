@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, Put } from "./types";
 import { HZ } from "../nights/levels";
 import { forget } from "./doings";
+import { undoTool } from "../nights/tools";
 import { settle } from "./yard";
 
 // Taking back a chicken put down by mistake. For a few seconds she can go as if she had never come: all her
@@ -26,7 +27,7 @@ export function spoil(g: Game, id: number) {
 /** Ticks left to take back the last bird this player put down, or 0 when it is too late or there is none. */
 export function undoLeft(g: Game): number {
   const p = g.put[g.who];
-  if (g.status !== "playing" || !p || !g.birds.some((b) => b.id === p.id)) return 0;
+  if (g.status !== "playing" || !p || ![...g.birds, ...(g.kit?.out ?? [])].some((b) => b.id === p.id)) return 0;
   return Math.max(0, UNDO_TICKS - (g.tick - p.tick));
 }
 
@@ -36,6 +37,8 @@ export function undo(g: Game): boolean {
   const { id, card } = g.put[g.who]!;
   const b = g.birds.find((o) => o.id === id) as Bird;
   g.put[g.who] = null;
+  // It may have been a tool.
+  if (!b) return undoTool(g, id);
   g.birds.splice(g.birds.indexOf(b), 1);
   // What she has in the air goes with her, or she could be put down and taken back all night for the eggs.
   g.shots = g.shots.filter((s) => s.from !== id);

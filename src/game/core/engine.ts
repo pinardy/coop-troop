@@ -21,6 +21,7 @@ import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
 import { biteOn, cobValue, costOf, modsFor, rechargeOf, withNeighbours, type Mods } from "./stats";
 import { stormStep } from "../nights/storm";
+import { atTool, newKit, shooTool, spook, takesTools, toolStep, trample } from "../nights/tools";
 import { credit, litBy, throwerOf, type Doer } from "./doings";
 import { putDown, spoil } from "./undo";
 import { pitch, versusStep } from "../together/versus";
@@ -99,6 +100,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.endless) g.upcoming = makeWave(level, 0, g);
   if (level.draft) startDraft(g);
   if (level.sandbox) openSand(g);
+  if (takesTools(level)) g.kit = newKit();
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -135,7 +137,8 @@ export function refundOf(b: Bird, g: Game): number {
 /** Sends a bird back to the coop, and some of the corn with her, to whoever spent it. */
 export function shoo(g: Game, row: number, col: number): boolean {
   const b = birdAt(g, row, col);
-  if (g.status !== "playing" || !b || g.nests) return false;
+  if (!b) return shooTool(g, row, col);
+  if (g.status !== "playing" || g.nests) return false;
   g.birds.splice(g.birds.indexOf(b), 1);
   const back = refundOf(b, g);
   if (g.mate && b.by !== g.who) g.mate.corn += back;
@@ -566,6 +569,7 @@ function walk(g: Game, r: Raider, stuck: number) {
     if (d < 0.42 && d > -0.35 && !(b.kind === "shelly" && b.armed) && (!meal || b.col > meal.col)) meal = b;
   }
   r.eating = !!meal;
+  if (!meal && g.kit && atTool(g, r, stuck)) return;
   if (!meal) {
     r.windup = 0;
     const wading = isMud(g, r.row, Math.floor(r.x)) ? 0.5 : 1;
@@ -628,6 +632,7 @@ function raiders(g: Game) {
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
     if (r.knock > 0) r.knock--;
+    if (g.kit && r.flying && !r.fleeing) spook(g, r);
     if (r.kind === "magpie") {
       magpie(g, r, stuck);
       continue;
@@ -650,6 +655,7 @@ function raiders(g: Game) {
       if (r.x <= MOLE_UP) surface(g, r);
       continue;
     }
+    if (g.kit) trample(g, r);
     if (r.kind === "bruin") bruin(g, r);
     if (r.kind === "hedgehog") hedgehog(g, r);
     if (r.kind === "reynard" && reynard(g, r)) continue;
@@ -760,6 +766,7 @@ export function step(g: Game) {
   bales(g);
   drops(g);
   sweep(g);
+  if (g.kit) toolStep(g);
   if (g.nests) return denStep(g);
   if (g.vs) return versusStep(g);
   if (g.sand) return;

@@ -1,4 +1,4 @@
-import type { FlockId, Game, RaiderId } from "../../game/core/types";
+import type { FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
 import { isBoss } from "../../game/raiders/bosses";
@@ -8,6 +8,7 @@ import { isStill } from "../../game/puzzles/stand";
 import { isOut } from "../../game/puzzles/sandbox";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
+import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { dawnWords, sendPrice } from "../../game/together/versus";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { Ahead } from "./ahead";
@@ -20,6 +21,7 @@ import { DetailView } from "./detail";
 import { wornBy } from "../figures/hats";
 import { BAR_H, CELL, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
+import { drawTool } from "../yard/tools";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
 import { drawCorn, drawGoldCob, drawStar, fillRound, oval, roundRect } from "../yard/things";
@@ -30,12 +32,15 @@ import { Tray } from "./tray";
 
 type Ctx = CanvasRenderingContext2D;
 
-/** A card in the tray: a bird to call out or, in the foxes' turn, a raider to send. */
+/** A card in the tray: a bird to call out, a tool to put down or, in the foxes' turn, a raider to send. */
 interface Card {
   i: number;
   r: Rect;
   bird?: FlockId;
   raider?: RaiderId;
+  tool?: ToolId;
+  /** Of a tool: how many more there are of it. */
+  left?: number;
   price: number;
   /** Only being poor turns the price red, but a bird out of breath greys the card just the same. */
   poor: boolean;
@@ -70,9 +75,9 @@ export class Hud {
   /** How swollen the corn is, from 1 down to 0. */
   private pulse = 0;
   /** A card that was tapped and could not be used: which, and for how much longer it shakes its head. */
-  private nope: { kind: FlockId | RaiderId; t: number } | null = null;
+  private nope: { kind: FlockId | RaiderId | ToolId; t: number } | null = null;
 
-  refuse(kind: FlockId | RaiderId) {
+  refuse(kind: FlockId | RaiderId | ToolId) {
     this.nope = { kind, t: 18 };
   }
 
@@ -113,11 +118,11 @@ export class Hud {
     }
     const cards = cardsIn(g, l, ui);
     // One that is shaking its head is drawn live, and so is a picked bird, since she moves.
-    const shaking = (c: Card) => this.nope?.kind === (c.bird ?? c.raider);
+    const shaking = (c: Card) => this.nope?.kind === (c.bird ?? c.raider ?? c.tool);
     const moves = (c: Card) => c.picked && !!c.bird;
     for (const c of cards) {
       const hat = c.bird && wornBy(c.bird);
-      const show = `${c.bird ?? c.raider} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${hat}`;
+      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${hat}`;
       tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
         cardFace(pen, c, 0);
         if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);
@@ -167,6 +172,14 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
       out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length });
     }
   });
+  l.tools?.forEach((r, n) => {
+    const tool = ui.tools?.[n];
+    if (!tool) return;
+    const price = g.sand ? 0 : toolPrice(g, tool);
+    const left = toolsLeft(g, tool);
+    const poor = g.corn < price;
+    out.push({ i: l.cards.length + n, r, tool, left, price, poor: poor && left > 0, grey: poor || left <= 0, wait: 0, picked: tool === ui.tool, stars: 0 });
+  });
   return out;
 }
 
@@ -180,7 +193,7 @@ function named(ctx: Ctx, name: string, x: number, y: number, w: number) {
 const SHORT: Partial<Record<RaiderId, string>> = { coat: "Rats", newt: "Newt" };
 
 /** A card without its picture. */
-function cardFace(ctx: Ctx, { r, raider, picked, price, poor }: Card, shake: number) {
+function cardFace(ctx: Ctx, { r, raider, tool, picked, price, poor }: Card, shake: number) {
   const x = r.x + shake;
   const y = r.y + (picked ? 6 : 0);
   fillRound(ctx, x, y + 3, r.w, r.h, 11, "rgba(20,8,2,0.35)");
@@ -188,6 +201,7 @@ function cardFace(ctx: Ctx, { r, raider, picked, price, poor }: Card, shake: num
   fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - 34, 8, CREAM);
   // Letting one in costs nothing in the sandbox, so there it is who it is that goes under the picture.
   if (raider && !price) return named(ctx, SHORT[raider] ?? RAIDERS[raider].name.split(" ")[0], x + r.w / 2, y + r.h - 9, r.w - 10);
+  if (tool && !price) return named(ctx, TOOLS[tool].name, x + r.w / 2, y + r.h - 9, r.w - 10);
   // Twelve cards on a square screen leave each of them no room to spare.
   drawCorn(ctx, x + (r.w < 80 ? 14 : 22), y + r.h - 15, 10);
   text(ctx, String(price), x + r.w / 2 + 10, y + r.h - 8, r.w < 80 ? 19 : 21, poor ? BARN_DEEP : INK, "center", 700, 0);
@@ -203,6 +217,7 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   const z = Math.min(1, frame.h / TALL);
   const size = { chick: SIZE.chick * z, hen: SIZE.hen * z, rooster: SIZE.rooster * z };
   if (c.raider) cardRaider(ctx, c.raider, frame);
+  else if (c.tool) cardTool(ctx, c.tool, frame);
   else if (picked) cardBird(ctx, c.bird!, frame, size, clock, c.i);
   else cardBird(ctx, c.bird!, frame, size);
   if (keys && CARD_KEYS[c.i]) cardKey(ctx, x + 12, y + 12, CARD_KEYS[c.i]);
@@ -210,6 +225,10 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   if (c.stars) {
     fillRound(ctx, x + r.w - 25, y + 3, 22, 22 + (c.stars - 1) * 17, 11, "rgba(43,26,18,0.75)");
     for (let n = 0; n < c.stars; n++) drawStar(ctx, x + r.w - 14, y + 14.5 + n * 17, 8, STRAW);
+  }
+  if (c.left && c.left !== Infinity) {
+    fillRound(ctx, x + r.w - 27, y + 3, 24, 20, 10, "rgba(43,26,18,0.75)");
+    text(ctx, `×${c.left}`, x + r.w - 15, y + 18, 15, CREAM, "center", 700, 0);
   }
   if (c.grey) {
     fillRound(ctx, x, y, r.w, r.h, 11, "rgba(43,26,18,0.42)");
@@ -228,6 +247,19 @@ function cardRaider(ctx: Ctx, kind: RaiderId, f: Rect) {
   ctx.translate(x - (raiderLength(kind) * z) / 2, y - 3 + (flying ? 34 : 0));
   ctx.scale(z, z);
   drawRaider(ctx, kind, { ...STILL, flying });
+  ctx.restore();
+}
+
+function cardTool(ctx: Ctx, kind: ToolId, f: Rect) {
+  const z = (f.h - 5) / 90;
+  ctx.save();
+  roundRect(ctx, f.x, f.y, f.w, f.h, 8);
+  ctx.clip();
+  oval(ctx, f.x + f.w / 2, f.y + f.h - 2, 32, 7, "#cfe3b4");
+  // The spray wants a little room to one side.
+  ctx.translate(f.x + f.w / 2 - (kind === "sprinkler" ? 9 : 0), f.y + f.h - 3);
+  ctx.scale(kind === "sprinkler" ? z * 1.3 : z, kind === "sprinkler" ? z * 1.3 : z);
+  drawTool(ctx, kind);
   ctx.restore();
 }
 

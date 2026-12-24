@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
   COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame,
-  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game,
+  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, takesTools, toolAt, timeToPromote, TOOL_ORDER, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type ToolId, type Game,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -85,15 +85,16 @@ export interface SandYard {
   begin(g: Game): void;
   show(at: SandAt): ReactNode;
 }
+export type Swapped = "" | "raiders" | "tools";
 export interface SandAt {
   yard: LiveYard;
   hand: ReturnType<typeof handFor>;
   phase: Phase;
   /** How far down the stage the yard ends. */
   bottom: number;
-  /** The raiders are on the tray in place of the flock. */
-  raiders: boolean;
-  onRaiders(on: boolean): void;
+  /** What is on the tray in place of the flock, if anything is. */
+  tray: Swapped;
+  onTray(what: Swapped): void;
   /** The sheet is up over a pause. Before the yard has been started it always is. */
   choosing: boolean;
   onChoose(): void;
@@ -126,6 +127,9 @@ interface Props extends Before {
   spend: number;
   /** The cards taken last time. */
   saved: readonly FlockId[];
+  /** The tools taken last time, once there are any to be had, and what to do when others are picked. */
+  tools?: readonly ToolId[];
+  onTools?(ids: ToolId[]): void;
   auto: boolean;
   fast: boolean;
   /** Half speed while there is something in hand. */
@@ -172,15 +176,15 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, auto, fast, slow,
-  best, featDone, handicapBest, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, tools, onTools, auto, fast, slow,
+  best, featDone, handicapBest, newHats, newTools, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>(from || pair?.kept ? "paused" : "brief");
   const [setting, setSetting] = useState(false);
   const [choosingSand, setChoosingSand] = useState(false);
-  const [letting, setLetting] = useState(false);
+  const [swapped, setSwapped] = useState<Swapped>("");
   const [diff, setDiff] = useState<Difficulty>(!from ? first : from.hard ? "hard" : from.g.level.easy ? "easy" : "normal");
   const hard = diff === "hard";
   /** The handicaps that are on, where the night takes them. */
@@ -192,12 +196,15 @@ export function Battle({
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Outcome | null>(null);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, featDone, medals, handicapBest, prize });
+  const [before, setBefore] = useState<Before>({ best, featDone, medals, handicapBest, prize, newTools });
   /** In a versus night the keeper has the yard alone, and takes a full hand. Whoever has the den takes no chickens, and has the pack on the tray. */
   const most = sand ? flock.length : pair && !level.versus ? PAIR_CARDS : LOADOUT;
-  const pack = level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : letting ? RAIDER_ORDER : undefined);
+  const pack = level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : swapped === "raiders" ? RAIDER_ORDER : undefined);
   const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
+  /** The tools taken along. In the sandbox all of them are to hand, on a tray of their own. */
+  const [packed, setPacked] = useState<readonly ToolId[]>(from ? from.tools ?? [] : tools ?? []);
+  const kit = !takesTools(level) ? [] : !sand ? packed : swapped === "tools" ? TOOL_ORDER : [];
   /** With two: whether this player is ready, and what the other has said. */
   const [ready, setReady] = useState(false);
   const [other, setOther] = useState<{ cards: FlockId[]; ready: boolean }>({ cards: pair?.kept?.cards[pair.me ? 0 : 1] ?? [], ready: false });
@@ -205,8 +212,8 @@ export function Battle({
   const [quiet, setQuiet] = useState(false);
 
   // What the loop and the listeners need of the latest render.
-  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, ready, theirs: other.cards });
-  live.current = { onDone, onFast, onKeep, loadout, slow, hard, ready, theirs: other.cards };
+  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other.cards });
+  live.current = { onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other.cards };
   const met = useRef(new Set<RaiderId>());
   /** With a night carried on with: whether the other device has said it is there. Turns sent before that would be lost. */
   const heard = useRef(!pair?.kept);
@@ -237,21 +244,22 @@ export function Battle({
     yard.g = g;
     yard.stage = new Stage();
     yard.ui = {
-      flock: loadout, pack, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
+      flock: loadout, pack, tools: kit, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
       speed: fast ? 2 : 1, hint: "", keys: fine(), hud: true, pal: pair?.pal, looks: pair && new Looks(pair.me),
     };
     yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5, power: level.id < 5 };
     met.current = new Set(old?.met ?? pair?.kept?.met);
   }, [level, run]);
   useMemo(() => {
-    const l = makeLayout(w, h, pack?.length ?? loadout.length);
+    const l = makeLayout(w, h, pack?.length ?? loadout.length, sand ? 0 : kit.length);
     // Whoever has the den has no use for Shoo, so the flag goes where that would be.
     if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
-    yard.layout = level.belt ? beltLayout(l, level.belt.holds) : sand ? sandLayout(l, l.cards.length) : l;
-  }, [w, h, loadout.length, level, letting]);
+    yard.layout = level.belt ? beltLayout(l, level.belt.holds) : sand ? sandLayout(l, kit.length || l.cards.length, kit.length > 0) : l;
+  }, [w, h, loadout.length, level, swapped, kit.length]);
   yard.phase = phase;
   yard.gone = !!pair?.gone;
   yard.ui.flock = loadout;
+  yard.ui.tools = kit;
   if (sand) yard.ui.pack = pack;
   yard.g.autoCollect = auto;
 
@@ -270,8 +278,8 @@ export function Battle({
 
   /** Writes the night down, if it is under way. */
   const keep = () => {
-    const { onKeep, hard, loadout } = live.current;
-    if (yard.phase === "play" || yard.phase === "boon" || yard.phase === "paused") onKeep?.({ g: yard.g, hard, handicaps: yard.g.level.handicaps, loadout, met: [...met.current] });
+    const { onKeep, hard, loadout, packed } = live.current;
+    if (yard.phase === "play" || yard.phase === "boon" || yard.phase === "paused") onKeep?.({ g: yard.g, hard, handicaps: yard.g.level.handicaps, loadout, tools: [...packed], met: [...met.current] });
   };
   // It is written as it starts and whenever it stops, and by the loop every few seconds between.
   useEffect(keep, [phase]);
@@ -311,6 +319,8 @@ export function Battle({
     let deaf = 0;
     let backdrop: Backdrop | null = null;
     let paintedFor: Layout | null = null;
+    /** How often mud had dried when it was painted. */
+    let dried = 0;
 
     const advance = (now: number) => {
       // What was tapped since the last tick is in the list, and step is about to clear it.
@@ -392,9 +402,11 @@ export function Battle({
     const draw = (now: number, phase: Phase) => {
       const l = yard.layout;
       // Mud that has come since the backdrop was painted goes on square by square.
-      if (!backdrop || paintedFor !== l || (level.storm && !soak(backdrop, l, sharp, g.mud, level.time, true))) {
-        backdrop = buildBackdrop(l, level.time, sharp, level.storm ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm);
+      const muddy = !!level.storm || !!g.kit;
+      if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm))) {
+        backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm);
         paintedFor = l;
+        dried = g.kit?.dried ?? 0;
       }
       if (ui.focus && !stillThere(g, ui.focus)) ui.focus = null;
       if (g.gold <= 0) ui.gilding = false;
@@ -402,6 +414,7 @@ export function Battle({
       const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
       const bird = under ? birdAt(g, under.row, under.col) : undefined;
       ui.shoos = bird ?? null;
+      ui.shoosTool = (under && ui.shooing && toolAt(g, under.row, under.col)) || null;
       ui.gilds = bird && !whyNotGild(g, bird) ? bird.kind : null;
       ui.pairs = pairsUnder(g, ui, l);
       const { lesson, note } = yard;
@@ -417,7 +430,7 @@ export function Battle({
       const lock = (phase === "paused" || phase === "play") && heard.current && !cut ? yard.lock : null;
       const still = cut || (resting(phase) && !lock);
       raf = still ? 0 : requestAnimationFrame(frame);
-      ui.slow = phase === "play" && live.current.slow && !!(ui.selected || ui.shooing || ui.gilding || ui.wheeling);
+      ui.slow = phase === "play" && live.current.slow && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling);
       if (still) last = null;
       else {
         if (lock) ui.speed = lock.speed;
@@ -456,7 +469,7 @@ export function Battle({
 
   // What changes the picture from outside the ticks. A new width or height also wipes the canvas, so this
   // too is a layout effect: the fresh picture is asked for before the wiped one can be shown.
-  useLayoutEffect(() => yard.redraw(), [phase, run, w, h, sharp, loadout, letting, pair?.gone]);
+  useLayoutEffect(() => yard.redraw(), [phase, run, w, h, sharp, loadout, swapped, kit.length, pair?.gone]);
   useEffect(() => {
     const fresh = () => yard.redraw();
     // Words drawn before the font arrives are in the wrong one.
@@ -542,7 +555,7 @@ export function Battle({
     if (result) {
       setBefore((b) => ({
         best: Math.max(b.best, level.endless ? result.waves : result.score),
-        featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize,
+        featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize, newTools: b.newTools && !result.won,
         handicapBest: Math.max(b.handicapBest ?? 0, result.handicaps ?? 0),
       }));
     }
@@ -555,6 +568,12 @@ export function Battle({
   const toggle = (k: FlockId) => {
     play("tap");
     setLoadout((cur) => FLOCK_ORDER.filter((x) => cur.includes(x) !== (x === k)));
+  };
+  const togglePacked = (id: ToolId) => {
+    play("tap");
+    const next = TOOL_ORDER.filter((k) => packed.includes(k) !== (k === id));
+    setPacked(next);
+    onTools?.(next);
   };
   /** Sets the difficulty and the handicaps. The cards are looked at again, since Goldie may be staying in or coming back out. */
   const change = (diff: Difficulty, ids: readonly HandicapId[]) => {
@@ -613,6 +632,8 @@ export function Battle({
           waiting={run === 0 ? waiting : undefined}
           handicaps={handicaps && !level.easy ? { on: handi, open: handicapsFor(plain) } : undefined}
           onHandicap={(id) => change(diff, handi.includes(id) ? handi.filter((x) => x !== id) : [...handi, id])}
+          tools={tools && takesTools(level) ? packed : undefined}
+          onTool={togglePacked}
           onToggle={toggle}
           onDifficulty={(d) => change(d, handi)}
           onStart={start}
@@ -623,8 +644,8 @@ export function Battle({
         <Paused {...told} reunited={reunited.current} stays={!!onKeep} onGo={() => hand.pause(false)} onSettings={settings && (() => { play("tap"); setSetting(true); })} />
       )}
       {sand?.show({
-        yard, hand, phase, bottom: top + h, raiders: letting, choosing: phase === "brief" || (phase === "paused" && choosingSand), onStart: start, onExit,
-        onRaiders: (on) => { hand.dropAll(); setLetting(on); },
+        yard, hand, phase, bottom: top + h, tray: swapped, choosing: phase === "brief" || (phase === "paused" && choosingSand), onStart: start, onExit,
+        onTray: (what) => { hand.dropAll(); setSwapped(what); },
         onChoose: () => { hand.pause(true); setChoosingSand(true); },
       })}
       {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} onPick={pickBoon} />}

@@ -1,9 +1,10 @@
-import type { FlockId, Game, Raider, RaiderId } from "../../game/core/types";
+import type { FlockId, Game, Raider, RaiderId, ToolId } from "../../game/core/types";
 import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
 import { bendOf, endsIn } from "../../game/nights/crossing";
 import { laneName } from "../../game/guide/loss";
 import { ROWS } from "../../game/nights/levels";
+import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { fogAt } from "../../game/core/sight";
@@ -29,6 +30,7 @@ export interface CardRef {
   key: string;
   bird?: FlockId;
   raider?: RaiderId;
+  tool?: ToolId;
   /** The middle of it, across the stage. */
   x: number;
 }
@@ -152,6 +154,9 @@ export function cardAt(g: Game, l: Layout, ui: Ui, x: number, y: number): CardRe
   if (y > BAR_H) return null;
   const c = beltCardAt(g, l, x, y);
   if (c) return { key: `belt ${c.id}`, bird: c.kind, x };
+  const n = l.tools?.findIndex((r) => inRect(r, x, y, 2)) ?? -1;
+  const tool = ui.tools?.[n];
+  if (tool) return { key: tool, tool, x: l.tools![n].x + l.tools![n].w / 2 };
   const i = l.cards.findIndex((r) => inRect(r, x, y, 2));
   if (i < 0) return null;
   const at = l.cards[i].x + l.cards[i].w / 2;
@@ -205,13 +210,18 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     if (armor > 0) bars.unshift({ now: armor, full: Math.max(def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
     return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: def.name, lines, face: r.kind, bars };
   }
-  const { bird, raider } = d.card;
+  const { bird, raider, tool } = d.card;
   if (raider) {
     const def = RAIDERS[raider];
     const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
     // In the sandbox the player is on both sides of it, and wants to know what to do about them.
     const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
     return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: g.sand ? null : sendPrice(g, raider) ?? null, facts, lines };
+  }
+  if (tool) {
+    const { name, role, hp, lines } = TOOLS[tool];
+    const facts = [...(g.sand ? [] : [leftWords(toolsLeft(g, tool))]), `Health ${hp}`];
+    return { ...blank, key: `${tool} ${facts.join()}`, w: 410, title: name, side: role, price: g.sand ? null : toolPrice(g, tool), facts, lines: [...lines] };
   }
   if (!bird) return null;
   const def = FLOCK[bird];
@@ -221,6 +231,8 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   const lines = [doesWhat(g, bird), JOB[bird]];
   return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()}`, w: 410, title: def.name, side: def.role, price, facts, lines, stars };
 }
+
+const leftWords = (n: number) => (n > 0 ? `${n} left tonight` : "No more tonight");
 
 /** Breaks a line to fit. */
 function wrap(pen: Ctx, s: string, w: number): string[] {

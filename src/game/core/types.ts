@@ -163,6 +163,35 @@ export interface Raider {
   windup: number;
   /** How far it has walked, for its legs. */
   stride: number;
+  /** A fence has turned it into another lane, which works once. */
+  turned?: boolean;
+}
+
+/** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
+export type ToolId = "fence" | "sprinkler" | "scarecrow";
+
+export interface Tool {
+  id: number;
+  kind: ToolId;
+  row: number;
+  col: number;
+  hp: number;
+  maxHp: number;
+  hurt: number;
+  age: number;
+  /** Ticks since it last did its thing, for the renderer. */
+  act: number;
+  paid: number;
+  /** A fence: the lane it turns raiders into, as so many below its own. */
+  way: 1 | -1;
+}
+
+/** The tools of a night that has them: those standing, how many of each kind have been put out, the squares they have made mud of, and how often any of that has dried. */
+export interface Kit {
+  out: Tool[];
+  used: Record<ToolId, number>;
+  wet: [number, number][];
+  dried: number;
 }
 
 export interface Shot {
@@ -452,6 +481,11 @@ export type GameEvent =
   | { type: "split"; row: number; x: number; kind: RaiderId }
   | { type: "leaves"; row: number; x: number }
   | { type: "leaf"; row: number; x: number; kind: RaiderId }
+  | { type: "tool"; row: number; col: number; kind: ToolId }
+  | { type: "toolDown"; row: number; col: number; kind: ToolId }
+  | { type: "turn"; row: number; col: number }
+  | { type: "turned"; row: number; x: number }
+  | { type: "spook"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -519,6 +553,8 @@ export interface Game {
   vs?: Versus;
   /** Only in the sandbox: see sandbox.ts. */
   sand?: Sand;
+  /** Only on a night that has tools: see tools.ts. */
+  kit?: Kit;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

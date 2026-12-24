@@ -7,6 +7,7 @@ import { drawBolt } from "../../render/hud/power";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
+import { drawTool } from "../../render/yard/tools";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -252,6 +253,11 @@ const MORE: [string, string, Draw][] = [
     drawPopcorn(ctx, 68, 64, 19, 0.72, 0);
   }],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
+  ["Tools", "Hold night 3, then take up to two kinds along. Tap a fence to turn it round.", (ctx) => {
+    ctx.translate(50, 97);
+    ctx.scale(1.08, 1.08);
+    drawTool(ctx, "fence");
+  }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
@@ -310,7 +316,7 @@ const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 /** What to do, how with a finger or a mouse alike, what only a mouse can do, and the key. */
 const CONTROLS: [string, string, string, ReactNode][] = [
   ["Pick up corn", "Tap it, or swipe", "", null],
-  ["Place a chicken", "Card, then square. Or drag", "", <><Key>1</Key> to <Key>9</Key></>],
+  ["Place a chicken or a tool", "Card, then square. Or drag", "", <><Key>1</Key> to <Key>9</Key></>],
   ["Put a card down", "Tap it again", "Right-click", <Key>Esc</Key>],
   ["Ask about a card", "Hold it", "Rest on it", null],
   ["Ask about a raider", "Tap it", "", null],
@@ -322,7 +328,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
-  ["Sandbox: wave, or raiders", "Under the yard", "", <><Key>←</Key> <Key>→</Key> or <Key>R</Key></>],
+  ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],
   ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
 ];
 

@@ -335,3 +335,53 @@ describe("what it is called", () => {
     expect(say({ level: LONG_ID, go: 1, streak: 4 })).toBe("One long night, night 5, before the first wave");
   });
 });
+
+describe("a night with tools in it", () => {
+  const yard: Yard = { level: 6, go: 1 };
+  const kept = () => {
+    const g = start(yard);
+    g.corn = 500;
+    act(g, { k: "tool", tool: "sprinkler", row: 1, col: 4 });
+    act(g, { k: "tool", tool: "fence", row: 3, col: 6 });
+    play(g, yard, 20 * HZ);
+    expect(g.kit!.wet.length).toBeGreaterThan(0);
+    keepNight(yard, { g, hard: false, loadout: cards(yard), met: [], tools: ["fence", "sprinkler"] });
+    return g;
+  };
+
+  it("has them standing where they stood, and those that were taken along", () => {
+    const g = kept();
+    const back = readNight(nightText()!)!;
+    expect(back.tools).toEqual(["fence", "sprinkler"]);
+    expect(whole(back.g)).toBe(whole(g));
+    for (const y of [g, back.g]) play(y, yard, 120 * HZ);
+    expect(whole(back.g)).toBe(whole(g));
+  });
+
+  it("goes on without any if it was kept from before there were tools", () => {
+    kept();
+    const n = JSON.parse(nightText()!);
+    delete n.g.kit;
+    delete n.tools;
+    const back = readNight(JSON.stringify(n))!;
+    expect(back.tools).toEqual([]);
+    expect(back.g.kit).toEqual({ out: [], used: { fence: 0, sprinkler: 0, scarecrow: 0 }, wet: [], dried: 0 });
+  });
+
+  it("is dropped if they are not as they should be", () => {
+    kept();
+    const wrong: Record<string, (kit: { out: Record<string, unknown>[]; used: unknown; wet: unknown }) => void> = {
+      "of no known kind": (k) => (k.out[0].kind = "gnome"),
+      "off the grass": (k) => (k.out[0].col = 12),
+      "two on a square": (k) => k.out.push({ ...k.out[0] }),
+      "pointing nowhere": (k) => (k.out[1].way = 0),
+      "a count that is not one": (k) => (k.used = { fence: "two", sprinkler: 0, scarecrow: 0 }),
+      "mud that is nowhere": (k) => (k.wet = [[9, 9]]),
+    };
+    for (const [what, spoil] of Object.entries(wrong)) {
+      const n = JSON.parse(nightText()!);
+      spoil(n.g.kit);
+      expect(readNight(JSON.stringify(n)), what).toBeNull();
+    }
+  });
+});
