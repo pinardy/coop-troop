@@ -154,7 +154,7 @@ describe("a save with memories", () => {
     const save = all(1);
     const code = await codeOf(save);
     const more = code.length - (await codeOf(none)).length;
-    expect(more).toBeLessThan(165);
+    expect(more).toBeLessThan(10 * FLOCK_ORDER.length);
     const back = (await readCode(code, none)) as Save;
     for (const k of FLOCK_ORDER) {
       const was = save.memory[k]!, is = back.memory[k]!;

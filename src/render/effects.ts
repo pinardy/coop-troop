@@ -419,6 +419,28 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     say(e.what === "coming" ? "The clouds are parting" : e.what === "over" ? "Dark again" : "A clear moon!");
     return e.what === "over" ? "ready" : "moon";
   },
+  flood: (e, { l, P, say }) => {
+    if (e.what === "coming") say("The ditch is glugging");
+    else if (e.what === "on") say(e.rows.length > 1 ? "The river is up in two lanes!" : "The river is up!");
+    else say("The river has gone down");
+    // Bubbles along the lane beforehand, and a splash the length of it when it comes.
+    for (const row of e.rows) for (let i = 0; i < 6; i++) {
+      const at = l.fx + (0.8 + i * 1.5) * CELL;
+      if (e.what === "on") P.drops(at, standY(l, row) - 14, "#cfe9f2", 5);
+      else P.ring(at, standY(l, row) - 6, e.what === "coming" ? 13 : 26, "#cfe9f2", 0, 22 + i * 3);
+    }
+    return e.what === "coming" ? "glug" : e.what === "on" ? "flood" : "drain";
+  },
+  brolly: (_, { P, x, y }) => {
+    P.ring(x + 62, y - 40, 44, CREAM, 3, 14);
+    P.drops(x + 66, y - 44, "#cfe9f2", 7);
+    return "brolly";
+  },
+  cloudburst: (e, { l, P, jolt }) => {
+    for (const row of e.rows) for (let i = 0; i < 9; i++) P.drops(l.fx + (0.5 + i) * CELL, standY(l, row) - 60, "#7cc4e6", 4);
+    jolt(5);
+    return ["rain", "flood"];
+  },
   singe: (_, { P, x, y }) => {
     P.dust(x + 34, y - 30, "#5b4a45", 2);
     P.drops(x + 34, y - 24, "#ff9a4a", 3);

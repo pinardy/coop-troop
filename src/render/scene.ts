@@ -6,6 +6,7 @@ import { scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor, toolAt, inBarrow } from "../game/core/ground";
 import { WET_TICKS } from "../game/nights/storm";
 import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
+import { feelsFlood, floodComing, isKeptDry, isFlooded, isSodden } from "../game/nights/flood";
 import { POP_LIES } from "../game/nights/popcorn";
 import { whyNotGild } from "../game/nights/golden";
 import { whyNotStop } from "../game/birds/fidget";
@@ -18,7 +19,6 @@ import { bendOf } from "../game/nights/crossing";
 import { isMending } from "../game/raiders/tricks";
 import { ROWDY, isEgged } from "../game/raiders/marks";
 import { isHidden } from "../game/raiders/winter";
-import { inWater } from "../game/raiders/spring";
 import { lostInCorn } from "../game/nights/harvest";
 import { RACCOON, type Haul } from "../game/raiders/harvest";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
@@ -59,6 +59,7 @@ import { drawDens, drawOut, markAway } from "./yard/dens";
 import { drawGate } from "./yard/gate";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
+import { River, bobOf, drawBreath, drawLapping, drawSodden, drawTub, sitsItOut } from "./yard/flood";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
@@ -190,6 +191,8 @@ export class Stage {
   /** How hard the wind looks to be blowing, and which way by its sign, and how bright the moon is, from 0 to 1. A little of either is the sign of one on its way. */
   private blow = 0;
   private moon = 0;
+  /** How far up the river looks to be in each lane. */
+  private river = new River();
   /** The squares the bird in hand would reach, or none. */
   private reached: Reached[] = [];
 
@@ -224,6 +227,7 @@ export class Stage {
     if (g.weather) this.weather(g);
     // As she comes out of the hedge, and not over the top of the first square she marks.
     if (g.raiders.some((r) => r.wade && r.x <= STILTS.out)) this.announce("stilts");
+    this.river.step(g);
     const show: Show = {
       g, l, P: this.particles, gone: this.gone, runs: this.runs, flyers: this.flyers, pails: this.pails,
       say: (words) => this.say(words),
@@ -283,6 +287,7 @@ export class Stage {
     if (g.harvest) drawCut(ctx, g, l);
     if (g.harvest) drawEmbers(ctx, g, l, this.clock);
     drawBent(ctx, g, l, this.clock, this.blow);
+    this.river.draw(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
@@ -313,7 +318,10 @@ export class Stage {
         drawTallCorn(ctx, g, l, row, this.clock, false);
         drawFires(ctx, g, l, row, this.clock, false);
       }
-      if (g.kit) for (const t of g.kit.out) if (t.row === row) standTool(ctx, l, t, tick);
+      if (g.kit) for (const t of g.kit.out) if (t.row === row) {
+        standTool(ctx, l, t, tick);
+        if (this.river.deep(row)) drawLapping(ctx, standX(l, t.col), y, 74, tick);
+      }
       const cart = g.barrow?.row === row ? barrowNow(g, l) : null;
       if (cart) drawBarrowBack(ctx, cart.x, cart.y);
       if (ui.hud) for (const b of g.birds) if (b.row === row) glowPower(ctx, g, l, b, this.clock);
@@ -638,13 +646,18 @@ export class Stage {
     const feet = feetY(g, l, b);
     // In the barrow she sits up out of the grass, behind its near side.
     const aboard = g.barrow?.col === b.col;
-    const y = aboard ? barrowNow(g, l).y - liftOf(g, b) : feet;
+    // In a flood she goes up and down with whatever she is sitting in.
+    const swept = this.river.deep(b.row), sits = swept && sitsItOut(b);
+    const y = aboard ? barrowNow(g, l).y - liftOf(g, b) : sits ? feet + bobOf(b, tick) : feet;
     let pose = poseOf(b, tick, mood);
     const cold = mood === "play" && isShivering(g, b);
     if (cold && lively()) pose = { ...pose, bx: pose.bx + Math.sin(tick * 1.9 + b.id) * 1.3 };
     const flash = b.hurt > 4 || (b.kind === "pepper" && tick % 8 < 4);
-    const afloat = isWater(g.level, b.row);
-    if (afloat) drawPad(ctx, x, y + 2);
+    const pad = isWater(g.level, b.row);
+    const afloat = pad || (swept && b.kind === "puddles");
+    if (pad) drawPad(ctx, x, y + 2);
+    else if (sits) drawTub(ctx, x, y, b, false);
+    else if (swept) drawRipple(ctx, x, y - 3, 62, tick + b.id * 11);
     else if (!aboard) oval(ctx, x, y + 2, 30 * size, 8, "rgba(20,8,2,0.22)");
     const worn = wornBy(b.kind, b.by !== g.who);
     const plain = !flash && !cold && !afloat && !this.blow && b.kind !== "shelly";
@@ -653,7 +666,7 @@ export class Stage {
       (px, py) => this.pictures.bird(ctx, `${b.kind} ${def.young ?? 0} ${b.rank} ${worn}`, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn))
     )) {
       ctx.save();
-      if (b.kind === "shelly" || afloat) {
+      if ((b.kind === "shelly" && !sits) || afloat) {
         // Shelly sinks into the earth as she digs, and only the shell shows once she is in. On water, a bird sits down on her pad.
         const sink = afloat ? 13 : b.armed ? 17 : Math.min(12, b.age / 16);
         ctx.beginPath();
@@ -667,6 +680,10 @@ export class Stage {
       drawChicken(ctx, def, pose, flash ? flashPalette(def) : cold ? coldPalette(def) : undefined, b.rank, worn);
       ctx.restore();
     }
+    if (sits) {
+      drawTub(ctx, x, y, b, true);
+      drawLapping(ctx, x, feet + 6, 78, tick);
+    } else if (swept && b.kind === "brolly") drawLapping(ctx, x, feet - 4, 52, tick);
     if (b.proof > 0 || b.fury > 0) this.halo(ctx, x, y - 36 * size, 46 * size, b.proof > 0 ? Math.min(1, b.proof / 60) : 1);
     if (b.blaze) this.halo(ctx, x, y - 36 * size, 46 * size, Math.min(1, b.blaze / 60));
     if (b.rally > 0) for (let i = 0; i < 2; i++) {
@@ -679,7 +696,10 @@ export class Stage {
     if (helped) drawBoosted(ctx, x - 37, y - 2, helped, tick);
     if (cold || (mood === "play" && snapComing(g) && feelsCold(b) && !isWarm(g, b.row, b.col))) drawCold(ctx, x + 36, y - 74 * size, cold);
     if (b.legs) drawRest(ctx, g, l, b);
-    if (b.kind === "shelly") drawMound(ctx, x, y, b.armed, tick);
+    const sodden = mood === "play" && isSodden(g, b);
+    if (sodden || (mood === "play" && floodComing(g, b.row) && feelsFlood(b) && !isKeptDry(g, b.row, b.col))) drawSodden(ctx, x + 36, y - 74 * size, sodden);
+    if (b.kind === "shelly" && !sits) drawMound(ctx, x, y, b.armed && !swept, tick);
+    if (b.kind === "shelly" && swept && !sits) drawBreath(ctx, x, y, tick);
     // Not until it has got there.
     if (b.tin > 0 && !this.pails.some((p) => p.tx === x + PAIL && p.ty === standY(l, b.row) + 2)) drawPail(ctx, x + PAIL, y + 2, b.tin / TIN);
     if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, "ours");
@@ -783,7 +803,7 @@ export class Stage {
     this.ys.set(r.id, y);
     const len = raiderLength(r.kind);
     const mid = r.fleeing ? x - len / 2 : x + len / 2;
-    const wet = inWater(g, r.row) && !r.flying && !isHopping(r);
+    const wet = (isWater(g.level, r.row) || (isFlooded(g, r.row) && !r.under && r.x < COLS && this.river.deep(r.row))) && !r.flying && !isHopping(r);
     const every = Math.max(1, def.biteEvery * HZ);
     // Reynard stretches out to change lane as well as to dash, and while he is down he looks where he means to go.
     const sly = r.kind === "reynard";

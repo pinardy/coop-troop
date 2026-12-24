@@ -1,6 +1,7 @@
 import { DOG, dogReady, hasCob, herdsTo, quarry, restOf, whyNotDog, type Dog, type TrickId } from "../../game/nights/dog";
 import { bendAt } from "../../game/nights/crossing";
 import { COLS, isWater, lanesOf } from "../../game/core/grid";
+import { isFlooded } from "../../game/core/ground";
 import type { Game } from "../../game/core/types";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";
@@ -195,7 +196,7 @@ export function yardDog(ctx: Ctx, g: Game, l: Layout, held: boolean, hud: boolea
   const { x, y } = dogSpot(l, g, d);
   const ready = dogReady(g);
   const how = howOf(d, held || (ready && anyone(g)));
-  const wet = d.x > 0 && isWater(g.level, d.row);
+  const wet = d.x > 0 && (isWater(g.level, d.row) || isFlooded(g, d.row));
   if (hud && held) oval(ctx, x, y - 2, 42, 13, `rgba(255,210,74,${0.6 + (lively() ? Math.sin(clock * 0.12) * 0.2 : 0)})`);
   else if (!wet) oval(ctx, x, y, 27, 6, "rgba(20,8,2,0.24)");
   ctx.save();

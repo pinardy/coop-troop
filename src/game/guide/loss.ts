@@ -4,12 +4,12 @@ import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/basics";
 import { rebuildPrice } from "../birds/grow";
 import { PADDOCK, ROWS, isWater } from "../core/grid";
-import { isFlooded } from "../nights/flood";
 import { barPrice } from "../nights/gate";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS, throwsAhead } from "../core/numbers";
 import { densLeft } from "../nights/siege";
+import { isFlooded, isSodden } from "../nights/flood";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
 
@@ -131,6 +131,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     // Some yards deal the cards, and it is no use asking for others.
     return `Only Puddles can stand in the flooded lane${g.level.given ? ", and she was not among the cards dealt." : ". Take her next time."}`;
   }
+  if (never && isFlooded(g, row))
+    return `The river was up in ${lane} and nobody was there. Only Puddles and Brolly can be set down in a flood, so put a thrower in every lane before it comes.`;
   if (never && g.barrow) {
     const rider = inBarrow(g);
     if (!rider) return `Nothing in ${lane} could throw, and the wheelbarrow was empty. A thrower in it can be in whichever lane needs her.`;
@@ -175,6 +177,11 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return `${some(g.harvest.burnt)} chickens were lost to fires. ` + (has("puddles")
       ? "Nothing burns on the squares round a Puddles, so stand her in the middle of the rest."
       : "Shoo whoever is on straw that smokes, and half her corn comes back.");
+  // Three of them have more to do with it than the water has, and are seen to further down.
+  if (isFlooded(g, row) && who !== "otter" && who !== "toad" && who !== "stilts" && g.birds.some((b) => b.row === row && isSodden(g, b)))
+    return `The river was up in ${lane}, and whoever sat there threw at half pace. ` + (has("brolly")
+      ? "They stay dry on the squares round a Brolly."
+      : has("puddles") ? "Puddles does not mind it, so give her a lane that floods." : "A second thrower there makes up for it.");
   if (tall >= 2)
     return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ` + (has("dot")
       ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat."

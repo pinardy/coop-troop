@@ -4,4 +4,5 @@ export type Cue =
   | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy"
   | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe"
   | "bark" | "whistle" | "gift" | "call" | "joint" | "rustle" | "swish" | "smoke" | "catch" | "hiss" | "scorch" | "snort" | "gallop" | "gust"
-  | "moon" | "bale" | "splash" | "croak" | "kraak" | "olive" | "trot";
+  | "moon" | "bale" | "splash" | "croak" | "kraak" | "olive" | "trot"
+  | "glug" | "flood" | "drain" | "brolly" | "rain";

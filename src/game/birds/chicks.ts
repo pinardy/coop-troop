@@ -77,7 +77,7 @@ export const chickIs = (kind: FlockId, size: number) => `${size < CHICK_GROWN ? 
 // ---- In a night ----
 
 /** Those whose work is done by going about it often, and not by how hard it lands. A small one is slower at it. */
-const BUSY: readonly FlockId[] = ["goldie", "clover", "rusty", "maggie"];
+const BUSY: readonly FlockId[] = ["goldie", "clover", "rusty", "maggie", "brolly"];
 
 /** What being small does to a chick's numbers. Once she is grown there is nothing to do. */
 export function chickMods(g: Game, kind: FlockId): Partial<Mods> | null {

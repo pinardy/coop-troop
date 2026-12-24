@@ -11,6 +11,7 @@ import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawHeart, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
+import { drawLapping, drawSodden, drawTub } from "../../render/yard/flood";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { hedgeOf } from "../../render/yard/field";
@@ -328,6 +329,17 @@ const NIGHTS: [string, string, Draw][] = [
   ["Something else to do", "Some nights have more to guard than bales: chicks, a lantern, a basket. The stars are for that.", (ctx) => {
     drawLamp(ctx, 34, 90, 0.8, 0);
     chick(ctx, 78, 90, REST, 0.72);
+  }],
+  ["The river", "In spring it comes up in a lane or two. Whoever is there is slow, unless Brolly is beside her.", (ctx) => {
+    ctx.save();
+    ctx.scale(0.92, 0.92);
+    const b = { kind: "henrietta" } as const;
+    drawTub(ctx, 40, 86, b, false);
+    hen(ctx, "henrietta", 40, 88, 0.72);
+    drawTub(ctx, 40, 86, b, true);
+    drawLapping(ctx, 40, 95, 86, 0);
+    ctx.restore();
+    drawSodden(ctx, 84, 22, true);
   }],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
     // A round, a shield and a diamond, as the medals are.

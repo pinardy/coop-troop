@@ -15,6 +15,7 @@ import { SLINK, planOf, slinksTo, type RivalPlan, goesLeft } from "../../game/ra
 import { isThief } from "../../game/nights/basket";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
+import { POKE, SNAP_EVERY } from "../../game/birds/brolly";
 import { cobValue } from "../../game/core/corn";
 import { costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
 import { TRAITS } from "../../game/birds/traits";
@@ -132,6 +133,7 @@ const JOB: Record<FlockId, string> = {
   dolly: "Raiders on foot in the lanes beside come over to her.",
   olive: "Only at what is behind her, in her own lane.",
   fidget: `Tap her, then a square: she trots there. Then she rests ${TROT_REST} seconds.`,
+  brolly: "In a flood, the eight squares round her stay dry.",
 };
 const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail", olive: "An olive" } as const;
 
@@ -150,6 +152,7 @@ export function doesWhat(g: Game, k: FlockId): string {
   if (k === "rusty") return `Crows every ${secs(RUSTY_EVERY * m.pace)} seconds, with raiders about.`;
   if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
   if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
+  if (k === "brolly") return `Shoves back whatever comes close, every ${gap(SNAP_EVERY * m.pace)}. ${Math.round(POKE * m.dmg)} each.`;
   return "Throws nothing.";
 }
 

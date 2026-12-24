@@ -1,7 +1,7 @@
 import type { Challenge, FlockId, Level } from "../core/types";
 import { FLOCK } from "../birds/flock";
 
-// The nights: ten, each a little worse than the last, five more in the snow, five at harvest, one that does not end, and
+// The nights: ten, each a little worse than the last, five more in the snow, five at harvest, five in the spring, one that does not end, and
 // four off the road with a rule of their own. Who comes in them is worked out in plan.ts.
 
 export const LEVELS: readonly Level[] = [
@@ -143,8 +143,49 @@ export const HARVEST: readonly Level[] = [
     boss: "tusker", challenge: { kind: "maxBirds", n: 46 },
   },
 ];
-/** The five after those. The river comes up. */
-export const SPRING: readonly Level[] = [];
+/** And five in the spring, for whoever has held the harvest: the river comes up into the lanes, and goes down again. See flood.ts. */
+export const SPRING: readonly Level[] = [
+  {
+    id: 21, name: "Wet feet", line: "The snow has melted somewhere upstream. The ditch by the bottom lane has started to glug.", time: "day",
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 30, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], newt: [0.2, 0.3] }, unlock: "brolly",
+    flood: { lanes: [3, 4], every: 34, lasts: 11 }, challenge: { kind: "early", n: 3 },
+  },
+  {
+    id: 22, name: "Up to the knees", line: "The river has been in twice this week, and did not wipe its feet. Somebody has been swimming in it.", time: "day",
+    startCorn: 250, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 40, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.35, 0.1], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.2, 0.25], raccoon: [0.2, 0.2], otter: [0.4, 0.1] }, meet: "otter",
+    terrain: { mud: [[0, 5], [4, 4]] }, flood: { lanes: [0, 1, 3, 4], every: 30, lasts: 12 }, challenge: { kind: "without", birds: ["puddles"] },
+  },
+  {
+    id: 23, name: "A voice in the ditch", line: "It has been croaking since teatime, and it sounds large.", time: "dusk",
+    startCorn: 250, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 37, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], magpie: [0.15, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], hedgehog: [0.18, 0.3], coat: [0.15, 0.3],
+      otter: [0.4, 0.1], toad: [0.3, 0.2],
+    }, meet: "toad",
+    terrain: { mud: [[2, 5]] }, flood: { lanes: [1, 2, 3], every: 28, lasts: 13 }, challenge: { kind: "without", birds: ["tom"] },
+  },
+  {
+    id: 24, name: "Both banks", line: "Two lanes at a time now, and mist on what is left. The ducks think it is marvellous.", time: "dusk",
+    startCorn: 250, sky: 11, lull: 28, gap: 26, waves: 13, from: 1.5, to: 41, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.2, 0.25], raccoon: [0.2, 0.15], wolf: [0.06, 0.6],
+      otter: [0.5, 0.05], toad: [0.35, 0.2],
+    },
+    terrain: { fog: 7 }, flood: { lanes: [0, 1, 2, 3, 4], every: 30, lasts: 12, wide: 2 }, challenge: { kind: "maxBirds", n: 42 },
+  },
+  {
+    id: 25, name: "High water", line: "The river has come to see what all the fuss is about. Something tall is standing in it, on one leg.", time: "night",
+    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 14, from: 2, to: 45, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], newt: [0.15, 0.3],
+      hedgehog: [0.12, 0.3], wolf: [0.06, 0.6], raccoon: [0.2, 0.15],
+      otter: [0.5, 0.05], toad: [0.35, 0.2],
+    }, boss: "stilts",
+    flood: { lanes: [0, 1, 2, 3, 4], every: 28, lasts: 13, wide: 2 }, challenge: { kind: "maxBirds", n: 46 },
+  },
+];
 /** Every night that goes by a number, in order. */
 export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST, ...SPRING];
 export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
@@ -169,7 +210,7 @@ const AIM_NIGHTS: readonly Level[] = [
     id: 105, name: "The long way home", line: "Six chicks have been out in the hedge all day. Turn the signpost to a clear lane and see them home.", time: "dusk", special: true, after: 5,
     startCorn: 150, sky: 10, lull: 24, gap: 25, waves: 10, from: 1.5, to: 17, bigEvery: 5,
     pool: { fox: [1, 0], bucket: [0.3, 0.2], weasel: [0.4, 0.2], hawk: [0.25, 0.3] },
-    aim: { kind: "chicks" }, challenge: { kind: "maxBirds", n: 30 },
+    aim: { kind: "chicks" }, unlock: "olive", challenge: { kind: "maxBirds", n: 30 },
   },
   {
     id: 106, name: "Leave the light on", line: "Fog, and a lantern in the middle of the grass. They all want it. Do not let it go out.", time: "night", special: true, after: 9,
@@ -190,7 +231,7 @@ export const GATE_NIGHTS: readonly Level[] = [
     startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 20, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.25], mole: [0.15, 0.35] },
     gate: { opens: [[3, 3], [6, 7], [9, 10], [12, 12]], size: [2, 7], pool: { fox: [1, 1], weasel: [0.4, 2], bucket: [0.4, 2], badger: [0.4, 3] }, bar: 90 },
-    challenge: { kind: "unbarred" },
+    unlock: "fidget", challenge: { kind: "unbarred" },
   },
   {
     id: 109, name: "Off its hinges", line: "The gate has had a hard night already. So has whoever mended it last.", time: "night", special: true, after: 15,

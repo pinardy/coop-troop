@@ -5,6 +5,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS, SHELLY_DIG, THROWS } from "../core/numbers";
 import { credit, spoil } from "../core/doings";
 import { BLAZE, BONFIRE, burn } from "../birds/ember";
+import { cloudburst } from "../birds/brolly";
 import { charm, matron, pullOff, tinned } from "../birds/helpers";
 import { birdAt, groundFor } from "../core/ground";
 import { dropCorn } from "../core/corn";
@@ -20,7 +21,7 @@ export const GOLD_LIES = 25 * HZ;
 export const GOLDEN_NAME: Record<Bird["kind"], string> = {
   goldie: "Golden goose", henrietta: "Sunday brunch", tom: "Barn door", shelly: "Shell scatter", pepper: "", clover: "Honey flood",
   puddles: "Duck and drake", rusty: "Wake-up call", pip: "Chirp chain", ziggy: "Quill volley", duke: "Hayloft drop", dot: "Dust devil", ember: "Bonfire",
-  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball", olive: "The whole jar", fidget: "Egg and spoon race",
+  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball", olive: "The whole jar", fidget: "Egg and spoon race", brolly: "Cloudburst",
 };
 export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   goldie: "Six cobs of corn, at once.",
@@ -41,6 +42,7 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   dolly: "Nothing hurts her for six seconds. Every raider on foot ahead comes over, and trips.",
   olive: "Eight big olives back down her lane and the lanes either side.",
   fidget: "Five big eggs down every lane, and she can be sent off again at once.",
+  brolly: "Rain on every raider in the yard. They are washed back up their lanes, and any flood goes down.",
 };
 
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
@@ -157,6 +159,9 @@ export function gild(g: Game, row: number, col: number): boolean {
     case "fidget":
       b.fury = 5 * GAP;
       b.legs = 0;
+      break;
+    case "brolly":
+      cloudburst(g, b, about);
       break;
   }
   return true;

@@ -65,8 +65,8 @@ describe("a power", () => {
 
   it("does something for every bird, and a good deal less than a golden cob", () => {
     for (const kind of ABLE) {
-      // Tom's is only felt by whoever is eating him: see below. Flo's is felt by the flock and Dolly's moves raiders across: see helpers.test.ts.
-      if (kind === "tom" || kind === "flo" || kind === "dolly") continue;
+      // Tom's is only felt by whoever is eating him: see below. Flo's is felt by the flock and Dolly's moves raiders across: see helpers.test.ts. Brolly's is like Tom's: see brolly.test.ts.
+      if (kind === "tom" || kind === "flo" || kind === "dolly" || kind === "brolly") continue;
       const [none, power, cob] = [after(kind, ""), after(kind, "power"), after(kind, "cob")];
       const worth = (o: typeof none) => (o.hurt - none.hurt) / 100 + (o.back - none.back) * 2 + (o.corn - none.corn) + (o.hp - none.hp) / 200;
       expect(worth(power), kind).toBeGreaterThan(0.6);

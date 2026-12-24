@@ -8,6 +8,7 @@ import { paintGateway, paintLowFence, paintPaddock } from "./gate";
 import { CELL, type Layout } from "../layout";
 import { STUBBLE, paintSheaves, paintStubble } from "./harvest";
 import { paintDrifts, paintFrozen, paintIce } from "./snow";
+import { LUSH, paintBlossom, paintDaffodils, paintMay, paintPetals } from "./blossom";
 import { oval } from "./things";
 
 // The yard itself, painted once for each screen size and time of day: sky, hills and a fence
@@ -65,12 +66,18 @@ const RIPE: Record<Daylight, Partial<Sky>> = {
   dusk: { stops: [[0, "#5c4a86"], [0.5, "#e2744a"], [1, "#ffd27a"]], far: "#a5745f", near: "#b98a4c", wash: "#ffc68c", hedge: ["#4c5233", "#6b6a38", "#a98645"] },
   night: { stops: [[0, "#181634"], [1, "#5a4a63"]], far: "#3f3a52", near: "#5b4c47", wash: "#b8a2ba", hedge: ["#2c3a35", "#45503f", "#6f6848"] },
 };
+/** Spring: washed clean, with the hedge just out. */
+const FRESH: Record<Daylight, Partial<Sky>> = {
+  day: { stops: [[0, "#84cbee"], [1, "#f3f8e2"]], far: "#b9dd92", near: "#97d077", hedge: ["#3a8447", "#57a552", "#92cc62"] },
+  dusk: { stops: [[0, "#5b5a9e"], [0.55, "#ec95a0"], [1, "#fde0b0"]], far: "#9d87a0", near: "#86966a", wash: "#ffd3bd", hedge: ["#45704a", "#5f8a57", "#86a863"] },
+  night: { stops: [[0, "#121a35"], [1, "#3b5273"]], far: "#2b3f58", near: "#264650", wash: "#93a8dd", hedge: ["#1f4648", "#2d6259", "#437c66"] },
+};
 /** What the ground is painted in: rough grass, the lanes' two squares, their edge, the grass by the hedge, and tufts on the lanes and off them. */
 const GRASS = { rough: "#63ab5e", even: "#70b962", odd: "#7cc46c", edge: "#5c9f58", far: "#5c9f58", tuft: "#5fa457", scrub: "#4c8f4e" };
 const SNOWY: typeof GRASS = { rough: "#c4d8dc", even: "#b4cfc8", odd: "#c4dbd3", edge: "#8fb0ab", far: "#bcd2d6", tuft: "#6f9f7c", scrub: "#7da38c" };
-const skyFor = (time: Daylight, rain: boolean, snow = false, ripe = false): Sky => (rain
+const skyFor = (time: Daylight, rain: boolean, snow = false, ripe = false, fresh = false): Sky => (rain
   ? { ...SKIES[time], ...OVERCAST }
-  : ripe ? { ...SKIES[time], ...RIPE[time] } : snow ? { ...SKIES[time], ...WINTER[time] } : SKIES[time]);
+  : fresh ? { ...SKIES[time], ...FRESH[time] } : ripe ? { ...SKIES[time], ...RIPE[time] } : snow ? { ...SKIES[time], ...WINTER[time] } : SKIES[time]);
 
 /** Cheap repeatable noise so scattered details stay put between repaints. */
 function scatter(seed: number) {
@@ -372,9 +379,9 @@ function paintFog(ctx: Ctx, l: Layout, from: number) {
 }
 
 /** The grass, the yard round it, and everything behind. */
-function paintBack(ctx: Ctx, l: Layout, time: Daylight, terrain: Terrain, rain: boolean, snow: boolean, ripe: boolean) {
-  const sky = skyFor(time, rain, snow, ripe);
-  const grass = snow ? SNOWY : ripe ? STUBBLE : GRASS;
+function paintBack(ctx: Ctx, l: Layout, time: Daylight, terrain: Terrain, rain: boolean, snow: boolean, ripe: boolean, fresh: boolean) {
+  const sky = skyFor(time, rain, snow, ripe, fresh);
+  const grass = snow ? SNOWY : ripe ? STUBBLE : fresh ? LUSH : GRASS;
   const right = l.fx + COLS * CELL;
   const bottom = l.fy + l.rows * CELL;
   const horizon = l.fy - 34;
@@ -414,6 +421,7 @@ function paintBack(ctx: Ctx, l: Layout, time: Daylight, terrain: Terrain, rain: 
   barn(ctx, l.fx + COLS * CELL * 0.66, horizon + 2, 1.05);
   hills(ctx, l.sw, horizon + 4, floor, 6, 260, 2.2, sky.near);
   if (ripe) paintSheaves(ctx, l, horizon);
+  if (fresh) paintBlossom(ctx, l, horizon);
 
   // From here down it is all ground: the rough grass round the yard first.
   rect(ctx, 0, horizon + 10, l.sw, floor, grass.rough);
@@ -449,6 +457,7 @@ function paintBack(ctx: Ctx, l: Layout, time: Daylight, terrain: Terrain, rain: 
   }
   if (snow) paintDrifts(ctx, l, terrain);
   if (ripe) paintStubble(ctx, l, terrain);
+  if (fresh) paintPetals(ctx, l, terrain);
   for (const row of terrain.pond ?? []) (terrain.frozen ? paintFrozen : pond)(ctx, l, row);
   if (terrain.ice?.length) paintIce(ctx, l, terrain.ice);
   for (const [row, col] of terrain.mud ?? []) mud(ctx, l, row, col);
@@ -459,6 +468,7 @@ function paintBack(ctx: Ctx, l: Layout, time: Daylight, terrain: Terrain, rain: 
   rect(ctx, l.fx, bottom, COLS * CELL, 4, grass.edge);
   if (l.gate) paintLowFence(ctx, l);
   fence(ctx, l.fx - 100, l.sw + 10, l.fy - 34, CREAM, CREAM_DEEP);
+  if (fresh) paintDaffodils(ctx, l);
   henhouse(ctx, l);
 
   if (sky.wash) {
@@ -472,10 +482,10 @@ function paintBack(ctx: Ctx, l: Layout, time: Daylight, terrain: Terrain, rain: 
 const frontBox = (l: Layout): Box => ({ x0: l.fx + COLS * CELL + 92 - 12, y0: 0, x1: l.sw, y1: l.sh });
 
 /** The hedge down the right-hand side, drawn over the raiders so they come out of it. */
-function paintFront(ctx: Ctx, l: Layout, time: Daylight, snow: boolean, ripe: boolean) {
+function paintFront(ctx: Ctx, l: Layout, time: Daylight, snow: boolean, ripe: boolean, fresh: boolean) {
   const rnd = scatter(1234);
   const x0 = l.fx + COLS * CELL + 92;
-  const [dark, light, tip] = skyFor(time, false, snow, ripe).hedge;
+  const [dark, light, tip] = skyFor(time, false, snow, ripe, fresh).hedge;
   rect(ctx, x0 + 30, 0, l.sw - x0, l.sh, dark);
   // Two rows of bushes, the nearer one lighter, with a few leaves catching the light.
   for (let y = l.fy - 40; y < l.sh + 30; y += 30) oval(ctx, x0 + 30 + rnd() * 10, y, 34 + rnd() * 8, 27 + rnd() * 6, dark);
@@ -487,10 +497,11 @@ function paintFront(ctx: Ctx, l: Layout, time: Daylight, snow: boolean, ripe: bo
   }
   for (let i = 0; i < 16; i++) oval(ctx, x0 + 8 + rnd() * 30, l.fy - 30 + rnd() * (l.rows * CELL + 60), 5, 2.6, tip, -0.6 + rnd() * 0.5);
   if (l.gate) paintGateway(ctx, l);
+  if (fresh) paintMay(ctx, l, x0);
 }
 
 /** What the hedge is painted in: see Sky. */
-export const hedgeOf = (time: Daylight, snow: boolean, ripe: boolean) => skyFor(time, false, snow, ripe).hedge;
+export const hedgeOf = (time: Daylight, snow: boolean, ripe: boolean, fresh = false) => skyFor(time, false, snow, ripe, fresh).hedge;
 
 /** A canvas only as big as what is on it, and where it goes, in whole device pixels. */
 export interface Layer {
@@ -512,10 +523,10 @@ export interface Backdrop {
  * Paints the squares that have turned to mud since the back was painted, each on its own. Returns false
  * when there is more mud on the picture than in the yard, which is a new night, and wants a new picture.
  */
-export function soak(b: Backdrop, l: Layout, sharp: number, mudNow: readonly (readonly [number, number])[], time: Daylight, rain: boolean, snow = false, ripe = false): boolean {
+export function soak(b: Backdrop, l: Layout, sharp: number, mudNow: readonly (readonly [number, number])[], time: Daylight, rain: boolean, snow = false, ripe = false, fresh = false): boolean {
   if (b.muds > mudNow.length) return false;
   const k = l.u * sharp;
-  const wash = skyFor(time, rain, snow, ripe).wash;
+  const wash = skyFor(time, rain, snow, ripe, fresh).wash;
   const side = Math.ceil(CELL * 1.5 * k);
   const blank = () => {
     const canvas = document.createElement("canvas");
@@ -546,8 +557,8 @@ export function soak(b: Backdrop, l: Layout, sharp: number, mudNow: readonly (re
   return true;
 }
 
-/** Paints the layers at the screen's own resolution. `snow` is for a winter night: see snow.ts, and `ripe` for a harvest one: see harvest.ts. */
-export function buildBackdrop(l: Layout, time: Daylight, sharp: number, terrain: Terrain = {}, rain = false, snow = false, ripe = false): Backdrop {
+/** Paints the layers at the screen's own resolution. `snow` is for a winter night: see snow.ts, `ripe` for a harvest one: see harvest.ts, and `fresh` for one in the spring: see spring.ts. */
+export function buildBackdrop(l: Layout, time: Daylight, sharp: number, terrain: Terrain = {}, rain = false, snow = false, ripe = false, fresh = false): Backdrop {
   const k = l.u * sharp;
   const w = Math.max(1, Math.round(l.w * sharp));
   const h = Math.max(1, Math.round(l.h * sharp));
@@ -566,8 +577,8 @@ export function buildBackdrop(l: Layout, time: Daylight, sharp: number, terrain:
     return { canvas, x, y };
   };
   return {
-    back: make({ x0: 0, y0: 0, x1: l.sw, y1: l.sh }, (ctx) => paintBack(ctx, l, time, terrain, rain, snow, ripe)).canvas,
-    front: make(frontBox(l), (ctx) => paintFront(ctx, l, time, snow, ripe)),
+    back: make({ x0: 0, y0: 0, x1: l.sw, y1: l.sh }, (ctx) => paintBack(ctx, l, time, terrain, rain, snow, ripe, fresh)).canvas,
+    front: make(frontBox(l), (ctx) => paintFront(ctx, l, time, snow, ripe, fresh)),
     fog: terrain.fog !== undefined ? make(fogBox(l, terrain.fog), (ctx) => paintFog(ctx, l, terrain.fog!)) : null,
     muds: terrain.mud?.length ?? 0,
   };

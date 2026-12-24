@@ -87,8 +87,8 @@ describe("after the winter", () => {
     expect(harvestWaits(save(...[...LEVELS, ...WINTER].map((l) => l.id).filter((id) => id !== 12)))).toBe(false);
   });
 
-  it("goes on to night 16, and ends with 20, with nobody new", () => {
-    expect([held(upTo(15)), reach(upTo(15)), reach(upTo(17)), held(upTo(20)), reach(upTo(20))]).toEqual([15, 16, 18, 20, 20]);
+  it("goes on to night 16, and on from 20 to the spring, with nobody new", () => {
+    expect([held(upTo(15)), reach(upTo(15)), reach(upTo(17)), held(upTo(20)), reach(upTo(20))]).toEqual([15, 16, 18, 20, 21]);
     expect(flockOf(upTo(20))).toEqual(flockOf(upTo(15)));
     expect(HARVEST.some((l) => l.unlock)).toBe(false);
   });

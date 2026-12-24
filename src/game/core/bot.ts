@@ -3,7 +3,7 @@ import { barGate, nextOpening } from "../nights/gate";
 import { gild, whyNotGild } from "../nights/golden";
 import { crack } from "../puzzles/puzzles";
 import { LOADOUT } from "../birds/flock";
-import { birdAt, inBarrow, rolling, groundFor } from "./ground";
+import { birdAt, inBarrow, rolling, groundFor, isFlooded } from "./ground";
 import { aimBot } from "../nights/aimbot";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
@@ -18,6 +18,7 @@ import { trot, whyNotGo, whyNotStop } from "../birds/fidget";
 import { costOf, modsFor, withNeighbours } from "./stats";
 import { COLS, HZ, PADDOCK, isWater, lanesOf } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
+import { feelsFlood, isKeptDry } from "../nights/flood";
 import { callEarly, canCallEarly, collect, place, shoo, waveGap } from "./engine";
 import { STILTS } from "../raiders/basics";
 import { THROWS } from "./numbers";
@@ -44,13 +45,14 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   if (level.pool.mole || level.pool.hawk || level.boss === "boreas" || level.boss === "stilts") order.push("rusty");
   if (wantsLight(level)) order.push("dot");
   if (isCold(level)) order.push("ember");
+  if (level.flood) order.push("brolly");
   order.push("tom");
   if (level.pool.bucket) order.push("ziggy");
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
   // Whoever came later fills what places the twelve leave.
   if (level.pool.bucket) order.push("maggie");
   if (level.pool.mole || level.pool.hawk) order.push("olive");
-  order.push("dolly", "flo", "maggie", "fidget");
+  order.push("dolly", "flo", "maggie", "fidget", "brolly");
   const out: FlockId[] = [];
   for (const k of order) if (has(k) && !out.includes(k) && out.length < most) out.push(k);
   return out;
@@ -127,6 +129,18 @@ function bestHearth(g: Game) {
   return best;
 }
 
+/** And where a Brolly would keep the most of them dry, in the lanes the river comes into. */
+function bestShelter(g: Game) {
+  let best = { keeps: 0, row: 0, col: 0 };
+  const wet = g.level.flood!.lanes;
+  for (const row of lanesOf(g.level)) for (let col = 0; col < 6; col++) {
+    if (!free(g, "brolly", row, col)) continue;
+    const keeps = g.birds.filter((b) => wet.includes(b.row) && Math.abs(b.row - row) <= 1 && Math.abs(b.col - col) <= 1 && feelsFlood(b) && !isKeptDry(g, b.row, b.col)).length;
+    if (keeps > best.keeps) best = { keeps, row, col };
+  }
+  return best;
+}
+
 /** Where a Pepper would do most, if her blast goes `reach` squares: a crowd, or something close. */
 function bestBlast(g: Game, reach: number) {
   let best = { score: 0, row: 0, col: 0 };
@@ -173,7 +187,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const power = (row: number) => g.birds.reduce((sum, b) => (b.row !== row || b === rider ? sum : sum + deals(b)), 0);
   /** What throws in this lane: on water, only Puddles can. */
   const basic = (row: number): FlockId => {
-    if (isWater(g.level, row)) return "puddles";
+    if (isWater(g.level, row) || (isFlooded(g, row) && flock.includes("puddles"))) return "puddles";
     return (["henrietta", "puddles", "fidget"] as const).find((k) => flock.includes(k)) ?? "pip";
   };
   /** Puts Rusty where his crow covers most: the second and fourth lanes, a few squares out. */
@@ -258,6 +272,12 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (isCold(g.level) && can("ember") && calm && covered >= 4) {
     const best = bestHearth(g);
     if (best.warms >= 3 && place(g, "ember", best.row, best.col)) return;
+  }
+
+  // Where the river comes up, somebody to keep the wet off them.
+  if (g.level.flood && can("brolly") && calm && covered >= 4) {
+    const best = bestShelter(g);
+    if (best.keeps >= 3 && place(g, "brolly", best.row, best.col)) return;
   }
 
   // Something for the big ones to chew on.

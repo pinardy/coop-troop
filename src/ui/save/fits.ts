@@ -1,6 +1,6 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
-  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newGate, newHarvest, newKit, newPedlar, newWeather, noDoings,
+  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newWeather, noDoings,
   readChicks, readTraits, readTrick, rowsOf, sec, settle, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
 } from "../../game";
 
@@ -185,6 +185,13 @@ function fitsPedlar(p: unknown, level: Level): boolean {
     && struck.length <= 2;
 }
 
+/** The river in none but the lanes it goes into, and not on its way into some while it is still in others. */
+function fitsFlood(f: unknown, level: Level): boolean {
+  if (!like(f, newFlood(level, 1))) return false;
+  const lanes: Check = (list) => allOf(list, (row) => level.flood!.lanes.includes(row as number)) && new Set(list).size === list.length;
+  return lanes(f.under) && lanes(f.coming) && lanes(f.was) && !((f.under as unknown[]).length && (f.coming as unknown[]).length) && whole(f.clock, 0, LOTS) && whole(f.seed, ...SEED);
+}
+
 const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
 
 /** Somebody out of her square, on her way along the lane she left it in. */
@@ -216,6 +223,7 @@ const SOME = {
   aim: (x, _, model) => fitsAim(x.aim, model.aim!),
   gate: (x, level) => fitsGate(x.gate, level),
   pedlar: (x, level) => fitsPedlar(x.pedlar, level),
+  flood: (x, level) => fitsFlood(x.flood, level),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

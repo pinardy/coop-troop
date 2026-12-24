@@ -33,6 +33,7 @@ export const UPGRADES: Record<FlockId, Upgrade> = {
   dolly: { name: "Extra stuffing", line: "Takes a third more eating.", mods: { hp: 4 / 3 } },
   olive: { name: "Strong shoulder", line: "Olives hit 30% harder.", mods: { dmg: 1.3 } },
   fidget: { name: "Good eye", line: "Eggs hit a quarter harder.", mods: { dmg: 1.25 } },
+  brolly: { name: "Golfing umbrella", line: "Keeps everyone dry two squares off, not one.", mods: { reach: 1 } },
 };
 
 /** The other one each could have instead. */
@@ -55,6 +56,7 @@ export const SECOND: Record<FlockId, Upgrade> = {
   dolly: { name: "Louder frock", line: "Raiders come over from a square further off.", mods: { reach: 1 } },
   olive: { name: "Job lot", line: "Costs 35 corn, not 50.", mods: { cost: 0.7 } },
   fidget: { name: "Good shoes", line: "Can be sent again after 8 seconds, not 12.", mods: {} },
+  brolly: { name: "Well-oiled catch", line: "Snaps it open every 4½ seconds, not every 6.", mods: { pace: 0.75 } },
 };
 
 /** Both of a bird's, the first first. */

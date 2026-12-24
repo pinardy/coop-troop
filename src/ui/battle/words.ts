@@ -1,8 +1,9 @@
 import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
-  ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
+  ROAD, isWinter, isHarvest, isSpring, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
+  feelsFlood, floodComing, isFlooded, isKeptDry, isSodden,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
   type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
@@ -223,6 +224,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const line = siegeWords(g);
     if (line) return line;
   }
+  if (playing && !ui.focus && g.flood) {
+    const line = floodWords(g, ui.flock);
+    if (line) return line;
+  }
   if (playing && !ui.focus && g.weather) {
     const line = weatherWords(g);
     if (line) return line;
@@ -241,6 +246,18 @@ function coldWords(g: Game, hand: readonly FlockId[]): string {
   if (!n) return "";
   const who = `${n} ${n === 1 ? "chicken" : "chickens"}`;
   return on ? `${who} cold, and a third slower.${hand.includes("ember") ? " They are warm beside Ember." : ""}` : `A cold snap is coming. It will slow ${who}.`;
+}
+
+/** What the river means for whoever is standing where it is, or where it is going, or "" while it is down. */
+function floodWords(g: Game, hand: readonly FlockId[]): string {
+  const { under, coming } = g.flood!;
+  if (!under.length && !coming.length) return "";
+  const on = under.length > 0;
+  const n = g.birds.filter((b) => (on ? isFlooded(g, b.row) && isSodden(g, b) : floodComing(g, b.row) && feelsFlood(b) && !isKeptDry(g, b.row, b.col))).length;
+  const where = `the ${LANES[(on ? under : coming)[0]]} lane${(on ? under : coming).length > 1 ? ` and the ${LANES[(on ? under : coming)[1]]}` : ""}`;
+  if (!n) return on ? "" : `The river is coming up in ${where}.`;
+  const who = `${n} ${n === 1 ? "chicken" : "chickens"}`;
+  return on ? `${who} afloat, and at half pace.${hand.includes("brolly") ? " They stay dry beside Brolly." : ""}` : `The river is coming up in ${where}. It will slow ${who}.`;
 }
 
 /** What the weather that is coming, or has just come, is going to do, or "" once there has been time to read it. */
@@ -326,6 +343,7 @@ export function groundNotes(level: Level): string[] {
   if (level.cold) notes.push("Cold snaps: while one is on, chickens who throw or scratch are a third slower, unless Ember is beside them.");
   if (t.stalks?.length) notes.push("Tall corn: nobody can throw at a raider in it unless she is close, or has a lantern. Set a chicken down on it to tread it flat.");
   if (level.fires) notes.push(`Fires: a dry square smokes for ${SMOULDER} seconds, then burns whoever is on it, and may light tall corn beside it. Nothing burns near Puddles or a sprinkler.`);
+  if (level.flood) notes.push(`The river: ${level.flood.lanes.length < ROWS ? "some lanes flood" : "any lane may flood"} for a while, with a warning. Everyone there is at half pace unless Brolly is near. Only she and Puddles can go in.`);
   if (t.mud?.length) notes.push("Mud: no chicken stands in it, and raiders wade.");
   if (t.cross?.length)
     notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
@@ -361,6 +379,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
   if (level.special) return "A night off the main road";
+  if (isSpring(level.id)) return `Spring: night ${level.id} of ${ROAD.length}`;
   return isHarvest(level.id) ? `Harvest: night ${level.id} of ${ROAD.length}` : isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
 }
 

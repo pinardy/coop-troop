@@ -5,7 +5,7 @@ import { HZ, ROWS, isWater, sec } from "../core/grid";
 import { CLOSE, THROWS } from "../core/numbers";
 import { tinTakes } from "../birds/helpers";
 import { slips } from "../nights/cold";
-import { floodComing, isFlooded } from "../nights/flood";
+import { callFlood, isFlooded } from "../nights/flood";
 import { OTTER, STILTS, TOAD, hush, isHopping, type Wade } from "./basics";
 
 // Who comes up with the river in spring: the otter, who is quick in water, the toad, who goes by hops, and Stilts, a
@@ -111,16 +111,6 @@ export function toad(g: Game, r: Raider, stuck: number): boolean {
 
 // ---- Stilts ----
 
-/**
- * Has the river come up into a lane, or says that there is none to come. This is all Stilts knows of the river, so
- * whatever it does when it is called is to be put here.
- */
-export function callRiver(g: Game, row: number): boolean {
-  if (!g.flood) return false;
-  if (!isFlooded(g, row) && !floodComing(g, row)) g.flood.coming.push(row);
-  return true;
-}
-
 /** Who she has her eye on: of those far enough ahead and not too far, the nearest who throws, and failing that the nearest of anyone. Not one who is about to go off. */
 function prey(g: Game, r: Raider): Bird | null {
   const fits = g.birds.filter((b) => b.row === r.row && b.hp > 0 && b.kind !== "pepper" && !(b.kind === "shelly" && b.armed) && nose(r, b.col) >= STILTS.near && nose(r, b.col) <= STILTS.far);
@@ -212,7 +202,8 @@ export function stilts(g: Game, r: Raider): boolean {
   r.windup = 0;
   if (w.does === "stab") stab(g, r, w);
   else if (w.does === "call") {
-    callRiver(g, r.row);
+    // Somebody may have had it out again since she began.
+    if (g.flood) callFlood(g, r.row);
     g.events.push({ type: "riverCall", row: r.row, x: r.x });
   } else {
     g.events.push({ type: "wingbeat", row: w.row, x: r.x, from: r.row });

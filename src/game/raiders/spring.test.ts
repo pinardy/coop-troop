@@ -1,19 +1,29 @@
 import { describe, expect, it } from "vitest";
 import {
   DEN_YARDS, EGG_YARDS, ENDLESS, FLOCK_ORDER, HZ, LEVELS, OTTER, RAIDERS, RAIDER_ORDER, ROUNDS, ROUNDS_FOR_TWO, SPECIALS, STAND_YARDS, STILTS, TOAD,
-  VS_PACK, WINTER, birdAt, botStep, callRiver, dailyLevel, fingerprint, hurt, isBoss, isDucked, isHopping, isReeling, isSwimming, letIn, lossAdvice,
+  VS_PACK, WINTER, birdAt, botStep, dailyLevel, fingerprint, hurt, isBoss, isDucked, isHopping, isReeling, isSwimming, letIn, lossAdvice,
   makeWave, newGame, pairLevel, pickLoadout, placeTool, sandboxLevel, shoo, step, toolAt, type FlockId, type Game, type GameEvent, type Level,
   type RaiderId, type ToolId,
 } from "../index";
-import { QUIET, Two, botIdeas, put, raider, run, ticks, yard } from "../testkit";
+import { QUIET, Two, botIdeas, put as putDown, raider, run, ticks, yard } from "../testkit";
 
 const NEW: RaiderId[] = ["otter", "toad", "stilts"];
+/** The river in some lanes, and staying there. */
+const still = (under: number[]) => ({ under, coming: [], was: [], clock: 1e6, seed: 1 });
 /** A yard where nothing happens by itself, that tools can be put in, with the river up in some lanes. */
 const wet = (under: number[] = [], over: Partial<Level> = {}) => {
-  const g = yard({ id: 5, ...over });
+  const g = yard({ id: 5, ...(under.length && { flood: { lanes: [0, 1, 2, 3, 4], every: 1e4, lasts: 1e4 } }), ...over });
   // By hand, so that it stays where it is put.
-  if (under.length) g.flood = { under, coming: [] };
+  if (under.length) g.flood = still(under);
   return g;
+};
+/** Somebody who was there before the river was. */
+const put: typeof putDown = (g, ...at) => {
+  const river = g.flood;
+  g.flood = undefined;
+  const b = putDown(g, ...at);
+  g.flood = river;
+  return b;
 };
 const stand = (g: Game, kind: ToolId, row: number, col: number) => {
   expect(placeTool(g, kind, row, col)).toBe(true);
@@ -329,14 +339,15 @@ describe("Stilts", () => {
     Object.assign(r, { roar: 99999, hp: r.maxHp / 2 });
     const log = heard(g, 40);
     expect(of(log, "riverCall")).toHaveLength(1);
-    expect(g.flood!.coming).toEqual([2]);
+    // Out of the lane it was in, and into hers next.
+    expect(of(log, "flood").map((e) => [e.what, ...e.rows])).toEqual([["over", 4], ["coming", 2]]);
     const beats = of(log, "wingbeat");
     expect(beats.length).toBeGreaterThanOrEqual(2);
     expect(beats.every((e) => Math.abs(e.row - e.from) === 1)).toBe(true);
     const h = pond(7);
     Object.assign(h.r, { roar: 99999, hp: h.r.maxHp / 2 });
     const dry = heard(h.g, 30);
-    expect([of(dry, "riverCall").length, of(dry, "wingbeat").length > 0, callRiver(h.g, 2)]).toEqual([0, true, false]);
+    expect([of(dry, "riverCall").length, of(dry, "wingbeat").length > 0]).toEqual([0, true]);
   });
 
   it("shows which lane she is off to first, makes for water, and does not come down on Tom", () => {
@@ -409,7 +420,7 @@ describe("where they come", () => {
   it("has something to say when one of them gets through", () => {
     const g = wet();
     put(g, "henrietta", 2, 0);
-    g.flood = { under: [2], coming: [] };
+    g.flood = still([2]);
     g.corn = 0;
     Object.assign(g, { status: "lost", lostRow: 2 });
     const said = (hand: FlockId[]) => NEW.map((k) => lossAdvice(Object.assign(g, { lostTo: k }), hand));

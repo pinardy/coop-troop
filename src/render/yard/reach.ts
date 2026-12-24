@@ -3,6 +3,8 @@ import { COLS, rowsOf } from "../../game/core/grid";
 import { BOOT_REACH, THROWS } from "../../game/core/numbers";
 import { PEPPER_REACH, RUSTY_REACH } from "../../game/core/engine";
 import { EMBER_REACH } from "../../game/nights/cold";
+import { dryReach } from "../../game/nights/flood";
+import { SNAP_REACH } from "../../game/birds/brolly";
 import { DOLLY_REACH, MAGGIE_REACH } from "../../game/birds/helpers";
 import { fogAt, seesBehind, seesTo } from "../../game/core/sight";
 import { modsFor } from "../../game/core/stats";
@@ -50,6 +52,10 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
     // All round her, and nothing to raiders.
     for (let r = Math.max(0, row - 1); r <= Math.min(rowsOf(g.level) - 1, row
       + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
+  } else if (kind === "brolly") {
+    // What she does to raiders is right in front of her, and what she does for the others is all round.
+    lane(row, col, mid + SNAP_REACH);
+    if (g.flood) for (const o of squaresRound(g, row, col, dryReach(g, { rank }))) if (!out.some((p) => p.row === o.row && p.col === o.col)) out.push(o);
   } else if (kind === "dolly") {
     // Where they come over from, in the lanes beside, and the square they are after.
     lane(row, col, col + 1);
@@ -71,6 +77,14 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
   return out;
 }
 
+/** The squares so far off, all round, where she does something for whoever is there. */
+function squaresRound(g: Game, row: number, col: number, far: number): Reached[] {
+  const out: Reached[] = [];
+  for (let r = Math.max(0, row - far); r <= Math.min(rowsOf(g.level) - 1, row + far); r++)
+    for (let c = Math.max(0, col - far); c <= Math.min(COLS - 1, col + far); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
+  return out;
+}
+
 /** The squares where a promoted bird does something for the others: heals them, hurries them, or lights the fog for them. */
 export function helpsOf(g: Game, kind: FlockId, row: number, col: number, rank: Rank): Reached[] {
   if (rank !== 2) return [];
@@ -78,7 +92,7 @@ export function helpsOf(g: Game, kind: FlockId, row: number, col: number, rank: 
   for (let r = Math.max(0, row - 1); r <= Math.min(rowsOf(g.level) - 1, row + 1); r++) for (let c = 0; c < COLS; c++) {
     const fog = c >= fogAt(g, r);
     // A mother hen does for the squares all round her, and so do banked coals. A rallying cry is heard from end to end of three lanes, and a big lantern lights them as far as they are dark.
-    if (kind === "goldie" || kind === "ember" || kind === "flo" ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });
+    if (["goldie", "ember", "flo", "brolly"].includes(kind) ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });
   }
   return out;
 }

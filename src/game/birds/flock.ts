@@ -149,11 +149,20 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     colors: { body: "#74abd0", belly: "#578fb5", wing: "#6199c0", comb: BARN, beak: CARROT, leg: CARROT, tail: "#578fb5", eye: INK },
     look: { comb: 0.6, wattle: 0.6, tail: "tuft", runner: true },
   },
+  brolly: {
+    id: "brolly", name: "Brolly", breed: "hen", role: "Shelter", size: 1,
+    tip: "Brolly keeps the squares round her dry, and shoos raiders back a step.",
+    blurb: "Has never once been caught in the rain. She can be put down in a flood, and in one she keeps the eight squares round her dry. Wet or dry, whatever walks up to her gets an umbrella in the face, and goes back a step.",
+    cost: 75, recharge: 10, hp: 220,
+    colors: { body: "#8fa6bf", belly: "#dfe6ea", wing: "#6f89a5", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#6f89a5", eye: INK },
+    look: { comb: 0.8, wattle: 0.8, tail: "tuft", wellies: LEAF },
+  },
 };
 
 /** The order they join in, which is the order of the cards. */
 export const FLOCK_ORDER: readonly FlockId[] = [
-  "goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly", "olive", "fidget",
+  "goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly",
+  "olive", "fidget", "brolly",
 ];
 
 /**

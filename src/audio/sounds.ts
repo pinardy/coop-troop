@@ -371,6 +371,29 @@ const SFX = {
     noise(c, { dur: 0.26, gain: 0.09, filter: 2600, sweepTo: 5200, type: "bandpass" });
     tone(c, { wave: "triangle", from: 1250, to: 760, dur: 0.24, gain: 0.035 });
   },
+  // The ditch: four or five bubbles, each a little higher than the last, and the odd one out of turn.
+  glug: (c) => [150, 185, 165, 230, 205, 290].forEach((f, i) => tone(c, { from: f, to: f * 1.9, at: i * 0.13 + (i % 2) * 0.03, dur: 0.09, gain: 0.13 })),
+  // The river, all at once.
+  flood: (c) => {
+    noise(c, { dur: 0.95, gain: 0.2, filter: 500, sweepTo: 2400, type: "bandpass" });
+    noise(c, { at: 0.3, dur: 0.9, gain: 0.16, filter: 1800, sweepTo: 420, type: "bandpass" });
+    [240, 190, 260].forEach((f, i) => tone(c, { from: f, to: f * 1.7, at: 0.5 + i * 0.14, dur: 0.08, gain: 0.07 }));
+  },
+  // And away down the plughole.
+  drain: (c) => {
+    noise(c, { dur: 0.6, gain: 0.08, filter: 1400, sweepTo: 300, type: "bandpass" });
+    [330, 280, 240, 200, 160].forEach((f, i) => tone(c, { from: f, to: f * 1.4, at: 0.1 + i * 0.09, dur: 0.07, gain: 0.09 }));
+  },
+  // An umbrella going up in somebody's face.
+  brolly: (c) => {
+    noise(c, { dur: 0.09, gain: 0.3, filter: 700, sweepTo: 2200, type: "bandpass" });
+    tone(c, { from: 190, to: 95, dur: 0.12, gain: 0.2 });
+    tone(c, { wave: "triangle", from: 1500, at: 0.02, dur: 0.03, gain: 0.05 });
+  },
+  rain: (c) => {
+    noise(c, { dur: 0.98, gain: 0.16, filter: 3200, type: "highpass" });
+    noise(c, { at: 0.1, dur: 0.6, gain: 0.3, filter: 260, sweepTo: 90 });
+  },
   // Fur a little too near the coals.
   singe: (c) => {
     noise(c, { dur: 0.16, gain: 0.07, filter: 4200, type: "highpass" });

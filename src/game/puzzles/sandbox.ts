@@ -13,6 +13,7 @@ import { fork } from "../core/rng";
 import { newDog } from "../nights/dog";
 import { newKit } from "../nights/tools";
 import { newHarvest } from "../nights/harvest";
+import { newFlood } from "../nights/flood";
 
 // The sandbox: somewhere to try things out. There is all the corn anybody could want and every card is always
 // ready. The ground and the raids are those of whichever night the player picks, but nobody comes until they are
@@ -127,6 +128,7 @@ export function clearSand(g: Game, all: boolean): boolean {
   g.barrow = newBarrow(g.level);
   if (g.dog) g.dog = { ...newDog(), ...(g.dog.trick && { trick: g.dog.trick }) };
   if (g.harvest) g.harvest = newHarvest(g.level, g.sand!.seed);
+  if (g.flood) g.flood = newFlood(g.level, g.sand!.seed);
   return true;
 }
 

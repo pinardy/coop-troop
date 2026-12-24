@@ -85,6 +85,8 @@ export interface Pose {
   f2y: number;
   tail: number;
   eye: Eye;
+  /** For her who has an umbrella: 0 over her shoulder, 1 held out open in front of her. */
+  brolly?: number;
 }
 
 export const REST: Pose = {
@@ -335,16 +337,20 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.lineJoin = "round";
   const hipY = -(r.hipY + p.by);
   leg(ctx, r, shadesOf(c).leg, p.bx - r.hipDX * 0.8, hipY, -r.hipDX + p.f2x, -p.f2y);
+  if (L.wellies) welly(ctx, r, mixHex(L.wellies, INK, 0.25), -r.hipDX + p.f2x, -p.f2y);
   leg(ctx, r, c.leg, p.bx + r.hipDX * 0.8, hipY, r.hipDX + p.f1x, -p.f1y);
   if (L.runner) {
     shoe(ctx, -r.hipDX + p.f2x, -p.f2y, BARN_DEEP);
     shoe(ctx, r.hipDX + p.f1x, -p.f1y, BARN);
   }
+  if (L.wellies) welly(ctx, r, L.wellies, r.hipDX + p.f1x, -p.f1y);
 
   ctx.translate(p.bx, hipY);
   ctx.rotate(p.rot);
   ctx.scale(p.sx, p.sy);
   const by = -r.bodyUp;
+  const out = p.brolly ?? 0;
+  if (L.wellies && out < 0.4) umbrella(ctx, r, -r.rx * 0.12, by, -0.42 + out * 1.8);
 
   if (L.tail !== "none") {
     ctx.save();
@@ -448,6 +454,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.fill();
   ctx.restore();
 
+  if (L.wellies && out >= 0.4) umbrella(ctx, r, r.rx * 0.35, by, -0.42 + out * 1.8);
   if (rosette) drawRosette(ctx, r.rx * CHEST, by, ROSETTE, rosette);
   ctx.restore();
 }
@@ -518,6 +525,50 @@ function headband(ctx: Ctx, R: number) {
   ctx.moveTo(-0.95 * R, -0.2 * R);
   ctx.quadraticCurveTo(-1.4 * R, 0, -1.75 * R, 0.24 * R);
   ctx.stroke();
+}
+
+/** A wellington, on whichever foot, up in the air or not. */
+function welly(ctx: Ctx, r: Rig, colour: string, x: number, y: number) {
+  const s = r.toe / 8;
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(x - 5.5 * s, y - 15 * s);
+  ctx.lineTo(x + 5 * s, y - 15 * s);
+  ctx.lineTo(x + 5 * s, y - 6 * s);
+  ctx.quadraticCurveTo(x + 13 * s, y - 6 * s, x + 13 * s, y + 1.5 * s);
+  ctx.lineTo(x - 5.5 * s, y + 1.5 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(x - 6.5 * s, y - 16.5 * s, 12.5 * s, 3 * s);
+}
+
+/** Her umbrella, open, held at a place and leaning by so much: red and cream by turns, with a scalloped edge. */
+function umbrella(ctx: Ctx, r: Rig, x: number, y: number, lean: number) {
+  const s = r.rx / 31;
+  const [wide, tall, up] = [37 * s, 23 * s, 40 * s];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(lean);
+  ctx.strokeStyle = "#6a4829";
+  ctx.lineWidth = 3 * s;
+  ctx.beginPath();
+  ctx.moveTo(0, 8 * s);
+  ctx.lineTo(0, -up - tall - 5 * s);
+  ctx.stroke();
+  // Five panels from the tip down to the edge, each bowed at the foot.
+  const at = (i: number) => -Math.cos((i / 5) * Math.PI) * wide;
+  for (let i = 0; i < 5; i++) {
+    const [a, b] = [at(i), at(i + 1)];
+    ctx.fillStyle = i % 2 ? CREAM : BARN;
+    ctx.beginPath();
+    ctx.moveTo(0, -up - tall);
+    ctx.quadraticCurveTo(a * 1.06, -up - tall * 0.86, a, -up);
+    ctx.quadraticCurveTo((a + b) / 2, -up - 6 * s, b, -up);
+    ctx.quadraticCurveTo(b * 1.06, -up - tall * 0.86, 0, -up - tall);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** Down all round her, which is what makes a chick look soft: a scalloped edge for the body to be drawn over. */
@@ -639,9 +690,12 @@ export function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: 1 |
   oval(ctx, x, y, r * 0.36, r * 0.36, CREAM);
 }
 
-/** How much smaller a standing bird has to be drawn for her hat to fit in a picture with room for `room` of the rig's units above her feet. */
+/** How far above her hip the top of an umbrella over her shoulder comes, in the rig's units, a little of the tip aside. */
+const UMBRELLA = 86;
+
+/** How much smaller a standing bird has to be drawn for her hat, or her umbrella, to fit in a picture with room for `room` of the rig's units above her feet. */
 export function hatFit(def: ChickenDef, hat: HatId | null, room: number): number {
-  if (!hat) return 1;
   const r = rigOf(def);
-  return Math.min(1, room / (r.hipY + r.bodyUp + r.headUp + r.headR * hatTop(hat, !!def.look.shell)));
+  const under = def.look.wellies ? Math.min(1, room / (r.hipY + UMBRELLA * (r.rx / 31))) : 1;
+  return hat ? Math.min(under, room / (r.hipY + r.bodyUp + r.headUp + r.headR * hatTop(hat, !!def.look.shell))) : under;
 }

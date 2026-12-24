@@ -32,6 +32,7 @@ import { wornBy } from "../figures/hats";
 import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
 import { overSigns } from "./focus";
+import { drawFloodSign } from "../yard/flood";
 import { drawColdSign } from "../yard/snow";
 import { drawTool } from "../yard/tools";
 import { drawWeatherSign } from "../yard/weather";
@@ -181,7 +182,7 @@ export class Hud {
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock));
+    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock)));
     const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
     if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);

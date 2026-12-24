@@ -23,6 +23,7 @@ export * from "./birds/powers";
 export * from "./birds/ember";
 export * from "./birds/olive";
 export * from "./birds/fidget";
+export * from "./birds/brolly";
 export * from "./birds/neighbours";
 export * from "./nights/boons";
 export * from "./nights/belt";

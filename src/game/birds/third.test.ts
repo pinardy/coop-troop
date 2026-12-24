@@ -4,7 +4,7 @@ import {
   place, rechargeOf, upgradeOf, upgradesOf, type FlockId, type Mods,
 } from "../index";
 import { QUIET, raider, run } from "../testkit";
-import { STARRED, buyBoth, buyUpgrade, canBoth, earned, flockOf, readSave, returnUpgrade, toSpend } from "../../ui/save/save";
+import { STARRED, buyBoth, buyUpgrade, canBoth, earned, flockOf, readSave, returnUpgrade, toSpend, type Save } from "../../ui/save/save";
 import { codeOf, readCode } from "../../ui/save/savecode";
 import { readNight } from "../../ui/save/resume";
 import { healthOf, priceOf, readyOf } from "../../ui/flock/Upgrade";
@@ -52,20 +52,25 @@ describe("buying the third step", () => {
     }
   });
 
-  it("cannot be had for everybody, however much has been done", () => {
+  it("is not to be had for everybody until every night is held on Hard as well, or near enough", () => {
     const all = Object.fromEntries(STARRED.map((l) => [l.id, 3])), yes = Object.fromEntries(STARRED.map((l) => [l.id, true]));
-    let s = readSave({ stars: all, feats: yes, hard: yes });
-    // Everybody who has joined by then, which is everybody there is a night to win.
-    const flock = flockOf(s);
+    const buyAll = (s: Save) => {
+      for (const k of flockOf(s)) s = buyUpgrade(s, k);
+      for (const k of flockOf(s)) s = buyBoth(s, k);
+      expect(s.upgrades).toHaveLength(flockOf(s).length);
+      expect(toSpend(s)).toBeGreaterThanOrEqual(0);
+      return s;
+    };
+    // Every star and every challenge, and still not all of them.
+    const most = readSave({ stars: all, feats: yes });
+    const flock = flockOf(most);
     expect(flock.length).toBeGreaterThanOrEqual(DEALT.length);
-    expect(earned(s)).toBeLessThan((UPGRADE_COST + BOTH_COST) * flock.length);
-    for (const k of flock) s = buyUpgrade(s, k);
-    for (const k of flock) s = buyBoth(s, k);
-    expect(s.upgrades).toHaveLength(flock.length);
-    expect(s.both.length).toBeGreaterThan(2);
-    // The harvest has stars to win and nobody new to spend them on, so it is most of them now, and still not all.
-    expect(s.both.length).toBeLessThan(flock.length);
-    expect(toSpend(s)).toBeGreaterThanOrEqual(0);
+    expect(earned(most)).toBeLessThan((UPGRADE_COST + BOTH_COST) * flock.length);
+    const both = buyAll(most).both.length;
+    expect(both).toBeGreaterThan(2);
+    expect(both).toBeLessThan(flock.length);
+    // It is what there is to show for all of it.
+    expect(buyAll(readSave({ stars: all, feats: yes, hard: yes })).both).toHaveLength(flock.length);
   });
 
   it("shows in what her card says", () => {

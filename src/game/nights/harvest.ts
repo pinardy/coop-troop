@@ -6,7 +6,7 @@ import { SPRAY } from "./tools";
 import { COLS, HZ, isPond, rowsOf, sec } from "../core/grid";
 import { seedFor } from "./plan";
 import { spoil } from "../core/doings";
-import { birdAt, isMud, toolAt, SMOULDER, isStalk, tread, fireAt, isBurning } from "../core/ground";
+import { birdAt, isFlooded, isMud, toolAt, SMOULDER, isStalk, tread, fireAt, isBurning } from "../core/ground";
 import { hurt } from "../core/yard";
 import { isBoss } from "../raiders/basics";
 import { isIce } from "./cold";
@@ -96,7 +96,8 @@ export const isDamp = (g: Game, row: number, col: number): boolean =>
 
 /** Whether a square would burn at all. */
 export const canBurn = (g: Game, row: number, col: number): boolean =>
-  row >= 0 && row < rowsOf(g.level) && col >= SAFE_COLS && col < COLS && !isMud(g, row, col) && !isPond(g.level, row) && !isIce(g, row, col) && g.barrow?.col !== col && !isDamp(g, row, col);
+  row >= 0 && row < rowsOf(g.level) && col >= SAFE_COLS && col < COLS && !isMud(g, row, col) && !isPond(g.level, row) && !isFlooded(g, row) && !isIce(g, row, col)
+  && g.barrow?.col !== col && !isDamp(g, row, col);
 
 function kindle(g: Game, h: Harvest, row: number, col: number) {
   h.fires.push({ row, col, t: 0 });
