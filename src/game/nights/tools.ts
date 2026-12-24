@@ -24,7 +24,7 @@ export interface ToolDef {
 
 export const TOOLS: Record<ToolId, ToolDef> = {
   fence: {
-    id: "fence", name: "Fence", cost: 75, hp: 200, role: "Turns raiders",
+    id: "fence", name: "Fence", cost: 50, hp: 200, role: "Turns raiders",
     tip: "Raiders on foot turn into the lane its board points to.",
     lines: ["Turns raiders on foot the way its board points.", "Tap it to turn it round. A boss walks through it."],
   },

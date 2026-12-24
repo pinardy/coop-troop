@@ -23,7 +23,8 @@ export const ROUNDS: readonly Round[] = [
   { name: "Reynard", bosses: ["reynard"], crowd: { fox: 4, weasel: 2 } },
   { name: "Badgers", bosses: [], crowd: { badger: 5, fox: 3 } },
   { name: "Bruin", bosses: ["bruin"], crowd: { fox: 4, bucket: 2 } },
-  { name: "All at once", bosses: ["reynard", "bruin"], crowd: { fox: 5, weasel: 3, bucket: 1 } },
+  { name: "Boreas", bosses: ["boreas"], crowd: { fox: 3 } },
+  { name: "All at once", bosses: ["reynard", "bruin"], crowd: { fox: 2 } },
 ];
 
 /** Seconds into a round that the first boss comes, and between one and the next, and over how long the crowd is spread. */
@@ -35,7 +36,7 @@ const everyone = ROUNDS.flatMap((r) => [...(Object.keys(r.crowd) as RaiderId[]),
 
 export const RUSH: Level = {
   id: RUSH_ID, name: "Boss rush", line: "The big ones, one after another, and a clock running. See one off and the next sets out.", time: "night",
-  startCorn: 800, sky: 4, lull: 60, gap: 130, waves: ROUNDS.length, from: 0, to: 0, bigEvery: 1,
+  startCorn: 1000, sky: 3, lull: 60, gap: 130, waves: ROUNDS.length, from: 0, to: 0, bigEvery: 1,
   pool: Object.fromEntries(everyone.map((k) => [k, [1, 0]])) as Level["pool"],
   terrain: { mud: [[1, 6], [3, 6]] }, rush: true,
 };

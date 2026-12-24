@@ -73,7 +73,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
   },
   boreas: {
     id: "boreas", name: "Boreas", blurb: "The white wolf, and the winter comes with him. Every so often he stops, puts his head back and howls: whoever is near him runs, and more come over the fence. Rusty's crow spoils it, so does a Pepper while his head is going back, and a Tom in front of him cuts it short.",
-    hp: 10500, armor: 0, speed: 0.115, bite: 80, biteEvery: 0.5, weight: 0, give: 0.3,
+    hp: 9000, armor: 0, speed: 0.115, bite: 80, biteEvery: 0.5, weight: 0, give: 0.3,
   },
 };
 

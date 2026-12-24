@@ -145,7 +145,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   if (packing && tools && onTool) return <ToolSheet game={game} on={tools} onToggle={onTool} onDone={() => setPacking(false)} />;
   const chip = tools && <ToolChip on={tools} onOpen={() => setPacking(true)} />;
   return (
-    <Sheet label={level.name} className={picking ? "sheet brief wide" : "sheet brief"}>
+    <Sheet label={level.name} className={!picking ? "sheet brief" : (level.given ?? flock).length > 12 ? "sheet brief wide many" : "sheet brief wide"}>
       <div className="brief-main">
         <p className="eyebrow">{eyebrowOf(about)}</p>
         <h2>{level.name}</h2>
