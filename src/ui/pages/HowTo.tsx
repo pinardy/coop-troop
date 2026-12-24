@@ -4,6 +4,7 @@ import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../pal
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { STILL, drawRaider } from "../../render/figures/critters";
 import { drawBolt } from "../../render/hud/power";
+import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
@@ -297,6 +298,11 @@ const MORE: [string, string, Draw][] = [
     hen(ctx, "rusty", 32, 92, 0.6);
     hen(ctx, "henrietta", 68, 95, 0.6);
   }],
+  ["Joint moves", "With two: answer a power with a power inside six seconds. Tap their corn to give 25.", (ctx) => {
+    hen(ctx, "tom", 24, 94, 0.42);
+    hen(ctx, "henrietta", 77, 94, 0.52);
+    drawJoint(ctx, 50, 30, 27);
+  }],
   ["Leaving", "The night waits on the title, until you start another.", (ctx) => {
     ctx.fillStyle = BARN;
     roundRect(ctx, 6, 8, 88, 88, 14);
@@ -353,6 +359,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Pause", "The bars", "", <Key>P</Key>],
   ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],
   ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
+  ["Two players: give corn", "Tap theirs, or hold it", "", <Key>C</Key>],
 ];
 
 const TABS = ["Basics", "More", "Neighbours", "Controls"] as const;

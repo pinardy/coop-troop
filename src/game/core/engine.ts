@@ -27,6 +27,7 @@ import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
 import { biteOn, cobValue, costOf, modsFor, rechargeOf, withNeighbours, type Mods } from "./stats";
 import { stormStep } from "../nights/storm";
 import { atTool, newKit, shooTool, spook, takesTools, toolStep, trample } from "../nights/tools";
+import { newTeam, teamStep, teamsUp } from "../together/team";
 import { credit, litBy, throwerOf, type Doer } from "./doings";
 import { putDown, spoil } from "./undo";
 import { pitch, versusStep } from "../together/versus";
@@ -108,6 +109,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (rush) g.rush = rush;
   if (level.sandbox) openSand(g);
   if (takesTools(level)) g.kit = newKit();
+  if (teamsUp(level)) g.team = newTeam();
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -800,6 +802,7 @@ export function step(g: Game) {
   drops(g);
   sweep(g);
   if (g.kit) toolStep(g);
+  if (g.team) teamStep(g.team);
   if (g.nests) return denStep(g);
   if (g.vs) return versusStep(g);
   if (g.sand) return;

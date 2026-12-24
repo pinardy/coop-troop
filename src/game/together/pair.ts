@@ -12,6 +12,7 @@ import { doPower } from "../birds/powers";
 import { crack, send } from "../puzzles/puzzles";
 import { clearSand, letIn, pickWave } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
+import { give } from "./team";
 import { raid, vsMay } from "./versus";
 
 // Everything a player can do to a yard, as plain data, and what it takes for two of them to do it to the same
@@ -34,6 +35,7 @@ export type Act =
   | { k: "send"; raider: RaiderId; row: number; col: number }
   | { k: "wheel"; row: number }
   | { k: "boon"; id: BoonId }
+  | { k: "give"; n: number }
   | { k: "wave"; n: number }
   | { k: "clear"; all: boolean };
 
@@ -85,6 +87,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
       case "boon": return takeBoon(g, a.id);
+      case "give": return give(g, a.n);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);
       default: return false;

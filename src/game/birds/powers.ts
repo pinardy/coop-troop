@@ -7,6 +7,7 @@ import { THROWS, birdAt, dropCorn, loose, wake } from "../core/yard";
 import { inBarrow, rolling } from "../nights/barrow";
 import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../nights/levels";
 import { isStill } from "../puzzles/stand";
+import { usedPower } from "../together/team";
 import { RAIDERS } from "../raiders/raiders";
 import { isHidden } from "../raiders/winter";
 import { SPARKS, burn } from "./ember";
@@ -179,6 +180,7 @@ export function doPower(g: Game, row: number, col: number): boolean {
       break;
     // Henrietta, Pip and Maggie throw theirs one at a time: see powerStep.
   }
+  usedPower(g, b);
   return true;
 }
 

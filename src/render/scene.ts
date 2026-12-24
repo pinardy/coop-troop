@@ -9,6 +9,7 @@ import { WET_TICKS } from "../game/nights/storm";
 import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
 import { POP_LIES } from "../game/nights/popcorn";
 import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
+import { JOINTS } from "../game/together/team";
 import { POWERS } from "../game/birds/powers";
 import { wayFrom, whyNotTool } from "../game/nights/tools";
 import { TIN } from "../game/birds/helpers";
@@ -137,7 +138,7 @@ const PAIL = 40;
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe";
+  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "gift" | "call" | "joint";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -384,6 +385,15 @@ export class Stage {
         case "powerUp":
           P.stars(x - 34, y - 64, GOLD, 4);
           cues.push("ready");
+          break;
+        case "give":
+        case "call":
+          cues.push(...this.hud.team.hear(e, g, l, P));
+          break;
+        case "joint":
+          cues.push(...this.hud.team.hear(e, g, l, P));
+          this.say(`${JOINTS[e.joint].name}!`);
+          if (e.joint === "volley" || e.joint === "chorus") this.jolt(6);
           break;
         case "hatch":
           P.shards(x, y - 30, [CREAM, CREAM_DEEP], 12, 4);
@@ -668,6 +678,7 @@ export class Stage {
     if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * FLOCK[b.kind].size);
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
+    if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
     if (ui.focus) drawFocus(ctx, g, l, ui.focus);
 
@@ -691,6 +702,7 @@ export class Stage {
       const ty = l.corn.y + l.corn.h / 2;
       drawCorn(ctx, f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(u * Math.PI) * 40, 19 - u * 5, -0.5 + u * 3);
     }
+    if (ui.hud && g.team) this.hud.team.flying(ctx, l);
   }
 
   private shot(ctx: Ctx, l: Layout, s: Shot, y: number, tick: number) {

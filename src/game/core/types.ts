@@ -4,6 +4,7 @@ import type { HandicapId } from "../nights/handicaps";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { TwistId } from "../nights/twists";
+import type { JointId, Team } from "../together/team";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -507,6 +508,9 @@ export type GameEvent =
   | { type: "lure"; row: number; x: number; from: number }
   | { type: "power"; row: number; col: number; kind: FlockId }
   | { type: "powerUp"; row: number; col: number }
+  | { type: "give"; who: Who; n: number }
+  | { type: "call"; who: Who; row: number; col: number }
+  | { type: "joint"; joint: JointId; row: number; col: number; with: { row: number; col: number } }
   | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }
   | { type: "send"; row: number; x: number; kind: RaiderId }
   | { type: "nest"; row: number }
@@ -589,6 +593,8 @@ export interface Game {
   /** With two playing: whose corn and cards `corn` and `recharge` are just now, and the other's. See pair.ts. */
   who: Who;
   mate: Purse | null;
+  /** Only with two holding the coop together: what they do between them. See team.ts. */
+  team?: Team;
   /** Only on a versus night: see versus.ts. */
   vs?: Versus;
   /** Only in the sandbox: see sandbox.ts. */

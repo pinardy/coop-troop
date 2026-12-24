@@ -40,5 +40,6 @@ export * from "./nights/crossing";
 export * from "./nights/rush";
 export * from "./together/lockstep";
 export * from "./together/versus";
+export * from "./together/team";
 export * from "./guide/tutorial";
 export { botStep, pickLoadout, type BotOptions } from "./core/bot";

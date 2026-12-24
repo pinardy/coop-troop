@@ -1,5 +1,5 @@
 import {
-  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS,
+  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS,
   whyNot, whyNotGild, whyNotLet, whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
@@ -70,6 +70,9 @@ const READ = 6000;
 const LINGER = 3500;
 /** A second tap on Undo in this time is a stutter, and not a tap on the Shoo that has taken its place. */
 const STUTTER = 450;
+/** How long the plate with the other's corn on it is held before more goes over, and how often it does after that. */
+const HOLD_ON = 450;
+const POUR = 260;
 /** How often corn is asked for with two playing: it takes a moment to go, and one asking is enough. */
 const ASK = 90;
 
@@ -173,6 +176,18 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     }
     return does({ k: "corn", x, y, r });
   };
+  /** Hands the other player some corn. Says whether there was enough to. */
+  const giveCorn = (): boolean => {
+    if (yard.g.corn < GIFT) {
+      tell(`You need ${GIFT} corn to give any.`);
+      play("guard");
+      return false;
+    }
+    play("tap");
+    return does({ k: "give", n: GIFT });
+  };
+  /** Goes on handing it over for as long as the finger stays down. */
+  const pour = (press: Press, wait: number) => setTimeout(() => pressed === press && yard.phase === "play" && giveCorn() && pour(press, POUR), wait);
   /** Takes back the last chicken, if there is still time. Says whether that dealt with the tap. */
   const takeBack = (): boolean => {
     const now = performance.now();
@@ -380,6 +395,10 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (over(l.shoo, 4) && !g.nests && !raiding()) {
       if (ui.shooing || !takeBack()) take("shooing");
     } else if (l.look && over(l.look, 4)) takeFlag();
+    // Unless it was for a cob that has come down at the very edge of the grass.
+    else if (l.give && over(l.give, 0) && !cornNear(g, ...onGrass(press), 0.3)) {
+      if (giveCorn()) pour(press, HOLD_ON);
+    }
     else {
       const card = cardAt(g, l, ui, press.x, press.y);
       // Between two cards on a belt there is still only the belt.
@@ -590,6 +609,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (k === "z") takeBack();
     else if (k === "g" && g.gold > 0) take("gilding");
     else if (k === "l" && ui.looks) takeFlag();
+    else if (k === "c" && yard.layout.give) giveCorn();
     else if (k === "f") changeSpeed();
     else if (k === "u" || k === "i") {
       const f = ui.selected || ui.tool || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer, true));

@@ -29,6 +29,7 @@ import { drawTool } from "../yard/tools";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
 import { drawCorn, drawGoldCob, drawStar, fillRound, oval, roundRect } from "../yard/things";
+import { TeamView } from "./team";
 import { Tray } from "./tray";
 
 // Everything over the yard that is not in it: the tray along the top with its cards and buttons, who is coming,
@@ -76,6 +77,7 @@ export class Hud {
   private ahead = new Ahead();
   private held = new BoonRow();
   private details = new DetailView();
+  readonly team = new TeamView();
   /** How swollen the corn is, from 1 down to 0. */
   private pulse = 0;
   /** A card that was tapped and could not be used: which, and for how much longer it shakes its head. */
@@ -92,6 +94,7 @@ export class Hud {
 
   step() {
     this.pulse = Math.max(0, this.pulse - 0.08);
+    this.team.step();
     if (this.nope && --this.nope.t <= 0) this.nope = null;
   }
 
@@ -153,11 +156,14 @@ export class Hud {
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);
-    byTheBar(ctx, g, nameOf(g, ui), l.meter.x - 14, l.meter.y + l.meter.h - 1, "right");
+    // The plate with the other's corn stands where the name does, which then goes under the bar.
+    byTheBar(ctx, g, nameOf(g, ui, l), l.give ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (l.give ? 22 : -1), "right");
+    if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
     const from = drawColdSign(ctx, g, l, clock);
-    advice(ctx, g, l, ui, still ? l.sw : this.coming.draw(ctx, g, l, k), from);
+    const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
+    if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
   }
 }
@@ -481,10 +487,10 @@ function nightBar(ctx: Ctx, g: Game, l: Layout) {
 }
 
 /** What the night is called, and, with two playing, what the other one has in the store. */
-function nameOf(g: Game, ui: Ui): string {
+function nameOf(g: Game, ui: Ui, l: Layout): string {
   const { level } = g;
   const name = nightLabel(level);
-  if (ui.pal && g.mate) return `${name} · ${ui.pal} has ${g.mate.corn}`;
+  if (ui.pal && g.mate && !l.give) return `${name} · ${ui.pal} has ${g.mate.corn}`;
   if (level.easy) return `${name}, easy`;
   if (level.rush) return ui.best ? `${name}, best ${clockWords(ui.best)}` : name;
   // The rest have no bales because of what they are, and not because anyone asked for it harder.
