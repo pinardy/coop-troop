@@ -55,8 +55,8 @@ describe("what a bird would reach", () => {
     expect(lit.some((o) => o.row === 0 || o.row === 4)).toBe(false);
   });
 
-  // The four whose promotion changes who she reaches. Dot's changes who the rest can.
-  for (const [name, terrain] of [["on a clear night", undefined], ["in fog", FOG]] as const) for (const [kind, rank] of [["rusty", 1], ["rusty", 2], ["duke", 1], ["pip", 1], ["pip", 2], ["dot", 2]] as const) {
+  // The five whose promotion changes who she reaches. Dot's changes who the rest can.
+  for (const [name, terrain] of [["on a clear night", undefined], ["in fog", FOG]] as const) for (const [kind, rank] of [["rusty", 1], ["rusty", 2], ["duke", 1], ["pip", 1], ["pip", 2], ["dot", 2], ["ember", 1], ["ember", 2]] as const) {
     it(`${FLOCK[kind].name} promoted the ${rank === 1 ? "first" : "second"} way, ${name}: the same again`, () => {
       for (const [row, col] of [[2, 1], [0, 4], [4, 6]]) {
         const lit = reachOf(yard({ terrain }), kind, row, col, rank);

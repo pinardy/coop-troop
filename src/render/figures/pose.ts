@@ -74,6 +74,13 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Po
         return { ...base, rot: -0.12 + 0.3 * (1 - k), hx: 2 + 5 * (1 - k), wing: 2.6 - 2.2 * (1 - k), wingExt: 1.3, beak: k * 0.6, eye: "angry" };
       }
       return base;
+    case "ember":
+      if (b.act < 24) {
+        // Fanning the coals: the wing goes, and she leans over them.
+        const k = Math.sin((b.act / 24) * Math.PI);
+        return { ...base, rot: 0.12 * k, hx: 2 + 4 * k, hy: base.hy - 2 * k, wing: -0.2 + Math.abs(Math.sin(b.act * 0.55)) * 1.3, wingExt: 1.1, eye: "angry" };
+      }
+      return base;
     default:
       if (b.act < 16) {
         // The throw: the head whips forward.

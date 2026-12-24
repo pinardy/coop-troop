@@ -28,6 +28,8 @@ export interface Look {
   shell?: boolean;
   /** A lantern hanging from her beak. */
   lantern?: boolean;
+  /** A little brazier of coals hanging from her beak. */
+  brazier?: boolean;
 }
 
 /** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
@@ -39,7 +41,7 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot";
+export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "reynard" | "bruin" | "boreas";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** What can be picked in the endless night: see boons.ts. */
@@ -119,6 +121,8 @@ export interface Bird {
   did: Doings;
   /** Ticks until her power is ready, once she is promoted: see powers.ts. */
   power: number;
+  /** Ember: ticks left of the bonfire a golden cob makes, which warms the whole yard. */
+  blaze?: number;
 }
 
 export interface Raider {
@@ -146,6 +150,10 @@ export interface Raider {
   /** Cells it still has to be shoved back, and ticks it then stands blinking. */
   push: number;
   daze: number;
+  /** On ice: squares it still has to slide forward, whether the shove it is in the middle of has been made longer yet, and how many have been. See cold.ts. */
+  slip?: number;
+  skid?: boolean;
+  slid?: number;
   /** Crows it has heard. Each moves it less than the last. */
   heard: number;
   /** A mole still under the grass: nothing thrown can touch it. */
@@ -461,6 +469,9 @@ export type GameEvent =
   | { type: "leaf"; row: number; x: number; kind: RaiderId }
   | { type: "howl"; row: number; x: number; short: boolean }
   | { type: "hush"; row: number; x: number }
+  | { type: "slide"; row: number; x: number; back: boolean }
+  | { type: "snap"; what: "coming" | "on" | "over" }
+  | { type: "singe"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

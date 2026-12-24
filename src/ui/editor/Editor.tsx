@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { COLS, FLOCK, FLOCK_ORDER, LOADOUT, RAIDERS, ROAD, ROWS, newGame, type FlockId, type RaiderId } from "../../game";
+import { COLS, FLOCK, LOADOUT, RAIDERS, ROAD, ROWS, newGame, type FlockId, type RaiderId, DEALT } from "../../game";
 import { startMusic } from "../../audio/music";
 import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
 import { CELL, cellAt, makeLayout, type Layout } from "../../render/layout";
@@ -652,7 +652,7 @@ function EditYard({ yard, save, flock, onChange, onTry, onBack }: { yard: Kept; 
               </button>
               <p className="fine yard-tip one" role="status">{sketch.deal.length ? `Dealt these ${sketch.deal.length}, and no others. Six at most.` : "Any six the player likes. Tap to deal them instead."}</p>
               <div className="yard-tiles six">
-                {FLOCK_ORDER.map((k) => {
+                {DEALT.map((k) => {
                   const on = sketch.deal.includes(k);
                   const met = flock.includes(k) || on;
                   return (

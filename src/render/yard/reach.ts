@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, Rank } from "../../game/core/types";
 import { COLS, ROWS } from "../../game/nights/levels";
 import { BOOT_REACH, PEPPER_REACH, RUSTY_REACH, THROWS } from "../../game/core/engine";
+import { EMBER_REACH } from "../../game/nights/cold";
 import { fogAt, seesTo } from "../../game/core/sight";
 import { modsFor } from "../../game/core/stats";
 import { CELL, type Layout } from "../layout";
@@ -38,6 +39,9 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
   };
   if (kind === "pepper") {
     for (const r of [row, row - 1, row + 1]) lane(r, mid - PEPPER_REACH - reach, mid + PEPPER_REACH + reach);
+  } else if (kind === "ember") {
+    const far = EMBER_REACH + reach;
+    for (let r = row - far; r <= row + far; r++) lane(r, col - far, col + 1 + far);
   } else if (kind === "rusty") {
     for (const r of [row, row - 1, row + 1]) lane(r, col + 0.1, mid + RUSTY_REACH + reach);
   } else if (THROWS[kind]) {
@@ -58,8 +62,8 @@ export function helpsOf(g: Game, kind: FlockId, row: number, col: number, rank: 
   const out: Reached[] = [];
   for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) for (let c = 0; c < COLS; c++) {
     const fog = c >= fogAt(g, r);
-    // A mother hen does for the squares all round her. A rallying cry is heard from end to end of three lanes, and a big lantern lights them as far as they are dark.
-    if (kind === "goldie" ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });
+    // A mother hen does for the squares all round her, and so do banked coals. A rallying cry is heard from end to end of three lanes, and a big lantern lights them as far as they are dark.
+    if (kind === "goldie" || kind === "ember" ? Math.abs(c - col) <= 1 : kind === "rusty" || (kind === "dot" && fog)) out.push({ row: r, col: c, strength: 1, fog, aid: true });
   }
   return out;
 }

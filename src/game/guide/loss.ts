@@ -3,7 +3,7 @@ import { inBarrow } from "../nights/barrow";
 import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/bosses";
 import { rebuildPrice } from "../birds/grow";
-import { ROWS, isPond } from "../nights/levels";
+import { ROWS, isWater } from "../nights/levels";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS } from "../core/yard";
@@ -97,7 +97,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (waiting >= 2) return `There were ${waiting} chickens still waiting on the belt. Set them down before cracking any more.`;
     return "Crack the furthest out first, and in a lane with something in it that throws.";
   }
-  if (never && isPond(g.level, row)) {
+  if (never && isWater(g.level, row)) {
     if (has("puddles")) return "There was no Puddles in the flooded lane, and nobody else can stand on water.";
     // Some yards deal the cards, and it is no use asking for others.
     return `Only Puddles can stand in the flooded lane${g.level.given ? ", and she was not among the cards dealt." : ". Take her next time."}`;

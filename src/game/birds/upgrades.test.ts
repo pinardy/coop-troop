@@ -66,12 +66,14 @@ describe("what there is to spend", () => {
   it("is enough in the end for one each for the whole flock, and then for both for some of them, until there is nothing to offer", () => {
     const all = Object.fromEntries([...LEVELS.map((l) => l.id), 101, 102].map((id) => [id, 3]));
     let s = readSave({ stars: all, feats: Object.fromEntries(LEVELS.map((l) => [l.id, true])) });
-    for (const k of FLOCK_ORDER) s = buyUpgrade(s, k);
-    expect(s.upgrades).toHaveLength(FLOCK_ORDER.length);
+    // Everyone who joins on those nights.
+    const flock = flockOf(s);
+    for (const k of flock) s = buyUpgrade(s, k);
+    expect(s.upgrades).toHaveLength(flock.length);
     expect(toSpend(s)).toBeGreaterThanOrEqual(0);
     expect(canUpgradeAny(s)).toBe(true);
-    for (const k of FLOCK_ORDER) s = buyBoth(s, k);
-    expect(s.both.length).toBeLessThan(FLOCK_ORDER.length);
+    for (const k of flock) s = buyBoth(s, k);
+    expect(s.both.length).toBeLessThan(flock.length);
     expect(canUpgradeAny(s)).toBe(false);
   });
 });

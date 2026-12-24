@@ -1,5 +1,5 @@
 import type { Challenge, FlockId, Level, RaiderId, Spawn, Terrain, Wave } from "../core/types";
-import { FLOCK, FLOCK_ORDER, LOADOUT } from "../birds/flock";
+import { DEALT, FLOCK, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { RAIDERS } from "../raiders/raiders";
 import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
@@ -73,8 +73,7 @@ export const LEVELS: readonly Level[] = [
     id: 10, name: "Everything with teeth", line: "Hold until sunrise and the yard is yours. Bruin comes last.", time: "night",
     startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 12, from: 2, to: 24, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.5, 0.1], weasel: [0.45, 0.1], magpie: [0.15, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.25, 0.2], wolf: [0.06, 0.6] }, meet: "bruin",
-    terrain: { fog: 6, mud: [[0, 4], [4, 4], [2, 5]] }, boss: "bruin", challenge: { kind: "maxBirds", n: 42 },
-    // joins: ember
+    terrain: { fog: 6, mud: [[0, 4], [4, 4], [2, 5]] }, boss: "bruin", challenge: { kind: "maxBirds", n: 42 }, unlock: "ember",
   },
 ];
 
@@ -93,35 +92,29 @@ export const WINTER: readonly Level[] = [
   {
     id: 12, name: "Thin ice", line: "The puddles have frozen where they lay. Whatever sets foot on one keeps going.", time: "day",
     startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 25, bigEvery: 4,
-    // raider: stoat: [0.4, 0.2], and meet: "stoat"
-    pool: { fox: [1, 0], bucket: [0.35, 0.1], weasel: [0.35, 0.1], magpie: [0.15, 0.1], badger: [0.35, 0.25], mole: [0.2, 0.3] },
+    pool: { fox: [1, 0], bucket: [0.35, 0.1], weasel: [0.35, 0.1], magpie: [0.15, 0.1], badger: [0.35, 0.25], mole: [0.2, 0.3], stoat: [0.35, 0.15] }, meet: "stoat",
     terrain: { ice: [[0, 5], [1, 3], [2, 6], [3, 4], [4, 6]] }, cold: { every: 45, lasts: 7 }, challenge: { kind: "without", birds: ["pepper"] },
     // joins: maggie
   },
   {
     id: 13, name: "Skating on it", line: "The pond has frozen from end to end. It will bear a chicken now, and anything else that cares to cross.", time: "dusk",
     startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 23, bigEvery: 4,
-    // raider: sledge: [0.25, 0.25], and meet: "sledge"
-    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.35, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], coat: [0.15, 0.4] },
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.35, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], coat: [0.15, 0.4], sledge: [0.25, 0.25] }, meet: "sledge",
     terrain: { pond: [2], frozen: true }, cold: { every: 40, lasts: 8 }, challenge: { kind: "maxBirds", n: 34 },
     // joins: dolly
   },
   {
     id: 14, name: "Dark by teatime", line: "The shortest day there is. Ice on the grass, ice on the pond, and fog over the lot of it.", time: "night",
-    startCorn: 250, sky: 13, lull: 28, gap: 26, waves: 12, from: 1.5, to: 19, bigEvery: 4,
-    // raiders: stoat: [0.3, 0.15] and sledge: [0.2, 0.3]
-    // tuning: this is set for a pond only Puddles can stand on. Once ice bears the rest, `to` wants to be 22 or 23.
-    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], wolf: [0.06, 0.6] },
+    startCorn: 250, sky: 13, lull: 28, gap: 26, waves: 12, from: 1.5, to: 23, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], wolf: [0.06, 0.6], stoat: [0.3, 0.15], sledge: [0.2, 0.3] },
     terrain: { fog: 6, pond: [3], frozen: true, ice: [[0, 4], [1, 6], [4, 5]] }, cold: { every: 34, lasts: 9 }, challenge: { kind: "without", birds: ["dot"] },
   },
   {
     id: 15, name: "The white wolf", line: "Something out there howls, and everything else goes quiet. It comes last.", time: "night",
     startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 13, from: 2, to: 25, bigEvery: 4,
-    // raiders: stoat: [0.3, 0.1] and sledge: [0.2, 0.2]
-    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], wolf: [0.06, 0.6] },
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], wolf: [0.06, 0.6], stoat: [0.3, 0.1], sledge: [0.2, 0.2] }, meet: "boreas",
     terrain: { fog: 6, ice: [[0, 5], [2, 4], [4, 5]] }, cold: { every: 30, lasts: 9 },
-    // boss: "boreas", and meet: "boreas"
-    boss: "bruin", challenge: { kind: "maxBirds", n: 42 },
+    boss: "boreas", challenge: { kind: "maxBirds", n: 42 },
   },
 ];
 /** Every night that goes by a number, in order. */
@@ -194,7 +187,7 @@ export function dealtLevel(key: string): Level {
   if (terrain.pond) given.push("puddles");
   if (pool.mole) given.push(next(box) < 0.5 ? "rusty" : "shelly");
   const called = given.length;
-  const rest = FLOCK_ORDER.filter((k) => !given.includes(k) && k !== "henrietta" && k !== "pip" && k !== "dot");
+  const rest = DEALT.filter((k) => !given.includes(k) && k !== "henrietta" && k !== "pip" && k !== "dot");
   while (given.length < LOADOUT) given.push(rest.splice(Math.floor(next(box) * rest.length), 1)[0]);
   const to = 11 + Math.floor(next(box) * 3);
   // On half the foggy days Dot takes the place of one of those drawn by lot. This is drawn for last, so nothing else about the yard depends on it.
@@ -258,6 +251,8 @@ export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;
 
 export const isPond = (level: Level, row: number) => !!level.terrain?.pond?.includes(row);
+/** A pond that has not frozen over, which only Puddles can stand on. */
+export const isWater = (level: Level, row: number) => isPond(level, row) && !level.terrain!.frozen;
 /** Where fog starts in a lane that has none: past the end of it. */
 export const NOWHERE = 99;
 /** The first column in the fog, or NOWHERE. */

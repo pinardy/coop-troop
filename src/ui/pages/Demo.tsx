@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { FLOCK_ORDER, HZ, LEVELS, botStep, newGame, pickLoadout, step, type FlockId, type Game } from "../../game";
+import { FLOCK_ORDER, HZ, LEVELS, botStep, isCold, newGame, pickLoadout, step, type FlockId, type Game } from "../../game";
 import { buildBackdrop } from "../../render/yard/field";
 import { makeLayout } from "../../render/layout";
 import { Stage, type Ui } from "../../render/scene";
@@ -34,7 +34,7 @@ export function Demo() {
     const layout = makeLayout(Math.max(1, w), Math.max(1, h), 0);
     let stage = new Stage();
     let { g, cards } = night.current;
-    const paint = () => buildBackdrop(layout, g.level.time, sharp, g.level.terrain);
+    const paint = () => buildBackdrop(layout, g.level.time, sharp, g.level.terrain, false, isCold(g.level));
     let backdrop = paint();
     let raf = 0;
     let last = performance.now();

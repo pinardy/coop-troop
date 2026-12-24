@@ -1,5 +1,5 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing,
   type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -86,10 +86,24 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     if (ui.focus) return "";
     return g.birds.length ? "Press Go when the yard is set out. Until then Shoo gives back every cob." : "That is all the corn there is. The boards by the hedge show who is coming.";
   }
+  if (playing && !ui.focus && g.level.cold) {
+    const line = coldWords(g, ui.flock);
+    if (line) return line;
+  }
   if (playing && g.level.id < 5 && g.drops.some((d) => d.pop)) return "Popcorn! Tap it before it goes off.";
   if (g.gold > 0 && lesson.gold) return "Tap the golden cob, then a chicken to give it to.";
   if (g.belt && !g.level.eggs && g.tally.placed === 0) return "Tap a card on the belt, then a square.";
   return playing && g.level.id === 1 ? firstNight(g) : "";
+}
+
+/** What a cold snap that is on its way or on means for whoever is out, or "" between two of them. */
+function coldWords(g: Game, hand: readonly FlockId[]): string {
+  const on = isSnap(g);
+  if (!on && !snapComing(g)) return "";
+  const n = g.birds.filter((b) => (on ? isShivering(g, b) : feelsCold(b) && !isWarm(g, b.row, b.col))).length;
+  if (!n) return "";
+  const who = `${n} ${n === 1 ? "chicken" : "chickens"}`;
+  return on ? `${who} cold, and a third slower.${hand.includes("ember") ? " They are warm beside Ember." : ""}` : `A cold snap is coming. It will slow ${who}.`;
 }
 
 const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
@@ -135,10 +149,13 @@ function firstNight(g: Game): string {
 export function groundNotes(level: Level): string[] {
   const t = level.terrain ?? {};
   const notes: string[] = [];
-  if (t.pond?.length) notes.push(`${t.pond.length > 1 ? "Flooded lanes" : "A flooded lane"}: only Puddles can go on water.`);
+  if (t.pond?.length && t.frozen) notes.push(`${t.pond.length > 1 ? "Frozen ponds" : "A frozen pond"}: any chicken can stand on it, and it is ice from end to end.`);
+  else if (t.pond?.length) notes.push(`${t.pond.length > 1 ? "Flooded lanes" : "A flooded lane"}: only Puddles can go on water.`);
   if (level.stand) notes.push("Nothing moves until you press Go. No corn falls, there are no bales, and the raids are the same every time.");
   if (level.belt && !level.eggs) notes.push("Every card is free. Send a wave early and the next card comes at once.");
   if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");
+  if (t.ice?.length || (t.frozen && t.pond?.length)) notes.push("Ice: a raider that steps on to it slides a square, past anyone standing there. One shoved over it slides back a square further.");
+  if (level.cold) notes.push("Cold snaps: while one is on, chickens who throw or scratch are a third slower, unless Ember is beside them.");
   if (t.mud?.length) notes.push("Mud: no chicken stands in it, and raiders wade.");
   if (t.cross?.length) notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");

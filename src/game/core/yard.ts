@@ -1,6 +1,6 @@
 import type { Bale, Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, ShotKind } from "./types";
 import { BRUIN, REYNARD } from "../raiders/bosses";
-import { COLS, ROWS, isPond, sec, toughness } from "../nights/levels";
+import { COLS, ROWS, isWater, sec, toughness } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { NEWT } from "../raiders/tricks";
@@ -47,7 +47,7 @@ export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" 
   if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
   if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
   if (isMud(g, row, col)) return "mud";
-  if (isPond(g.level, row) && kind !== "puddles") return "water";
+  if (isWater(g.level, row) && kind !== "puddles") return "water";
   if (birdAt(g, row, col)) return "taken";
   if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";
   return "";

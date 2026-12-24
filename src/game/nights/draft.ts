@@ -1,5 +1,5 @@
 import type { BoonId, Draft, FlockId, Game, Level, RaiderId, Terrain } from "../core/types";
-import { FLOCK_ORDER, LOADOUT } from "../birds/flock";
+import { DEALT, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { fork, next } from "../core/rng";
 import { BOONS } from "./boons";
 import { ROWS } from "./levels";
@@ -142,7 +142,7 @@ export const draftBoonLine = (d: Draft, id: BoonId): string =>
 export function draftOffer(d: Draft): DraftPick[] {
   const box = boxFor(d, 2);
   const draw = <T>(from: T[]) => from.splice(Math.floor(next(box) * from.length), 1)[0];
-  const birds = d.birds.length < LOADOUT ? FLOCK_ORDER.filter((k) => !d.birds.includes(k)) : [];
+  const birds = d.birds.length < LOADOUT ? DEALT.filter((k) => !d.birds.includes(k)) : [];
   const boons = DRAFT_BOONS.filter((id) => draftBoonUseful(d, id));
   const two = next(box) < TWO_BIRDS;
   const want = Math.min(birds.length, Math.max(two ? 2 : 1, CHOICE - boons.length));

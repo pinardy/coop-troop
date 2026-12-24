@@ -56,6 +56,7 @@ function helpWords(g: Game, kind: FlockId, n: number): string {
     case "rusty": return some(n, "shove", "shoves");
     case "clover": return `slowed ${count(n)}`;
     case "dot": return fogFrom(g.level) < NOWHERE ? some(n, "throw lit", "throws lit") : `${count(n)} brought down`;
+    case "ember": return some(n, "throw kept warm", "throws kept warm");
     default: return "";
   }
 }

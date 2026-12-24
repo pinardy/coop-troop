@@ -1,6 +1,6 @@
 import { BAR_H, type Layout } from "../layout";
 
-// The tray in the sandbox. The whole flock is on it at once, twelve cards and not six, so everything else on it
+// The tray in the sandbox. The whole flock is on it at once, and not six cards, so everything else on it
 // gives way: the store, which only has to say that it is bottomless, and "Send them", which is under the yard with
 // the rest of what there is to do there (see ui/sandbox). On a wide screen the cards are as big as ever.
 

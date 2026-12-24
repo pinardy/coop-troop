@@ -4,7 +4,7 @@ import {
   place, rechargeOf, upgradeOf, upgradesOf, type FlockId, type Mods,
 } from "../index";
 import { QUIET, raider, run } from "../testkit";
-import { STARRED, buyBoth, buyUpgrade, canBoth, earned, readSave, returnUpgrade, toSpend } from "../../ui/save/save";
+import { STARRED, buyBoth, buyUpgrade, canBoth, earned, flockOf, readSave, returnUpgrade, toSpend } from "../../ui/save/save";
 import { codeOf, readCode } from "../../ui/save/savecode";
 import { readNight } from "../../ui/save/resume";
 import { healthOf, priceOf, readyOf } from "../../ui/flock/Upgrade";
@@ -55,12 +55,13 @@ describe("buying the third step", () => {
   it("cannot be had for everybody, however much has been done", () => {
     const all = Object.fromEntries(STARRED.map((l) => [l.id, 3])), yes = Object.fromEntries(STARRED.map((l) => [l.id, true]));
     let s = readSave({ stars: all, feats: yes, hard: yes });
-    expect(earned(s)).toBeLessThan((UPGRADE_COST + BOTH_COST) * FLOCK_ORDER.length);
-    for (const k of FLOCK_ORDER) s = buyUpgrade(s, k);
-    for (const k of FLOCK_ORDER) s = buyBoth(s, k);
-    expect(s.upgrades).toHaveLength(FLOCK_ORDER.length);
+    const flock = flockOf(s);
+    expect(earned(s)).toBeLessThan((UPGRADE_COST + BOTH_COST) * flock.length);
+    for (const k of flock) s = buyUpgrade(s, k);
+    for (const k of flock) s = buyBoth(s, k);
+    expect(s.upgrades).toHaveLength(flock.length);
     expect(s.both.length).toBeGreaterThan(2);
-    expect(s.both.length).toBeLessThan(FLOCK_ORDER.length / 2);
+    expect(s.both.length).toBeLessThan(flock.length / 2);
     expect(toSpend(s)).toBeGreaterThanOrEqual(0);
   });
 

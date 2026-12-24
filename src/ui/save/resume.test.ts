@@ -224,6 +224,23 @@ describe("what does not fit", () => {
   });
 });
 
+it("a night from before Ember joined comes back with her card ready, and one with a slide that is no number does not come back", () => {
+  const yard = { level: 4, go: 1 };
+  const g = start(yard);
+  play(g, yard, 60 * HZ);
+  expect(g.raiders.length).toBeGreaterThan(0);
+  keep(yard, g);
+  const read = (change: (n: any) => void) => {
+    const n = JSON.parse(nightText()!);
+    change(n);
+    return readNight(JSON.stringify(n));
+  };
+  expect(read((n) => delete n.g.recharge.ember)?.g.recharge).toEqual(g.recharge);
+  expect(read((n) => (n.g.raiders[0].slip = 0.5))?.g.raiders[0].slip).toBe(0.5);
+  expect(read((n) => (n.g.raiders[0].slip = "far"))).toBeNull();
+  expect(read((n) => (n.g.birds[0].blaze = null))).toBeNull();
+});
+
 it("a night from before promoted chickens had powers comes back with them ready", () => {
   const yard = { level: 8, go: 1 };
   const g = start(yard);

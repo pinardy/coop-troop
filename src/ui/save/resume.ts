@@ -1,5 +1,5 @@
 import {
-  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID,
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT,
   atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey,
   type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId,
 } from "../../game";
@@ -136,14 +136,16 @@ function fits(x: unknown, level: Level): x is Game {
   const shot = (s: unknown) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && lob(s.lob);
   const drop = (d: unknown) => like(d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
   const did = (d: unknown) => like(d, { ...noDoings(), n: 0, spent: 0 });
+  /** What only some have, and most are without. */
+  const maybe = (o: Loose, ...keys: string[]) => keys.every((k) => o[k] === undefined || (Number.isFinite(o[k]) && (o[k] as number) >= 0));
   const bale = (b: unknown) => like(b, model.bales[0]) && isBale(b.state);
   const card = (c: unknown) => like(c, { id: 0, kind: "", x: 0 }) && isBird(c.kind);
   const egg = (e: unknown) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
   const square = (m: unknown) => Array.isArray(m) && isRow(m[0]) && whole(m[1], 0, COLS - 1);
   const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
   return ["playing", "won", "lost"].includes(x.status as string)
-    && allOf(x.birds, (b) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b))
-    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row) && (r.keen === undefined || Number.isFinite(r.keen)))
+    && allOf(x.birds, (b) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze"))
+    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row) && maybe(r, "slip", "slid", "keen"))
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
@@ -167,11 +169,13 @@ function fitsRail(b: Loose, col: number, birds: Game["birds"]): boolean {
     && Math.round(b.at as number) === b.row && on.length < 2 && on.every((o) => o.row === b.row);
 }
 
-/** What a night kept from before there was popcorn, or before anyone counted what each chicken does, is without. Whoever is there already starts from nothing, though how many of each have come is known. */
+/** What a night kept from before there was popcorn, or before anyone counted what each chicken does, is without. Whoever is there already starts from nothing, though how many of each have come is known. A chicken who has joined the game since has a card that is ready. */
 function sinceKept(g: unknown, level: Level): Loose {
   if (!isThing(g) || !Array.isArray(g.birds) || !isThing(g.tally)) return {};
   const calls = isThing(g.tally.calls) ? g.tally.calls : {};
+  const joined = FLOCK_ORDER.filter((k) => !DEALT.includes(k));
   return {
+    ...(isThing(g.recharge) && { recharge: { ...g.recharge, ...Object.fromEntries(joined.filter((k) => !(k in (g.recharge as Loose))).map((k) => [k, 0])) } }),
     ...(g.pop === undefined && { pop: newPopcorn(level, Number(g.seed) | 0) }),
     ...(!g.tally.did && {
       birds: g.birds.map((b: object) => ({ ...b, did: noDoings() })),

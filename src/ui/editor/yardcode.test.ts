@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FLOCK_ORDER, HZ, RAIDER_ORDER, ROWS, botStep, makePlan, newGame, pickLoadout, step } from "../../game";
+import { DEALT, FLOCK_ORDER, HZ, RAIDER_ORDER, ROWS, botStep, makePlan, newGame, pickLoadout, step } from "../../game";
 import { seal } from "../../codec";
 import { next } from "../../game/core/rng";
 import { BIRD_BITS, BOSSES, BUILDS, CORNS, CROWD, MOST, MUD_MOST, NAME_LONG, SKIES, WAVES, blank, codeOfYard, isPainted, levelOf, painted, readYard, readYards, tidy, tidyName, tryOut, verdictOf, writeYards, type Brush, type Sketch } from "./yardcode";
@@ -40,8 +40,8 @@ function sound(s: Sketch) {
 }
 
 describe("a yard somebody made", () => {
-  it("knows every bird and raider there is", () => {
-    expect([...BIRD_BITS].sort()).toEqual([...FLOCK_ORDER].sort());
+  it("knows every bird that yards are dealt and every raider there is", () => {
+    expect([...BIRD_BITS].sort()).toEqual([...DEALT].sort());
     // The raiders of the winter nights are not for the editor, and nor is their boss.
     expect([...CROWD, ...BOSSES].sort()).toEqual(RAIDER_ORDER.filter((k) => !["stoat", "sledge", "boreas"].includes(k)).sort());
     expect(BOSSES).toEqual(["reynard", "bruin"]);

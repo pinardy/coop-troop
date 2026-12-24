@@ -87,6 +87,18 @@ export function flashPalette(def: ChickenDef): Palette {
   return p;
 }
 
+const coldCache = new Map<string, Palette>();
+/** Her colours when she is cold: gone a little blue. */
+export function coldPalette(def: ChickenDef): Palette {
+  let p = coldCache.get(def.id);
+  if (!p) {
+    p = { ...def.colors };
+    for (const k of Object.keys(p) as (keyof Palette)[]) if (k !== "eye") p[k] = mixHex(def.colors[k], "#7fb6e6", 0.42);
+    coldCache.set(def.id, p);
+  }
+  return p;
+}
+
 // Colours worked out from a palette are kept, so nothing is parsed or mixed while drawing.
 const shadeCache = new WeakMap<Palette, { leg: string; tail: string; glint: string }>();
 function shadesOf(c: Palette) {
@@ -307,11 +319,11 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.translate(hx, hy);
   ctx.rotate(p.hrot);
   head(ctx, def, r, p, c, hat);
-  if (L.lantern) {
+  if (L.lantern || L.brazier) {
     // It hangs straight down however she holds her head.
     ctx.translate(0.98 * r.headR, 0.62 * r.headR);
     ctx.rotate(-p.hrot - p.rot);
-    lantern(ctx);
+    (L.brazier ? brazier : lantern)(ctx);
   }
   ctx.restore();
 
@@ -348,6 +360,38 @@ function lantern(ctx: Ctx) {
   ctx.fillStyle = "#ffe28c";
   ctx.fillRect(-7, 11, 14, 15);
   oval(ctx, 0, 20, 2.8, 5, CARROT);
+}
+
+/** An iron basket of hot coals, hanging from the origin by a chain. */
+function brazier(ctx: Ctx) {
+  ctx.strokeStyle = "#3a3f4a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-9, 15);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(9, 15);
+  ctx.stroke();
+  oval(ctx, 0, 16, 19, 17, "rgba(255,150,70,0.35)");
+  // Three tongues of flame, the middle one tallest, with a paler heart.
+  for (const [x, h, w, fill] of [[-5.5, 11, 4, "#e2542f"], [5.5, 11, 4, "#e2542f"], [0, 16, 6, CARROT], [0, 9, 3.4, "#ffe28c"]] as const) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x - w, 17);
+    ctx.quadraticCurveTo(x - w, 17 - h * 0.5, x, 17 - h);
+    ctx.quadraticCurveTo(x + w, 17 - h * 0.5, x + w, 17);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = "#3a3f4a";
+  ctx.beginPath();
+  ctx.moveTo(-12, 15);
+  ctx.lineTo(12, 15);
+  ctx.lineTo(8, 28);
+  ctx.lineTo(-8, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#ff9a4a";
+  for (const x of [-6.5, -1.5, 3.5]) ctx.fillRect(x, 18.5, 3, 6);
 }
 
 /** Where on her body the rosette is pinned, as a share of its width, and how big it is: the same on every bird, so it reads the same. */

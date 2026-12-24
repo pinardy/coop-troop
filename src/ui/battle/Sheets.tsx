@@ -126,7 +126,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special;
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
   const picking = choosing || !!level.given || !!pair;
-  const dry = !!level.terrain?.pond?.length && !loadout.includes("puddles") && !other.cards.includes("puddles");
+  const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   /** The handicaps are being chosen, on a sheet of their own. */
   const [weighing, setWeighing] = useState(false);
   if (weighing && handicaps && onHandicap) return <HandicapSheet {...handicaps} best={before.handicapBest ?? 0} onToggle={onHandicap} onDone={() => setWeighing(false)} />;
