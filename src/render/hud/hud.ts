@@ -1,4 +1,4 @@
-import type { FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
+import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
 import { isBoss } from "../../game/raiders/bosses";
@@ -21,6 +21,7 @@ import { CARD_KEYS, cardBird, cardKey } from "./card";
 import { Coming } from "./coming";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../figures/critters";
 import { DetailView } from "./detail";
+import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
 import { BAR_H, CELL, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
@@ -56,8 +57,10 @@ interface Card {
   picked: boolean;
   /** How many of her two upgrades she has. */
   stars: number;
-  /** She has a trait. */
-  heart?: boolean;
+  /** How many traits she has: a chick has two. */
+  heart?: number;
+  /** How she is drawn, which goes by how grown she is. */
+  def?: FlockDef;
 }
 
 /** The buttons, as pieces of the tray. The cards come after them. */
@@ -132,7 +135,7 @@ export class Hud {
     const moves = (c: Card) => c.picked && !!c.bird;
     for (const c of cards) {
       const hat = c.bird && wornBy(c.bird);
-      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${c.heart} ${hat}`;
+      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${c.heart} ${c.def?.young} ${hat}`;
       tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
         cardFace(pen, c, 0);
         if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);
@@ -184,7 +187,7 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
       const price = costOf(g, bird);
       const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
       const poor = g.corn < price;
-      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length, heart: !!g.traits[bird] });
+      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length, heart: g.chicks[bird] ? 2 : Number(!!g.traits[bird]), def: drawnIn(g, bird) });
     }
   });
   l.tools?.forEach((r, n) => {
@@ -234,16 +237,16 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   const size = { chick: SIZE.chick * z, hen: SIZE.hen * z, rooster: SIZE.rooster * z };
   if (c.raider) cardRaider(ctx, c.raider, frame);
   else if (c.tool) cardTool(ctx, c.tool, frame);
-  else if (picked) cardBird(ctx, c.bird!, frame, size, clock, c.i);
-  else cardBird(ctx, c.bird!, frame, size);
+  else if (picked) cardBird(ctx, c.bird!, frame, size, clock, c.i, c.def);
+  else cardBird(ctx, c.bird!, frame, size, 0, 1, c.def);
   if (keys && CARD_KEYS[c.i]) cardKey(ctx, x + 12, y + 12, CARD_KEYS[c.i]);
   // One star in the corner for each of her upgrades, one under the other to keep off her head.
   if (c.stars) {
     fillRound(ctx, x + r.w - 25, y + 3, 22, 22 + (c.stars - 1) * 17, 11, "rgba(43,26,18,0.75)");
     for (let n = 0; n < c.stars; n++) drawStar(ctx, x + r.w - 14, y + 14.5 + n * 17, 8, STRAW);
   }
-  // And a heart in the other for her trait, under the key.
-  if (c.heart) drawHeart(ctx, x + 13, y + (keys ? 32 : 14), 7, BARN);
+  // And a heart in the other for her trait, under the key. A chick has two.
+  for (let n = 0; n < (c.heart ?? 0); n++) drawHeart(ctx, x + 13, y + (keys ? 32 : 14) + n * 16, 7, BARN);
   if (c.left && c.left !== Infinity) {
     fillRound(ctx, x + r.w - 27, y + 3, 24, 20, 10, "rgba(43,26,18,0.75)");
     text(ctx, `×${c.left}`, x + r.w - 15, y + 18, 15, CREAM, "center", 700, 0);

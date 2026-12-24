@@ -12,6 +12,7 @@ import { Icon, type IconName } from "../common/Icon";
 import { Page } from "../pages/Menus";
 import { Portrait } from "../common/Portrait";
 import { useNewTraits } from "../flock/Traits";
+import { useNewChicks } from "../flock/Chicks";
 import { flockOf, held, type Save } from "../save/save";
 import { useStage } from "../common/stage";
 import { linkTo, own as hasAddress } from "../together/Swap";
@@ -155,11 +156,13 @@ function PlayYard({ save, flock, sketch, theirs, back, keep, settings, onFast, o
 }) {
   const [start] = useState(() => ({ level: levelOf(sketch, theirs ? "Somebody made this one, and thinks it can be held." : "You made it. Now hold it."), flock, loadout: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both }));
   const traits = useNewTraits(save);
+  const chicks = useNewChicks(save);
   return (
     <Battle
       level={start.level}
       newHats={[]}
       newTraits={traits.fresh}
+      newChicks={chicks.fresh}
       settings={settings}
       flock={start.flock}
       saved={start.loadout}
@@ -185,6 +188,7 @@ function PlayYard({ save, flock, sketch, theirs, back, keep, settings, onFast, o
       onFast={onFast}
       onDone={(o) => {
         traits.before();
+        chicks.before();
         onDone(o);
       }}
       onNext={onExit}

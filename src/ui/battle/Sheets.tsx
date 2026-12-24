@@ -21,6 +21,7 @@ import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
 import { TrickChip, TrickNews, TrickSheet } from "./TrickSheet";
 import { TraitMark, TraitNews, type TraitTold } from "../flock/Traits";
+import { ChickChip, ChickNews } from "../flock/Chicks";
 import { ToolChip, ToolNews, ToolPicture, ToolSheet } from "./ToolSheet";
 import { AskWho } from "./WhoDid";
 import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
@@ -210,6 +211,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {!same && farm && <FarmOff farm={farm} level={level} />}
         {level.daily && best > 0 && <p className="fine">Your best today: {best.toLocaleString()}.</p>}
         {!picking && chip && <div className="pick-top">{chip}</div>}
+        <ChickChip game={game} loadout={loadout} />
       </div>
       {picking && (
         <div className="brief-pick">
@@ -350,6 +352,7 @@ export function Won({ about, game, result, before, newHats, newTraits, spend, ba
       {newTrick && <TrickNews trick={newTrick} />}
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
+      <ChickNews />
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
@@ -379,6 +382,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ba
       {daily && <CopyResult text={shareText(daily, game)} />}
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
+      <ChickNews />
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
         <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>

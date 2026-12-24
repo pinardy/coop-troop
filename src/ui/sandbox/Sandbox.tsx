@@ -55,6 +55,8 @@ export function Sandbox({ save, settings, onFast, onExit }: {
   const traits = traitsOf(save.memory);
   const upgraded = save.upgrades.length > 0;
   const better = upgraded || Object.keys(traits).length > 0;
+  /** The chicks who have been going along. */
+  const chicks = bare ? [] : save.nest.chicks;
   return (
     <Battle
       level={level}
@@ -64,6 +66,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
       second={bare ? [] : save.second}
       both={bare ? [] : save.both}
       traits={bare ? {} : traits}
+      chicks={chicks}
       auto={save.auto}
       fast={save.fast}
       slow={save.slow}

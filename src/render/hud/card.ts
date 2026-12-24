@@ -14,10 +14,9 @@ type Ctx = CanvasRenderingContext2D;
 
 /**
  * A bird in the frame of a card, clipped to it, on a patch of grass. `size` is how big each breed is drawn, and `tick`
- * and `n` are as for idlePose: on a card that is kept as a picture she stands still.
+ * and `n` are as for idlePose: on a card that is kept as a picture she stands still. `def` is for one who is a chick tonight.
  */
-export function cardBird(ctx: Ctx, kind: FlockId, f: Rect, size: Record<Breed, number>, tick = 0, n = 1) {
-  const def = FLOCK[kind];
+export function cardBird(ctx: Ctx, kind: FlockId, f: Rect, size: Record<Breed, number>, tick = 0, n = 1, def = FLOCK[kind]) {
   const x = f.x + f.w / 2;
   const y = f.y + f.h;
   ctx.save();
@@ -25,7 +24,7 @@ export function cardBird(ctx: Ctx, kind: FlockId, f: Rect, size: Record<Breed, n
   ctx.clip();
   oval(ctx, x, y - 1, 36, 8, "#cfe3b4");
   ctx.translate(x - 3, y - 3);
-  const z = size[def.breed] * (kind === "tom" ? 1.04 : 1);
+  const z = size[def.breed] * (kind === "tom" ? 1.04 : 1) * (def.size / FLOCK[kind].size);
   const fit = z * hatFit(def, wornBy(kind), (f.h - 4) / z);
   ctx.scale(fit, fit);
   drawChicken(ctx, def, idlePose(tick, n));

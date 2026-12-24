@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } from "../../game";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
+import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider } from "../../render/figures/critters";
 import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
@@ -274,6 +275,12 @@ const YOURS: [string, string, Draw][] = [
   ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {
     hen(ctx, "goldie", 40, 95, 0.72, { eye: "happy" });
     drawHeart(ctx, 78, 24, 17, BARN);
+  }],
+  ["Chicks", "Two with traits and ten nights each can have one, in The flock. She has a trait from each.", (ctx) => {
+    hen(ctx, "goldie", 68, 95, 0.74, { eye: "happy" });
+    ctx.translate(27, 95);
+    ctx.scale(0.86, 0.86);
+    drawChicken(ctx, drawnAt("goldie", 0), { ...REST, eye: "happy" });
   }],
   ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
     ctx.fillStyle = "#4a2a1a";

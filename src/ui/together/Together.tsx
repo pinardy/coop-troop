@@ -12,6 +12,7 @@ import { Rejoin } from "./Rejoin";
 import { NAME_MOST, flockFor, flockOf, tricksOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { useNewTraits } from "../flock/Traits";
+import { useNewChicks } from "../flock/Chicks";
 import { InvitePanel, PasteBox, ReplyPanel, own } from "./Swap";
 import { Portrait } from "../common/Portrait";
 import { VS_LONG, scoreLine } from "./VersusSheets";
@@ -83,6 +84,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
   hats.current = save.hats;
   const news = useNewHats(save);
   const traits = useNewTraits(save);
+  const chicks = useNewChicks(save);
   const can = typeof RTCPeerConnection === "function";
 
   const sit = (as: 0 | 1) => {
@@ -337,6 +339,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         featDone={false}
         newHats={news.fresh}
         newTraits={traits.fresh}
+        newChicks={chicks.fresh}
         prize={null}
         hasNext={ROAD.some((l) => l.id === night.id + 1) && ROAD.some((l) => l.id === night.id)}
         onFast={() => {}}
@@ -346,6 +349,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
           over.current = o.won || !!level.endless;
           news.before();
           traits.before();
+          chicks.before();
           onHeld(night.id, o);
         }}
         onNext={() => pick(night.id + 1)}

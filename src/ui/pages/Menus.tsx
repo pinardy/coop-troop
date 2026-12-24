@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId } from "../../game";
+import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId, type Nest } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
@@ -13,6 +13,7 @@ import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
 import { TraitDot, TraitMark, TraitWaits } from "../flock/Traits";
+import { NestDot, NestPage } from "../flock/NestPage";
 import "../../styles/nights.css";
 import "../../styles/winter.css";
 import "../../styles/harvest.css";
@@ -238,7 +239,7 @@ export function Nights({ save, from, onPick, onFarm, onBack }: { save: Save; fro
   );
 }
 
-export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onWear, onBack }: { save: Save; onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void } & Buying) {
+export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear, onBack }: { save: Save; /** Does something to the nest, given the save as it is when it is done. */ onNest(turn: (save: Save) => Nest): void; onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void } & Buying) {
   const [tab, setTab] = useState<"flock" | "raiders">("flock");
   /** The bird that is open. */
   const [bird, setBird] = useState<FlockId | null>(null);
@@ -251,6 +252,9 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onWear, onBack
     const level = STARRED.find((l) => l.unlock === k);
     return !level || level.special ? level?.name : `night ${level.id}`;
   };
+  /** The nest is open. */
+  const [nesting, setNesting] = useState(false);
+  if (nesting) return <NestPage save={save} onNest={onNest} onBack={() => setNesting(false)} />;
   if (hats) return <Wardrobe save={save} first={hats.bird} onWear={onWear} onBack={() => setHats(null)} />;
   return (
     <Page
@@ -260,6 +264,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onWear, onBack
       aside={
         <div className="row chips">
           <button className="chip" onClick={() => setHats({})}><Icon name="hat" />Hats</button>
+          <button className="chip" onClick={() => setNesting(true)}><Icon name="nest" />Nest<NestDot save={save} /></button>
           <Purse n={toSpend(save)} />
           <button className={tab === "flock" ? "chip on" : "chip"} aria-pressed={tab === "flock"} onClick={() => setTab("flock")}><Icon name="flock" />Chickens</button>
           <button className={tab === "raiders" ? "chip on" : "chip"} aria-pressed={tab === "raiders"} onClick={() => setTab("raiders")}><Icon name="raiders" />Raiders</button>

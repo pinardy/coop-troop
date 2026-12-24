@@ -1,5 +1,5 @@
 import {
-  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId,
+  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -33,6 +33,8 @@ export interface Save {
   both: FlockId[];
   /** What each chicken remembers: the nights held with her, what she did in them, and the trait she has been given since. */
   memory: Memories;
+  /** The egg in the nest, and the chicks that have come out of it. */
+  nest: Nest;
   /** The cards last taken into a night: six, or seven with the farm's perch. */
   loadout: FlockId[];
   /** The tools last taken into one. */
@@ -148,6 +150,7 @@ export function readSave(from?: unknown): Save {
     second: Array.isArray(o.second) ? (o.second as FlockId[]) : [],
     both: Array.isArray(o.both) ? (o.both as FlockId[]) : [],
     memory: readMemory(o.memory),
+    nest: readNest(o.nest),
     loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT + 1) : [],
     tools: readTools(o.tools),
     trick: readTrick(o.trick),
@@ -412,12 +415,15 @@ export function bestAt(save: Save, { id, daily }: Level): number {
 
 const metIn = (save: Save, o: Outcome) => ({ met: [...new Set([...save.met, ...o.met])], marks: [...new Set([...save.marks, ...(o.marks ?? [])])] });
 
+/** What the flock has to show for it, and what it did for the nest. */
+const remembered = ({ memory, nest }: Save, { work }: Outcome) => ({ memory: remember(memory, work), nest: nestAfter(nest, work, memory) });
+
 /** Whichever yard it was, and however it went: who was met, and the cards that were taken. */
-export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, ...metIn(save, o), memory: remember(save.memory, o.work), loadout: o.loadout.length ? o.loadout : save.loadout });
+export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, ...metIn(save, o), ...remembered(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
 
 /** A night played by two, held or not. */
 export function afterPair(before: Save, id: number, o: Outcome): Save {
-  const save = { ...before, ...metIn(before, o), memory: remember(before.memory, o.work) };
+  const save = { ...before, ...metIn(before, o), ...remembered(before, o) };
   const best = save.pairBest;
   if (id === 0) return { ...save, pairBest: { ...best, waves: Math.max(best.waves, o.waves) } };
   if (id === RUSH_ID) return { ...save, pairBest: { ...best, ...afterRush(best, o) } };

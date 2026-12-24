@@ -26,6 +26,7 @@ import { lostInCorn } from "../game/nights/harvest";
 import { RACCOON, TUSKER, charging, type Haul } from "../game/raiders/harvest";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
 import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
+import { drawnIn } from "./figures/chicks";
 import { wornBy } from "./figures/hats";
 import type { Detail } from "./hud/detail";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critters";
@@ -252,13 +253,13 @@ export class Stage {
             cues.push("dirt");
             break;
           }
-          P.feathers(x + 14, y - 40, b ? FLOCK[b.kind].colors.body : CREAM, 2, 1.6);
+          P.feathers(x + 14, y - 40, b ? drawnIn(g, b.kind).colors.body : CREAM, 2, 1.6);
           cues.push("peck");
           break;
         }
         case "birdDown":
-          P.feathers(x, y - 40, FLOCK[e.kind].colors.body, 12);
-          P.feathers(x, y - 40, FLOCK[e.kind].colors.wing, 5);
+          P.feathers(x, y - 40, drawnIn(g, e.kind).colors.body, 12);
+          P.feathers(x, y - 40, drawnIn(g, e.kind).colors.wing, 5);
           P.dust(x, y, CREAM_DEEP, 6);
           cues.push("down");
           break;
@@ -518,7 +519,7 @@ export class Stage {
           P.ring(x, y - 40, 58, STRAW, 0, 22);
           P.stars(x, y - 40, STRAW, 9);
           P.stars(x, y - 40, CREAM, 5);
-          P.feathers(x, y - 40, FLOCK[e.kind].colors.body, 5, 1.8);
+          P.feathers(x, y - 40, drawnIn(g, e.kind).colors.body, 5, 1.8);
           P.word(x, y - 96, "Promoted", STRAW, 22);
           cues.push("round");
           break;
@@ -823,7 +824,7 @@ export class Stage {
     drawMoonlight(ctx, l, this.clock, this.moon);
     if (fog) drawReach(ctx, l, this.reached, true);
     if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
-    for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * FLOCK[b.kind].size);
+    for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * drawnIn(g, b.kind).size);
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
     if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
@@ -1000,11 +1001,11 @@ export class Stage {
       ctx.globalAlpha = 0.7;
       drawBarrowBack(ctx, x, y);
       if (rider) {
-        const size = BIRD * FLOCK[rider.kind].size;
+        const size = BIRD * drawnIn(g, rider.kind).size;
         ctx.save();
-        ctx.translate(x, y - liftOf(rider));
+        ctx.translate(x, y - liftOf(g, rider));
         ctx.scale(size, size);
-        drawChicken(ctx, FLOCK[rider.kind], idlePose(this.clock, 3), undefined, rider.rank);
+        drawChicken(ctx, drawnIn(g, rider.kind), idlePose(this.clock, 3), undefined, rider.rank);
         ctx.restore();
       }
       drawBarrowFront(ctx, x, y, ui.pointer.y * 0.07, 1);
@@ -1023,7 +1024,7 @@ export class Stage {
       return;
     }
     if (!ui.selected || !ui.pointer) return;
-    const def = FLOCK[ui.selected];
+    const def = drawnIn(g, ui.selected);
     const free = hover && !groundFor(g, ui.selected, hover.row, hover.col);
     if (!free && !ui.dragging) return;
     ctx.save();
@@ -1036,13 +1037,13 @@ export class Stage {
   }
 
   private bird(ctx: Ctx, g: Game, l: Layout, b: Bird, mood: "play" | "won" | "lost", tick: number) {
-    const def = FLOCK[b.kind];
+    const def = drawnIn(g, b.kind);
     const size = def.size * (b.rank ? PROUD : 1);
     const x = standX(l, b.col);
     const feet = feetY(g, l, b);
     // In the barrow she sits up out of the grass, behind its near side.
     const aboard = g.barrow?.col === b.col;
-    const y = aboard ? barrowNow(g, l).y - liftOf(b) : feet;
+    const y = aboard ? barrowNow(g, l).y - liftOf(g, b) : feet;
     const pose = poseOf(b, tick, mood);
     const cold = mood === "play" && isShivering(g, b);
     if (cold && lively()) pose.bx += Math.sin(tick * 1.9 + b.id) * 1.3;
@@ -1148,8 +1149,8 @@ export class Stage {
     ctx.scale(0.62, 0.62);
     if (tool) drawTool(ctx, tool.kind, { whole: tool.hp / tool.maxHp, way: tool.way });
     else if (bird) {
-      ctx.scale(BIRD * FLOCK[bird.kind].size, BIRD * FLOCK[bird.kind].size);
-      drawChicken(ctx, FLOCK[bird.kind], idlePose(tick, bird.id), undefined, bird.rank, wornBy(bird.kind, bird.by !== g.who));
+      ctx.scale(BIRD * drawnIn(g, bird.kind).size, BIRD * drawnIn(g, bird.kind).size);
+      drawChicken(ctx, drawnIn(g, bird.kind), idlePose(tick, bird.id), undefined, bird.rank, wornBy(bird.kind, bird.by !== g.who));
     }
     ctx.restore();
   }

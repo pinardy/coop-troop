@@ -86,7 +86,9 @@ export function readTraits(from: unknown): Traits {
 /** What one trait comes to for a kind of chicken tonight, or nothing if it is not the one she has. */
 function has<T>(g: Game, kind: FlockId, id: TraitId, both: readonly [T, T]): T | undefined {
   const t = g.traits[kind];
-  return t?.id === id ? of(both, t.grown) : undefined;
+  if (t?.id === id) return of(both, t.grown);
+  // A chick has a second, which never grows.
+  return g.chicks[kind]?.traits.includes(id) ? both[0] : undefined;
 }
 
 /** The one of them that is only numbers. */
