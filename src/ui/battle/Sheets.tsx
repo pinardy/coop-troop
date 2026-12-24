@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, teamsUp } from "../../game";
+import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, teamsUp, WEATHER } from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome, Theirs } from "./Battle";
@@ -8,6 +8,7 @@ import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
 import { WayBrief } from "./WayStop";
+import { WeatherLine, type Sky } from "./WeatherLine";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
 import { LossReport } from "./LossReport";
@@ -107,7 +108,7 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
   );
 }
 
-export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, onToggle, onDifficulty, onHandicap, onTool, onTrick, onStart, onExit }: Told & {
+export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, onToggle, onDifficulty, onHandicap, onTool, onTrick, onStart, onExit }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
   flock: readonly FlockId[];
   loadout: readonly FlockId[];
@@ -130,6 +131,8 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   /** What Fern will do tonight, and what she has learnt. */
   trick?: { on: TrickId | null; open: readonly TrickId[] };
   onTrick?(id: TrickId | null): void;
+  /** On a night that may have weather. */
+  sky?: Sky;
   onToggle(k: FlockId): void;
   onDifficulty(d: Difficulty): void;
   onHandicap?(id: HandicapId): void;
@@ -176,6 +179,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         <p>{level.line}</p>
         {twist && <p className="twist"><strong>Today: {twist.name}</strong> {twist.line}</p>}
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 6 ? 30 : 38} />}
+        {sky && <WeatherLine {...sky} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
         {level.way && <WayBrief way={level.way} />}
@@ -286,6 +290,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", on Hard" : level.easy ? ", on Easy" : ""}</p>
       {level.challenge && <ChallengeLine>{challengeText(level.challenge)}</ChallengeLine>}
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
+      {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
       <HandicapLine on={level.handicaps} />
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">

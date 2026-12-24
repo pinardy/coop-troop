@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, type FlockId, type Level } from "../../game";
+import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, type FlockId, type Level, type WeatherId } from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
@@ -46,6 +46,8 @@ interface Night {
   seed: number;
   kept: Kept | null;
   round: number;
+  /** The host's device says what weather there is, if any. */
+  weather?: WeatherId;
 }
 
 export function Together({ save, settings, onName, onHeld, onBack }: { save: Save; settings(close: () => void): React.ReactNode; onName(name: string): void; onHeld(level: number, o: Outcome): void; onBack(): void }) {
@@ -61,7 +63,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
   const [shaky, setShaky] = useState(false);
   const [night, setNight] = useState<Night | null>(null);
   // Worked out once a night: a fresh one is a fresh yard, and this screen draws itself again when the result is saved.
-  const level = useMemo(() => (night ? versusById(night.id) ?? pairLevel(levelById(night.id)) : null), [night]);
+  const level = useMemo(() => (night ? versusById(night.id) ?? weathered(pairLevel(levelById(night.id)), night.weather) : null), [night]);
   /** What the host is picking: a night to hold together, or a side in a versus night. And the versus nights won so far, the host's first. */
   const [mode, setMode] = useState<"together" | "versus">("together");
   const [score, setScore] = useState<[number, number]>([0, 0]);
@@ -69,6 +71,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
   const hold = useRef<(() => { kept: Kept | null } | null) | null>(null);
   /** The link is only thought to have gone, and is still there should it come back. */
   const written = useRef(false);
+  /** The night on the screen has been held, or was one that never is. Until then another go at it has the same weather. */
+  const over = useRef(false);
   const now = useRef({ night, gone, stage });
   now.current = { night, gone, stage };
   const link = useRef<NetLink | null>(null);
@@ -142,7 +146,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
       else setError("Could not connect. Check you are both online, then start again with a new invite. The same Wi-Fi is the surest.");
     };
     /** Takes up a night from before, here and on the other device alike: both start again from the same yard. */
-    const carryOn = (id: number, seed: number, kept: Kept | null) => setNight((n) => ({ id, seed, kept, round: (n?.round ?? 0) + 1 }));
+    const carryOn = (id: number, seed: number, kept: Kept | null, weather?: WeatherId) => setNight((n) => ({ id, seed, kept, round: (n?.round ?? 0) + 1, weather }));
     l.subscribe((m: NetMessage) => {
       if (link.current !== l) return;
       if (m.k !== "bye") alive();
@@ -160,10 +164,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         if (whose !== null) return;
         whose = whoseNight(has(), m.has ?? null, asked);
         if (whose === "mine") {
-          const { id, seed } = now.current.night!;
+          const { id, seed, weather } = now.current.night!;
           const { kept } = hold.current!()!;
-          l.send({ k: "back", id, seed, seat: seat.current ? 0 : 1, kept });
-          carryOn(id, seed, kept);
+          l.send({ k: "back", id, seed, seat: seat.current ? 0 : 1, kept, weather });
+          carryOn(id, seed, kept, weather);
         } else if (whose === "") {
           setNight(null);
           sit(asked ? 0 : 1);
@@ -172,9 +176,9 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         whose = "";
         sit(m.seat === 0 ? 0 : 1);
         if (!known(m.id) || !Number.isInteger(m.seed)) return setNight(null);
-        carryOn(m.id, m.seed, readKept(m.kept));
+        carryOn(m.id, m.seed, readKept(m.kept), readWeather(m.weather));
         sayMoved(m.seed, seat.current);
-      } else if (m.k === "night" && seat.current === 1) setNight(known(m.id) && Number.isInteger(m.seed) ? { id: m.id, seed: m.seed, kept: null, round: 0 } : null);
+      } else if (m.k === "night" && seat.current === 1) setNight(known(m.id) && Number.isInteger(m.seed) ? { id: m.id, seed: m.seed, kept: null, round: 0, weather: readWeather(m.weather) } : null);
       else if (m.k === "bye") {
         written.current = false;
         setShaky(false);
@@ -269,11 +273,15 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
     };
   }, []);
 
-  const pick = (id: number) => {
+  /** Picks a night for both. One the host has held for two may have weather, unless `sky` says what it is to be. */
+  const pick = (id: number, sky?: { weather?: WeatherId }) => {
     play("tap");
     const seed = Math.floor(Math.random() * 0x7fffffff);
-    link.current?.send({ k: "night", id, seed });
-    setNight({ id, seed, kept: null, round: 0 });
+    const held = id === ENDLESS.id ? save.pairBest.waves > 0 : !!save.together[id];
+    const weather = sky ? sky.weather : held ? weatherFor(pairLevel(levelById(id)), seed) : undefined;
+    over.current = false;
+    link.current?.send({ k: "night", id, seed, weather });
+    setNight({ id, seed, kept: null, round: 0, weather });
   };
   const toList = () => {
     if (me === 0) link.current?.send({ k: "night", id: NO_NIGHT, seed: 0 });
@@ -311,7 +319,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         key={`${night.seed}-${night.round}`}
         level={level}
         settings={settings}
-        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet, vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) } }}
+        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet, onCalm: me === 0 && !gone ? () => pick(night.id, {}) : undefined, vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) } }}
         // In a versus night whoever keeps the coop has the pick of the whole flock, so neither is the better off for what they have held.
         flock={level.versus ? DEALT : flockFor(save, level)}
         upgrades={[]}
@@ -335,12 +343,13 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         onDone={(o) => {
           // A versus night is between the two of them, and nothing of it is kept. A night held is the keeper's.
           if (level.versus) return setScore(([a, b]) => ((level.versus!.keeper === 0) === o.won ? [a + 1, b] : [a, b + 1]));
+          over.current = o.won || !!level.endless;
           news.before();
           traits.before();
           onHeld(night.id, o);
         }}
         onNext={() => pick(night.id + 1)}
-        onAgain={() => pick(night.id)}
+        onAgain={() => pick(night.id, over.current ? undefined : { weather: night.weather })}
         onExit={toList}
       />
     );

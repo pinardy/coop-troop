@@ -27,6 +27,7 @@ import { dropBounty, endlessWave, isStubborn, markPlan, newMarks, sneak, takesMa
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
 import { flatten, harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
+import { gust, newWeather, rolls, weatherStep } from "../nights/weather";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
@@ -121,6 +122,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (teamsUp(level)) g.team = newTeam();
   if (takesMarks(level)) g.marks = newMarks();
   if (isHarvestYard(level)) g.harvest = newHarvest(level, seed);
+  if (level.weather) g.weather = newWeather(level, seed);
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -502,7 +504,7 @@ function shots(g: Game) {
       thud(g, s);
       return false;
     }
-    s.x += SHOT_SPEED[s.kind] / HZ;
+    s.x += (SHOT_SPEED[s.kind] * gust(g)) / HZ;
     if (s.x > ENTRY + 0.4) return false;
     // The nearest raider the shot has reached, and not already gone through.
     let struck: Raider | null = null;
@@ -764,6 +766,16 @@ function drops(g: Game) {
       continue;
     }
     d.life--;
+    // A golden cob is too heavy for the wind to move.
+    const blown = g.weather && !d.gold ? rolls(g, d) : "";
+    if (blown === "home" && !d.pop) {
+      collect(g, d.id);
+      continue;
+    }
+    if (blown === "gone" && !d.pop) {
+      g.drops.splice(g.drops.indexOf(d), 1);
+      continue;
+    }
     // Popcorn never picks itself up, whatever the setting: tapping it is all there is to it.
     if (g.autoCollect && !d.pop && d.life <= (d.gold ? GOLD_LIES : sec(11)) - sec(0.5)) collect(g, d.id);
     else if (d.life <= 0) {
@@ -822,6 +834,7 @@ export function step(g: Game) {
   if (g.level.cold) coldStep(g);
   // Nor does anything catch fire there before a raid is on.
   if (g.harvest && (!g.sand || isOut(g))) harvestStep(g);
+  if (g.weather) weatherStep(g);
   sightStep(g);
   if (g.barrow) barrowStep(g);
   if (g.dog) dogStep(g);

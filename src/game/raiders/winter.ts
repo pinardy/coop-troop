@@ -4,6 +4,7 @@ import { CLOSE, lantern } from "../core/sight";
 import { ENTRY, makeRaider, spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
 import { ROWS, sec } from "../nights/levels";
+import { MOONLIT, isMoonlit } from "../nights/weather";
 import { hurry } from "./marks";
 import { TUSKER } from "./harvest";
 import { letOut, toughOf } from "./tricks";
@@ -64,9 +65,9 @@ export function winterStep(r: Raider) {
   else if (r.shift > 0) r.shift--;
 }
 
-/** How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, from a howl, and from being a quick one. */
+/** How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, from a howl, from being a quick one, and from the light of a clear moon. */
 export function quickness(g: Game, r: Raider): number {
-  let q = (r.keen ? BOREAS.hurry : 1) * hurry(r);
+  let q = (r.keen ? BOREAS.hurry : 1) * hurry(r) * (isMoonlit(g) ? MOONLIT : 1);
   if (r.kind === "sledge" && !r.eating) {
     q *= 1 - ((1 - SLEDGE.from) * r.shift) / sec(SLEDGE.run);
     if (g.level.terrain?.ice?.some(([row, col]) => row === r.row && col === Math.floor(r.x))) q *= SLEDGE.ice;

@@ -337,6 +337,20 @@ const SFX = {
     tone(c, { from: 620, to: 830, dur: 0.5, gain: 0.025 });
     tone(c, { from: 830, to: 560, at: 0.45, dur: 0.5, gain: 0.025 });
   },
+  // And here it is: two long breaths of it, the second harder.
+  gust: (c) => {
+    noise(c, { dur: 0.9, gain: 0.2, filter: 420, sweepTo: 2100, type: "bandpass" });
+    noise(c, { at: 0.6, dur: 0.95, gain: 0.24, filter: 2400, sweepTo: 360, type: "bandpass" });
+    tone(c, { from: 540, to: 910, at: 0.1, dur: 0.6, gain: 0.03 });
+    tone(c, { from: 910, to: 480, at: 0.68, dur: 0.7, gain: 0.03 });
+  },
+  // Clouds drawing back from the moon: three soft notes, hanging in the air.
+  moon: (c) => {
+    [440, 659, 988].forEach((f, i) => {
+      tone(c, { from: f, at: i * 0.17, dur: 0.95 - i * 0.12, gain: 0.05 });
+      tone(c, { from: f * 2.01, at: i * 0.17, dur: 0.5, gain: 0.014 });
+    });
+  },
   // Feet going out from under somebody on ice.
   slide: (c) => {
     noise(c, { dur: 0.26, gain: 0.09, filter: 2600, sweepTo: 5200, type: "bandpass" });
