@@ -32,6 +32,7 @@ export * from "./puzzles/sandbox";
 export * from "./nights/longnight";
 export * from "./nights/handicaps";
 export * from "./nights/difficulty";
+export * from "./nights/farm";
 export * from "./nights/twists";
 export * from "./nights/draft";
 export * from "./nights/crossing";

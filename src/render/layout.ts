@@ -54,13 +54,15 @@ export function makeLayout(w: number, h: number, cards: number): Layout {
   // The tray starts level with the coop, so on a wide screen it sits over the yard, not in the corner.
   const x0 = Math.max(10, fx - 140);
   const corn = { x: x0, y: 8, w: 112, h: BAR_H - 16 };
-  const list: Rect[] = [];
-  for (let i = 0; i < cards; i++) list.push({ x: x0 + 120 + i * 102, y: 6, w: 96, h: BAR_H - 12 });
-  const shoo = { x: x0 + 120 + cards * 102 + 4, y: 14, w: 70, h: BAR_H - 28 };
   const right = Math.min(sw - 10, fx + COLS * CELL + 130 + (sw - MIN_W) * 0.3);
   const pause = { x: right - 60, y: 20, w: 60, h: 60 };
   const speed = { x: right - 126, y: 20, w: 60, h: 60 };
   const early = { x: right - 126 - 12 - 148, y: 18, w: 148, h: 64 };
+  // Six cards always have the room they want. A seventh, on a stage no wider than it must be, has them all stand closer.
+  const pitch = Math.min(102, (early.x - 82 - x0 - 120) / Math.max(1, cards));
+  const list: Rect[] = [];
+  for (let i = 0; i < cards; i++) list.push({ x: x0 + 120 + i * pitch, y: 6, w: pitch - 6, h: BAR_H - 12 });
+  const shoo = { x: x0 + 120 + cards * pitch + 4, y: 14, w: 70, h: BAR_H - 28 };
   const meter = { x: fx + COLS * CELL - 280, y: fy + ROWS * CELL + 12, w: 280, h: 14 };
   const gold = { x: Math.min(sw - 98, fx + COLS * CELL + 24), y: fy + ROWS * CELL - 72, w: 90, h: 90 };
   return { w, h, u, sw, sh, fx, fy, gold, corn, cards: list, shoo, early, speed, pause, meter };

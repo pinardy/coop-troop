@@ -263,6 +263,19 @@ const MORE: [string, string, Draw][] = [
   }],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
+  ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
+    ctx.fillStyle = "#4a2a1a";
+    ctx.beginPath();
+    [[4, 46], [20, 20], [50, 4], [80, 20], [96, 46]].forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.fill();
+    ctx.fillStyle = BARN;
+    ctx.beginPath();
+    [[12, 96], [12, 44], [26, 24], [50, 12], [74, 24], [88, 44], [88, 96]].forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.fill();
+    ctx.fillStyle = "#3f2316";
+    ctx.fillRect(30, 54, 40, 42);
+    drawCorn(ctx, 50, 76, 19);
+  }],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
       oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 20, 20, "#2b1a12");

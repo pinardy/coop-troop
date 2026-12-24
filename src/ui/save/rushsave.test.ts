@@ -46,7 +46,7 @@ describe("what a boss rush leaves in the save", () => {
   });
 
   it("is played with everyone the ten nights bring, whoever has joined", () => {
-    expect(flockFor(readSave({}), RUSH)).toEqual(FLOCK_ORDER.filter((k) => ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke"].includes(k)));
+    expect(flockFor(readSave({}), RUSH)).toEqual(FLOCK_ORDER.filter((k) => ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "ember"].includes(k)));
   });
 });
 

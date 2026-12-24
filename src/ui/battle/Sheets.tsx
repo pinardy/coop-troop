@@ -3,7 +3,8 @@ import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, 
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome } from "./Battle";
-import type { Medals } from "../save/save";
+import type { FarmHere, Medals } from "../save/save";
+import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
 import { CopyResult } from "./CopyResult";
@@ -89,7 +90,7 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
   );
 }
 
-export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, onToggle, onDifficulty, onHandicap, onStart, onExit }: Told & {
+export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, onToggle, onDifficulty, onHandicap, onStart, onExit }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
   flock: readonly FlockId[];
   loadout: readonly FlockId[];
@@ -105,6 +106,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   waiting?: { words: string; back(): void };
   /** On a night that takes handicaps: those that are on, and those there are to take. */
   handicaps?: { on: readonly HandicapId[]; open: readonly HandicapId[] };
+  farm?: FarmHere;
   onToggle(k: FlockId): void;
   onDifficulty(d: Difficulty): void;
   onHandicap?(id: HandicapId): void;
@@ -126,6 +128,8 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special;
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
   const picking = choosing || !!level.given || !!pair;
+  /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
+  const same = !!(level.daily || level.stand);
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   /** The handicaps are being chosen, on a sheet of their own. */
   const [weighing, setWeighing] = useState(false);
@@ -163,13 +167,14 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {groundNotes(level).map((n) => <p key={n} className="fine ground">{n}</p>)}
         {level.challenge && <ChallengeLine word={featDone ? "Challenge met" : "Challenge"} done={featDone}>{challengeText(level.challenge)}</ChallengeLine>}
         {level.endless && best > 0 && <p className="fine">Your best: {best} {best === 1 ? "wave" : "waves"} turned back.</p>}
-        {(level.daily || level.stand) && upgraded && <p className="fine">No upgrades here: the yard is the same for everyone.</p>}
+        {same && (upgraded || farm?.built) && <p className="fine">No upgrades here{farm?.built && ", and nothing from the farm"}: the yard is the same for everyone.</p>}
+        {!same && farm && <FarmOff farm={farm} level={level} />}
         {level.daily && best > 0 && <p className="fine">Your best today: {best.toLocaleString()}.</p>}
       </div>
       {picking && (
         <div className="brief-pick">
           <p className="pick-head">
-            {!level.given ? `Take ${pair ? "four" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}` : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
+            {!level.given ? `Take ${pair ? "four" : most > 6 ? "seven" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}` : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
           </p>
           <div className="pick-grid">
             {(level.given ?? flock).map((k) => {
@@ -255,9 +260,11 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
   );
 }
 
-export function Won({ about, game, result, before, newHats, spend, hasNext, onAgain, onNext, onExit }: Ended & {
+export function Won({ about, game, result, before, newHats, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
   /** Stars to spend on the flock, or 0 if that needs no saying. */
   spend: number;
+  /** What is in the barn now, tonight's included. */
+  barn?: number;
   hasNext: boolean;
   onNext(corn: number): void;
 }) {
@@ -291,6 +298,7 @@ export function Won({ about, game, result, before, newHats, spend, hasNext, onAg
       {level.daily && <CopyResult text={shareText(level.daily, game)} />}
       {prize && <Meet bird={prize} title={`${FLOCK[prize].name} joins the flock`}>{FLOCK[prize].blurb}</Meet>}
       <HatNews hats={newHats} />
+      <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
         {streak === undefined && <button className="ghost" onClick={onAgain}><Icon name="again" />Again</button>}
@@ -300,7 +308,9 @@ export function Won({ about, game, result, before, newHats, spend, hasNext, onAg
   );
 }
 
-export function Lost({ about, game, result, before, hand, newHats, onAgain, onExit }: Ended & {
+export function Lost({ about, game, result, before, hand, newHats, barn, onAgain, onExit }: Ended & {
+  /** What is in the barn now. The endless night puts some in, though it is never held. */
+  barn?: number;
   /** Every card there was to play tonight, between both players if there are two. */
   hand: readonly FlockId[];
 }) {
@@ -315,6 +325,7 @@ export function Lost({ about, game, result, before, hand, newHats, onAgain, onEx
       <BoonList boons={game.boons} />
       {daily && <CopyResult text={shareText(daily, game)} />}
       <HatNews hats={newHats} />
+      <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
         <button onClick={onAgain} autoFocus><Icon name="again" />{about.streak ? "Start over" : "Try again"}</button>
       </Ways>

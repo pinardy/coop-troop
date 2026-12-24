@@ -1,6 +1,7 @@
 import {
   BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER,
   BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn,
+  farmCost, nextStep, readFarm, type Farm, type PerkId,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -32,7 +33,7 @@ export interface Save {
   second: FlockId[];
   /** And those of them who have been given the other one as well, in the order they were. */
   both: FlockId[];
-  /** The cards last taken into a night. */
+  /** The cards last taken into a night: six, or seven with the farm's perch. */
   loadout: FlockId[];
   sfx: boolean;
   music: boolean;
@@ -72,6 +73,17 @@ export interface Save {
   met: RaiderId[];
   /** The tutorial has been played, or skipped. */
   taught: boolean;
+  /** The barn, and what its corn has built. */
+  barn: Barn;
+  /** What has been built is used, on the nights it counts for. */
+  farming: boolean;
+}
+
+/** All the corn that has ever gone into the barn, how much of it was there to begin with, and what has been built. What is left is worked out from the rest, so it can never drift. */
+export interface Barn {
+  corn: number;
+  gift: number;
+  farm: Farm;
 }
 
 const KEY = "coop-troop/save";
@@ -123,7 +135,7 @@ export function readSave(from?: unknown): Save {
     upgrades: Array.isArray(o.upgrades) ? (o.upgrades as FlockId[]).filter((k) => FLOCK_ORDER.includes(k)) : [],
     second: Array.isArray(o.second) ? (o.second as FlockId[]) : [],
     both: Array.isArray(o.both) ? (o.both as FlockId[]) : [],
-    loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT) : [],
+    loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT + 1) : [],
     sfx: o.sfx !== false,
     music: o.music !== false,
     sfxVol: volume(o.sfxVol),
@@ -148,6 +160,8 @@ export function readSave(from?: unknown): Save {
     name: typeof o.name === "string" ? o.name.slice(0, NAME_MOST) : "",
     met: Array.isArray(o.met) ? RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) : [],
     taught: o.taught === true,
+    barn: readBarn(o.barn, stars),
+    farming: o.farming !== false,
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
@@ -163,6 +177,23 @@ function readBests(from: unknown, stars: Save["stars"]): Save["handicaps"] {
     if (stars[level.id] && n >= 1) out[level.id] = n;
   }
   return out;
+}
+
+/** Corn for each night held before there was a barn to put any in. */
+export const BARN_GIFT = 20;
+/** More than anyone could ever have put in, so that a number that is not one does no harm. */
+const BARN_FULL = 1e6;
+
+/** The barn. A save from before there was one has never been without it since, so it is only then that the nights already held bring something. */
+function readBarn(from: unknown, stars: Save["stars"]): Barn {
+  if (from === undefined) {
+    const gift = BARN_GIFT * Object.keys(stars).length;
+    return { corn: gift, gift, farm: {} };
+  }
+  const b = (from && typeof from === "object" ? from : {}) as Partial<Barn>;
+  const whole = (n: unknown) => (Number.isFinite(n) ? Math.min(BARN_FULL, Math.max(0, Math.floor(n as number))) : 0);
+  const corn = whole(b.corn);
+  return { corn, gift: Math.min(corn, whole(b.gift)), farm: readFarm(b.farm, corn) };
 }
 
 /** Every night's best with handicaps, added up, and the most that could come to. */
@@ -281,6 +312,41 @@ export function returnUpgrade(save: Save, k: FlockId, which?: boolean): Save {
   return { ...save, upgrades: save.upgrades.filter((x) => x !== k), second, both };
 }
 
+// ---- The farm ----
+
+/** Corn in the barn that has not been built with. */
+export const inBarn = ({ barn }: Save) => barn.corn - farmCost(barn.farm);
+const isStarred = ({ id }: Level) => STARRED.some((l) => l.id === id);
+/** Whether corn left over in a yard goes into the barn. */
+export const fillsBarn = (level: Level) => isStarred(level) || level.id === 0 || !!level.daily;
+/** The farm a yard may be played with: whether it counts for much there goes by how it is played too, which is for `farmed` to say. */
+export const farmFor = (save: Save, level: Level): Farm | undefined => (save.farming && (isStarred(level) || level.id === 0) ? save.barn.farm : undefined);
+
+export const canBuild = (save: Save, id: PerkId) => inBarn(save) >= (nextStep(save.barn.farm, id)?.cost ?? Infinity);
+/** Builds the next step of a perk. Asking for what cannot be done changes nothing. */
+export const build = (save: Save, id: PerkId): Save => (canBuild(save, id) ? withPerk(save, id, (save.barn.farm[id] ?? 0) + 1) : save);
+/** Takes the last step of a perk back, for all it cost. */
+export const unbuild = (save: Save, id: PerkId): Save => (save.barn.farm[id] ? withPerk(save, id, save.barn.farm[id]! - 1) : save);
+function withPerk(save: Save, id: PerkId, n: number): Save {
+  const { [id]: _, ...rest } = save.barn.farm;
+  return { ...save, barn: { ...save.barn, farm: n ? { ...rest, [id]: n } : rest } };
+}
+
+/** What a yard is told of the farm. */
+export interface FarmHere {
+  /** What it may be played with. */
+  farm?: Farm;
+  /** Something has been built, and whether it has been switched off. */
+  built: boolean;
+  off: boolean;
+  /** Corn left over goes into the barn, and what is in it now. */
+  fills: boolean;
+  corn: number;
+}
+export const farmHere = (save: Save, level: Level): FarmHere => ({
+  farm: farmFor(save, level), built: Object.keys(save.barn.farm).length > 0, off: !save.farming, fills: fillsBarn(level), corn: inBarn(save),
+});
+
 /**
  * Everything is open from the start. These are where the yards off the main road were made to come on it, which is who they
  * were made to be played with: the night that does not end after the fifth night, and the daily yard and the last stands after the third.
@@ -332,9 +398,13 @@ function afterOther(save: Save, id: number, which: "easy" | "hard"): Save {
   return save.stars[id] ? out : { ...out, stars: { ...save.stars, [id]: 1 }, owed: { ...save.owed, [id]: true } };
 }
 
+const afterBarn = (save: Save, level: Level, o: Outcome): Save =>
+  o.barn && fillsBarn(level) ? { ...save, barn: { ...save.barn, corn: save.barn.corn + o.barn } } : save;
+
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
-export function afterNight(before: Save, { id, daily, draft }: Level, o: Outcome, run: number, bales: number): Save {
-  const save = afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...before, diff: diffOf(o) } : before, o), id, o);
+export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
+  const { id, daily, draft } = level;
+  const save = afterBarn(afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...before, diff: diffOf(o) } : before, o), id, o), level, o);
   const now = run + (o.won ? 1 : 0);
   // A scratch flock scores for the yard it is lost in too.
   if (draft) return draft.score + o.score > save.draft.score ? { ...save, draft: { score: draft.score + o.score, yards: now } } : save;

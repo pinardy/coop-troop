@@ -1,4 +1,5 @@
 import type { Barrow } from "../nights/barrow";
+import type { Farm } from "../nights/farm";
 import type { HandicapId } from "../nights/handicaps";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
@@ -378,6 +379,8 @@ export interface Level {
   leg?: number;
   /** The handicaps it is played with, which have already been done to it: see handicaps.ts. */
   handicaps?: readonly HandicapId[];
+  /** What has been built on the farm, where that counts, which has already been done to the night: see farm.ts. */
+  farm?: Farm;
   /** Raiders are this much quicker, on their feet and with their teeth, and cards take this much longer to come back. */
   haste?: number;
   weary?: number;

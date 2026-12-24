@@ -11,6 +11,7 @@ import { Goals } from "./ui/pages/GoalsPage";
 import { nextGoal, type Start } from "./ui/pages/goals";
 import { Yards } from "./ui/editor/Editor";
 import { inAddress } from "./ui/together/handoff";
+import { FarmPage } from "./ui/pages/Farm";
 import { HowTo } from "./ui/pages/HowTo";
 import { MoveSave } from "./ui/save/MoveSave";
 import { useInstallPrompt } from "./ui/common/pwa";
@@ -22,7 +23,7 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, buyBoth, buyUpgrade, canUpgradeAny, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, writeSave,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, unbuild, writeSave,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -35,6 +36,8 @@ type Screen =
   /** `from` is the yard just come away from, if there was one. */
   | { at: "nights"; from?: number }
   | { at: "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
+  /** It is come to from the title or from the nights, and goes back to whichever that was. */
+  | { at: "farm"; from: "title" | "nights" }
   /** `go` is when a link to one was opened, since the same one may be opened twice. */
   | { at: "yards"; code?: string; go?: number }
   | { at: "reply"; code: string }
@@ -169,7 +172,26 @@ export default function App({ first }: { first: Save }) {
         );
       }
       case "nights":
-        return <Nights save={save} from={screen.from} onPick={toYard} onBack={home} />;
+        return <Nights save={save} from={screen.from} onPick={toYard} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
+      case "farm":
+        return (
+          <FarmPage
+            save={save}
+            onBuild={(id) => {
+              setSave((s) => build(s, id));
+              play("pick");
+            }}
+            onUnbuild={(id) => {
+              setSave((s) => unbuild(s, id));
+              play("tap");
+            }}
+            onUse={(farming) => {
+              change({ farming });
+              play("tap");
+            }}
+            onBack={() => go({ at: screen.from })}
+          />
+        );
       case "puzzles":
         return <Puzzles save={save} onPick={toYard} onYards={() => go({ at: "yards" })} onSand={() => go({ at: "sandbox" })} onBack={home} />;
       case "sandbox":
@@ -248,6 +270,7 @@ export default function App({ first }: { first: Save }) {
               onPlay={() => (held(save) >= ROAD.length ? start(nextGoal(save, todayKey()).start) : toYard(reach(save)))}
               onDaily={() => toYard(DAILY_ID)}
               onOpen={(at) => go({ at })}
+              onFarm={() => go({ at: "farm", from: "title" })}
               onSettings={() => go({ at: "title", settings: true })}
               under={screen.settings}
             />
@@ -295,6 +318,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
     <Battle
       {...night}
       flock={flockFor(save, start.level)}
+      farm={farmHere(save, start.level)}
       newHats={hats.fresh}
       settings={settings}
       first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}

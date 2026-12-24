@@ -5,6 +5,7 @@ import { LOADOUT } from "../birds/flock";
 import { inBarrow, rolling, wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
@@ -22,7 +23,7 @@ const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 
 const wantsLight = (level: Level) => level.terrain?.fog !== undefined || (!!level.cold && !!level.pool.stoat);
 
 /** The six cards the stand-in player would take into a night, from the birds it has. */
-export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readonly FlockId[] = []): FlockId[] {
+export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readonly FlockId[] = [], most = LOADOUT + morePerches(level)): FlockId[] {
   if (level.given) return [...level.given];
   const has = (k: FlockId) => flock.includes(k) && !ban.includes(k);
   const pond = !!level.terrain?.pond?.length && !level.terrain.frozen;
@@ -39,7 +40,7 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   if (level.pool.bucket) order.push("ziggy");
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
   const out: FlockId[] = [];
-  for (const k of order) if (has(k) && !out.includes(k) && out.length < LOADOUT) out.push(k);
+  for (const k of order) if (has(k) && !out.includes(k) && out.length < most) out.push(k);
   return out;
 }
 
