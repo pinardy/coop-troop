@@ -83,6 +83,22 @@ export function drawShot(ctx: Ctx, kind: ShotKind, z: number, t: number) {
       ctx.fillRect(-z * 0.75, -z * 0.95, z * 1.5, z * 0.35);
       oval(ctx, z * 0.55, z * 0.95, z * 0.22, z * 0.36, "#f0b840");
       break;
+    case "nail":
+      // A nail, point first, with a shine along it.
+      ctx.fillStyle = "#6d767e";
+      ctx.fillRect(-z * 1.7, -z * 0.55, z * 0.42, z * 1.1);
+      ctx.fillStyle = "#9aa3ab";
+      ctx.beginPath();
+      ctx.moveTo(-z * 1.4, -z * 0.26);
+      ctx.lineTo(z * 1.1, -z * 0.26);
+      ctx.lineTo(z * 1.9, 0);
+      ctx.lineTo(z * 1.1, z * 0.26);
+      ctx.lineTo(-z * 1.4, z * 0.26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#e3e8ec";
+      ctx.fillRect(-z * 1.3, -z * 0.26, z * 2.3, z * 0.18);
+      break;
     case "clod":
       // A clod of earth, grit and all: Cluck & Cover's.
       ctx.rotate(t * 0.2);
@@ -279,4 +295,31 @@ export function drawRipple(ctx: Ctx, x: number, y: number, w: number, tick: numb
   ctx.beginPath();
   ctx.ellipse(x, y + 3, w * 0.5, 6, 0, 0, Math.PI);
   ctx.fill();
+}
+
+/** A bucket the right way up, as Maggie has them: `left` is how much of it is, from 0 to 1. It dents as it goes. */
+export function drawPail(ctx: Ctx, x: number, y: number, left: number, turn = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn - (1 - left) * 0.22);
+  ctx.strokeStyle = "#6d767e";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, -24, 13, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+  ctx.fillStyle = "#9aa3ab";
+  ctx.beginPath();
+  ctx.moveTo(-15, -26);
+  ctx.lineTo(15, -26);
+  ctx.lineTo(11, 0);
+  ctx.lineTo(-11, 0);
+  ctx.closePath();
+  ctx.fill();
+  oval(ctx, 0, -26, 15, 4, "#c3cad0");
+  oval(ctx, 0, -25.4, 12.4, 2.8, "#6d767e");
+  ctx.fillStyle = "#7a848c";
+  ctx.fillRect(-12.6, -10, 25.2, 3);
+  if (left < 0.67) oval(ctx, 5, -17, 4, 3, "#6d767e", 0.4);
+  if (left < 0.34) oval(ctx, -5, -5, 3.6, 2.6, "#6d767e", -0.3);
+  ctx.restore();
 }

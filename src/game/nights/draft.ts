@@ -1,5 +1,5 @@
 import type { BoonId, Draft, FlockId, Game, Level, RaiderId, Terrain } from "../core/types";
-import { FLOCK_ORDER, LOADOUT } from "../birds/flock";
+import { DEALT, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { fork, next } from "../core/rng";
 import { BOONS } from "./boons";
 import { ROWS } from "./levels";
@@ -142,7 +142,7 @@ export const draftBoonLine = (d: Draft, id: BoonId): string =>
 export function draftOffer(d: Draft): DraftPick[] {
   const box = boxFor(d, 2);
   const draw = <T>(from: T[]) => from.splice(Math.floor(next(box) * from.length), 1)[0];
-  const birds = d.birds.length < LOADOUT ? FLOCK_ORDER.filter((k) => !d.birds.includes(k)) : [];
+  const birds = d.birds.length < LOADOUT ? DEALT.filter((k) => !d.birds.includes(k)) : [];
   const boons = DRAFT_BOONS.filter((id) => draftBoonUseful(d, id));
   const two = next(box) < TWO_BIRDS;
   const want = Math.min(birds.length, Math.max(two ? 2 : 1, CHOICE - boons.length));
@@ -183,7 +183,7 @@ export function readDraft(x: unknown): Draft | null {
   const { seed, held, picked, birds, boons, gone, score } = x as Record<string, unknown>;
   if (!whole(seed, -0x80000000, 0x7fffffff) || !whole(held, 0, DRAFT_YARDS - 1) || !whole(picked, Math.max(0, held - 1), held)) return null;
   if (!Array.isArray(birds) || !Array.isArray(boons) || !Array.isArray(gone) || !whole(score, 0, 1e7)) return null;
-  if (!birds.every((k) => FLOCK_ORDER.includes(k)) || !apart(birds) || birds.length > LOADOUT || !DRAFT_START.every((k) => birds.includes(k))) return null;
+  if (!birds.every((k) => DEALT.includes(k)) || !apart(birds) || birds.length > LOADOUT || !DRAFT_START.every((k) => birds.includes(k))) return null;
   if (!boons.every((id) => DRAFT_BOONS.includes(id) && id !== "bale") || !gone.every((r) => whole(r, 0, ROWS - 1)) || !apart(gone)) return null;
   // No more came of the picks than there were picks.
   if (birds.length - DRAFT_START.length + boons.length > picked) return null;

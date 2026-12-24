@@ -67,6 +67,23 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Po
     }
     case "tom":
       return { ...base, rot: 0, wing: -0.5, eye: base.eye === "closed" ? "closed" : "angry" };
+    case "flo":
+      if (b.act < 40) {
+        // Leaning over somebody, one wing dabbing.
+        const k = Math.sin((b.act / 40) * Math.PI);
+        return { ...base, rot: 0.05 + 0.16 * k, hx: 2 + 5 * k, hy: -3 * k, hrot: 0.12 * k, wing: -0.4 + k * (2.9 + Math.sin(b.act * 0.7) * 0.3), wingExt: 1.05, eye: "happy" };
+      }
+      return base;
+    case "dolly": {
+      if (b.act < 50) {
+        // Look at me: up on her toes, one wing waving.
+        const k = Math.sin((b.act / 50) * Math.PI);
+        return { ...base, by: 5 * k, hy: 4 * k, rot: -0.1 * k, wing: 1.2 + Math.sin(b.act * 0.6) * 0.6, wingExt: 1.15, beak: k, eye: "happy", tail: 0.25 * Math.sin(b.act * 0.5) * k };
+      }
+      // Never quite still: a swish of the tail now and then.
+      const sway = Math.sin(tick * 0.05 + b.id);
+      return { ...base, tail: sway * 0.16, hrot: sway * 0.08 };
+    }
     case "duke":
       if (b.act < 26) {
         // The lob: a big overarm swing of the wing.

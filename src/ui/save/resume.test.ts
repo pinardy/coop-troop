@@ -191,6 +191,15 @@ describe("what does not fit", () => {
     return JSON.parse(nightText()!);
   };
 
+  it("is there again from before Flo, Maggie and Dolly, with their cards ready", () => {
+    const n = good();
+    for (const k of ["flo", "maggie", "dolly"]) delete n.g.recharge[k];
+    for (const b of n.g.birds) for (const f of ["balm", "pull", "tin"]) delete b[f];
+    const back = readNight(JSON.stringify(n))!;
+    expect(back.g.recharge).toEqual(g.recharge);
+    expect(back.g.birds).toEqual(g.birds);
+  });
+
   it("is dropped, whatever is wrong with it", () => {
     const wrong: Record<string, (n: any) => unknown> = {
       "another version": (n) => (n.v = 99),

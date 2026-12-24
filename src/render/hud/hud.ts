@@ -188,9 +188,10 @@ function cardFace(ctx: Ctx, { r, raider, picked, price, poor }: Card, shake: num
   fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - 34, 8, CREAM);
   // Letting one in costs nothing in the sandbox, so there it is who it is that goes under the picture.
   if (raider && !price) return named(ctx, SHORT[raider] ?? RAIDERS[raider].name.split(" ")[0], x + r.w / 2, y + r.h - 9, r.w - 10);
-  // Twelve cards on a square screen leave each of them no room to spare.
-  drawCorn(ctx, x + (r.w < 80 ? 14 : 22), y + r.h - 15, 10);
-  text(ctx, String(price), x + r.w / 2 + 10, y + r.h - 8, r.w < 80 ? 19 : 21, poor ? BARN_DEEP : INK, "center", 700, 0);
+  // The whole flock on a square screen leaves each card no room to spare, and then the price goes without its corn.
+  const bare = r.w < 66;
+  if (!bare) drawCorn(ctx, x + (r.w < 80 ? 14 : 22), y + r.h - 15, 10);
+  text(ctx, String(price), x + r.w / 2 + (bare ? 0 : 10), y + r.h - 8, r.w < 80 ? 19 : 21, poor ? BARN_DEEP : INK, "center", 700, 0);
 }
 
 /** The bird or the raider on a card, and what goes over it: the number of its key, a star, and the grey. */

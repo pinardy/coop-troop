@@ -221,6 +221,31 @@ const SFX = {
     noise(c, { dur: 0.1, gain: 0.05, filter: 3200, type: "bandpass" });
     tone(c, { wave: "triangle", from: 523, to: 659, at: 0.06, dur: 0.14, gain: 0.05 });
   },
+  // A nurse: two soft notes up, and a pat.
+  mend: (c) => {
+    tone(c, { from: 587, to: 622, dur: 0.12, gain: 0.05 });
+    tone(c, { from: 880, to: 932, at: 0.1, dur: 0.2, gain: 0.05 });
+    noise(c, { at: 0.02, dur: 0.05, gain: 0.06, filter: 600 });
+  },
+  // A bucket dragged off by a magnet, and coming down on the grass.
+  clank: (c) => {
+    tone(c, { wave: "sawtooth", from: 90, to: 260, dur: 0.16, gain: 0.05 });
+    for (const [at, from] of [[0.17, 740], [0.27, 610]]) {
+      tone(c, { wave: "square", from, to: from * 0.96, at, dur: 0.13, gain: 0.05 });
+      tone(c, { wave: "triangle", from: from * 2.7, at, dur: 0.18, gain: 0.05 });
+      noise(c, { at, dur: 0.04, gain: 0.16, filter: 3200, type: "highpass" });
+    }
+  },
+  // A nail off a hammer: small, hard and high.
+  nail: (c) => {
+    tone(c, { wave: "triangle", from: 1500, to: 900, dur: 0.06, gain: 0.08 });
+    noise(c, { dur: 0.04, gain: 0.05, filter: 4200, type: "bandpass" });
+  },
+  // Somebody calling to be looked at.
+  cooee: (c) => {
+    tone(c, { wave: "triangle", from: 620, to: 600, dur: 0.12, gain: 0.09 });
+    tone(c, { wave: "triangle", from: 640, to: 1080, at: 0.12, dur: 0.16, gain: 0.09 });
+  },
   // A wheel over sleepers, wanting oil.
   roll: (c) => {
     for (let i = 0; i < 4; i++) noise(c, { at: i * 0.08, dur: 0.06, gain: 0.13, filter: 420, type: "bandpass" });

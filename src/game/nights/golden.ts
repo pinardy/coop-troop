@@ -5,6 +5,7 @@ import { CLEAR_TICKS } from "../core/sight";
 import { isBoss } from "../raiders/bosses";
 import { credit } from "../core/doings";
 import { spoil } from "../core/undo";
+import { charm, matron, pullOff, tinned } from "../birds/helpers";
 import { SHELLY_DIG, THROWS, birdAt, dropCorn, groundFor, hurt, loose, settle, wake } from "../core/yard";
 
 // Golden cobs. One raider in every third wave has one on it, and a chicken given one does one big thing,
@@ -18,6 +19,7 @@ export const GOLD_LIES = 25 * HZ;
 export const GOLDEN_NAME: Record<Bird["kind"], string> = {
   goldie: "Golden goose", henrietta: "Sunday brunch", tom: "Barn door", shelly: "Shell scatter", pepper: "", clover: "Honey flood",
   puddles: "Duck and drake", rusty: "Wake-up call", pip: "Chirp chain", ziggy: "Quill volley", duke: "Hayloft drop", dot: "Dust devil",
+  flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball",
 };
 export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   goldie: "Six cobs of corn, at once.",
@@ -32,6 +34,9 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   ziggy: "A great quill through every raider in every lane.",
   duke: "Boots on the four biggest raiders in the yard.",
   dot: "Clears the fog, and brings down or stops whatever is out there.",
+  flo: "Everyone in the yard is mended, all the way, and nothing can hurt them for three seconds.",
+  maggie: "Every bucket in front of her in three lanes, and sixteen big nails down her own.",
+  dolly: "Nothing hurts her for six seconds. Every raider on foot ahead comes over, and trips.",
 };
 
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
@@ -132,6 +137,18 @@ export function gild(g: Game, row: number, col: number): boolean {
       for (const r of g.raiders) if (r.kind === "magpie") r.fleeing = true;
       g.clear = g.clear.map(() => CLEAR_TICKS * 4);
       g.events.push({ type: "clear", rows: lanes });
+      break;
+    case "flo":
+      matron(g, b);
+      break;
+    case "maggie":
+      for (const r of tinned(g, b, COLS)) pullOff(g, b, r);
+      b.fury = 16 * GAP;
+      break;
+    case "dolly":
+      b.hp = b.maxHp;
+      b.proof = 6 * HZ;
+      charm(g, b, ROWS);
       break;
   }
   return true;

@@ -27,6 +27,10 @@ export interface Look {
   shell?: boolean;
   /** A lantern hanging from her beak. */
   lantern?: boolean;
+  /** A nurse's apron with a red cross, a magnet hanging from her beak, or a frilled collar and a patch. */
+  apron?: boolean;
+  magnet?: boolean;
+  frills?: string;
 }
 
 /** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
@@ -38,9 +42,9 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot";
+export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "flo" | "maggie" | "dolly";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "reynard" | "bruin";
-export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
+export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
 
@@ -118,6 +122,11 @@ export interface Bird {
   did: Doings;
   /** Ticks until her power is ready, once she is promoted: see powers.ts. */
   power: number;
+  /** Ticks before a Flo can mend her again. */
+  balm: number;
+  /** Maggie: ticks until her magnet is ready, and what the bucket in front of her can still take. */
+  pull: number;
+  tin: number;
 }
 
 export interface Raider {
@@ -440,7 +449,9 @@ export type GameEvent =
   | { type: "goldDrop"; x: number; y: number }
   | { type: "popcorn"; x: number; y: number; gone: boolean }
   | { type: "golden"; row: number; col: number; kind: FlockId }
-  | { type: "mend"; row: number; col: number }
+  | { type: "mend"; row: number; col: number; big?: true }
+  | { type: "pull"; row: number; col: number; from: number; x: number }
+  | { type: "lure"; row: number; x: number; from: number }
   | { type: "power"; row: number; col: number; kind: FlockId }
   | { type: "powerUp"; row: number; col: number }
   | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }

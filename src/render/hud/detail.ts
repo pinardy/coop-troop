@@ -1,6 +1,7 @@
 import type { FlockId, Game, Raider, RaiderId } from "../../game/core/types";
 import { BLAST, GOLDIE_EVERY, PEPPER_REACH, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
+import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY } from "../../game/birds/helpers";
 import { bendOf, endsIn } from "../../game/nights/crossing";
 import { laneName } from "../../game/guide/loss";
 import { ROWS } from "../../game/nights/levels";
@@ -45,7 +46,7 @@ type Tip = [line: string, ...needs: FlockId[]];
 
 const DEAL: Record<RaiderId, readonly Tip[]> = {
   fox: [["Anything that throws will see it off."], ["Nine of Henrietta's eggs do it.", "henrietta"]],
-  bucket: [["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."]],
+  bucket: [["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."]],
   weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
   magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"]],
   hawk: [["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"], ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."]],
@@ -85,8 +86,11 @@ const JOB: Record<FlockId, string> = {
   ziggy: "Goes through every raider in the lane, buckets and all.",
   duke: "Jolts everything near where it lands, moles too.",
   dot: "Lights her lane in fog. A clod brings down a hawk.",
+  flo: "Whoever is worst hurt in the squares round her.",
+  maggie: `Pulls a bucket off every ${MAGGIE_EVERY} seconds, in three lanes.`,
+  dolly: "Raiders on foot in the lanes beside come over to her.",
 };
-const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod" } as const;
+const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail" } as const;
 
 const secs = (s: number) => String(Math.round(s * 10) / 10);
 const gap = (s: number) => (secs(s) === "1" ? "second" : `${secs(s)} seconds`);
@@ -100,6 +104,7 @@ export function doesWhat(g: Game, k: FlockId): string {
   if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
   if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
   if (k === "rusty") return `Crows every ${RUSTY_EVERY} seconds, with raiders about.`;
+  if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
   return "Throws nothing.";
 }
 

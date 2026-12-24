@@ -22,12 +22,12 @@ function sitDown(w = 844, h = 340) {
 describe("The tray in the sandbox", () => {
   it("has room for the whole flock, on a phone and on a desk, with nothing over anything else", () => {
     // What is left of each screen above the strip.
-    for (const [w, h] of [[844, 340], [667, 325], [1280, 750], [1024, 718]]) {
-      const l = sandLayout(makeLayout(w, h, 12), 12);
+    for (const n of [12, FLOCK_ORDER.length, 16]) for (const [w, h] of [[844, 340], [667, 325], [1280, 750], [1024, 718]]) {
+      const l = sandLayout(makeLayout(w, h, n), n);
       const across = [l.corn, ...l.cards, l.shoo, l.speed, l.pause];
       across.forEach((r, i) => i && expect(r.x, `${w}: ${i}`).toBeGreaterThanOrEqual(across[i - 1].x + across[i - 1].w));
       expect(l.pause.x + l.pause.w).toBeLessThanOrEqual(l.sw);
-      if (w >= 844) expect(l.cards[0].w * l.u).toBeGreaterThan(44);
+      if (w >= 844) expect(l.cards[0].w * l.u).toBeGreaterThan(n > 12 ? 39 : 44);
     }
   });
 

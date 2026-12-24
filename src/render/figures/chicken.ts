@@ -177,7 +177,8 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
   const R = r.headR;
   const L = def.look;
   // Most hats go on over the comb, however tall it is.
-  const comb = hat ? combUnder(hat, L.comb) : L.comb;
+  const cap = !hat && !!L.apron;
+  const comb = hat ? combUnder(hat, L.comb) : cap ? null : L.comb;
   if (comb === 0 && !L.shell) {
     // Chick fluff.
     ctx.strokeStyle = c.comb;
@@ -227,6 +228,7 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
     oval(ctx, -R * 0.35, -R * 0.72, R * 0.3, R * 0.14, CREAM_DEEP, -0.5);
   }
   if (hat) drawHat(ctx, hat, R, !!L.shell);
+  if (cap) nurseCap(ctx, R);
   // Beak: two wedges that part when it opens.
   const tip = 0.5 * R + 0.72 * R * r.beak;
   ctx.fillStyle = c.beak;
@@ -243,6 +245,43 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
   ctx.closePath();
   ctx.fill();
   eye(ctx, p.eye, R, c);
+  if (L.frills && p.eye !== "hurt") {
+    // Lashes, and she knows it.
+    ctx.lineWidth = 0.075 * R;
+    ctx.beginPath();
+    for (const [dx, dy] of [[-0.42, -0.06], [-0.36, -0.26], [-0.2, -0.4]]) {
+      ctx.moveTo(-0.06 * R + dx * 0.5 * R, 0.04 * R + dy * 0.5 * R);
+      ctx.lineTo(-0.06 * R + dx * R, 0.04 * R + dy * R);
+    }
+    ctx.stroke();
+  }
+}
+
+/** A starched cap with a red cross on the front of it. Any hat goes on in place of it. */
+function nurseCap(ctx: Ctx, R: number) {
+  ctx.fillStyle = CREAM_DEEP;
+  ctx.beginPath();
+  ctx.moveTo(-0.86 * R, -0.62 * R);
+  ctx.quadraticCurveTo(0, -1.02 * R, 0.8 * R, -0.66 * R);
+  ctx.lineTo(0.92 * R, -1.42 * R);
+  ctx.quadraticCurveTo(0, -1.86 * R, -1.02 * R, -1.36 * R);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(-0.8 * R, -0.78 * R);
+  ctx.quadraticCurveTo(0, -1.16 * R, 0.8 * R, -0.8 * R);
+  ctx.lineTo(0.92 * R, -1.42 * R);
+  ctx.quadraticCurveTo(0, -1.86 * R, -1.02 * R, -1.36 * R);
+  ctx.closePath();
+  ctx.fill();
+  redCross(ctx, 0.06 * R, -1.3 * R, 0.27 * R);
+}
+
+function redCross(ctx: Ctx, x: number, y: number, r: number) {
+  ctx.fillStyle = BARN;
+  ctx.fillRect(x - r, y - r / 3, r * 2, r * 0.67);
+  ctx.fillRect(x - r / 3, y - r, r * 0.67, r * 2);
 }
 
 /**
@@ -293,6 +332,13 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
     }
   }
 
+  if (L.apron) {
+    // A bib and the skirt of it, with the cross low enough to be seen under a rosette.
+    oval(ctx, r.rx * 0.2, by + r.ry * 0.4, r.rx * 0.6, r.ry * 0.52, "#ffffff");
+    oval(ctx, r.rx * 0.2, by + r.ry * 0.86, r.rx * 0.42, r.ry * 0.1, CREAM_DEEP);
+    redCross(ctx, r.rx * 0.16, by + r.ry * 0.5, r.rx * 0.25);
+  }
+
   // Neck: hidden at rest, it stretches when the head lunges so a peck reads as one shape.
   const hx = r.headX + p.hx;
   const hy = by - r.headUp - p.hy;
@@ -303,10 +349,29 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.lineTo(hx, hy);
   ctx.stroke();
 
+  if (L.frills) {
+    // A frilled collar, all round where her neck comes out of her.
+    ctx.fillStyle = L.frills;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const u = i / 5 - 0.5;
+      const fx = r.headX * 0.8 + u * r.headR * 2.3;
+      const fy = by - r.ry * 0.62 + u * u * -9 + u * 4;
+      ctx.moveTo(fx + 5.6, fy);
+      ctx.arc(fx, fy, 5.6, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+
   ctx.save();
   ctx.translate(hx, hy);
   ctx.rotate(p.hrot);
   head(ctx, def, r, p, c, hat);
+  if (L.magnet) {
+    ctx.translate(0.98 * r.headR, 0.62 * r.headR);
+    ctx.rotate(-p.hrot - p.rot);
+    magnet(ctx);
+  }
   if (L.lantern) {
     // It hangs straight down however she holds her head.
     ctx.translate(0.98 * r.headR, 0.62 * r.headR);
@@ -332,6 +397,28 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
 
   if (rosette) drawRosette(ctx, r.rx * CHEST, by, ROSETTE, rosette);
   ctx.restore();
+}
+
+/** A red horseshoe magnet on a bit of string, hanging from the origin with its ends down. */
+function magnet(ctx: Ctx) {
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, 8);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = BARN;
+  ctx.beginPath();
+  ctx.moveTo(-8, 25);
+  ctx.lineTo(-8, 18);
+  ctx.arc(0, 18, 8, Math.PI, 0);
+  ctx.lineTo(8, 25);
+  ctx.stroke();
+  ctx.fillStyle = "#e3e8ec";
+  ctx.fillRect(-11.5, 24, 7, 6);
+  ctx.fillRect(4.5, 24, 7, 6);
 }
 
 /** A tin lantern, lit, hanging from the origin by its handle. */

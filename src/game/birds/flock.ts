@@ -101,10 +101,37 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     colors: { body: "#d6d0c8", belly: "#b9b2a9", wing: "#aaa39a", comb: "#cf5d4f", beak: STRAW, leg: STRAW, tail: "#aaa39a", eye: INK },
     look: { comb: 0.8, wattle: 0.8, tail: "tuft", spots: "#8d867e", lantern: true },
   },
+  flo: {
+    id: "flo", name: "Flo", breed: "hen", role: "Nurse", size: 1,
+    tip: "Flo mends whoever is worst hurt in the squares round her.",
+    blurb: "Trained at the bigger hospital. Every few seconds she mends whoever is worst hurt in the squares round her, and only then herself. Throws nothing.",
+    cost: 100, recharge: 10, hp: 180,
+    colors: { body: "#7fc4b2", belly: "#5fa593", wing: "#68b09e", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#5fa593", eye: INK },
+    look: { comb: 0.7, wattle: 0.7, tail: "tuft", apron: true },
+  },
+  maggie: {
+    id: "maggie", name: "Maggie", breed: "hen", role: "Magnet", size: 1,
+    tip: "Maggie pulls buckets off, in her lane and the lanes beside.",
+    blurb: "Never passes a scrapyard. Pulls the bucket off a raider in her lane or the lanes either side, and stands it in front of her, where it takes a few bites for her. Throws nails in between.",
+    cost: 125, recharge: 9, hp: 110,
+    colors: { body: "#8a6fb0", belly: "#6d5494", wing: "#775c9f", comb: "#d9662a", beak: STRAW, leg: STRAW, tail: "#6d5494", eye: INK },
+    look: { comb: 1.2, wattle: 0.9, tail: "tuft", magnet: true },
+  },
+  dolly: {
+    id: "dolly", name: "Dolly", breed: "hen", role: "Decoy", size: 1.04,
+    tip: "Raiders in the lanes beside Dolly come over into hers.",
+    blurb: "Cannot bear not to be looked at. Raiders on foot in the lanes either side come over into hers to get at her. She is sturdy, but no Tom. Bosses, and whatever flies or tunnels, take no notice.",
+    cost: 75, recharge: 18, hp: 650,
+    colors: { body: "#f0a3b8", belly: "#dc7f9a", wing: "#e58fa8", comb: BARN, beak: CARROT, leg: CARROT, tail: "#dc7f9a", eye: INK },
+    look: { comb: 0.9, wattle: 1.1, tail: "tuft", spots: CREAM, frills: CREAM },
+  },
 };
 
 /** The order they join in, which is the order of the cards. */
-export const FLOCK_ORDER: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot"];
+export const FLOCK_ORDER: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "flo", "maggie", "dolly"];
+
+/** The twelve that yards are dealt from by date, by seed or by code. It must not change, or yards that are the same for everyone would not be the ones they were. */
+export const DEALT: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot"];
 
 /** How many cards can be taken into a night. */
 export const LOADOUT = 6;
