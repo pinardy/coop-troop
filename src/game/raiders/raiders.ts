@@ -55,6 +55,14 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     id: "newt", name: "Great newt", blurb: "Grows back whatever it loses, tail and all, as soon as it is let alone for a moment. Two throwers in the lane hardly give it one.",
     hp: 480, armor: 0, speed: 0.17, bite: 14, biteEvery: 0.5, weight: 3, give: 0.8,
   },
+  stoat: {
+    id: "stoat", name: "Stoat", blurb: "Quick, and in its white coat. Against the snow no chicken can pick it out to throw at until it is close or something has hit it, so look for two eyes, a black tail tip and a line of footprints. One chicken well out in front spots it for her whole lane, and so does Dot's lantern.",
+    hp: 110, armor: 0, speed: 0.42, bite: 10, biteEvery: 0.4, weight: 1.8, give: 1,
+  },
+  sledge: {
+    id: "sledge", name: "Sledge of foxes", blurb: "Three foxes on one sledge. It takes a while to get going and then nothing on foot can catch it, least of all on ice. The first chicken in the way stops it dead. Break it and three foxes roll off, into the lanes either side as well, all near enough for one Pepper.",
+    hp: 320, armor: 0, speed: 0.42, bite: 18, biteEvery: 0.5, weight: 5.2, give: 0.7,
+  },
   reynard: {
     id: "reynard", name: "Reynard", blurb: "The oldest fox in the valley. Crouches, then dashes, or slips into the next lane if less is thrown down it. Tom stops a dash, Rusty's crow spoils the crouch, and honey makes the dash a short one. Calls in two weasels at half health.",
     hp: 3300, armor: 0, speed: 0.16, bite: 30, biteEvery: 0.5, weight: 0, give: 0.4,
@@ -63,7 +71,11 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     id: "bruin", name: "Bruin", blurb: "The bear. Swats chickens flat, changes lane when he likes, and roars for more foxes. A bale only knocks him back.",
     hp: 8000, armor: 0, speed: 0.09, bite: 999, biteEvery: 1, weight: 0, give: 0.25,
   },
+  boreas: {
+    id: "boreas", name: "Boreas", blurb: "The white wolf, and the winter comes with him. Every so often he stops, puts his head back and howls: whoever is near him runs, and more come over the fence. Rusty's crow spoils it, so does a Pepper while his head is going back, and a Tom in front of him cuts it short.",
+    hp: 10500, armor: 0, speed: 0.115, bite: 80, biteEvery: 0.5, weight: 0, give: 0.3,
+  },
 };
 
 /** In the order they are met. What falls out of a coat is not here: nobody meets it any other way, and the coat speaks for it. */
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "reynard", "bruin"];
+export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "reynard", "bruin", "boreas"];

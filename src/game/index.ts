@@ -15,6 +15,7 @@ export * from "./nights/storm";
 export * from "./core/sight";
 export * from "./raiders/bosses";
 export * from "./raiders/tricks";
+export * from "./raiders/winter";
 export * from "./nights/golden";
 export * from "./puzzles/puzzles";
 export * from "./together/pair";

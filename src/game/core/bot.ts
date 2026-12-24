@@ -17,6 +17,9 @@ import { THROWS, groundFor } from "./yard";
 
 const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7 };
 
+/** Whether Dot's light is wanted: there is fog, or there are stoats to be lost against the snow. */
+const wantsLight = (level: Level) => level.terrain?.fog !== undefined || (!!level.cold && !!level.pool.stoat);
+
 /** The six cards the stand-in player would take into a night, from the birds it has. */
 export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readonly FlockId[] = []): FlockId[] {
   if (level.given) return [...level.given];
@@ -28,8 +31,8 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   // Shelly is the cheap answer to a mole, until there is something better to spend a card on.
   else order.push(level.pool.mole ? "shelly" : "puddles");
   order.push("pepper");
-  if (level.pool.mole || level.pool.hawk) order.push("rusty");
-  if (level.terrain?.fog !== undefined) order.push("dot");
+  if (level.pool.mole || level.pool.hawk || level.boss === "boreas") order.push("rusty");
+  if (wantsLight(level)) order.push("dot");
   order.push("tom");
   if (level.pool.bucket) order.push("ziggy");
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
@@ -183,11 +186,11 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
 
   const covered = need.filter((n) => power(n.row) > 0).length;
-  if (g.level.pool.hawk && can("rusty") && calm && covered >= 4 && rustyOut()) return;
+  if ((g.level.pool.hawk || g.level.boss === "boreas") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
 
   // Something for the big ones to chew on.
   for (const n of need) {
-    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "reynard"].includes(r.kind));
+    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas"].includes(r.kind));
     if (!heavy || !can("tom") || count("tom", n.row) > 0) continue;
     const col = spot(g, "tom", n.row, 6, 4);
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }
@@ -205,7 +208,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (isPond(g.level, row)) pick.push("puddles");
   else {
     if (rs.some((r) => r.kind === "bucket") && count("ziggy", row) === 0) pick.push("ziggy");
-    if (g.level.terrain?.fog !== undefined && power(row) >= 14 && count("dot", row) === 0) pick.push("dot");
+    if (wantsLight(g.level) && power(row) >= 14 && count("dot", row) === 0) pick.push("dot");
     if (power(row) >= 28 && count("clover", row) === 0) pick.push("clover");
     if (power(row) >= 28 && count("duke", row) === 0) pick.push("duke");
     pick.push("pip");

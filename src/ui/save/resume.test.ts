@@ -207,6 +207,7 @@ describe("what does not fit", () => {
       "a bird off the grass": (n) => (n.g.birds[0].col = 40),
       "a bird short of something": (n) => delete n.g.birds[0].fury,
       "a raider nobody has heard of": (n) => n.g.raiders.push({ ...n.g.raiders[0], kind: "yeti" }),
+      "a howl with no end to it": (n) => n.g.raiders.push({ ...n.g.raiders[0], keen: null }),
       "four bales": (n) => n.g.bales.pop(),
       "somebody else's cards": (n) => (n.loadout = ["emu"]),
       "a wave past the last": (n) => (n.g.wave = 500),

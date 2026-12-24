@@ -40,7 +40,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot";
-export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "reynard" | "bruin";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "reynard" | "bruin" | "boreas";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
@@ -157,13 +157,17 @@ export interface Raider {
   /**
    * Bruin: ticks to the next roar and the next change of lane, and how far into a swat he is.
    * Reynard: above 0 until he has called his weasels, ticks to the next crouch, and how far into one he is.
-   * `shift` is also a hedgehog's ticks to its next round of leaves, and a newt's before it starts to mend.
+   * Boreas: ticks to the next howl, the health he had when he put his head back, and how far into it he is.
+   * `shift` is also a hedgehog's ticks to its next round of leaves, a newt's before it starts to mend, a stoat's before
+   * it is lost sight of again, and a sledge's before it is going as fast as it can.
    */
   roar: number;
   shift: number;
   windup: number;
   /** How far it has walked, for its legs. */
   stride: number;
+  /** Ticks left of going faster after a howl. Only those who have heard one have it: see raiders/winter.ts. */
+  keen?: number;
 }
 
 export interface Shot {
@@ -455,6 +459,8 @@ export type GameEvent =
   | { type: "split"; row: number; x: number; kind: RaiderId }
   | { type: "leaves"; row: number; x: number }
   | { type: "leaf"; row: number; x: number; kind: RaiderId }
+  | { type: "howl"; row: number; x: number; short: boolean }
+  | { type: "hush"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

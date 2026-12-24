@@ -143,7 +143,7 @@ function fits(x: unknown, level: Level): x is Game {
   const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
   return ["playing", "won", "lost"].includes(x.status as string)
     && allOf(x.birds, (b) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b))
-    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row))
+    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row) && (r.keen === undefined || Number.isFinite(r.keen)))
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
