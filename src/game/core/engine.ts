@@ -7,6 +7,7 @@ import { COLS, HZ, NOWHERE, ROWS, fogFrom, makePlan, makeWave, sec, seedFor } fr
 import { between, next } from "./rng";
 import { barrowStep, inBarrow, newBarrow, rolling } from "../nights/barrow";
 import { beltStep } from "../nights/belt";
+import { dogStep, newDog, takesDog } from "../nights/dog";
 import { popcornStep, newPopcorn } from "../nights/popcorn";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
@@ -108,6 +109,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (rush) g.rush = rush;
   if (level.sandbox) openSand(g);
   if (takesTools(level)) g.kit = newKit();
+  if (takesDog(level)) g.dog = newDog();
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -793,6 +795,7 @@ export function step(g: Game) {
   if (g.level.cold) coldStep(g);
   sightStep(g);
   if (g.barrow) barrowStep(g);
+  if (g.dog) dogStep(g);
   birds(g);
   shots(g);
   raiders(g);

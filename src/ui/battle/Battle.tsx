@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, type ToolId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -22,7 +22,8 @@ import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import type { Going, Night } from "../save/resume";
 import type { FarmHere } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
-import { hintFor, pairsUnder } from "./words";
+import { stored } from "../save/store";
+import { DOG_LEARNT, hintFor, pairsUnder } from "./words";
 import "../../styles/resume.css";
 
 // A night in the yard: the canvas, the loop that runs it, keeping two devices together, and which sheet is up.
@@ -267,7 +268,7 @@ export function Battle({
       flock: loadout, pack, tools: kit, selected: null, shooing: false, pointer: null, dragging: false, focus: null,
       speed: fast ? 2 : 1, hint: "", keys: fine(), hud: true, pal: pair?.pal, looks: pair && new Looks(pair.me), best: level.rush && before.best,
     };
-    yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5, power: level.id < 5 };
+    yard.lesson = { from: -1, learnt: !!old?.g.tally.promoted, gold: level.id < 5, power: level.id < 5, dog: { from: -1, learnt: stored(DOG_LEARNT) !== null } };
     met.current = new Set(old?.met ?? pair?.kept?.met);
   }, [level, run]);
   useMemo(() => {
@@ -443,6 +444,8 @@ export function Battle({
       if (ui.focus && !stillThere(g, ui.focus)) ui.focus = null;
       if (g.gold <= 0) ui.gilding = false;
       if (g.status !== "playing") ui.wheeling = false;
+      // With two, the other may have sent her first.
+      if (!dogReady(g)) ui.dogging = false;
       const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
       const bird = under ? birdAt(g, under.row, under.col) : undefined;
       ui.shoos = bird ?? null;
@@ -462,7 +465,7 @@ export function Battle({
       const lock = (phase === "paused" || phase === "play" || phase === "boon") && heard.current && !cut ? yard.lock : null;
       const still = cut || (resting(phase) && !lock);
       raf = still ? 0 : requestAnimationFrame(frame);
-      ui.slow = phase === "play" && live.current.slow && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling);
+      ui.slow = phase === "play" && live.current.slow && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling || ui.dogging);
       if (still) last = null;
       else {
         if (lock) ui.speed = lock.speed;

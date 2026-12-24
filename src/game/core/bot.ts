@@ -5,6 +5,7 @@ import { LOADOUT } from "../birds/flock";
 import { inBarrow, rolling, wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { dogReady, quarry, sendDog } from "../nights/dog";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
@@ -66,6 +67,8 @@ export interface BotOptions {
   leave?: readonly FlockId[];
   /** Use every promoted bird's power as soon as it would do something. */
   powers?: boolean;
+  /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
+  dog?: boolean;
 }
 
 const LANES = Array.from({ length: ROWS }, (_, row) => row);
@@ -151,6 +154,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const ready = LANES.every((row) => power(row) > 0);
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
+
+  if (opts.dog) dogBot(g, worstFirst(g, power));
 
   // A crowd, or something big and close: Pepper.
   if (can("pepper")) {
@@ -323,6 +328,15 @@ function crackOne(g: Game) {
   const score = (e: { row: number; col: number }) => power(e.row) + e.col * 6;
   const pick = g.eggs!.reduce((a, b) => (score(b) > score(a) ? b : a));
   crack(g, pick.id);
+}
+
+/** Sends Fern where somebody is being eaten, or is close and there is more of them than the lane can see to. */
+function dogBot(g: Game, need: ReturnType<typeof worstFirst>) {
+  if (!dogReady(g)) return;
+  for (const n of need) {
+    const r = quarry(g, n.row);
+    if (r && (r.eating || r.x < 2 || n.short > 0) && sendDog(g, n.row)) return;
+  }
 }
 
 /** What a barrow might be asked to do by the stand-in player: hold something that throws, and go where the birds that stay put are coping worst. Says whether it did anything. */

@@ -1,5 +1,5 @@
 import {
-  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS,
+  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, isBoss, RAIDERS,
   whyNot, whyNotGild, whyNotLet, whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
@@ -7,9 +7,11 @@ import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
 import { CARD_KEYS } from "../../render/hud/card";
 import { baleAt, onBubble, onButton, type Focus } from "../../render/hud/focus";
 import { BAR_H, CELL, cellAt, inRect, type Layout } from "../../render/layout";
+import { laneAt, onDog } from "../../render/yard/dog";
 import type { Stage, Ui } from "../../render/scene";
 import { play, unlockAudio } from "../../audio/sounds";
-import type { Lesson } from "./words";
+import { store } from "../save/store";
+import { DOG_LEARNT, type Lesson } from "./words";
 
 // What taps, drags, the mouse and keys do to a yard.
 
@@ -40,7 +42,7 @@ type Point = { x: number; y: number };
 type Cell = { row: number; col: number };
 
 /** What is in hand, of which there is only ever one thing. */
-const holding = ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling }: Ui) => ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling });
+const holding = ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling, dogging }: Ui) => ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling, dogging });
 
 /** A finger that is down, or a mouse button. */
 interface Press extends Point {
@@ -57,6 +59,8 @@ interface Press extends Point {
   tap: "" | "yard" | "button";
   /** It came down on the wheelbarrow, and then whether it has set off with it. */
   cart: "" | "down" | "drag";
+  /** The same for Fern. */
+  dog: "" | "down" | "drag";
 }
 
 /** How far a finger may slide, in the stage's units, and still have tapped. A card has to be dragged a little further than that. */
@@ -116,7 +120,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   // ---- What is in hand ----
 
   const dropAll = () => {
-    Object.assign(yard.ui, { selected: null, beltPick: null, sending: null, tool: null, shooing: false, gilding: false, looking: false, wheeling: false, focus: null, detail: null });
+    Object.assign(yard.ui, { selected: null, beltPick: null, sending: null, tool: null, shooing: false, gilding: false, looking: false, wheeling: false, dogging: false, focus: null, detail: null });
     yard.peek = null;
   };
   /** Takes Shoo or the golden cob in hand, or puts it back. */
@@ -258,6 +262,35 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     does({ k: "wheel", row });
     play("tap");
   };
+  /** Takes Fern in hand, or puts her back if she is there already. When she cannot be sent it says why. */
+  const takeDog = () => {
+    const { g, ui } = yard;
+    const d = g.dog!;
+    if (!dogReady(g)) {
+      tell(d.doing !== "home" ? "Fern is out already." : `Fern is getting her breath back: ${Math.ceil(d.rest / HZ)} seconds.`);
+      return play("guard");
+    }
+    const on = !ui.dogging;
+    dropAll();
+    ui.dogging = on;
+    if (on) yard.note.until = 0;
+    play("tap");
+  };
+  /** Sends her down a lane. If there is nobody there for her she stays in hand, and it says so. */
+  const dogTo = (row: number) => {
+    const { g, ui } = yard;
+    const why = whyNotDog(g, row);
+    if (!why) does({ k: "dog", row });
+    if (why === "nobody") {
+      const boss = g.raiders.find((r) => r.row === row && isBoss(r.kind));
+      tell(boss ? `${RAIDERS[boss.kind].name} takes no notice of a dog.` : "Nobody on foot is near enough there for Fern.");
+      return play("guard");
+    }
+    ui.dogging = false;
+    if (why) return;
+    if (yard.lesson.dog) yard.lesson.dog.learnt = true;
+    store(DOG_LEARNT, "1");
+  };
   const sendEarly = () => {
     const { g } = yard;
     if (isStill(g)) {
@@ -359,7 +392,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const { ui } = yard;
     ui.pointer = p;
-    pressed = { ...p, id: e.pointerId, hand: holding(ui), shut: ui.detail?.kind === "raider" ? ui.detail.id : -1, fromCard: false, swiping: false, tap: "", cart: "" };
+    pressed = { ...p, id: e.pointerId, hand: holding(ui), shut: ui.detail?.kind === "raider" ? ui.detail.id : -1, fromCard: false, swiping: false, tap: "", cart: "", dog: "" };
     ui.detail = yard.peek = null;
     // Anything on the tray closes the bubble. On the grass that waits for the finger to lift.
     if (p.y < BAR_H) ui.focus = null;
@@ -399,12 +432,31 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       if (cell) showLane(cell);
       return;
     }
+    if (g.dog && ui.dogging && !onDog(g, l, press.x, press.y)) {
+      // Any part of a lane will do, and corn that happens to be under the finger is picked up as well.
+      const row = laneAt(l, press.x, press.y);
+      pickUp(...onGrass(press), 0.62);
+      if (row >= 0) dogTo(row);
+      else ui.dogging = false;
+      return;
+    }
     const button = !!ui.focus && onButton(l, ui.focus, press.x, press.y) > 0;
     // The barrow in hand is no reason not to: a second tap on it is about whoever is in it.
     const ready = !Object.values({ ...holding(ui), wheeling: false }).some(Boolean) && !!readyAt(cell);
     // Corn comes first: it is always safe to tap. Over a button too, or a bird with her power ready, but there it has to be right under the finger.
-    if (pickUp(...onGrass(press), button || ready ? 0.3 : 0.62)) {
+    const dog = onDog(g, l, press.x, press.y);
+    if (pickUp(...onGrass(press), button || ready || dog ? 0.3 : 0.62)) {
       press.swiping = true;
+      return;
+    }
+    // Fern, unless there is something in hand for her lane. While she rests, a bale to be bought where she sits comes before saying so.
+    const about = !!ui.focus && onBubble(l, ui.focus, press.x, press.y);
+    if (dog && !about && !Object.values({ ...holding(ui), dogging: false, wheeling: false }).some(Boolean) && (dogReady(g) || baleAt(g, l, press.x, press.y) < 0)) {
+      const had = ui.dogging;
+      takeDog();
+      if (ui.dogging || had) press.dog = "down";
+      // A second tap puts her back, and is about the bale that stood there if it has gone.
+      if (had) press.tap = "yard";
       return;
     }
     const egg = cell && g.eggs?.find((o) => o.row === cell.row && o.col === cell.col);
@@ -435,7 +487,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   /** A mouse resting on a card asks about it. Once one has answered, the next does so at once. */
   const hover = (p: Point) => {
     const { ui } = yard;
-    const idle = !ui.selected && !ui.tool && !ui.sending && !ui.shooing && !ui.gilding;
+    const idle = !ui.selected && !ui.tool && !ui.sending && !ui.shooing && !ui.gilding && !ui.dogging;
     const card = idle ? cardAt(yard.g, yard.layout, ui, p.x, p.y) : null;
     const open = ui.detail?.kind === "card" && ui.detail.hover ? ui.detail : null;
     if (!card) {
@@ -467,6 +519,10 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       pressed.cart = "drag";
       ui.wheeling = ui.dragging = true;
     }
+    if (pressed.dog === "down") {
+      pressed.dog = "drag";
+      ui.dogging = ui.dragging = true;
+    }
   };
 
   /** The finger is off a card. If it was held there to be read about, and not to be picked, the hand is as it was, and the panel stays a moment now it can be seen. */
@@ -496,6 +552,12 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       }
       // Let go over the grass, the barrow goes to that lane, however far to the side the finger has strayed. Anywhere else, nothing has happened.
       if (press.cart === "drag") wheelTo(Math.floor((p.y - l.fy) / CELL));
+      // Fern the same, unless she is let go at home.
+      if (press.dog === "drag") {
+        const row = laneAt(l, p.x, p.y);
+        if (row >= 0 && !onDog(yard.g, l, p.x, p.y)) dogTo(row);
+        ui.dogging = false;
+      }
       if (press.tap && far <= SLIP) tapped(press, p);
     }
     ui.dragging = false;
@@ -541,6 +603,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     const { ui } = yard;
     if (pressed) letGo(pressed);
     if (pressed?.cart === "drag") ui.wheeling = false;
+    if (pressed?.dog === "drag") ui.dogging = false;
     pressed = yard.peek = ui.pointer = null;
     ui.dragging = false;
     yard.redraw();
@@ -590,6 +653,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (k === "z") takeBack();
     else if (k === "g" && g.gold > 0) take("gilding");
     else if (k === "l" && ui.looks) takeFlag();
+    else if (k === "d" && g.dog) takeDog();
     else if (k === "f") changeSpeed();
     else if (k === "u" || k === "i") {
       const f = ui.selected || ui.tool || ui.shooing ? null : ui.focus ?? (ui.pointer && spendable(ui.pointer, true));

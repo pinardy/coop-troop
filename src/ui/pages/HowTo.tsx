@@ -9,6 +9,7 @@ import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, rou
 import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { drawTool } from "../../render/yard/tools";
+import { drawDog } from "../../render/yard/dog";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -268,6 +269,11 @@ const MORE: [string, string, Draw][] = [
     ctx.scale(1.08, 1.08);
     drawTool(ctx, "fence");
   }],
+  ["Fern", "Tap her, then a lane. She barks raiders back a step.", (ctx) => {
+    ctx.translate(50, 96);
+    ctx.scale(1.3, 1.3);
+    drawDog(ctx, { how: "alert", t: 0 });
+  }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
     ctx.fillStyle = "#4a2a1a";
@@ -348,6 +354,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Shoo", "Shoo, then her", "", <Key>S</Key>],
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
+  ["Send Fern", "Her, then a lane. Or drag", "", <Key>D</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],

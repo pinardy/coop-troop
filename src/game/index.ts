@@ -26,6 +26,7 @@ export * from "./core/undo";
 export * from "./core/doings";
 export * from "./nights/popcorn";
 export * from "./nights/barrow";
+export * from "./nights/dog";
 export * from "./guide/loss";
 export * from "./puzzles/yards";
 export * from "./puzzles/stand";

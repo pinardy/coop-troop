@@ -4,6 +4,7 @@ import { ENDLESS, ROAD, isWinter } from "../nights/levels";
 import { RUSH } from "../nights/rush";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
+import { sendDog } from "../nights/dog";
 import { takeBoon } from "../nights/boons";
 import { gild } from "../nights/golden";
 import { placeTool, turnFence } from "../nights/tools";
@@ -33,6 +34,7 @@ export type Act =
   | { k: "crack"; id: number }
   | { k: "send"; raider: RaiderId; row: number; col: number }
   | { k: "wheel"; row: number }
+  | { k: "dog"; row: number }
   | { k: "boon"; id: BoonId }
   | { k: "wave"; n: number }
   | { k: "clear"; all: boolean };
@@ -84,6 +86,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "crack": return crack(g, a.id);
       case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
+      case "dog": return sendDog(g, a.row);
       case "boon": return takeBoon(g, a.id);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);

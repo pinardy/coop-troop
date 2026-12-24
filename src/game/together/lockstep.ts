@@ -38,6 +38,7 @@ export function fingerprint(g: Game): number {
     mix(g.gold);
     for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); }
+    if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
     mix(g.drops.length);
@@ -57,7 +58,7 @@ const sound = (c: unknown): c is Cmd => {
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
     case "tool": return TOOL_ORDER.includes(o.tool as ToolId) && whole("row", "col");
     case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
-    case "rebuild": return whole("row");
+    case "rebuild": case "dog": return whole("row");
     case "wave": return whole("n");
     case "clear": return typeof o.all === "boolean";
     default: return true;

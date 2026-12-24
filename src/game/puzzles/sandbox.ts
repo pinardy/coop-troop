@@ -6,6 +6,7 @@ import { newBarrow } from "../nights/barrow";
 import { carrier } from "../nights/golden";
 import { READY, spawn } from "../core/yard";
 import { fork } from "../core/rng";
+import { newDog } from "../nights/dog";
 import { newKit } from "../nights/tools";
 import { act } from "../together/pair";
 
@@ -118,6 +119,7 @@ export function clearSand(g: Game, all: boolean): boolean {
   if (g.level.storm) g.stormClock = sec(g.level.storm.every);
   g.clear = nobody();
   g.barrow = newBarrow(g.level);
+  if (g.dog) g.dog = newDog();
   return true;
 }
 

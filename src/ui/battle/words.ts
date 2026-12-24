@@ -1,5 +1,5 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft, dogReady, quarry,
   type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -33,7 +33,17 @@ export interface Lesson {
   gold: boolean;
   /** And whether a power does, the first time there is one to use. */
   power?: boolean;
+  /** Fern: the tick there was first somebody close for her to see to tonight, or -1, and whether the player has ever sent her. */
+  dog?: { from: number; learnt: boolean };
 }
+
+/** Where it is kept that Fern has been sent once. It is a thing about the player and no part of a save: without it she is only explained again. */
+export const DOG_LEARNT = "coop-troop/fern";
+/** How near a raider is when that is first worth saying, in squares, and ticks it is said for. */
+const DOG_NEAR = 4;
+const DOG_LESSON = 14 * HZ;
+/** Whether there is somebody near enough for her to be of use. */
+const wantsDog = (g: Game) => dogReady(g) && g.bales.some((_, row) => (quarry(g, row)?.x ?? 99) <= DOG_NEAR);
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
 export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
@@ -45,6 +55,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     if (g.sand) return b ? `Send ${FLOCK[b.kind].name} back to the coop.` : "Tap a chicken to send her back to the coop.";
     return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : "half"} her corn.`;
   }
+  if (ui.dogging) return `${ui.dragging ? "Let go in" : "Tap"} a lane. Fern barks at the nearest raider in it.`;
   if (ui.wheeling) {
     const b = inBarrow(g);
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";
@@ -85,6 +96,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (playing && lesson.power && g.tally.promoted) {
     const b = g.birds.find((o) => o.rank && !whyNotPower(g, o));
     if (b) return `${POWERS[b.kind]!.name} is ready. Tap ${FLOCK[b.kind].name} to use it.`;
+  }
+  if (playing && lesson.dog && !lesson.dog.learnt && !ui.focus && wantsDog(g)) {
+    if (lesson.dog.from < 0) lesson.dog.from = g.tick;
+    if (g.tick - lesson.dog.from < DOG_LESSON) return "Fern can help. Tap the dog, then the lane they are in.";
   }
   // With the mouse on a promoted bird, or a finger held on her: what a tap would do.
   const on = playing && ui.pointer && !ui.focus && !ui.pack && g.tally.promoted ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
@@ -160,6 +175,7 @@ export function groundNotes(level: Level): string[] {
   if (t.pond?.length && t.frozen) notes.push(`${t.pond.length > 1 ? "Frozen ponds" : "A frozen pond"}: any chicken can stand on it, and it is ice from end to end.`);
   else if (t.pond?.length) notes.push(`${t.pond.length > 1 ? "Flooded lanes" : "A flooded lane"}: only Puddles can go on water.`);
   if (level.stand) notes.push("Nothing moves until you press Go. No corn falls, there are no bales, and the raids are the same every time.");
+  if (level.id === 2) notes.push("Fern the sheepdog starts tonight. Tap her, then a lane: whoever is nearest on foot backs off for a moment.");
   if (level.belt && !level.eggs) notes.push("Every card is free. Send a wave early and the next card comes at once.");
   if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");
   if (t.ice?.length || (t.frozen && t.pond?.length)) notes.push("Ice: a raider that steps on to it slides a square, past anyone standing there. One shoved over it slides back a square further.");

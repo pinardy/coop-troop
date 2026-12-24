@@ -1,4 +1,5 @@
 import type { Barrow } from "../nights/barrow";
+import type { Dog } from "../nights/dog";
 import type { Farm } from "../nights/farm";
 import type { HandicapId } from "../nights/handicaps";
 import type { Popcorn } from "../nights/popcorn";
@@ -164,7 +165,7 @@ export interface Raider {
   slip?: number;
   skid?: boolean;
   slid?: number;
-  /** Crows it has heard. Each moves it less than the last. */
+  /** Crows it has heard, and barks. Each moves it less than the last. */
   heard: number;
   /** A mole still under the grass: nothing thrown can touch it. */
   under: boolean;
@@ -526,6 +527,9 @@ export type GameEvent =
   | { type: "turn"; row: number; col: number }
   | { type: "turned"; row: number; x: number }
   | { type: "spook"; row: number; x: number }
+  | { type: "dogOff"; row: number }
+  | { type: "bark"; row: number; x: number }
+  | { type: "dogUp"; row: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -597,6 +601,8 @@ export interface Game {
   rush?: Rush;
   /** Only on a night that has tools: see tools.ts. */
   kit?: Kit;
+  /** Fern, on a night that has her: see dog.ts. */
+  dog?: Dog;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

@@ -39,6 +39,7 @@ import { drawReach, reachOf, type Reached } from "./yard/reach";
 import { drawBoosted, markPairs } from "./yard/pairs";
 import { boostsOn } from "../game/birds/neighbours";
 import { drawPopcorn } from "./yard/popcorn";
+import { dogInHand, laneAt, markDog, yardDog } from "./yard/dog";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
@@ -84,6 +85,8 @@ export interface Ui {
   slow?: boolean;
   /** The wheelbarrow is in hand, waiting for a lane. While it is dragged, `dragging` too. */
   wheeling?: boolean;
+  /** Fern is in hand, waiting for a lane. While she is dragged, `dragging` too. */
+  dogging?: boolean;
   /** With two playing, the other one. */
   pal?: string;
   /** The raider or the card there is a panel up about. */
@@ -137,7 +140,7 @@ const PAIL = 40;
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe";
+  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "bark" | "whistle";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -537,6 +540,19 @@ export class Stage {
           P.drops(x + 34, y - 24, "#ff9a4a", 3);
           cues.push("singe");
           break;
+        case "dogOff":
+          P.dust(l.fx + (g.dog?.x ?? 0) * CELL, y + 4, CREAM_DEEP, 6);
+          cues.push("whistle");
+          break;
+        case "bark":
+          for (let i = 0; i < 3; i++) P.ring(x + 44 + i * 20, y - 34, 26 + i * 24, i % 2 ? CREAM : STRAW, 5 + i, 18 + i * 4);
+          P.word(x + 4, y - 74, "Woof!", STRAW, 24);
+          cues.push("bark");
+          break;
+        case "dogUp":
+          P.stars(l.fx - 24, y - 44, STRAW, 4);
+          cues.push("ready");
+          break;
         case "won":
           for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
           break;
@@ -629,6 +645,7 @@ export class Stage {
       if (ui.hud) for (const b of g.birds) if (b.row === row) glowPower(ctx, g, l, b, this.clock);
       for (const b of g.birds) if (b.row === row) this.bird(ctx, g, l, b, mood, tick);
       if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
+      if (g.dog && Math.round(g.dog.at) === row) yardDog(ctx, g, l, !!ui.dogging, ui.hud, this.clock);
       // Furthest back first, so the one in front is drawn over the one behind.
       const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
       for (const r of here) this.raider(ctx, g, l, r, tick);
@@ -766,6 +783,7 @@ export class Stage {
       this.reached = markBarrow(ctx, g, l, !!ui.wheeling, over?.col === g.barrow.col ? over : null, this.clock);
       drawReach(ctx, l, this.reached, false);
     }
+    if (g.dog && ui.dogging) markDog(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (ui.gilding) {
       // Everyone who could have it, lit.
       ctx.fillStyle = `rgba(255,210,74,${0.3 + Math.sin(this.clock * 0.12) * 0.1})`;
@@ -849,6 +867,7 @@ export class Stage {
       drawBarrowFront(ctx, x, y, ui.pointer.y * 0.07, 1);
       ctx.restore();
     }
+    if (ui.dogging && ui.dragging && ui.pointer) return dogInHand(ctx, ui.pointer, this.clock);
     if (ui.tool && ui.pointer) {
       const fits = hover && !whyNotTool(g, ui.tool, hover.row, hover.col);
       if (!fits && !ui.dragging) return;

@@ -311,6 +311,18 @@ const SFX = {
     noise(c, { dur: 0.16, gain: 0.07, filter: 4200, type: "highpass" });
     noise(c, { at: 0.03, dur: 0.05, gain: 0.1, filter: 1600, type: "bandpass" });
   },
+  // Fern: two barks, deeper than a fox's, and the whistle that sends her.
+  bark: (c) => {
+    for (const [at, f] of [[0, 430], [0.2, 480]]) {
+      tone(c, { wave: "sawtooth", from: f, to: f * 0.45, at, dur: 0.11, gain: 0.11 });
+      tone(c, { from: f * 0.5, to: f * 0.28, at, dur: 0.12, gain: 0.16 });
+      noise(c, { at, dur: 0.09, gain: 0.2, filter: 1100, type: "bandpass" });
+    }
+  },
+  whistle: (c) => {
+    tone(c, { from: 1500, to: 2300, dur: 0.13, gain: 0.07 });
+    tone(c, { from: 2300, to: 1700, at: 0.14, dur: 0.16, gain: 0.07 });
+  },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {
     bok(c, 0, 820);

@@ -50,7 +50,7 @@ export function Demo() {
       if (n > 0) stale = true;
       while (n-- > 0) {
         if (g.status === "playing") {
-          botStep(g, cards);
+          botStep(g, cards, { dog: true });
           step(g);
           stage.consume(g, layout);
         } else if (++rest > 240) {
