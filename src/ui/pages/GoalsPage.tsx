@@ -7,6 +7,7 @@ import type { Save } from "../save/save";
 import "../../styles/goals.css";
 import "../../styles/draft.css";
 import "../../styles/rush.css";
+import "../../styles/way.css";
 
 // Everything there is to do, on one page: a line for each kind of thing with a square for every night, and the runs
 // that have no end beside the puzzles. A square starts what it stands for, or says why it cannot yet.
@@ -33,7 +34,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
   const rows = goalRows(save);
   const today = todayKey();
   const next = nextGoal(save, today);
-  const [daily, endless, basket, den, long, draft, rush] = runs(save, today);
+  const [daily, endless, basket, den, long, draft, rush, way] = runs(save, today);
   const run = (r: Run, look = "goal run") => (
     <button className={look} disabled={!!r.shut} onClick={() => onStart(r.start)}>
       <strong>{r.name}</strong>
@@ -53,7 +54,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
             </h3>
             {r.goals.map((g, i) => <Square key={g.id} row={r} goal={g} no={i + 1} onStart={onStart} onShut={setWhy} />)}
             {r.id === "together" && <div className="goal-runs" style={{ gridColumn: `${r.goals.length + 2} / -1` }}>{run(long)}</div>}
-            {r.id === "eggs" && <div className="goal-runs" style={{ gridColumn: `${r.goals.length + 2} / -1` }}>{run(draft, "goal run draft")}{run(basket)}{run(daily)}</div>}
+            {r.id === "eggs" && <div className="goal-runs" style={{ gridColumn: `${r.goals.length + 2} / -1` }}>{run(draft, "goal run draft")}{run(way, "goal run way")}{run(basket)}{run(daily)}</div>}
             {r.id === "den" && <div className="goal-runs" style={{ gridColumn: `${r.goals.length + 2} / -1` }}>{run(rush, "goal run rush")}{run(den)}{run(endless)}</div>}
           </Fragment>
         ))}

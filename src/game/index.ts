@@ -40,6 +40,7 @@ export * from "./nights/difficulty";
 export * from "./nights/farm";
 export * from "./nights/twists";
 export * from "./nights/draft";
+export * from "./nights/winding";
 export * from "./nights/crossing";
 export * from "./nights/rush";
 export * from "./together/lockstep";

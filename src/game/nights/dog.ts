@@ -47,9 +47,9 @@ export interface Dog {
   runs: number;
 }
 
-/** Whether a night has her: those with a difficulty but the first, one long night, the endless night and the sandbox, for one or for two. Not one with a belt, nor any yard that is dealt or timed. */
+/** Whether a night has her: those with a difficulty but the first, one long night, the endless night, the winding road and the sandbox, for one or for two. Not one with a belt, nor any yard that is dealt or timed. */
 export const takesDog = (l: Level) =>
-  !l.belt && !l.given && !l.versus && !l.own && !l.draft && !l.rush && l.id !== 1 && (hasDifficulty({ ...l, pair: undefined }) || !!l.leg || !!l.sandbox || (!!l.endless && l.id === 0));
+  !l.belt && (!l.given || !!l.way) && !l.versus && !l.own && !l.draft && !l.rush && l.id !== 1 && (hasDifficulty({ ...l, pair: undefined }) || !!l.leg || !!l.way || !!l.sandbox || (!!l.endless && l.id === 0));
 
 export const newDog = (): Dog => ({ row: 2, at: 2, x: DOG.home, doing: "home", bark: 0, rest: 0, runs: 0 });
 

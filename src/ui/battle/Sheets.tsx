@@ -3,10 +3,11 @@ import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, 
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome, Theirs } from "./Battle";
-import type { FarmHere, Medals } from "../save/save";
+import type { FarmHere, Medals, Save } from "../save/save";
 import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
+import { WayBrief } from "./WayStop";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
 import { LossReport } from "./LossReport";
@@ -29,6 +30,8 @@ export interface Before {
   best: number;
   /** The most rounds of a boss rush seen off so far. */
   far?: number;
+  /** The best run along the winding road so far. */
+  way?: Save["way"];
   featDone: boolean;
   /** The medals the night has, if it is one with any. */
   medals?: Medals;
@@ -160,6 +163,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 6 ? 30 : 38} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
+        {level.way && <WayBrief way={level.way} />}
         {level.rush && <RushBrief best={best} far={before.far ?? 0} pair={!!pair} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         <DifficultyLine level={level} hard={hard} />
@@ -258,6 +262,8 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
   onSettings?: () => void;
 }) {
   const label = nightLabel(level);
+  // A whole road is a lot to lose to one tap.
+  const [sure, setSure] = useState(false);
   return (
     <Sheet label="Paused" game={game}>
       <h2>{reunited ? "Both back" : "Paused"}</h2>
@@ -268,7 +274,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">
         <button onClick={onGo} autoFocus><Icon name="play" />Carry on</button>
-        {pair?.me !== 1 && !level.sandbox && <button className="ghost" onClick={onAgain}><Icon name="again" />{streak ? "Start the run again" : "Start again"}</button>}
+        {pair?.me !== 1 && !level.sandbox && <button className="ghost" aria-live="polite" onClick={() => (level.way && !sure ? setSure(true) : onAgain())}><Icon name="again" />{sure ? "Sure? This road is lost" : level.way ? "Set out on another" : streak ? "Start the run again" : "Start again"}</button>}
         {onSettings && <button className="ghost" onClick={onSettings}><Icon name="settings" />Settings</button>}
         <button className="ghost" onClick={onExit}><Icon name="leave" />Leave the yard</button>
       </div>
@@ -325,7 +331,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
         {streak === undefined && <button className="ghost" onClick={onAgain}><Icon name="again" />Again</button>}
-        {hasNext && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{level.draft ? "Pick one" : puzzle ? "Next yard" : "Next night"}</button>}
+        {hasNext && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{level.way ? "What it brought" : level.draft ? "Pick one" : puzzle ? "Next yard" : "Next night"}</button>}
       </Ways>
     </Sheet>
   );
@@ -337,7 +343,7 @@ export function Lost({ about, game, result, before, hand, newHats, barn, onAgain
   /** Every card there was to play tonight, between both players if there are two. */
   hand: readonly FlockId[];
 }) {
-  const { eyebrow, head, line } = lostWords(about, result, before.best, before.far);
+  const { eyebrow, head, line } = lostWords(about, result, before.best, before.far, before.way);
   const { daily } = about.level;
   return (
     <Sheet label="Night lost" game={game}>
@@ -351,7 +357,7 @@ export function Lost({ about, game, result, before, hand, newHats, barn, onAgain
       <HatNews hats={newHats} />
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
-        <button onClick={onAgain} autoFocus><Icon name="again" />{about.streak ? "Start over" : "Try again"}</button>
+        <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>
       </Ways>
     </Sheet>
   );

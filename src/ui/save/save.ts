@@ -1,5 +1,5 @@
 import {
-  MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId,
+  MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -64,6 +64,8 @@ export interface Save {
   den: number;
   /** The best run with a scratch flock: its score, and how many of the six yards it held. */
   draft: { score: number; yards: number };
+  /** The best run along the winding road: how many of its steps were passed, and the score it was done with, which settles a tie. */
+  way: { steps: number; score: number };
   /** The boss rush: the best time in ticks, or 0 if it has never been won, and the most rounds seen off. */
   rush: { time: number; rounds: number };
   /** Best stars for each night held by two, and the name the other player sees. */
@@ -161,6 +163,7 @@ export function readSave(from?: unknown): Save {
     long: { nights: Math.min(LEVELS.length, count(o.long?.nights)), bales: Math.min(LEVELS.length * ROWS, count(o.long?.bales)) },
     den: count(o.den),
     draft: { score: count(o.draft?.score), yards: Math.min(DRAFT_YARDS, count(o.draft?.yards)) },
+    way: { steps: Math.min(WAY_STEPS, count(o.way?.steps)), score: count(o.way?.score) },
     rush: readRush(o.rush),
     together,
     pairBest: { waves: count(o.pairBest?.waves), ...readRush(o.pairBest) },
@@ -423,11 +426,16 @@ const afterBarn = (save: Save, level: Level, o: Outcome): Save =>
 
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
-  const { id, daily, draft } = level;
+  const { id, daily, draft, way } = level;
   const save = afterBarn(afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...before, diff: diffOf(o) } : before, o), id, o), level, o);
   const now = run + (o.won ? 1 : 0);
   // A scratch flock scores for the yard it is lost in too.
   if (draft) return draft.score + o.score > save.draft.score ? { ...save, draft: { score: draft.score + o.score, yards: now } } : save;
+  // And so does the winding road, by how far along it that was.
+  if (way) {
+    const steps = way.path.length - (o.won ? 0 : 1), score = way.score + o.score;
+    return wayBeats(steps, score, save.way) ? { ...save, way: { steps, score } } : save;
+  }
   if (id === BASKET_ID) return { ...save, basket: Math.max(save.basket, now) };
   if (id === DEN_ID) return { ...save, den: Math.max(save.den, now) };
   if (id === LONG_ID) {
@@ -443,6 +451,9 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
   const { [id]: _, ...owed } = save.owed;
   return { ...save, owed, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
 }
+
+/** Whether a run along the winding road is better than the best there has been: further, or as far for a higher score. */
+export const wayBeats = (steps: number, score: number, best: Save["way"] = { steps: 0, score: 0 }) => steps > best.steps || (steps === best.steps && score > best.score);
 
 function afterRush(best: Save["rush"], { won, time = 0, rounds = 0 }: Outcome): Save["rush"] {
   return { time: won && time && (!best.time || time < best.time) ? time : best.time, rounds: Math.max(best.rounds, rounds) };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DOG, ENDLESS, HZ, LEVELS, ROAD, ROWS, RUSH, SPECIALS, USED_TO, act, atDifficulty, botStep, clearSand, dailyLevel, dogReady, fingerprint, isBoss, longNight, newGame, pairLevel, pickLoadout, sandboxLevel, sec, takesDog,
-  versusLevel, whyNotDog, FLOCK_ORDER, RAIDERS, type Game, type Level, type RaiderId,
+  versusLevel, newWay, wayYard, whyNotDog, FLOCK_ORDER, RAIDERS, type Game, type Level, type RaiderId,
 } from "../index";
 import { PUZZLE_YARDS } from "../../ui/save/save";
 import { Two, playOut, put, raider, ticks, yard as quiet } from "../testkit";
@@ -20,6 +20,7 @@ describe("the nights she is there for", () => {
     for (const l of [LEVELS[4], ENDLESS]) expect([takesDog(l), takesDog(pairLevel(l)), takesDog(sandboxLevel(l))]).toEqual([true, true, true]);
     for (const d of ["easy", "hard"] as const) expect(takesDog(atDifficulty(LEVELS[6], d))).toBe(true);
     expect(takesDog(longNight(3))).toBe(true);
+    expect(takesDog(wayYard(newWay(3)))).toBe(true);
     expect(newGame(LEVELS[4], 1).dog).toMatchObject({ row: 2, doing: "home", rest: 0 });
   });
 

@@ -109,7 +109,7 @@ export const draftAfter = (d: Draft, o: { spent: readonly number[]; score: numbe
 // ---- The offers ----
 
 /** Boons that are over as soon as they are taken have no yard to be taken in here, but for the bale. */
-const DRAFT_BOONS: readonly BoonId[] = ["chilli", "spade", "brambles", "honey", "laces", "yolks", "quick", "feathers", "cobs", "bale", "ribbons", "wings"];
+export const DRAFT_BOONS: readonly BoonId[] = ["chilli", "spade", "brambles", "honey", "laces", "yolks", "quick", "feathers", "cobs", "bale", "ribbons", "wings"];
 /** Whose boon each is. The rest are for anybody. */
 const BOON_FOR: Partial<Record<BoonId, readonly FlockId[]>> = {
   chilli: ["pepper"], spade: ["shelly"], brambles: ["tom"], honey: ["clover"], laces: ["duke"], yolks: ["henrietta", "pip"],
@@ -122,7 +122,7 @@ export const DRAFT_THROWERS: readonly FlockId[] = ["puddles", "pip", "ziggy", "d
 const TWO_BIRDS = 0.6;
 
 /** Whether a boon would do anything for the run as it stands. */
-export function draftBoonUseful(d: Draft, id: BoonId): boolean {
+export function draftBoonUseful(d: Pick<Draft, "birds" | "boons" | "gone">, id: BoonId): boolean {
   const { again, most = again ? Infinity : 1 } = BOONS[id];
   if (id === "bale") return d.gone.length > 0;
   if (d.boons.filter((b) => b === id).length >= (DRAFT_MOST[id] ?? most)) return false;
@@ -130,7 +130,7 @@ export function draftBoonUseful(d: Draft, id: BoonId): boolean {
 }
 
 /** What a boon says here. The bale has no raiders to go by between yards. */
-export const draftBoonLine = (d: Draft, id: BoonId): string =>
+export const draftBoonLine = (d: Pick<Draft, "boons">, id: BoonId): string =>
   id === "bale" ? "One spent bale is put back before the next yard." : (d.boons.includes(id) && BOONS[id].again) || BOONS[id].line;
 
 /**

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -52,6 +52,8 @@ export interface Outcome {
   loadout: FlockId[];
   /** The lanes left with no bale, which a scratch flock goes on without. */
   spent?: number[];
+  /** Corn a yard on the winding road puts in the purse, before what a hard one has on top. */
+  purse?: number;
   /** In a boss rush: the time on its clock, in ticks, and the rounds seen off. */
   time?: number;
   rounds?: number;
@@ -197,7 +199,7 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 
 export function Battle({
   level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, tools, onTools, marks, auto, fast, slow,
-  best, far, featDone, handicapBest, newHats, newTools, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
+  best, far, way, featDone, handicapBest, newHats, newTools, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -219,7 +221,7 @@ export function Battle({
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Outcome | null>(null);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, far, featDone, medals, handicapBest, prize, newTools });
+  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools });
   /** In a versus night the keeper has the yard alone, and takes a full hand. Whoever has the den takes no chickens, and has the pack on the tray. */
   const mostIn = (level: Level) => (sand ? flock.length : pair && !level.versus ? PAIR_CARDS : LOADOUT + morePerches(level));
   const most = mostIn(level);
@@ -373,6 +375,7 @@ export function Battle({
       const out: Outcome = {
         won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current], marks: g.marks?.met,
         feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g), barn: farm?.fills ? intoBarn(g) : 0,
+        ...(level.way && { purse: intoPurse(g) }),
         ...(g.rush && { time: rushTime(g), rounds: roundsDown(g) }),
       };
       // In a versus night one of them has lost it, whichever way it went.

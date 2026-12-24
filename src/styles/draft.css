@@ -1,27 +1,7 @@
 /* A run with a scratch flock: its card on the Nights page, its line on the Goals page, and the choice of three between two yards. */
-/* The last of them has what the seventh leaves of its row, so it is all on one line. */
 .night-special.draft {
-  grid-column: 2 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-  min-height: max(2.6em, 40px);
-  padding-block: 0.2em;
   color: var(--cream);
   background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
-}
-
-.night-special.draft .night-name {
-  align-self: center;
-}
-
-.night-special.draft .night-foot {
-  display: flex;
-  flex: 1;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  align-self: center;
-  gap: 1em;
 }
 
 /* Among the runs on the Goals page it has as much as any of them. */

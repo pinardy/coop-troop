@@ -277,7 +277,7 @@ export const levelById = (id: number): Level =>
   id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH].find((l) => l.id === id)!;
 
 /** What a night is called in passing: its number, or its name if it has none. */
-export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
+export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
 
 /** One of the three kinds of yard that are puzzles and not nights. */
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;
@@ -371,9 +371,11 @@ export function makeWave(level: Level, i: number, box: { seed: number }): Wave {
 
 /** Which of the things worked out from a scratch flock's seed a yard's raids are: see draft.ts. */
 export const DRAFT_RAIDS = 1;
+/** And where those of the yards along a winding road begin: see winding.ts. */
+export const WAY_RAIDS = 2048;
 
-/** The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the clock. A last stand is the same every time, and so is each yard of a run with a scratch flock, so that leaving one before it starts is no way to a kinder raid. */
-export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level.daily) : level.stand ? level.id * 7919 : level.draft ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS) : seed);
+/** The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the clock. A last stand is the same every time, and so is each yard of a run with a scratch flock or along the winding road, so that leaving one before it starts is no way to a kinder raid. */
+export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level.daily) : level.stand ? level.id * 7919 : level.draft ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS) : level.way ? fork(level.way.seed, WAY_RAIDS + level.way.path.length * 4 + level.way.path[level.way.path.length - 1]) : seed);
 
 /** The whole night, worked out ahead. The endless night is worked out a wave at a time instead. */
 export function makePlan(level: Level, seed: number): Wave[] {
