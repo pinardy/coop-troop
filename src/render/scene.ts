@@ -1,5 +1,4 @@
-import type { Bird, Corn, FlockId, Game, GameEvent, Raider, RaiderId, Shot, Tool, ToolId } from "../game/core/types";
-import { FLOCK } from "../game/birds/flock";
+import type { Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, Tool, ToolId } from "../game/core/types";
 import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, ROWS, isWater } from "../game/nights/levels";
 import { BRUIN, REYNARD, isBig, scheme } from "../game/raiders/bosses";
@@ -8,18 +7,15 @@ import { toolAt } from "../game/core/yard";
 import { WET_TICKS } from "../game/nights/storm";
 import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
 import { POP_LIES } from "../game/nights/popcorn";
-import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
-import { JOINTS } from "../game/together/team";
-import { POWERS } from "../game/birds/powers";
+import { whyNotGild } from "../game/nights/golden";
 import { wayFrom, whyNotTool } from "../game/nights/tools";
 import { TIN } from "../game/birds/helpers";
 import { LINE } from "../game/puzzles/puzzles";
 import { cannotSend } from "../game/together/versus";
-import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
-import { inBarrow, rolling } from "../game/nights/barrow";
-import { bendAt, bendOf } from "../game/nights/crossing";
-import { ROUNDS } from "../game/nights/rush";
-import { HEDGEHOG, isMending } from "../game/raiders/tricks";
+import { BARN, LEAF, STRAW } from "../palette";
+import { inBarrow } from "../game/nights/barrow";
+import { bendOf } from "../game/nights/crossing";
+import { isMending } from "../game/raiders/tricks";
 import { ROWDY, isEgged } from "../game/raiders/marks";
 import { BOREAS, isHidden } from "../game/raiders/winter";
 import { lostInCorn } from "../game/nights/harvest";
@@ -29,7 +25,7 @@ import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
 import { drawnIn } from "./figures/chicks";
 import { wornBy } from "./figures/hats";
 import type { Detail } from "./hud/detail";
-import { SLINK, planOf, type RivalPlan } from "../game/raiders/rival";
+import { SLINK, planOf } from "../game/raiders/rival";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critters";
 import { drawMark } from "./figures/marks";
 import { FOG_DRIFT, type Backdrop } from "./yard/field";
@@ -40,6 +36,9 @@ import { CELL, cellAt, standX, standY, type Layout } from "./layout";
 import { face } from "./hud/coming";
 import { Mist } from "./yard/mist";
 import { Pictures } from "./pictures";
+import { PAIL, effectOf, type Flyer, type Gone, type Pail, type Show } from "./effects";
+import type { Cue } from "./cues";
+import { signs } from "./signs";
 import { Particles } from "./yard/particles";
 import { drawLooks, type Looks } from "./yard/ping";
 import { idlePose, poseOf } from "./figures/pose";
@@ -118,9 +117,6 @@ const PROUD = 1.14;
 /** The light on a square something could go in, and on one it could not. */
 const YES = "rgba(255,246,227,0.38)";
 const NO = "rgba(181,57,44,0.38)";
-const SOIL = "#7a5233";
-/** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
-const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff"]);
 const GOLD = "#ffd24a";
 /** The room their pictures take up. */
 const BALE_ROOM = { left: 32, right: 32, up: 62, down: 2 };
@@ -128,39 +124,11 @@ const BALE_ROOM = { left: 32, right: 32, up: 62, down: 2 };
 const ROCKS = 9;
 const COB_ROOM = { left: 29, right: 29, up: 29, down: 29 };
 
-interface Gone {
-  kind: RaiderId;
-  x: number;
-  y: number;
-  t: number;
-}
-
-/** How long Slink is seen running for, and what is said as he comes. */
+/** How long Slink is seen running for. */
 const RUNS_FOR = 96;
-const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round by the edge", spade: "with a spade", sack: "with a sack", mask: "in a mask" };
 
-interface Flyer {
-  x: number;
-  y: number;
-  t: number;
-}
-
-/** A bucket in the air: from where, to where, and how long it has been. */
-interface Pail {
-  x: number;
-  y: number;
-  tx: number;
-  ty: number;
-  t: number;
-}
-/** Ticks one is in the air for, and how far in front of her it stands. */
+/** Ticks a bucket is in the air for. */
 const PAIL_FLIES = 18;
-const PAIL = 40;
-
-/** The sounds a tick's events call for, so the caller can play them (or not). */
-export type Cue =
-  | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "bark" | "whistle" | "gift" | "call" | "joint" | "rustle" | "swish" | "smoke" | "catch" | "hiss" | "scorch" | "snort" | "gallop" | "gust" | "moon";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -225,481 +193,17 @@ export class Stage {
 
   /** Turns what happened this tick into things to look at, and returns the sounds that go with them. */
   consume(g: Game, l: Layout): Cue[] {
-    const cues: Cue[] = [];
-    const P = this.particles;
     this.mist.step(g);
     this.chill = Math.max(0, Math.min(1, this.chill + (isSnap(g) ? 0.02 : -0.02)));
     if (g.weather) this.weather(g);
-    for (const r of g.raiders) if ((r.slip || r.skid) && g.tick % 4 === 0) P.dust(l.fx + r.x * CELL + 50, standY(l, r.row), "#e6f7ff", 2);
-    for (const r of g.raiders) {
-      if (r.kind !== "reynard" || r.windup !== 1) continue;
-      // Down on his belly: a scuff of earth, to turn an eye that way.
-      P.dust(l.fx + r.x * CELL + 90, standY(l, r.row), SOIL, 5);
-      cues.push("dirt");
-    }
-    for (const r of g.raiders) this.winter(g, l, r, cues);
-    for (const r of g.raiders) this.harvest(g, l, r, cues);
-    for (const r of g.raiders) if (isMending(r) && (g.tick + r.id * 7) % 16 === 0) P.mending(l.fx + r.x * CELL + 60, standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - 26, 1);
-    if (g.barrow && rolling(g) && g.tick % 5 === 0) P.dust(standX(l, g.barrow.col), l.fy + g.barrow.at * CELL + 86, CREAM_DEEP, 2);
-    for (const e of g.events) {
-      // Where it happened: on a square, somewhere along a lane, or, for corn, anywhere on the grass.
-      const x = "col" in e ? standX(l, e.col) : "x" in e ? l.fx + e.x * CELL : 0;
-      const y = "row" in e ? standY(l, e.row) + (BENDS.has(e.type) && "x" in e ? bendAt(g.level.terrain, e.row, e.x) * CELL : 0) : "y" in e ? l.fy + e.y * CELL : 0;
-      switch (e.type) {
-        case "throw":
-          cues.push(e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : "egg");
-          break;
-        case "hit":
-          if (e.kind === "honey") P.drops(x + 8, y - 44, "#f0b840", 6);
-          else if (e.kind === "quill" || e.kind === "nail") P.spark(x + 8, y - 44, 9);
-          else if (e.armor) {
-            P.spark(x + 8, y - 52, 10);
-            P.shards(x + 8, y - 52, [CREAM, CREAM_DEEP], 3);
-          } else if (e.kind === "clod") P.shards(x + 8, y - 44, [SOIL, "#5a3b22"], 6);
-          else {
-            P.splat(x + 14, y - 44, 7);
-            P.shards(x + 8, y - 44, [CREAM, CREAM_DEEP], 3);
-          }
-          cues.push(e.armor ? "guard" : e.kind === "clod" ? "dirt" : "splat");
-          break;
-        case "bite": {
-          const b = birdAt(g, e.row, Math.floor(e.x));
-          if (!b && toolAt(g, e.row, Math.floor(e.x))) {
-            P.shards(x + 14, y - 34, [SOIL, CREAM_DEEP], 3);
-            cues.push("dirt");
-            break;
-          }
-          P.feathers(x + 14, y - 40, b ? drawnIn(g, b.kind).colors.body : CREAM, 2, 1.6);
-          cues.push("peck");
-          break;
-        }
-        case "birdDown":
-          P.feathers(x, y - 40, drawnIn(g, e.kind).colors.body, 12);
-          P.feathers(x, y - 40, drawnIn(g, e.kind).colors.wing, 5);
-          P.dust(x, y, CREAM_DEEP, 6);
-          cues.push("down");
-          break;
-        case "raiderDown":
-          if (e.kind === "slink" && g.rival === "beaten") break;
-          this.gone.push({ kind: e.kind, x, y: y - (e.flying ? 60 : 0), t: 0 });
-          P.dust(x + 40, y, CREAM_DEEP, 5);
-          P.stars(x + 40, y - 30, STRAW, 5);
-          cues.push("pop");
-          break;
-        case "bucketOff":
-          P.shards(x + 20, y - 62, ["#9aa3ab", "#c3cad0", "#6d767e"], 8, 5);
-          P.ring(x + 20, y - 62, 30, "#c3cad0");
-          cues.push("crack");
-          break;
-        case "blast":
-          if (e.size === 0) {
-            P.thump(x, y - 4, 46, SOIL);
-            this.jolt(4);
-            cues.push("thump");
-          } else if (e.size === 1) {
-            P.boom(x, y - 20, 84, SOIL, true);
-            this.jolt(8);
-            cues.push("boom");
-          } else {
-            P.boom(x, y - 20, 150, "#dc5038", false);
-            for (const [dx, dy] of [[-90, 60], [90, 60], [-90, -100], [90, -100]]) P.boom(x + dx, y + dy, 60, "#f2a03d", false);
-            this.jolt(14);
-            cues.push("bigBoom");
-          }
-          break;
-        case "crow":
-          for (let i = 0; i < 4; i++) P.ring(x + 30 + i * 26, y - 80, 50 + i * 34, i % 2 ? CREAM : STRAW, 5 + i * 1.5, 26 + i * 4);
-          cues.push("crow");
-          break;
-        case "clear":
-          // Shreds of it, blown back the way the raiders came.
-          for (const row of e.rows) for (let i = 0; i < 3; i++) P.ring(l.fx + (6.3 + i * 0.9) * CELL, standY(l, row) - 34, 34, "#cdd6ec", 5, 22);
-          break;
-        case "lay":
-          P.stars(x, y, STRAW, 4);
-          cues.push("cheep");
-          break;
-        case "collect":
-          this.flyers.push({ x, y, t: 0 });
-          if (e.pop) {
-            P.shards(x, y - 6, [CREAM, CREAM_DEEP], 9, 4);
-            P.stars(x, y - 6, STRAW, 7);
-            P.ring(x, y - 6, 46, CREAM);
-            P.word(Math.max(l.fx + 40, x), y - 44, `+${e.value}`, STRAW, 28);
-          }
-          cues.push(e.pop ? "popcorn" : "crate");
-          break;
-        case "place":
-          P.dust(x, y, CREAM_DEEP, 7);
-          cues.push("land");
-          break;
-        case "shoo":
-          P.feathers(x, y - 40, CREAM, 6);
-          P.dust(x, y, CREAM_DEEP, 5);
-          if (e.back > 0) P.word(x, y - 70, `+${e.back}`, STRAW, 24);
-          cues.push("flap");
-          break;
-        case "undo":
-          // Off the way she came: up, and no harm done.
-          P.dust(x, y, CREAM_DEEP, 7);
-          if (e.back > 0) P.word(x, y - 70, `+${e.back}`, STRAW, 24);
-          cues.push("flap");
-          break;
-        case "tool":
-          P.dust(x, y, CREAM_DEEP, 7);
-          cues.push("land");
-          break;
-        case "toolDown":
-          P.shards(x, y - 34, [SOIL, "#b98552", CREAM_DEEP], 12, 4);
-          P.dust(x, y, CREAM_DEEP, 6);
-          cues.push("crack");
-          break;
-        case "turn":
-          P.ring(x, y - 66, 34, STRAW, 0, 16);
-          cues.push("land");
-          break;
-        case "turned":
-          P.dust(x + 30, y, CREAM_DEEP, 6);
-          P.word(x + 30, y - 62, "This way?", CREAM, 18);
-          cues.push("squeak");
-          break;
-        case "spook":
-          P.feathers(x + 10, y - 60, "#1d1b22", 5, 1.6);
-          cues.push("flap");
-          break;
-        case "goldDrop":
-          P.stars(x, y, GOLD, 9);
-          cues.push("crate");
-          break;
-        case "bounty":
-          P.stars(x + 30, y - 24, GOLD, 8);
-          P.word(Math.max(l.fx + 60, x + 30), y - 66, "Bounty!", GOLD, 24);
-          cues.push("crate");
-          break;
-        case "unpad":
-          P.feathers(x + 40, y - 40, CREAM, 14);
-          P.shards(x + 40, y - 40, ["#3f7fc0", "#7fb0de"], 6, 4);
-          cues.push("flap");
-          break;
-        case "sneak":
-          P.dust(x + 40, standY(l, e.from), CREAM_DEEP, 7);
-          P.stars(x + 40, y - 40, "#c79be2", 4);
-          cues.push("swingHeavy");
-          break;
-        case "popcorn":
-          // Down with a bounce to turn an eye that way, or gone off with nobody there to have it.
-          P.ring(x, y - 4, e.gone ? 30 : 62, CREAM, 0, e.gone ? 14 : 24);
-          P.shards(x, y - 8, [CREAM, CREAM_DEEP], e.gone ? 12 : 4, e.gone ? 5 : 3);
-          cues.push(e.gone ? "pop" : "kernels");
-          break;
-        case "golden":
-          P.ring(x, y - 40, 70, GOLD, 0, 26);
-          P.ring(x, y - 40, 110, CREAM, 0, 32);
-          P.stars(x, y - 40, GOLD, 14);
-          P.word(Math.max(l.fx + 90, x), y - 102, GOLDEN_NAME[e.kind], GOLD, 26);
-          cues.push("super");
-          break;
-        case "mend":
-          // A nurse's is all at once, and a mother hen's a little at a time.
-          if (e.big) {
-            P.mending(x, y - 34, 5);
-            P.ring(x, y - 36, 40, "#cfe08a", 0, 18);
-            cues.push("mend");
-          } else P.stars(x, y - 46, "#9ed58a", 1);
-          break;
-        case "pull":
-          this.pails.push({ x: l.fx + e.x * CELL + 20, y: standY(l, e.from) - 34, tx: x + PAIL, ty: y + 2, t: 0 });
-          P.ring(l.fx + e.x * CELL + 20, standY(l, e.from) - 56, 30, "#c3cad0");
-          for (let i = 0; i < 3; i++) P.ring(x + 24, y - 62, 24 + i * 16, i % 2 ? "#c3cad0" : BARN, 3 + i, 16 + i * 3);
-          cues.push("clank");
-          break;
-        case "lure":
-          P.stars(x + 46, standY(l, e.from) - 60, "#f0a3b8", 5);
-          P.dust(x + 30, standY(l, e.from), CREAM_DEEP, 5);
-          cues.push("cooee");
-          break;
-        case "power":
-          P.ring(x, y - 40, 62, STRAW, 0, 20);
-          P.stars(x, y - 40, STRAW, 6);
-          P.word(Math.max(l.fx + 70, x), y - 98, POWERS[e.kind]!.name, STRAW, 21);
-          // His goes out over the whole yard, and hers over three lanes of it.
-          if (e.kind === "rusty") for (let i = 0; i < 4; i++) P.ring(x + 40, y - 60, 170 + i * 130, i % 2 ? CREAM : STRAW, 2, 26 + i * 6);
-          if (e.kind === "dot" || e.kind === "clover") for (const r of g.raiders) if (Math.abs(r.row - e.row) <= 1 && !r.under) {
-            if (e.kind === "dot") P.dust(l.fx + r.x * CELL + 30, standY(l, r.row) - 14, SOIL, 6);
-            else P.drops(l.fx + r.x * CELL + 24, standY(l, r.row) - 34, "#f0b840", 7);
-          }
-          cues.push("power");
-          break;
-        case "powerUp":
-          P.stars(x - 34, y - 64, GOLD, 4);
-          cues.push("ready");
-          break;
-        case "give":
-        case "call":
-          cues.push(...this.hud.team.hear(e, g, l, P));
-          break;
-        case "joint":
-          cues.push(...this.hud.team.hear(e, g, l, P));
-          this.say(`${JOINTS[e.joint].name}!`);
-          if (e.joint === "volley" || e.joint === "chorus") this.jolt(6);
-          break;
-        case "hatch":
-          P.shards(x, y - 30, [CREAM, CREAM_DEEP], 12, 4);
-          P.stars(x, y - 30, e.bird ? STRAW : "#c9582c", 6);
-          if (e.bird) P.word(x, y - 70, FLOCK[e.bird].name, STRAW, 22);
-          cues.push("crack", e.bird ? "cheep" : "yip");
-          break;
-        case "send":
-          P.dust(x + 30, y, CREAM_DEEP, 8);
-          cues.push("yip");
-          break;
-        case "wheel":
-          cues.push("roll");
-          break;
-        case "parked":
-          P.dust(x, y, CREAM_DEEP, 5);
-          cues.push("land");
-          break;
-        case "nest":
-          P.stars(l.fx - 130, y - 20, STRAW, 10);
-          P.word(l.fx - 60, y - 50, "Eggs!", STRAW, 26);
-          cues.push("round");
-          break;
-        case "inside":
-          P.dust(l.fx - 120, y, CREAM_DEEP, 6);
-          P.word(l.fx - 70, y - 50, "Got in!", CREAM, 24);
-          this.jolt(5);
-          cues.push("dizzy");
-          break;
-        case "armed":
-          P.spark(x + 22, y - 9, 9);
-          cues.push("tick");
-          break;
-        case "land":
-          P.dust(x + 30, y, CREAM_DEEP, 5);
-          cues.push("flap");
-          break;
-        case "bale":
-          P.dust(l.fx - 50, y, STRAW, 8);
-          this.jolt(5);
-          cues.push("wallop");
-          break;
-        case "wave":
-          if (g.rush) this.say(`${ROUNDS[e.n - 1].name}!`);
-          else if (e.last) this.say("The last of them!");
-          else if (e.big) this.say("A big raid is coming!");
-          else if (e.n === 1) this.say("Here they come!");
-          cues.push(e.big || e.last ? "bell3" : e.n === 1 ? "bell" : "dig");
-          break;
-        case "early":
-          if (e.bonus > 0) P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, `+${e.bonus}`, STRAW, 24);
-          cues.push("bell");
-          break;
-        case "deal":
-          cues.push("tick");
-          break;
-        case "mud":
-          P.drops(x, y - 30, "#80593a", 9);
-          P.ring(x, y - 26, 40, "#946c47");
-          cues.push("dirt");
-          break;
-        case "steal":
-          P.feathers(x, y - 50, "#1d1b22", 3, 1.4);
-          P.word(x + 10, y - 60, e.fromStore ? "From the store!" : "Stolen!", CREAM, 18);
-          cues.push("dizzy");
-          break;
-        case "surface":
-          P.thump(x + 20, y, 34, SOIL);
-          cues.push("dirt");
-          break;
-        case "roar": {
-          // Only the bosses do, and there is never more than one of them.
-          const fox = g.raiders.some((r) => r.kind === "reynard");
-          for (let i = 0; i < (fox ? 3 : 4); i++) P.ring(x + 20 - i * 26, y - 80, 60 + i * 40, i % 2 ? CREAM : "#c9a27a", -5 - i * 1.5, 26 + i * 4);
-          this.announce(fox ? "reynard" : "bruin");
-          if (!fox) this.jolt(8);
-          cues.push(fox ? "yip" : "wallop");
-          break;
-        }
-        case "dash":
-          P.dust(x + 110, y, CREAM_DEEP, 9);
-          P.ring(x + 110, y - 30, 34, CREAM_DEEP, 3, 14);
-          this.announce("reynard");
-          cues.push("swingHeavy");
-          break;
-        case "swat":
-          P.spark(x, y - 40, 18);
-          this.jolt(7);
-          cues.push("wallop");
-          break;
-        case "promote":
-          P.ring(x, y - 40, 58, STRAW, 0, 22);
-          P.stars(x, y - 40, STRAW, 9);
-          P.stars(x, y - 40, CREAM, 5);
-          P.feathers(x, y - 40, drawnIn(g, e.kind).colors.body, 5, 1.8);
-          P.word(x, y - 96, "Promoted", STRAW, 22);
-          cues.push("round");
-          break;
-        case "rebuild":
-          P.thump(l.fx - 62, y, 40, STRAW_DEEP);
-          P.shards(l.fx - 62, y - 24, [STRAW, STRAW_DEEP], 9);
-          cues.push("thump", "land");
-          break;
-        case "offer":
-          cues.push("bell");
-          break;
-        case "getUp":
-          P.stars(x, y - 60, CREAM, 6);
-          P.dust(x, y, CREAM_DEEP, 6);
-          cues.push("flap");
-          break;
-        case "split":
-          // Whoever was in it, out all ways at once.
-          P.ring(x + 40, y - 30, 40, CREAM_DEEP);
-          if (e.kind === "coat") P.shards(x + 40, y - 50, [STRAW, STRAW_DEEP], 8);
-          if (e.kind === "sledge") P.shards(x + 50, y - 30, [BARN, "#8a5a34", CREAM], 12, 4);
-          cues.push(e.kind === "coat" ? "flap" : e.kind === "sledge" ? "crack" : "squeak");
-          if (e.kind === "sledge") cues.push("yip");
-          break;
-        case "howl":
-          for (let i = 0; i < (e.short ? 2 : 5); i++) P.ring(x + 40, y - 120, (e.short ? 50 : 90) + i * 62, i % 2 ? "#cfe4f2" : CREAM, 2, 28 + i * 6);
-          for (const r of g.raiders) if (r.keen) P.stars(l.fx + r.x * CELL + 30, standY(l, r.row) - 40, "#bfe3f5", 3);
-          this.announce("boreas");
-          if (e.short) P.word(x + 40, y - 150, "Cut short!", STRAW, 24);
-          else this.jolt(6);
-          cues.push(e.short ? "growl" : "howl");
-          break;
-        case "hush":
-          P.word(x + 40, y - 150, "Spoilt!", STRAW, 26);
-          P.stars(x + 40, y - 110, STRAW, 5);
-          cues.push("dizzy");
-          break;
-        case "leaves":
-          P.ring(x + 40, y - 30, HEDGEHOG.reach * CELL, "#cfe08a", 0, 26);
-          cues.push("leaves");
-          break;
-        case "leaf":
-          P.mending(x + raiderLength(e.kind) / 2, y - raiderHeight(e.kind) * 0.7, 3);
-          break;
-        case "slide":
-          P.ring(x + 40, y - 4, 34, "#e6f7ff", e.back ? 4 : -4, 16);
-          cues.push("slide");
-          break;
-        case "snap":
-          if (e.what === "over") this.say("Milder again");
-          else if (e.what === "on") this.say("A cold snap!");
-          cues.push(e.what === "over" ? "ready" : "wind");
-          break;
-        case "weather":
-          if (e.id === "wind") {
-            this.say(e.what === "coming" ? "The wind is getting up" : e.what === "over" ? "The wind has dropped" : e.way > 0 ? "Wind at your back!" : "Wind in your face!");
-            cues.push(e.what === "coming" ? "wind" : e.what === "on" ? "gust" : "ready");
-          } else {
-            this.say(e.what === "coming" ? "The clouds are parting" : e.what === "over" ? "Dark again" : "A clear moon!");
-            cues.push(e.what === "over" ? "ready" : "moon");
-          }
-          break;
-        case "singe":
-          P.dust(x + 34, y - 30, "#5b4a45", 2);
-          P.drops(x + 34, y - 24, "#ff9a4a", 3);
-          cues.push("singe");
-          break;
-        case "dogOff":
-          P.dust(l.fx + (g.dog?.x ?? 0) * CELL, y + 4, CREAM_DEEP, 6);
-          cues.push("whistle");
-          break;
-        case "bark":
-          for (let i = 0; i < 3; i++) P.ring(x + 44 + i * 20, y - 34, 26 + i * 24, i % 2 ? CREAM : STRAW, 5 + i, 18 + i * 4);
-          P.word(x + 4, y - 74, "Woof!", STRAW, 24);
-          cues.push("bark");
-          break;
-        case "dogUp":
-          P.stars(l.fx - 24, y - 44, STRAW, 4);
-          cues.push("ready");
-          break;
-        case "rustle":
-          // Bits of leaf off the tops, whoever it is.
-          P.shards(x, y - 74, ["#98a53c", "#c9b24a"], 3, 3);
-          cues.push("rustle");
-          break;
-        case "cut":
-          P.shards(x, y - 34, ["#98a53c", "#6f7d2a", STRAW], 9, 5);
-          cues.push("swish");
-          break;
-        case "smoulder":
-          P.ring(x, y - 18, 58, "#8f8780", 0, 26);
-          P.dust(x, y - 20, "#8f8780", 5);
-          cues.push("smoke");
-          break;
-        case "alight":
-          P.ring(x, y - 24, 60, "#f58a2e", 0, 18);
-          P.drops(x, y - 30, "#ffb347", 8);
-          cues.push("catch");
-          break;
-        case "scorch":
-          P.drops(x + ("col" in e ? 0 : 6), y - 26, "#ff9a4a", 2);
-          if (g.tick % HZ < HZ / 2) cues.push("scorch");
-          break;
-        case "fireOut":
-          if (e.doused) P.ring(x, y - 20, 50, "#dfe9ee", 0, 20);
-          P.dust(x, y - 14, e.doused ? "#e6eef2" : "#5d5250", e.doused ? 9 : 4);
-          if (e.doused) cues.push("hiss");
-          break;
-        case "lift":
-          P.dust(x + 20, y, CREAM_DEEP, 6);
-          P.word(x + 20, y - 90, "Stolen!", CREAM, 22);
-          cues.push("squeak", "flap");
-          break;
-        case "letGo":
-          P.dust(x, y, CREAM_DEEP, 8);
-          P.ring(x, y - 20, 40, STRAW, 0, 18);
-          cues.push("land");
-          break;
-        case "madeOff":
-          P.word(Math.min(x - 60, l.fx + 8.4 * CELL), y - 70, "Made off with it!", CREAM, 22);
-          cues.push("dizzy");
-          break;
-        case "charge":
-          P.dust(x + 130, y, SOIL, 12);
-          P.ring(x + 100, y - 40, 60, CREAM_DEEP, 3, 18);
-          this.announce("tusker");
-          cues.push("gallop");
-          break;
-        case "crash":
-          P.ring(x + 10, y - 60, 70, CREAM, 0, 22);
-          P.stars(x + 30, y - 90, STRAW, 12);
-          if (e.into === "mud") P.drops(x, y - 20, "#80593a", 14);
-          if (e.into === "honey") P.drops(x + 30, y - 16, "#f0b840", 12);
-          P.word(x + 60, y - 140, e.into === "honey" ? "Tripped!" : "Crash!", STRAW, 26);
-          this.jolt(e.into === "honey" ? 5 : 9);
-          cues.push("wallop", "dizzy");
-          break;
-        case "shove":
-          P.spark(x, y - 40, 14);
-          P.dust(x + 20, y, CREAM_DEEP, 8);
-          this.jolt(6);
-          cues.push("wallop");
-          break;
-        case "slink":
-          if (e.what === "comes") this.say(`Slink, ${COMES[e.plan]}!`);
-          else if (e.what === "beaten") {
-            this.runs.push({ x, y, t: 0 });
-            this.say(g.level.showdown && g.wave === g.plan.length ? "Slink has had enough!" : "Slink is off!");
-            P.dust(x + 40, y, CREAM_DEEP, 9);
-            P.stars(x + 40, y - 40, STRAW, 8);
-          } else if (e.what === "away") this.say("Slink got away with it!");
-          else if (e.what === "dig") P.dust(x + 30, y, SOIL, 12);
-          cues.push(e.what === "dig" ? "dig" : e.what === "away" ? "dizzy" : "yip");
-          break;
-        case "won":
-          for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
-          break;
-        case "lost":
-          this.shake = 10;
-          break;
-      }
-    }
-    return cues;
+    const show: Show = {
+      g, l, P: this.particles, gone: this.gone, runs: this.runs, flyers: this.flyers, pails: this.pails,
+      say: (words) => this.say(words),
+      jolt: (size) => this.jolt(size),
+      announce: (kind) => this.announce(kind),
+      hear: (e) => this.hud.team.hear(e, g, l, this.particles),
+    };
+    return [...signs(g, l, this.particles, this.unseen), ...g.events.flatMap((e) => effectOf(e, show))];
   }
 
   /** The wind getting up and dropping, and the moon coming out and going in, each over about a second. */
@@ -709,35 +213,6 @@ export class Stage {
     const moon = isMoonlit(g) ? 1 : g.level.weather === "moon" ? soon : 0;
     this.blow += Math.max(-0.02, Math.min(0.02, wind - this.blow));
     this.moon += Math.max(-0.02, Math.min(0.02, moon - this.moon));
-  }
-
-  /** What the winter raiders do that is no event of the yard's: a stoat is spotted, a sledge gets up speed, and Boreas starts to put his head back. */
-  private winter(g: Game, l: Layout, r: Raider, cues: Cue[]) {
-    const x = l.fx + r.x * CELL;
-    const y = standY(l, r.row) + bendOf(g.level.terrain, r) * CELL;
-    if (isHidden(g, r)) this.unseen.add(r.id);
-    else if (this.unseen.delete(r.id) && r.hp > 0) {
-      this.particles.word(x + 40, y - 56, "!", STRAW, 34);
-      cues.push("spotted");
-    }
-    if (r.kind === "sledge" && !r.eating && r.push <= 0 && r.daze <= 0) {
-      if (r.shift === 1) cues.push("runners");
-      if (r.shift === 0 && g.tick % 7 === 0) this.particles.dust(x + 118, y, g.level.cold ? "#f4f9fd" : CREAM_DEEP, 2);
-    }
-    if (r.kind === "boreas" && r.windup === 1) {
-      this.particles.dust(x + 60, y, g.level.cold ? "#f4f9fd" : CREAM_DEEP, 6);
-      cues.push("growl");
-    }
-  }
-
-  /** And the harvest ones: Tusker starts to paw the ground, throws up earth while he does, and more of it as he runs. */
-  private harvest(g: Game, l: Layout, r: Raider, cues: Cue[]) {
-    if (r.kind !== "tusker" || r.hp <= 0) return;
-    const x = l.fx + r.x * CELL;
-    const y = standY(l, r.row) + bendOf(g.level.terrain, r) * CELL;
-    if (r.windup === 1) cues.push("snort");
-    if (r.windup > 0 && r.windup % 26 === 13) this.particles.dust(x + 90, y, SOIL, 5);
-    if (charging(r) && g.tick % 2 === 0) this.particles.dust(x + 150, y, SOIL, 3);
   }
 
   /** Moves the bits that are only for show. Call once per tick; `running` is whether the yard itself moved. */

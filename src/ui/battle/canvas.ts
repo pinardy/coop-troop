@@ -1,4 +1,4 @@
-import type { Cue } from "../../render/scene";
+import type { Cue } from "../../render/cues";
 import { play } from "../../audio/sounds";
 import { useStage } from "../common/stage";
 
