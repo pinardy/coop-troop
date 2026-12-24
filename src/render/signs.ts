@@ -1,7 +1,7 @@
 import type { Game, Raider } from "../game/core/types";
 import { bendOf } from "../game/nights/crossing";
 import { rolling } from "../game/core/ground";
-import { charging } from "../game/raiders/basics";
+import { charging, gettingUpSpeed } from "../game/raiders/basics";
 import { isMending } from "../game/raiders/tricks";
 import { isHidden } from "../game/raiders/winter";
 import { CREAM_DEEP, STRAW } from "../palette";
@@ -33,8 +33,8 @@ export function signs(g: Game, l: Layout, P: Particles, unseen: Set<number>): Cu
       cues.push("spotted");
     }
     if (r.kind === "sledge" && !r.eating && r.push <= 0 && r.daze <= 0) {
-      if (r.shift === 1) cues.push("runners");
-      if (r.shift === 0 && g.tick % 7 === 0) P.dust(x + 118, y, snow, 2);
+      if (gettingUpSpeed(r) === 1) cues.push("runners");
+      if (gettingUpSpeed(r) === 0 && g.tick % 7 === 0) P.dust(x + 118, y, snow, 2);
     }
     if (r.kind === "boreas" && r.windup === 1) {
       P.dust(x + 60, y, snow, 6);

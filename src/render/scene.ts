@@ -1,7 +1,7 @@
 import type { Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, Tool, ToolId } from "../game/core/types";
 import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, ROWS, isWater } from "../game/core/grid";
-import { BRUIN, REYNARD, isBig, BOREAS, TUSKER, charging } from "../game/raiders/basics";
+import { charging, hasLeaves, isBig, isReeling, windupOf } from "../game/raiders/basics";
 import { scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor, toolAt, inBarrow } from "../game/core/ground";
 import { WET_TICKS } from "../game/nights/storm";
@@ -412,7 +412,7 @@ export class Stage {
         glow(pen, 0, 0);
         drawCorn(pen, 0, 0, 19, tilt);
       };
-      if (this.blow || !this.copy(ctx, x, y - 6 + bob, (px, py) => this.pictures.show(ctx, "cob", ROCKS, rock, COB_ROOM, 1, px, py, cob), false)) {
+      if (this.blow || !this.copy(ctx, x, y - 6 + bob, (px, py) => this.pictures.show(ctx, px, py, { key: "cob", room: COB_ROOM, at: rock, many: ROCKS, draw: cob }), false)) {
         glow(ctx, x, y - 6 + bob);
         drawCorn(ctx, x, y - 6 + bob, 19, tilt + (d.landed ? (x - l.fx) * 0.04 * Math.abs(this.blow) : 0));
       }
@@ -631,7 +631,7 @@ export class Stage {
   /** A bale waiting at the end of a lane. */
   private bale(ctx: Ctx, x: number, y: number) {
     const draw = (pen: Ctx) => drawBale(pen, 0, 0, 30, 0);
-    if (!this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, "bale", 1, 0, BALE_ROOM, 1, px, py, draw))) drawBale(ctx, x, y, 30, 0);
+    if (!this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, { key: "bale", room: BALE_ROOM, draw }))) drawBale(ctx, x, y, 30, 0);
   }
 
   /** The shine on a bird with a golden cob in her. */
@@ -744,15 +744,15 @@ export class Stage {
       bucket: def.armor ? Math.min(1, r.armor / def.armor) : r.kind === "slink" ? r.armor / SLINK.bucket : 0,
       gear: r.kind === "slink" ? planOf(g, r) : undefined, scarf: !!g.level.showdown,
       tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
-      windup: r.windup / (sly ? REYNARD.crouch : r.kind === "boreas" ? BOREAS.windup : r.kind === "tusker" ? TUSKER.paw : r.kind === "raccoon" ? RACCOON.tug * HZ : r.kind === "slink" ? SLINK.pause : BRUIN.swat),
+      windup: windupOf(r, r.kind === "raccoon" ? RACCOON.tug * HZ : r.kind === "slink" ? SLINK.pause : undefined),
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
-      laden: !!r.haul, reel: r.kind === "tusker" && r.shift > 0,
-      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: r.kind === "hedgehog" && r.shift < HZ && !r.daze,
+      laden: !!r.haul, reel: isReeling(r),
+      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r),
     });
     ctx.restore();
     if (r.haul) this.haul(ctx, g, r.haul, mid, y - raiderHeight(r.kind) - 4, tick + r.id * 7);
     if (wet) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
-    if ((r.daze > 0 || (r.kind === "tusker" && r.shift > 0)) && !r.under) {
+    if ((r.daze > 0 || isReeling(r)) && !r.under) {
       // Crowed at: stars round its head.
       for (let i = 0; i < 3; i++) {
         const a = tick * 0.16 + (i * Math.PI * 2) / 3;

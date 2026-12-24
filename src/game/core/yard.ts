@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
-import { NEWT, isStubborn, STOAT, hush, TUSKER, charging, makeRaider, land, surface } from "../raiders/basics";
+import { NEWT, STOAT, TUSKER, charging, hush, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
 import { sec } from "./grid";
 import { toughness } from "../nights/plan";
 import { RAIDERS } from "../raiders/raiders";
@@ -67,7 +67,7 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
   r.hurt = 8;
   dmg = softened(g, r, dmg, through);
   // Everything does more to Tusker while he reels.
-  if (r.kind === "tusker" && r.shift > 0) dmg *= TUSKER.soft;
+  if (isReeling(r)) dmg *= TUSKER.soft;
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
   if (r.kind === "stoat") r.shift = sec(STOAT.seen);

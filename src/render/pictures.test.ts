@@ -38,7 +38,7 @@ describe("pictures", () => {
     const draw = vi.fn();
     const frame = (k: number, at: number) => {
       pictures.begin(k);
-      return pictures.show(screen, "cob", 3, at, room, 1, 50, 50, draw);
+      return pictures.show(screen, 50, 50, { key: "cob", room, at, many: 3, draw });
     };
     for (let i = 0; i < 9; i++) expect(frame(2, i % 3)).toBe(true);
     expect(draw).toHaveBeenCalledTimes(3);
@@ -50,7 +50,7 @@ describe("pictures", () => {
   it("are not kept when there is no room, and take the room of ones nobody asks for", () => {
     const pictures = new Pictures();
     const draw = vi.fn();
-    const big = (key: string) => pictures.show(screen, key, 1, 0, room, 1, 0, 0, draw);
+    const big = (key: string) => pictures.show(screen, 0, 0, { key, room, draw });
     pictures.begin(100);
     expect(big("a")).toBe(true);
     // 2000 by 2000 is four million pixels, and there is room for six.

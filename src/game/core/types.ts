@@ -187,12 +187,22 @@ export interface Raider {
   loot: number;
   fled: boolean;
   /**
-   * Bruin: ticks to the next roar and the next change of lane, and how far into a swat he is.
-   * Reynard: above 0 until he has called his weasels, ticks to the next crouch, and how far into one he is.
-   * Boreas: ticks to the next howl, the health he had when he put his head back, and how far into it he is.
-   * Tusker: ticks to the next charge, ticks left of reeling after the last, and how far into pawing the ground he is; `landAt` is where a charge ends.
-   * `shift` is also a hedgehog's ticks to its next round of leaves, a newt's before it starts to mend, a stoat's before
-   * it is lost sight of again, and a sledge's before it is going as fast as it can.
+   * Three counts, which each kind of raider has its own use for. Mostly `roar` is ticks to the next time it does what it
+   * is known for, `shift` ticks to some other change in it, and `windup` how far into giving the sign of one it is.
+   *
+   *               roar                              shift                                windup
+   *   Bruin       to the next roar                  to the next change of lane           into a swat
+   *   Reynard     above 0 until his weasels are out to the next crouch                   into that
+   *   Boreas      to the next howl                  his health when he put his head back into the howl
+   *   Tusker      to the next charge                left of reeling after the last       into pawing the ground
+   *   Slink       goes at his trick left                                                 into the next
+   *   Raccoon                                                                            into a tug
+   *   Hedgehog                                      to its next round of leaves
+   *   Newt                                          before it starts to mend
+   *   Stoat                                         before it is lost sight of again
+   *   Sledge                                        before it is at full speed
+   *
+   * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge ends.
    */
   roar: number;
   shift: number;

@@ -1,5 +1,5 @@
 import type { RaiderId, Game, Raider } from "../core/types";
-import { sec } from "../core/grid";
+import { HZ, sec } from "../core/grid";
 import { RAIDERS } from "./raiders";
 import { next } from "../core/rng";
 
@@ -126,6 +126,25 @@ export const isStubborn = (r: Raider) => r.mark === "stubborn";
 
 /** Tusker at full tilt, when he hears nothing and nobody can shove him. */
 export const charging = (r: Raider) => r.kind === "tusker" && r.landAt !== null;
+
+// ---- What one is about ----
+//
+// Each kind has its own use for the three counts a raider carries, `roar`, `shift` and `windup`: see types.ts. What of
+// that has to be known outside its own file is asked here.
+
+/** Tusker getting over a charge, when everything does more to him. */
+export const isReeling = (r: Raider) => r.kind === "tusker" && r.shift > 0;
+
+/** A hedgehog about to throw another round of leaves. */
+export const hasLeaves = (r: Raider) => r.kind === "hedgehog" && r.shift < HZ && !r.daze;
+
+/** Ticks before a sledge that has been stopped is going as fast as it can. */
+export const gettingUpSpeed = (r: Raider) => r.shift;
+
+/** Ticks each of the ones that give a sign of what is coming gives it for. */
+const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw };
+/** How far one is into that, from 0 to 1. `most` is for those whose own files know how long theirs is. */
+export const windupOf = (r: Raider, most = WINDUPS[r.kind] ?? BRUIN.swat) => r.windup / most;
 
 // ---- What happens to them ----
 

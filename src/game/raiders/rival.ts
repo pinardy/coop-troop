@@ -56,6 +56,8 @@ export const SLINK = {
 };
 /** How often he may have a go at what he came to do. */
 export const GOES: Record<RivalPlan, number> = { bucket: 0, edge: 1, spade: 1, sack: SLINK.sack, mask: 2 };
+/** How many goes at tonight's trick he has left. */
+export const goesLeft = (r: Raider) => r.roar;
 
 // ---- When he comes ----
 
