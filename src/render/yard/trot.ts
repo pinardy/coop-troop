@@ -1,5 +1,5 @@
 import type { Bird, Game } from "../../game/core/types";
-import { HZ, COLS, ROWS } from "../../game/core/grid";
+import { HZ, COLS, rowsOf } from "../../game/core/grid";
 import { trotAt, trotRest, whyNotGo, whyNotStop, type Trot } from "../../game/birds/fidget";
 import { CREAM, INK, STRAW } from "../../palette";
 import { drawChicken } from "../figures/chicken";
@@ -32,7 +32,7 @@ export function markTrots(ctx: Ctx, g: Game, l: Layout, held: Bird | null, over:
   if (!held) return [];
   ctx.fillStyle = `rgba(255,246,227,${0.2 + (lively() ? Math.sin(clock * 0.1) * 0.05 : 0)})`;
   const can: Cell[] = [];
-  for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) if (!whyNotStop(g, row, col)) can.push({ row, col });
+  for (let row = 0; row < rowsOf(g.level); row++) for (let col = 0; col < COLS; col++) if (!whyNotStop(g, row, col)) can.push({ row, col });
   for (const { row, col } of can) ctx.fillRect(l.fx + col * CELL + 3, l.fy + row * CELL + 3, CELL - 6, CELL - 6);
   // A dot in each as well, which is what tells them from the squares that are only pale.
   ctx.fillStyle = "rgba(255,246,227,0.8)";

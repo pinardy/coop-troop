@@ -29,6 +29,7 @@ import "../../styles/harvest.css";
 import "../../styles/aims.css";
 import "../../styles/rush.css";
 import "../../styles/siege.css";
+import "../../styles/gate.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -159,6 +160,7 @@ const DAY_WORD = { day: "Afternoon", dusk: "Dusk", night: "Night" } as const;
 function signOf(level: Level): { look: string; icon: IconName; line: string } {
   if (level.storm) return { look: "wet", icon: "storm", line: "It rains, and the mud spreads." };
   if (level.rider) return { look: "rail", icon: "barrow", line: "One wheelbarrow, for whichever lane needs it." };
+  if (level.gate) return { look: "gate", icon: "gate", line: level.id === 108 ? "A sixth lane, behind a gate that will not stay shut." : "The same gate, and worse people behind it." };
   if (level.terrain?.cross) return { look: "cross", icon: "cross", line: "Two pairs of paths that change lanes." };
   if (level.aim) switch (level.aim.kind) {
     case "chicks": return { look: "chicks", icon: "signpost", line: "Six chicks to see home across the yard." };

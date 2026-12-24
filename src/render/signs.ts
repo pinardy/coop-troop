@@ -1,5 +1,6 @@
 import type { Game, Raider } from "../game/core/types";
 import { bendOf } from "../game/nights/crossing";
+import { HZ, PADDOCK } from "../game/core/grid";
 import { rolling } from "../game/core/ground";
 import { charging, gettingUpSpeed } from "../game/raiders/basics";
 import { hopTo, inWater } from "../game/raiders/spring";
@@ -61,5 +62,10 @@ export function signs(g: Game, l: Layout, P: Particles, unseen: Set<number>): Cu
     P.mending(x + 60, y - 26, 1);
   }
   if (g.barrow && rolling(g) && g.tick % 5 === 0) P.dust(standX(l, g.barrow.col), l.fy + g.barrow.at * CELL + 86, CREAM_DEEP, 2);
+  if (g.gate?.t && g.gate.t % HZ === 0) {
+    // It rattles once a second until it goes, and louder at the end.
+    P.dust(l.fx + 9.2 * CELL, standY(l, PADDOCK), CREAM_DEEP, 2);
+    cues.push(g.gate.t <= 3 * HZ ? "bell" : "clank");
+  }
   return cues;
 }

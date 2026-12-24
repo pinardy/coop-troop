@@ -1,7 +1,7 @@
 import type { Game } from "../../game/core/types";
 import { SMOULDER, isStalk } from "../../game/core/ground";
 import { inCorn, squareOf } from "../../game/nights/harvest";
-import { COLS, ROWS, sec } from "../../game/core/grid";
+import { COLS, sec } from "../../game/core/grid";
 import { BARN, CREAM, STRAW, STRAW_DEEP } from "../../palette";
 import { CELL, type Layout } from "../layout";
 import { lively } from "./snow";
@@ -73,7 +73,7 @@ export function paintStubble(ctx: Ctx, l: Layout, terrain: Game["level"]["terrai
   for (const [n, color] of [[0, STUBBLE.tuft], [1, "#f6e3ae"]] as const) {
     ctx.strokeStyle = color;
     ctx.beginPath();
-    for (let row = 0; row < ROWS; row++) for (let line = 0; line < 4; line++) for (let i = 0; i < COLS * 5; i++) {
+    for (let row = 0; row < l.rows; row++) for (let line = 0; line < 4; line++) for (let i = 0; i < COLS * 5; i++) {
       const seed = row * 977 + line * 131 + i * 3 + n * 57;
       if (noise(seed) < 0.45 || wet(row, Math.floor(i / 5))) continue;
       const x = l.fx + (i + 0.3 + noise(seed + 1) * 0.5) * 20 + n * 2;
@@ -84,7 +84,7 @@ export function paintStubble(ctx: Ctx, l: Layout, terrain: Game["level"]["terrai
     ctx.stroke();
   }
   // The near side of the yard is all there is room for them on: the lanes are for chickens.
-  for (let i = 0; i < 7; i++) stook(ctx, l.fx + (0.7 + i * 1.32 + noise(i + 5) * 0.3) * CELL, l.fy + ROWS * CELL + 58 + noise(i) * 10, 0.86);
+  for (let i = 0; i < 7; i++) stook(ctx, l.fx + (0.7 + i * 1.32 + noise(i + 5) * 0.3) * CELL, l.fy + l.rows * CELL + 58 + noise(i) * 10, 0.86);
 }
 
 /** Sheaves on the near hill, behind the fence. */

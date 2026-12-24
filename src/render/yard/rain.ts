@@ -43,7 +43,7 @@ export function drawRain(ctx: Ctx, l: Layout, clock: number) {
     const u = (at % 22) / 22;
     const turn = Math.floor(at / 22) * SPLASHES + i;
     const x = l.fx + scatter(turn) * (l.sw - l.fx);
-    const y = l.fy + scatter(turn + 0.5) * CELL * 5;
+    const y = l.fy + scatter(turn + 0.5) * CELL * l.rows;
     const r = 3 + u * 9;
     ctx.moveTo(x + r, y);
     ctx.ellipse(x, y, r, r * 0.4, 0, 0, Math.PI * 2);

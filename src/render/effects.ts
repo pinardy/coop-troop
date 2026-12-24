@@ -583,6 +583,17 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     if (e.left) say(e.left === 1 ? "One den to go!" : "That den is down!");
     return ["boom", "round"];
   },
+  gate: (e, { l, P, y, say, jolt }) => {
+    const x = l.fx + 9.2 * CELL;
+    if (e.what === "bar") {
+      P.stars(x, y - 40, STRAW, 6);
+      return "clank";
+    }
+    P.dust(x, y, CREAM_DEEP, e.what === "rattle" ? 4 : 9);
+    say({ rattle: "Something is at the gate", open: "The gate is open!", shut: "The gate is shut", held: "The bar held!" }[e.what]);
+    if (e.what === "open") jolt(6);
+    return e.what === "open" ? ["crack", "thump"] : e.what === "held" ? ["thump", "ready"] : e.what === "shut" ? "clank" : ["bell3", "clank"];
+  },
   won: (_, { l, P }) => {
     for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
   },

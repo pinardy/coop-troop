@@ -11,7 +11,7 @@ import { feetY } from "../yard/barrow";
 import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { drawRosette, rosetteOf } from "../figures/chicken";
 import { drawnIn } from "../figures/chicks";
-import { CELL, inRect, standX, standY, type Layout, type Rect } from "../layout";
+import { inRect, signsOf, standX, standY, type Layout, type Rect } from "../layout";
 import { fontOf, text } from "../text";
 import { drawDen } from "../yard/dens";
 import { drawCorn, fillRound, roundRect } from "../yard/things";
@@ -40,7 +40,7 @@ const EDGE = 8;
 const SEND_W = 236;
 
 /** Where the bale stands, from the edge of the grass. */
-const BALE_X = -62;
+const BALE_X = -0.62;
 
 /**
  * Where the bubble and its buttons go: over the bird, or under her in the top two lanes. It never covers the square
@@ -53,12 +53,12 @@ export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip
   const w = wide + (out && !out.only ? SEND_W + GAP : 0);
   const head = HEAD + (f.kind === "bird" ? DONE : 0);
   const h = head + BUTTON_H * n + GAP * (n - 1) + PAD + 2;
-  const tip = f.kind === "bird" ? standX(l, f.col) : l.fx + BALE_X;
-  const top = l.fy + f.row * CELL;
+  const tip = f.kind === "bird" ? standX(l, f.col) : l.fx + BALE_X * l.cell;
+  const top = l.fy + f.row * l.cell;
   const under = f.row < 2;
   const x = Math.max(EDGE, Math.min(l.sw - EDGE - w, tip - w / 2));
   // Close over her, or from the middle lane it would be under the tray.
-  const y = under ? top + CELL + 10 : top - 10 - h;
+  const y = under ? top + l.cell + 10 : top - 10 - h;
   const buttons = Array.from({ length: n }, (_, i) => ({ x: x + PAD, y: y + head + i * (BUTTON_H + GAP), w: wide - PAD * 2, h: BUTTON_H }));
   if (out && !out.only) buttons.push({ x: x + wide - PAD + GAP, y: y + head, w: SEND_W, h: BUTTON_H * n + GAP * (n - 1) });
   return { box: { x, y, w, h }, buttons, tip, under };
@@ -75,13 +75,21 @@ export const canRebuild = (g: Game, row: number) => ["", "corn", "raider"].inclu
 
 /** The lane whose spent bale is under a point, or -1. */
 export function baleAt(g: Game, l: Layout, x: number, y: number): number {
-  const row = Math.floor((y - l.fy) / CELL);
+  const row = Math.floor((y - l.fy) / l.cell);
   return x >= l.fx - 116 && x < l.fx - 6 && canRebuild(g, row) ? row : -1;
 }
 
-export const onBubble = (l: Layout, f: Focus, x: number, y: number) => inRect(bubbleAt(l, f).box, x, y);
+/** The bubble is one of the signs, and a point is in the yard's units, so they have to be brought together first. */
+export function onBubble(l: Layout, f: Focus, x: number, y: number): boolean {
+  const { signs, z } = signsOf(l);
+  return inRect(bubbleAt(signs, f).box, x / z, y / z);
+}
+
 /** Which button is under a point, from 1, or 0 for none. The one that sends her out is the last there is: see `sends`. */
-export const onButton = (l: Layout, f: Focus, x: number, y: number) => bubbleAt(l, f).buttons.findIndex((b) => inRect(b, x, y, 3)) + 1;
+export function onButton(l: Layout, f: Focus, x: number, y: number): number {
+  const { signs, z } = signsOf(l);
+  return bubbleAt(signs, f).buttons.findIndex((b) => inRect(b, x / z, y / z, 3)) + 1;
+}
 
 /** Whether what was tapped is still there to do something about: not eaten, not promoted, not rebuilt, and the night still on. */
 export function stillThere(g: Game, f: Focus): boolean {
@@ -97,14 +105,14 @@ export const sends = (f: Focus, n: number) => f.kind === "bird" && !!f.sally && 
 /** The square, or the end of the lane, that the bubble is about. Drawn on the grass, under everyone. */
 export function markFocus(ctx: Ctx, l: Layout, f: Focus) {
   ctx.fillStyle = "rgba(255,246,227,0.34)";
-  const y = l.fy + f.row * CELL;
-  if (f.kind === "bird") ctx.fillRect(l.fx + f.col * CELL, y, CELL, CELL);
-  else ctx.fillRect(l.fx - 106, y, 98, CELL);
+  const y = l.fy + f.row * l.cell;
+  if (f.kind === "bird") ctx.fillRect(l.fx + f.col * l.cell, y, l.cell, l.cell);
+  else ctx.fillRect(l.fx - 1.06 * l.cell, y, 0.98 * l.cell, l.cell);
 }
 
 /** Where a bale was: a little loose straw, and what another would cost. Brighter once there is the corn for it. */
 export function drawBaleTag(ctx: Ctx, g: Game, l: Layout, row: number) {
-  const x = l.fx + BALE_X;
+  const x = l.fx + BALE_X * l.cell;
   const y = standY(l, row);
   const rich = !whyNotRebuild(g, row);
   ctx.strokeStyle = STRAW_DEEP;

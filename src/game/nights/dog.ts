@@ -1,5 +1,5 @@
 import type { Game, Level, Raider } from "../core/types";
-import { HZ, ROWS, isWater, sec } from "../core/grid";
+import { HZ, isWater, rowsOf, sec } from "../core/grid";
 import { hasDifficulty } from "./difficulty";
 import { USED_TO, throwsAhead } from "../core/numbers";
 import { dropCorn } from "../core/corn";
@@ -106,7 +106,7 @@ export function quarry(g: Game, row: number): Raider | null {
 export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "rest" | "nobody" {
   const d = g.dog;
   if (!d || g.status !== "playing") return "over";
-  if (!Number.isInteger(row) || row < 0 || row >= ROWS) return "off";
+  if (!Number.isInteger(row) || row < 0 || row >= rowsOf(g.level)) return "off";
   if (d.doing !== "home") return "out";
   if (d.rest > 0) return "rest";
   // On guard she can be moved to any lane, to wait there.
@@ -120,7 +120,7 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
 export function herdsTo(g: Game, r: Raider): number | null {
   if (r.herded || r.haul) return null;
   const good = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);
-  const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < ROWS && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
+  const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < rowsOf(g.level) && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
   return lanes.length ? lanes.reduce((a, b) => (good(b) > good(a) ? b : a)) : null;
 }
 

@@ -1,5 +1,5 @@
 import type { Game } from "../../game/core/types";
-import { COLS, HZ, ROWS, fogFrom } from "../../game/core/grid";
+import { COLS, HZ, fogFrom, rowsOf } from "../../game/core/grid";
 import { fogAt } from "../../game/core/sight";
 import type { Layer } from "./field";
 import { CELL, type Layout } from "../layout";
@@ -18,20 +18,20 @@ const STEPS = 13;
 
 export class Mist {
   /** How far each lane has got: 0 all fog, 1 clear. */
-  private gone = Array.from({ length: ROWS }, () => 0);
+  private gone: number[] = [];
 
   /** Once a tick. */
   step(g: Game) {
     if (fogFrom(g.level) >= COLS) return;
-    for (let row = 0; row < ROWS; row++) {
+    for (let row = 0; row < rowsOf(g.level); row++) {
       const d = fogAt(g, row) >= COLS ? 1 : -1;
-      this.gone[row] = Math.max(0, Math.min(1, this.gone[row] + d / EASE));
+      this.gone[row] = Math.max(0, Math.min(1, (this.gone[row] ?? 0) + d / EASE));
     }
   }
 
   /** `k` is pixels to a unit and `x` where the picture goes. Everything here is in whole pixels, so slices meet without a seam. */
   draw(ctx: Ctx, l: Layout, k: number, fog: Layer, x: number) {
-    const thick = this.gone.map((u) => 1 - u * u * (3 - 2 * u));
+    const thick = Array.from({ length: l.rows }, (_, row) => this.gone[row] ?? 0).map((u) => 1 - u * u * (3 - 2 * u));
     const { width, height } = fog.canvas;
     let from = 0;
     let alpha = thick[0];
@@ -43,7 +43,7 @@ export class Mist {
       }
       from = end;
     };
-    for (let row = 1; row < ROWS; row++) {
+    for (let row = 1; row < l.rows; row++) {
       // Lanes as foggy as each other go in one slice: with nothing cleared, that is all of them.
       if (thick[row] === thick[row - 1]) continue;
       for (let i = 0; i <= STEPS; i++) {

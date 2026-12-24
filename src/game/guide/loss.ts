@@ -3,8 +3,9 @@ import { inBarrow } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/basics";
 import { rebuildPrice } from "../birds/grow";
-import { ROWS, isWater } from "../core/grid";
+import { PADDOCK, ROWS, isWater } from "../core/grid";
 import { isFlooded } from "../nights/flood";
+import { barPrice } from "../nights/gate";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS, throwsAhead } from "../core/numbers";
@@ -26,7 +27,7 @@ export interface LossReport {
 }
 
 const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
-export const laneName = (row: number) => `the ${LANES[row] ?? "last"} lane`;
+export const laneName = (row: number) => (row === PADDOCK ? "the paddock" : `the ${LANES[row] ?? "last"} lane`);
 
 const WORDS = ["No", "One", "Two", "Three", "Four"] as const;
 const some = (n: number) => WORDS[n] ?? String(n);
@@ -135,6 +136,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (!rider) return `Nothing in ${lane} could throw, and the wheelbarrow was empty. A thrower in it can be in whichever lane needs her.`;
     if (THROWS[rider.kind]) return `Nothing in ${lane} could throw. The wheelbarrow holds one lane at a time, so wheel it to whoever is furthest along.`;
   }
+  if (never && row === PADDOCK) return "Nobody in the paddock could throw. The sign on the gate says when it will open next, so have somebody there by then, or bar it.";
   const cross = crossingIn(g.level.terrain, row);
   if (never && cross) return `Nothing in ${lane} could throw. Whoever starts in ${laneName(cross.to)} comes out there, past the crossing.`;
   if (never && g.birds.some((b) => b.row === row && b.kind === "olive")) return `Olive throws behind her, so nothing in ${lane} could throw at what was in front. She wants a thrower with her.`;
@@ -151,6 +153,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
+  if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
   if (who === "mole") {
     if (has("olive")) return "Moles come up behind the throwers. Olive throws that way, so stand her a few squares out in any lane they make for.";
     if (has("shelly")) return "Moles come up behind the throwers. A Shelly in the second square of a lane is waiting for them.";
@@ -235,6 +238,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;
   if ((who === "wolf" || who === "badger") && has("pepper")) return `Keep a Pepper back for ${named(who, "a")}. She does more to one than a whole lane of eggs.`;
   if (g.level.stand) return "The raids are the same every time. A lane with few raiders can spare a chicken for this one.";
+  if (g.gate && g.gate.bars >= 3) return `You barred the gate ${g.gate.bars} times. Each bar costs more than the last, so let them come once and hold the paddock.`;
   if (tally.early >= 3) return `You sent ${tally.early} waves early. The corn is good, but only once every lane is holding.`;
   if (!g.belt && !tally.promoted) return "Nobody was promoted. Tap a thrower to make her worth nearly two, in one square.";
   return "It was close. A little more in every lane before the big raids.";

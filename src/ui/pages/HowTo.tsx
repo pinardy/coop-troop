@@ -16,6 +16,7 @@ import { hedgeOf } from "../../render/yard/field";
 import { drawDen } from "../../render/yard/dens";
 import { drawEyes } from "../../render/yard/hedge";
 import { chick, drawLamp } from "../../render/yard/aims";
+import { drawShutGate } from "../../render/yard/gate";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
@@ -223,7 +224,7 @@ const BASICS: [string, string, Draw][] = [
   ["Place chickens", "Tap a card, then a square.", placing],
   ["A thrower in every lane", "She only throws down her own.", lanes],
   ["Bales save a lane once", "After that, it is open.", bale],
-  ["Hold every wave", "All five bales left is three stars.", starry],
+  ["Hold every wave", "Every bale left is three stars.", starry],
 ];
 
 /** A curved arrow back round to where it started. */
@@ -353,6 +354,9 @@ const NIGHTS: [string, string, Draw][] = [
     drawMoon(ctx, 66, 34, 17);
     drawGust(ctx, 40, 72, 24, 1, CREAM);
   }],
+  ["The gate", "On two special nights a sixth lane opens for a wave or two. Fill it, or tap the gate to bar it for corn.", (ctx) => {
+    drawShutGate(ctx, 50, 94, 1.7);
+  }],
   ["Slink", "The fox in the red scarf, from night 5. He watches how you play. The sheet says what he is up to.", (ctx) => {
     ctx.translate(4, 94);
     ctx.scale(0.86, 0.86);
@@ -434,6 +438,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Fill the lantern, fetch the basket", "Tap it", "", <Key>O</Key>],
   ["Dens: send her out, or call her home", "Her, then the button", "", <Key>R</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
+  ["Bar the gate", "Tap it", "", <Key>B</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
   ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],

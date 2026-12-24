@@ -1,5 +1,5 @@
 import type { FlockId, Game } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/core/grid";
+import { COLS } from "../../game/core/grid";
 import { groundFor } from "../../game/core/ground";
 import { givesTo, linksAt } from "../../game/birds/neighbours";
 import { INK, STRAW } from "../../palette";
@@ -35,7 +35,7 @@ function corners(ctx: Ctx, x: number, y: number, a: number) {
 export function markPairs(ctx: Ctx, g: Game, l: Layout, kind: FlockId, hover: { row: number; col: number } | null, clock: number) {
   const pulse = 0.62 + Math.sin(clock * 0.1) * 0.14;
   const at = hover && !groundFor(g, kind, hover.row, hover.col) ? hover : null;
-  for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+  for (let row = 0; row < l.rows; row++) for (let col = 0; col < COLS; col++) {
     if ((at?.row === row && at.col === col) || groundFor(g, kind, row, col) || !linksAt(g, kind, row, col).length) continue;
     corners(ctx, l.fx + col * CELL, l.fy + row * CELL, pulse);
   }
@@ -46,7 +46,7 @@ export function markPairs(ctx: Ctx, g: Game, l: Layout, kind: FlockId, hover: { 
   ctx.setLineDash([7, 9]);
   ctx.strokeStyle = `${LINE}0.5)`;
   for (const [row, col] of givesTo(kind, at.row, at.col)) {
-    if (row < 0 || row >= ROWS || col < 0 || col >= COLS || links.some((o) => o.row === row && o.col === col)) continue;
+    if (row < 0 || row >= l.rows || col < 0 || col >= COLS || links.some((o) => o.row === row && o.col === col)) continue;
     ctx.strokeRect(l.fx + col * CELL + 6, l.fy + row * CELL + 6, CELL - 12, CELL - 12);
   }
   ctx.setLineDash([]);

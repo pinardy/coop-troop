@@ -3,7 +3,7 @@ import { RIVAL_PLANS, SLINK, GOES, say } from "./rival";
 import { surface } from "./basics";
 import { GRAND } from "./showdown";
 import { spawn } from "../core/yard";
-import { ROWS } from "../core/grid";
+import { eitherSide } from "../core/grid";
 
 // The last raid of Slink's own night, where he goes through all five of his tricks. How he comes to that night is in showdown.ts.
 
@@ -19,6 +19,6 @@ export function grandStep(g: Game) {
     if (r.under) surface(g, r);
     Object.assign(r, { plan, armor: plan === "bucket" ? SLINK.bucket : 0, roar: GOES[plan], windup: 0, landAt: null, eating: false, daze: 0, push: Math.max(r.push, GRAND.back) });
     say(g, r, "comes");
-    for (const row of [r.row - 1, r.row + 1]) spawn(g, "weasel", row < 0 || row >= ROWS ? r.row : row);
+    for (const row of eitherSide(r.row)) spawn(g, "weasel", row);
   }
 }

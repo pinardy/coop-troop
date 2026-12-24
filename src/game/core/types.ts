@@ -399,7 +399,8 @@ export type Challenge =
   | { kind: "noLoss" }
   | { kind: "maxBirds"; n: number }
   | { kind: "without"; birds: FlockId[] }
-  | { kind: "early"; n: number };
+  | { kind: "early"; n: number }
+  | { kind: "unbarred" };
 
 /** A run with a scratch flock, as it stands between two of its yards: see nights/draft.ts. */
 export interface Draft {
@@ -693,6 +694,7 @@ export type GameEvent =
   | { type: "denDown"; row: number; left: number }
   /** On a night with something else to do: see aims.ts. */
   | { type: "aim"; what: AimNews; row: number; x: number }
+  | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

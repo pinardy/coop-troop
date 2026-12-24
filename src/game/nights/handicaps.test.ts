@@ -14,8 +14,7 @@ const raiders = (level: Level) => makePlan(level, 77).reduce((n, w) => n + w.spa
 describe("handicaps", () => {
   it("are for the ten nights and the four off the main road, played alone", () => {
     for (const l of NIGHTS) expect(takesHandicaps(l)).toBe(true);
-    for (const l of SPECIALS.filter(ownRules)) expect(takesHandicaps(l)).toBe(false);
-    for (const l of [levelById(0), dailyLevel("2027-01-01"), levelById(204), levelById(304), longNight(2), { ...LEVELS[2], pair: true }, { ...LEVELS[2], own: true }]) {
+    for (const l of [...SPECIALS.filter(ownRules), levelById(0), dailyLevel("2027-01-01"), levelById(204), levelById(304), longNight(2), { ...LEVELS[2], pair: true }, { ...LEVELS[2], own: true }]) {
       expect(handicapsFor(l)).toEqual([]);
       expect(handicapped(l, HANDICAP_ORDER)).toBe(l);
     }

@@ -1,5 +1,5 @@
 import type { Game } from "../core/types";
-import { COLS, ROWS, isPond, sec } from "../core/grid";
+import { COLS, isPond, rowsOf, sec } from "../core/grid";
 import { weighted } from "../core/rng";
 import { birdAt, isMud, toolAt } from "../core/ground";
 
@@ -16,7 +16,7 @@ export const KEEP = 2;
 
 /** Whether the rain could take a square next: beside mud already, with nobody on it, and leaving its lane enough to stand on. */
 export function canSoak(g: Game, row: number, col: number): boolean {
-  if (row < 0 || row >= ROWS || col < DRY_COLS || col >= COLS) return false;
+  if (row < 0 || row >= rowsOf(g.level) || col < DRY_COLS || col >= COLS) return false;
   if (isMud(g, row, col) || isPond(g.level, row) || birdAt(g, row, col) || toolAt(g, row, col) || g.barrow?.col === col) return false;
   if (!g.mud.some(([r, c]) => Math.abs(r - row) + Math.abs(c - col) === 1)) return false;
   const [from, to] = MIDDLE;
@@ -34,7 +34,7 @@ export function stormStep(g: Game) {
     // The water runs downhill, towards the henhouse: the nearer a square is, the likelier. Otherwise most of
     // the mud would end up at the far end, where it only slows raiders down.
     const open: Record<string, number> = {};
-    for (let row = 0; row < ROWS; row++) for (let col = DRY_COLS; col < COLS; col++) if (canSoak(g, row, col)) open[row * COLS + col] = COLS - col;
+    for (let row = 0; row < rowsOf(g.level); row++) for (let col = DRY_COLS; col < COLS; col++) if (canSoak(g, row, col)) open[row * COLS + col] = COLS - col;
     const at = Object.keys(open).length ? Number(weighted(g, open)) : -1;
     g.wet = at < 0 ? null : [Math.floor(at / COLS), at % COLS];
   }

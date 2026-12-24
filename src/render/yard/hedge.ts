@@ -26,7 +26,7 @@ export const AHEAD = 1.5 * HZ;
  * clock, so nothing has to be guessed at. What comes over the fence by itself, or is sent by a player, was never in either.
  */
 export function stirring(g: Game): boolean[] {
-  const lanes = Array.from({ length: ROWS }, () => false);
+  const lanes = g.bales.map(() => false);
   // In the foxes' turn and on a versus night somebody is playing them, and that is theirs to know.
   if (g.status !== "playing" || g.nests || g.vs || isStill(g)) return lanes;
   // Slink is sent for again and again while he is still out there from the last time. That is not him coming.
@@ -93,15 +93,15 @@ export function drawEyes(pen: Ctx, x: number, y: number) {
 
 export class Hedge {
   /** For each lane, how much of the mark is showing, from 0 to 1, and for how many ticks more it has to stay. */
-  private shown = Array.from({ length: ROWS }, () => 0);
-  private stay = Array.from({ length: ROWS }, () => 0);
+  private shown: number[] = [];
+  private stay: number[] = [];
 
   /** Once a tick. */
   step(g: Game) {
     const lanes = stirring(g);
-    for (let row = 0; row < ROWS; row++) {
-      this.stay[row] = lanes[row] ? STAYS : Math.max(0, this.stay[row] - 1);
-      this.shown[row] = Math.max(0, Math.min(1, this.shown[row] + (this.stay[row] ? 1 / COMES : -1 / GOES)));
+    for (let row = 0; row < lanes.length; row++) {
+      this.stay[row] = lanes[row] ? STAYS : Math.max(0, (this.stay[row] ?? 0) - 1);
+      this.shown[row] = Math.max(0, Math.min(1, (this.shown[row] ?? 0) + (this.stay[row] ? 1 / COMES : -1 / GOES)));
     }
   }
 

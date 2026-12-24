@@ -1,6 +1,6 @@
 import { DOG, dogReady, hasCob, herdsTo, quarry, restOf, whyNotDog, type Dog, type TrickId } from "../../game/nights/dog";
 import { bendAt } from "../../game/nights/crossing";
-import { COLS, ROWS, isWater } from "../../game/core/grid";
+import { COLS, isWater, lanesOf } from "../../game/core/grid";
 import type { Game } from "../../game/core/types";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";
@@ -187,7 +187,7 @@ export function dogSpot(l: Layout, g: Game, d: Dog): { x: number; y: number } {
 
 const howOf = (d: Dog, wanted: boolean): DogPose["how"] => (d.doing === "bark" ? "bark" : d.doing !== "home" ? "run" : d.rest > 0 ? "lie" : wanted ? "alert" : "sit");
 /** Somebody in some lane she could be sent after. */
-const anyone = (g: Game) => Array.from({ length: ROWS }, (_, row) => row).some((row) => quarry(g, row));
+const anyone = (g: Game) => lanesOf(g.level).some((row) => quarry(g, row));
 
 /** Fern in the yard, with the clock that says how long she has still to rest. `held` is when the player has her in hand. */
 export function yardDog(ctx: Ctx, g: Game, l: Layout, held: boolean, hud: boolean, clock: number) {
@@ -245,13 +245,13 @@ export function onDog(g: Game, l: Layout, x: number, y: number): boolean {
 /** The lane under a point, from the henhouse wall to the hedge, or -1. */
 export function laneAt(l: Layout, x: number, y: number): number {
   const row = Math.floor((y - l.fy) / CELL);
-  return row >= 0 && row < ROWS && x >= l.fx - 106 && x <= l.fx + (COLS + 0.6) * CELL ? row : -1;
+  return row >= 0 && row < l.rows && x >= l.fx - 106 && x <= l.fx + (COLS + 0.6) * CELL ? row : -1;
 }
 
 /** With her in hand: every lane with somebody in it for her is lit as far as she would go, and the one pointed at more so, with a ring round whoever it would be. */
 export function markDog(ctx: Ctx, g: Game, l: Layout, over: number, clock: number) {
   const from = l.fx - 106;
-  for (let row = 0; row < ROWS; row++) {
+  for (let row = 0; row < l.rows; row++) {
     const why = whyNotDog(g, row);
     if (why && row !== over) continue;
     const y = l.fy + row * CELL;

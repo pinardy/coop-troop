@@ -60,6 +60,7 @@ export function fingerprint(g: Game): number {
       for (const n of shown) mix(n);
     }
     if (g.aim) for (const n of aimSum(g.aim)) mix(n);
+    if (g.gate) for (const n of [+g.gate.open, g.gate.n, g.gate.t, +g.gate.barred, g.gate.bars]) mix(n);
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
     if (g.siege) {
       for (const d of g.siege.dens) mix(d.hp);

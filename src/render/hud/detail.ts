@@ -25,7 +25,7 @@ import { dealWith, thiefLines, type Tip } from "./advice";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
 import { hopHeight, raiderHeight, raiderLength } from "../figures/critters";
-import { BAR_H, CELL, inRect, standY, type Layout } from "../layout";
+import { BAR_H, CELL, inRect, signsOf, standY, type Layout } from "../layout";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
 import { drawCorn, drawHeart, drawStar, fillRound } from "../yard/things";
@@ -174,20 +174,22 @@ const THUMB = 35;
 
 /** The middle of a raider, as it is drawn. */
 const middle = (g: Game, l: Layout, r: Raider) => ({
-  x: l.fx + r.x * CELL + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2),
-  y: standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - aloft(r) - (r.under ? 6 : raiderHeight(r.kind) / 2),
+  x: l.fx + r.x * l.cell + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2) * (l.cell / CELL),
+  y: standY(l, r.row) + bendOf(g.level.terrain, r) * l.cell - (aloft(r) + (r.under ? 6 : raiderHeight(r.kind) / 2)) * (l.cell / CELL),
 });
 
 /** The raider under a point: the nearest, if there are several. Not one that is lost in the fog. */
 export function raiderAt(g: Game, l: Layout, x: number, y: number): Raider | null {
   let best: Raider | null = null;
   let near = Infinity;
+  // As much of the screen as ever, where the yard is drawn smaller.
+  const thumb = THUMB * signsOf(l).z;
   for (const r of g.raiders) {
     if (r.hp <= 0 || r.x + 0.3 > fogAt(g, r.row)) continue;
     const at = middle(g, l, r);
-    const dx = Math.max(0, Math.abs(x - at.x) - Math.max(0, raiderLength(r.kind) / 2 - THUMB));
-    const dy = Math.max(0, Math.abs(y - at.y) - Math.max(0, raiderHeight(r.kind) / 2 - THUMB));
-    if (dx > THUMB + 4 || dy > THUMB + 8) continue;
+    const dx = Math.max(0, Math.abs(x - at.x) - Math.max(0, raiderLength(r.kind) / 2 - thumb));
+    const dy = Math.max(0, Math.abs(y - at.y) - Math.max(0, raiderHeight(r.kind) / 2 - thumb));
+    if (dx > thumb + 4 || dy > thumb + 8) continue;
     const far = Math.hypot(x - at.x, y - at.y);
     if (far < near) {
       near = far;
@@ -199,7 +201,7 @@ export function raiderAt(g: Game, l: Layout, x: number, y: number): Raider | nul
 
 /** The card under a point, of whichever kind the night has. */
 export function cardAt(g: Game, l: Layout, ui: Ui, x: number, y: number): CardRef | null {
-  if (y > BAR_H) return null;
+  if (y > l.bar) return null;
   const c = beltCardAt(g, l, x, y);
   if (c) return { key: `belt ${c.id}`, bird: c.kind, x };
   const n = l.tools?.findIndex((r) => inRect(r, x, y, 2)) ?? -1;
@@ -331,7 +333,7 @@ export class DetailView {
     let under = true;
     if (d.kind === "card") {
       this.about = -1;
-      tip = d.card.x;
+      tip = d.card.x * (l.cell / CELL);
       this.x = Math.max(EDGE, Math.min(most, tip - w / 2));
       y = BAR_H + 14;
     } else {
@@ -340,10 +342,10 @@ export class DetailView {
       if (this.about !== d.id) this.x = tip - w / 2;
       this.about = d.id;
       this.x = Math.max(EDGE, Math.min(most, Math.max(tip - w + 34, Math.min(tip - 34, this.x))));
-      const above = standY(l, r.row) - aloft(r) - raiderHeight(r.kind) - 26 - h;
+      const above = standY(l, r.row) - (aloft(r) + raiderHeight(r.kind)) * (l.cell / CELL) - 26 - h;
       // Under it in the top lanes, where there is no room above, and never over its own lane.
       under = r.row < ROWS - 2 && above < BAR_H + 40;
-      y = under ? l.fy + (r.row + 1) * CELL + 14 : Math.max(BAR_H + 6, above);
+      y = under ? l.fy + (r.row + 1) * l.cell + 14 : Math.max(BAR_H + 6, above);
     }
     const x = Math.round(this.x * k) / k;
     y = Math.round(y * k) / k;

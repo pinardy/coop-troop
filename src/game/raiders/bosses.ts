@@ -1,5 +1,5 @@
 import type { Game, Raider } from "../core/types";
-import { HZ, ROWS, isWater, sec } from "../core/grid";
+import { HZ, beside, eitherSide, isWater, sec } from "../core/grid";
 import { throwsAhead } from "../core/numbers";
 import { isMud } from "../core/ground";
 import { spawn } from "../core/yard";
@@ -27,8 +27,8 @@ function quieter(g: Game, r: Raider): number | null {
   const throwers = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length;
   let best: number | null = null;
   let fewest = throwers(r.row);
-  for (const row of [r.row - 1, r.row + 1]) {
-    if (row < 0 || row >= ROWS || isWater(g.level, row) || isMud(g, row, Math.floor(r.x))) continue;
+  for (const row of beside(r.row)) {
+    if (isWater(g.level, row) || isMud(g, row, Math.floor(r.x))) continue;
     if (g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < 0.9)) continue;
     if (throwers(row) < fewest) {
       fewest = throwers(row);
@@ -76,7 +76,7 @@ export function reynard(g: Game, r: Raider): boolean {
     // One down the lane either side of him, or his own if he is at the edge.
     r.roar = 0;
     g.events.push({ type: "roar", row: r.row, x: r.x });
-    for (const row of [r.row - 1, r.row + 1]) spawn(g, "weasel", row < 0 || row >= ROWS ? r.row : row);
+    for (const row of eitherSide(r.row)) spawn(g, "weasel", row);
   }
   if (r.windup === 0) {
     if (r.x > REYNARD.out || r.eating) return false;

@@ -273,6 +273,13 @@ const PICTURES = {
       <circle cx="12.9" cy="17.4" r="1.2" fill={GOLD} />
     </>
   ),
+  /** Five bars and a brace, between two posts. */
+  gate: (
+    <>
+      <path d="M4 8h16M4 12.6h16M4 17.2h16M5 17.2L19 8" {...line(GOLD, 2.2)} />
+      <path d="M3.4 3.4v18.2M20.6 3.4v18.2" {...line(BODY, 3.4)} />
+    </>
+  ),
   /** Two paths that cross, one over the other. */
   signpost: (
     <>

@@ -3,7 +3,7 @@ import { cobValue, dropCorn } from "../core/corn";
 import { fork, next } from "../core/rng";
 import { throwsAhead } from "../core/numbers";
 import { goldAt, makeWave } from "../nights/plan";
-import { COLS, HZ, ROWS, isWater } from "../core/grid";
+import { COLS, HZ, beside, isWater } from "../core/grid";
 import { isBoss } from "./basics";
 import { RAIDERS } from "./raiders";
 
@@ -186,7 +186,7 @@ export function unpad(g: Game, r: Raider) {
 export function sneaksTo(g: Game, r: Raider): number | null {
   if (r.mark !== "sneaky" || r.spent) return null;
   const throwers = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length;
-  const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < ROWS && !isWater(g.level, row));
+  const lanes = beside(r.row).filter((row) => !isWater(g.level, row));
   return lanes.length ? lanes.reduce((a, b) => (throwers(b) < throwers(a) ? b : a)) : null;
 }
 

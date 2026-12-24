@@ -1,5 +1,5 @@
 import { FLOCK } from "../../game/birds/flock";
-import { ROWS } from "../../game/core/grid";
+import {  } from "../../game/core/grid";
 import { BARROW_REST, boundFor } from "../../game/nights/barrow";
 import { inBarrow, rolling } from "../../game/core/ground";
 import type { Bird, Game } from "../../game/core/types";
@@ -27,7 +27,7 @@ export const liftOf = (g: Game, { kind }: Bird) => kind === "shelly" ? 28 : ({ c
 export function paintRail(ctx: Ctx, l: Layout, col: number) {
   const x = standX(l, col);
   const top = l.fy + 6;
-  const bottom = l.fy + ROWS * CELL - 6;
+  const bottom = l.fy + l.rows * CELL - 6;
   // Worn earth under it, a little uneven.
   fillRound(ctx, x - GAUGE - 13, top, (GAUGE + 13) * 2, bottom - top, 12, "#a98a58");
   for (let y = top + 14, i = 0; y < bottom - 8; y += 24.6, i++) {
@@ -136,7 +136,7 @@ export function markBarrow(ctx: Ctx, g: Game, l: Layout, inHand: boolean, over: 
   }
   if (!inHand) return [];
   ctx.fillStyle = `rgba(255,246,227,${0.26 + Math.sin(clock * 0.1) * 0.06})`;
-  ctx.fillRect(x, l.fy, CELL, ROWS * CELL);
+  ctx.fillRect(x, l.fy, CELL, l.rows * CELL);
   if (!over) return [];
   ctx.fillStyle = "rgba(255,246,227,0.4)";
   ctx.fillRect(x, l.fy + over.row * CELL, CELL, CELL);

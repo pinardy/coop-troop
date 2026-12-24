@@ -1,6 +1,6 @@
 import type { Bird, BoonId, FlockId, Game, Raider, Who } from "../core/types";
 import type { Mods } from "../core/stats";
-import { HZ, ROWS } from "../core/grid";
+import { HZ, rowsOf } from "../core/grid";
 import { next } from "../core/rng";
 import { READY, THROWS } from "../core/numbers";
 import { RANKS } from "../birds/ranks";
@@ -113,7 +113,7 @@ export function getsUp(g: Game, b: Bird): boolean {
 function spentBale(g: Game): number {
   let best = -1;
   let near = Infinity;
-  for (let row = 0; row < ROWS; row++) {
+  for (let row = 0; row < rowsOf(g.level); row++) {
     if (g.bales[row].state !== "gone") continue;
     const x = g.raiders.reduce((m, r) => (r.row === row && r.kind !== "magpie" ? Math.min(m, r.x) : m), 99);
     if (x < near) {

@@ -184,7 +184,23 @@ const AIM_NIGHTS: readonly Level[] = [
     aim: { kind: "basket" }, challenge: { kind: "without", birds: ["pepper"] },
   },
 ];
-const GATE_NIGHTS: readonly Level[] = [];
+export const GATE_NIGHTS: readonly Level[] = [
+  {
+    id: 108, name: "Somebody left the gate", line: "There is a strip of paddock past the fence, and a gate at the end of it that does not catch.", time: "dusk", special: true, after: 10,
+    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 20, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.25], mole: [0.15, 0.35] },
+    gate: { opens: [[3, 3], [6, 7], [9, 10], [12, 12]], size: [2, 7], pool: { fox: [1, 1], weasel: [0.4, 2], bucket: [0.4, 2], badger: [0.4, 3] }, bar: 90 },
+    challenge: { kind: "unbarred" },
+  },
+  {
+    id: 109, name: "Off its hinges", line: "The gate has had a hard night already. So has whoever mended it last.", time: "night", special: true, after: 15,
+    startCorn: 250, sky: 11, lull: 28, gap: 26, waves: 13, from: 1.5, to: 33, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.3, 0.15], badger: [0.4, 0.2], coat: [0.15, 0.3], hedgehog: [0.15, 0.35], wolf: [0.06, 0.6] },
+    terrain: { mud: [[5, 3], [5, 6]] },
+    gate: { opens: [[2, 3], [5, 6], [8, 9], [12, 13]], size: [2.5, 11], pool: { fox: [1, 1], weasel: [0.5, 1], bucket: [0.5, 2], badger: [0.5, 2], wolf: [0.15, 3] }, bar: 110 },
+    challenge: { kind: "maxBirds", n: 40 },
+  },
+];
 const SIEGE_NIGHTS: readonly Level[] = [
   {
     id: 110, name: "The worm turns", line: "Three dens in the hedge, and somebody at home in all of them. They have not been asked round. Go anyway.", time: "dusk", special: true, after: 14,
@@ -254,6 +270,7 @@ export function challengeText(c: Challenge): string {
     case "maxBirds": return `Hold it with ${c.n} chickens or fewer`;
     case "without": return `Hold it without ${names(c.birds)}`;
     case "early": return `Send ${c.n} waves early`;
+    case "unbarred": return "Hold it without barring the gate";
   }
 }
 

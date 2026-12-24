@@ -1,5 +1,5 @@
 import type { Game } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/core/grid";
+import { COLS } from "../../game/core/grid";
 import { isSpell, spellComing, spellLeft } from "../../game/nights/weather";
 import { CREAM, STRAW } from "../../palette";
 import { BAR_H, CELL, type Layout } from "../layout";
@@ -36,7 +36,7 @@ export function drawBent(ctx: Ctx, g: Game, l: Layout, clock: number, blow: numb
   ctx.lineCap = "round";
   ctx.beginPath();
   for (let i = 0; i < BLADES; i++) {
-    const at = noise(i) * COLS, down = noise(i + 400) * ROWS;
+    const at = noise(i) * COLS, down = noise(i + 400) * l.rows;
     if (wet(Math.floor(down), Math.floor(at))) continue;
     const x = l.fx + at * CELL, y = l.fy + down * CELL;
     // A gust goes along the lanes, and they bow to it one after another.
@@ -63,7 +63,7 @@ export function drawWind(ctx: Ctx, g: Game, l: Layout, clock: number, blow: numb
     ctx.beginPath();
     for (let i = part; i < STREAKS; i += 2) {
       const x = from - 80 + wrap(noise(i + 60) * wide + go * (13 + (i % 5) * 2), wide);
-      const y = l.fy + ((i + 0.2 + noise(i + 90) * 0.6) / STREAKS) * ROWS * CELL;
+      const y = l.fy + ((i + 0.2 + noise(i + 90) * 0.6) / STREAKS) * l.rows * CELL;
       const len = (70 + (i % 4) * 34) * way;
       ctx.moveTo(x - len, y);
       ctx.bezierCurveTo(x - len * 0.6, y - 7, x - len * 0.3, y + 6, x, y);
@@ -76,7 +76,7 @@ export function drawWind(ctx: Ctx, g: Game, l: Layout, clock: number, blow: numb
   for (let i = 0; i < LEAVES; i++) {
     const x = from - 80 + wrap(noise(i + 200) * wide + go * (6.5 + (i % 4) * 1.6), wide);
     const bob = lively() ? Math.sin(clock * 0.07 + i * 2) * 16 : 0;
-    const y = l.fy + noise(i + 230) * ROWS * CELL + bob;
+    const y = l.fy + noise(i + 230) * l.rows * CELL + bob;
     oval(ctx, x, y, 7.5, 3.4, i % 2 ? light : dark, lively() ? clock * 0.11 * way + i : i);
   }
   ctx.globalAlpha = 1;

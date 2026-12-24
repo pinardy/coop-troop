@@ -13,8 +13,8 @@ export const DIFFICULTY_NAMES: Record<Difficulty, string> = { easy: "Easy", norm
 export const EASY = { corn: 1.5, price: 0.8, belt: 0.85 };
 export const HARD = { corn: 0.75, price: 1.1, belt: 1.1 };
 
-/** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So has Slink's own, and nothing else. */
-export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim) && !level.pair);
+/** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have Slink's own and those with rules all of their own, and nothing else. */
+export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim || !!level.gate) && !level.pair);
 
 const spending = (level: Level, by: typeof EASY): Partial<Level> =>
   level.belt ? { belt: { ...level.belt, every: level.belt.every * by.belt } } : { startCorn: fives(level.startCorn * by.corn), price: (level.price ?? 1) * by.price };

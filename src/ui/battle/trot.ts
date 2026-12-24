@@ -1,4 +1,4 @@
-import { COLS, FLOCK, ROWS, birdAt, toolAt, whyNotGo, whyNotStop, type Act, type Bird } from "../../game";
+import { COLS, FLOCK, birdAt, toolAt, whyNotGo, whyNotStop, type Act, type Bird } from "../../game";
 import { CELL, cellAt } from "../../render/layout";
 import { inHand, restLeft } from "../../render/yard/trot";
 import { play } from "../../audio/sounds";
@@ -109,7 +109,7 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
     const { pointer } = yard.ui, l = yard.layout;
     const on = (pointer && cellAt(l, pointer.x, pointer.y)) ?? held()!;
     const step = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k];
-    if (step) point({ row: Math.max(0, Math.min(ROWS - 1, on.row + step[0])), col: Math.max(0, Math.min(COLS - 1, on.col + step[1])) });
+    if (step) point({ row: Math.max(0, Math.min(l.rows - 1, on.row + step[0])), col: Math.max(0, Math.min(COLS - 1, on.col + step[1])) });
     else if (k === "enter") sendTo(on);
     else return false;
     return true;

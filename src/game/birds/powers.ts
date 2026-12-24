@@ -6,7 +6,7 @@ import { modsFor } from "../core/stats";
 import { birdAt, inBarrow, rolling } from "../core/ground";
 import { dropCorn } from "../core/corn";
 import { loose, wake } from "../core/yard";
-import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../core/grid";
+import { COLS, HZ, NOWHERE, fogFrom, lanesOf, rowsOf, sec } from "../core/grid";
 import { isStill } from "../puzzles/stand";
 import { usedPower } from "../together/team";
 import { RAIDERS } from "../raiders/raiders";
@@ -62,8 +62,6 @@ export const powerUp = (b: Bird, g?: Game) => 1 - Math.min(1, b.power / Math.max
 
 /** Those who throw one after another: how many throws, how hard, and ticks between them. */
 const VOLLEY: Partial<Record<FlockId, { n: number; dmg: number }>> = { henrietta: { n: 6, dmg: 35 }, pip: { n: 4, dmg: 28 }, maggie: { n: 6, dmg: 25 }, fidget: { n: 2, dmg: 28 } };
-/** Whose go down every lane, or hers and the two beside it. */
-const rowsOf = (b: Bird) => (b.kind === "pip" ? about(b) : b.kind === "fidget" ? LANES : [b.row]);
 const GAP = 6;
 const STONE = 120;
 const QUILL = 110;
@@ -80,9 +78,10 @@ const SPILT = 7 * HZ;
 const FIRM = 4 * HZ;
 /** Any further out than this and a raider is still in the hedge. */
 const ON_GRASS = COLS + 0.4;
-const LANES = Array.from({ length: ROWS }, (_, row) => row);
 
-const about = (b: Bird) => [b.row, b.row - 1, b.row + 1].filter((r) => r >= 0 && r < ROWS);
+const about = (g: Game, b: Bird) => [b.row, b.row - 1, b.row + 1].filter((r) => r >= 0 && r < rowsOf(g.level));
+/** Whose go down every lane, or hers and the two beside it. */
+const downs = (g: Game, b: Bird) => (b.kind === "pip" ? about(g, b) : b.kind === "fidget" ? lanesOf(g.level) : [b.row]);
 /** Raiders on the grass in some lanes, on the wing or on foot, and not underground. */
 const inLanes = (g: Game, rows: readonly number[]) => g.raiders.filter((r) => rows.includes(r.row) && r.hp > 0 && !r.under && r.x < ON_GRASS);
 const noPie = (r: Raider) => r.kind !== "magpie";
@@ -92,16 +91,16 @@ function marks(g: Game, b: Bird): Raider[] {
   switch (b.kind) {
     case "tom": return inLanes(g, [b.row]).filter((r) => noPie(r) && r.x > b.col && r.x < b.col + 3);
     case "clover":
-    case "ember": return inLanes(g, about(b)).filter(noPie);
+    case "ember": return inLanes(g, about(g, b)).filter(noPie);
     // He is heard under the ground and in the fog, and by magpies too.
     case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < ON_GRASS);
     case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < ON_GRASS);
     // Out of the fog, or he would be throwing at nothing he could see.
-    case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
+    case "duke": return inLanes(g, lanesOf(g.level)).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
     case "dolly": return charmed(g, b);
     case "flo": return [];
     case "olive": return g.raiders.filter((r) => Math.abs(r.row - b.row) <= 1 && isPast(g, r, b.col));
-    default: return inLanes(g, rowsOf(b)).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
+    default: return inLanes(g, downs(g, b)).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
   }
 }
 
@@ -168,14 +167,14 @@ export function doPower(g: Game, row: number, col: number): boolean {
       }
       if (b.rank === 2) for (const o of g.birds) if (Math.abs(o.row - b.row) <= 1 && THROWS[o.kind]) o.rally = RALLY_TICKS;
       g.events.push({ type: "crow", row, col });
-      lift(g, LANES);
+      lift(g, lanesOf(g.level));
       break;
     case "dot":
       for (const r of on) {
         if (r.kind === "magpie") r.fleeing = true;
         else wake(g, r, 0, DUST);
       }
-      lift(g, about(b));
+      lift(g, about(g, b));
       break;
     case "ember":
       burn(g, b, on, SPARKS);
@@ -190,7 +189,7 @@ export function doPower(g: Game, row: number, col: number): boolean {
       charm(g, b);
       break;
     case "olive":
-      for (const r of about(b)) loose(g, b, GREAT_OLIVE, r, { back: true, skips: 9, keep: 1 });
+      for (const r of about(g, b)) loose(g, b, GREAT_OLIVE, r, { back: true, skips: 9, keep: 1 });
       break;
     case "fidget":
       b.legs = 0;
@@ -217,7 +216,7 @@ export function powerStep(g: Game, b: Bird) {
   const since = coolsFor(b.kind, g) - b.power;
   if (volley && since <= volley.n * GAP && since % GAP === 0) {
     b.act = 0;
-    for (const row of rowsOf(b)) loose(g, b, volley.dmg, row);
+    for (const row of downs(g, b)) loose(g, b, volley.dmg, row);
   }
   if (!b.power) g.events.push({ type: "powerUp", row: b.row, col: b.col });
 }

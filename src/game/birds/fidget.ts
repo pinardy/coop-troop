@@ -1,5 +1,5 @@
 import type { Bird, Game } from "../core/types";
-import { COLS, ROWS, sec } from "../core/grid";
+import { COLS, rowsOf, sec } from "../core/grid";
 import { credit, spoil } from "../core/doings";
 import { birdAt, groundFor, tread } from "../core/ground";
 import { refundOf } from "../core/stats";
@@ -71,7 +71,7 @@ export function trot(g: Game, row: number, col: number, toRow: number, toCol: nu
 function nearest(g: Game, row: number, col: number): [row: number, col: number] | null {
   let best: [number, number] | null = null;
   const far = ([r, c]: [number, number]) => Math.hypot(r - row, c - col);
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!whyNotStop(g, r, c) && (!best || far([r, c]) < far(best))) best = [r, c];
+  for (let r = 0; r < rowsOf(g.level); r++) for (let c = 0; c < COLS; c++) if (!whyNotStop(g, r, c) && (!best || far([r, c]) < far(best))) best = [r, c];
   return best;
 }
 

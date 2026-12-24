@@ -28,7 +28,7 @@ import { DetailView } from "./detail";
 import { Feat } from "./feat";
 import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
-import { BAR_H, CELL, type Layout, type Rect } from "../layout";
+import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
 import { overSigns } from "./focus";
 import { drawColdSign } from "../yard/snow";
@@ -535,7 +535,7 @@ function advice(ctx: Ctx, g: Game, l: Layout, ui: Ui, edge: number, from: number
   const y = Math.min(BAR_H + 30, l.fy - 6);
   ctx.font = fontOf(600, 22);
   const w = ctx.measureText(line).width + 36;
-  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * CELL) / 2));
+  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * l.cell) / 2));
   fillRound(ctx, x - w / 2, y - 23, w, 32, 16, "rgba(43,26,18,0.82)");
   text(ctx, line, x, y, 22, CREAM, "center", 600, 0);
 }

@@ -2,7 +2,8 @@ import type { Level, Spawn, RaiderId, Wave } from "../core/types";
 import { isBoss } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
 import { weighted, next, between, fork } from "../core/rng";
-import { HZ, ROWS, isPond, sec } from "../core/grid";
+import { HZ, PADDOCK, ROWS, isPond, sec } from "../core/grid";
+import { withGate } from "./gate";
 import { standPlan } from "../puzzles/stand";
 import { rushPlan } from "./rush";
 
@@ -15,10 +16,11 @@ const EVERY = 3;
 export function goldAt(level: Level, n: number, spawns: readonly Spawn[]): number {
   if (n % EVERY !== 0 || level.id === 1 || level.stand) return -1;
   // From the middle of the wave: neither the first in, before anything is ready, nor a magpie or a raccoon, who would only take it away again.
+  // Nor anybody who comes by the gate, who may yet be kept out: see gate.ts.
   const from = Math.floor(spawns.length / 2);
   for (let i = 0; i < spawns.length; i++) {
     const at = (from + i) % spawns.length;
-    if (spawns[at].kind !== "magpie" && spawns[at].kind !== "raccoon" && spawns[at].kind !== "slink" && !isBoss(spawns[at].kind)) return at;
+    if (spawns[at].row !== PADDOCK && spawns[at].kind !== "magpie" && spawns[at].kind !== "raccoon" && spawns[at].kind !== "slink" && !isBoss(spawns[at].kind)) return at;
   }
   return -1;
 }
@@ -126,8 +128,9 @@ export function makePlan(level: Level, seed: number): Wave[] {
   if (level.endless) return [];
   if (level.stand) return standPlan(level);
   if (level.rush) return rushPlan(seedFor(level, seed), level.pair);
-  const box = { seed: seedFor(level, seed) ^ 0x51f15e };
+  const from = seedFor(level, seed);
+  const box = { seed: from ^ 0x51f15e };
   const plan: Wave[] = [];
   for (let i = 0; i < level.waves; i++) plan.push(makeWave(level, i, box));
-  return plan;
+  return withGate(level, plan, from);
 }
