@@ -15,7 +15,7 @@ describe("winter", () => {
   it("goes on from the ten nights, which stay ten", () => {
     expect(LEVELS.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(WINTER.map((l) => l.id)).toEqual([11, 12, 13, 14, 15]);
-    expect(ROAD).toEqual([...LEVELS, ...WINTER]);
+    expect(ROAD.slice(0, 15)).toEqual([...LEVELS, ...WINTER]);
     expect(longNight(99)).toMatchObject({ id: LONG_ID, leg: 10, name: LEVELS[9].name });
     for (const l of WINTER) {
       expect(levelById(l.id)).toBe(l);

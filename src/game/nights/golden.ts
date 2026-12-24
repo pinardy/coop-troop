@@ -1,5 +1,6 @@
 import type { Bird, Game, Raider, Spawn } from "../core/types";
 import { COLS, HZ, ROWS, sec } from "./levels";
+import { HEADS_UP, headsUp } from "./harvest";
 import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS } from "../core/sight";
 import { isBoss } from "../raiders/bosses";
@@ -129,6 +130,7 @@ export function gild(g: Game, row: number, col: number): boolean {
       for (const r of about) wake(g, r, 2.4, 3);
       for (const r of g.raiders) if (r.kind === "magpie") r.fleeing = true;
       g.clear = g.clear.map(() => CLEAR_TICKS * 2);
+      headsUp(g, lanes, HEADS_UP * 2);
       g.events.push({ type: "crow", row, col });
       break;
     case "dot":
@@ -138,6 +140,7 @@ export function gild(g: Game, row: number, col: number): boolean {
       }
       for (const r of g.raiders) if (r.kind === "magpie") r.fleeing = true;
       g.clear = g.clear.map(() => CLEAR_TICKS * 4);
+      headsUp(g, lanes, HEADS_UP * 4);
       g.events.push({ type: "clear", rows: lanes });
       break;
     case "ember":

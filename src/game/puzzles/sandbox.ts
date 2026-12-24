@@ -7,6 +7,7 @@ import { carrier } from "../nights/golden";
 import { READY, spawn } from "../core/yard";
 import { fork } from "../core/rng";
 import { newKit } from "../nights/tools";
+import { newHarvest } from "../nights/harvest";
 import { act } from "../together/pair";
 
 // The sandbox: somewhere to try things out. There is all the corn anybody could want and every card is always
@@ -118,6 +119,7 @@ export function clearSand(g: Game, all: boolean): boolean {
   if (g.level.storm) g.stormClock = sec(g.level.storm.every);
   g.clear = nobody();
   g.barrow = newBarrow(g.level);
+  if (g.harvest) g.harvest = newHarvest(g.level, g.sand!.seed);
   return true;
 }
 

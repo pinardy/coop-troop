@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { ROAD, isWinter, todayKey } from "../../game";
+import { ROAD, isHarvest, isWinter, todayKey } from "../../game";
 import { Icon, type IconName } from "../common/Icon";
 import { Page } from "./Menus";
 import { goalRows, nextGoal, runs, type Goal, type GoalRow, type Run, type Start } from "./goals";
@@ -14,7 +14,7 @@ import "../../styles/rush.css";
 const MARK: Partial<Record<GoalRow["id"], string>> = { feats: "✦", hard: "●", handicaps: "✚" };
 /** What each line is about. */
 const PICTURE: Record<GoalRow["id"], IconName> = { stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap" };
-/** The heads of the columns: the ten nights, winter's five, and the four off the main road by their signs on the Nights page. */
+/** The heads of the columns: the ten nights, winter's five, the harvest's, and the four off the main road by their signs on the Nights page. */
 const HEADS = [...ROAD.map((l) => l.id), <Icon name="market" />, <Icon name="storm" />, <Icon name="barrow" />, <Icon name="cross" />];
 
 function Square({ row, goal, no, onStart, onShut }: { row: GoalRow; goal: Goal; no: number; onStart(s: Start): void; onShut(why: string): void }) {
@@ -44,7 +44,7 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
     <Page title="Goals" icon="goals" onBack={onBack} aside={<button className="goal-next" onClick={() => onStart(next.start)}><Icon name="next" /><small>Next</small> {next.line}</button>}>
       <div className="goals">
         <span className="goal-heads" aria-hidden="true">Night</span>
-        {HEADS.map((h, i) => <span key={i} className={isWinter(i + 1) ? "goal-head winter" : "goal-head"} aria-hidden="true">{h}</span>)}
+        {HEADS.map((h, i) => <span key={i} className={isWinter(i + 1) ? "goal-head winter" : isHarvest(i + 1) ? "goal-head harvest" : "goal-head"} aria-hidden="true">{h}</span>)}
         {rows.map((r) => (
           <Fragment key={r.id}>
             <h3 className={r.have === r.want ? "all" : ""}>

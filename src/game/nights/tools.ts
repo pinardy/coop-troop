@@ -1,5 +1,6 @@
 import type { Game, Kit, Level, Raider, Tool, ToolId } from "../core/types";
 import { isIce } from "./cold";
+import { tread } from "./harvest";
 import { COLS, HZ, ROWS, sec } from "./levels";
 import { THROWS, groundFor, isMud, land, birdAt, toolAt } from "../core/yard";
 import { RAIDERS } from "../raiders/raiders";
@@ -78,7 +79,7 @@ export function toolsLeft(g: Game, kind: ToolId): number {
 }
 
 /** Why a tool cannot go on a square, or "" when it can. The ground is as it is for a chicken, but that nothing goes on the rail or the water. */
-export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" | "over" | "off" | "mud" | "water" | "rail" | "taken" | "spent" | "corn" {
+export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" | "over" | "off" | "mud" | "water" | "rail" | "fire" | "taken" | "spent" | "corn" {
   if (g.status !== "playing" || !g.kit) return "over";
   if (!Number.isInteger(row) || !Number.isInteger(col)) return "off";
   if (g.barrow?.col === col) return "rail";
@@ -100,11 +101,12 @@ export function placeTool(g: Game, kind: ToolId, row: number, col: number): bool
   if (whyNotTool(g, kind, row, col)) return false;
   const paid = toolPrice(g, kind);
   const { hp } = TOOLS[kind];
+  const corn = tread(g, row, col);
   const t: Tool = { id: g.nextId++, kind, row, col, hp, maxHp: hp, hurt: 0, age: 0, act: 999, paid, way: wayFrom(g, row), ...(g.mate && { by: g.who }) };
   g.corn -= paid;
   g.kit!.out.push(t);
   g.kit!.used[kind]++;
-  g.put[g.who] = { id: t.id, tick: g.tick };
+  g.put[g.who] = { id: t.id, tick: g.tick, ...(corn && { corn }) };
   g.events.push({ type: "tool", row, col, kind });
   return true;
 }

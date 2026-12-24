@@ -33,6 +33,8 @@ const GOLDIES_BY = 4;
 const PLENTY = 300;
 /** The same in a last stand, where it is enough for one more that throws. */
 const UNSPENT = 100;
+/** This many chickens lost to fires is a good part of a yard. */
+const BURNT = 4;
 
 const named = (kind: RaiderId, a = "A") => (isBoss(kind) ? RAIDERS[kind].name : `${a} ${RAIDERS[kind].name.toLowerCase()}`);
 
@@ -128,6 +130,9 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   const goldies = tally.calls.goldie ?? 0;
   if (!g.belt && has("goldie") && g.wave >= GOLDIES_BY && goldies < FEW_GOLDIES) return `${some(goldies)} ${goldies === 1 ? "Goldie" : "Goldies"} all night. Five or six, early on, pay for everyone else.`;
+  const tall = g.harvest?.stalks.filter(([r]) => r === row).length ?? 0;
+  if (g.harvest && g.harvest.burnt >= BURNT) return `${some(g.harvest.burnt)} chickens were lost to fires. ${has("puddles") ? "Nothing burns on the squares round a Puddles, so stand her in the middle of the rest." : "Shoo whoever is on straw that smokes, and half her corn comes back."}`;
+  if (tall >= 2) return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ${has("dot") ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat." : "Set a chicken down on it to tread it flat."}`;
   if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";

@@ -16,7 +16,7 @@ describe("goals", () => {
   it("counts what is done of each kind", () => {
     const s = save({ stars: { 1: 3, 2: 2, 3: 1 }, feats: { 1: true }, hard: { 1: true }, together: { 1: 2 }, puzzles: [201] });
     expect(goalRows(s).map((r) => [r.id, r.have, r.want])).toEqual([
-      ["stars", 6, 57], ["feats", 1, 19], ["hard", 1, 19], ["together", 1, 15], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 203],
+      ["stars", 6, 72], ["feats", 1, 24], ["hard", 1, 24], ["together", 1, 20], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 258],
     ]);
   });
 
@@ -55,9 +55,10 @@ describe("what to do next", () => {
   it("is the first night, then the next one along", () => {
     expect(next(save())).toBe("Hold Night 1");
     expect(next(save({ stars: each([1, 2, 3, 4], 1) }))).toBe("Hold Night 5");
-    // Winter comes straight after the ten, and the four off the main road after that.
+    // Winter comes straight after the ten, then the harvest, and the four off the main road after that.
     expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3) }))).toBe("Hold Night 11");
-    expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 1) }))).toBe("Hold Market day");
+    expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 1) }))).toBe("Hold Night 16");
+    expect(next(save({ stars: each(Array.from({ length: 20 }, (_, i) => i + 1), 1) }))).toBe("Hold Market day");
   });
 
   it("is a night not held before one held badly", () => {

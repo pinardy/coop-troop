@@ -43,6 +43,14 @@ export function fingerprint(g: Game): number {
     mix(g.drops.length);
     mix(g.boons.length);
     for (const t of g.kit?.out ?? []) { mix(t.id); mix(t.hp); mix(t.way); }
+    if (g.harvest) {
+      const { stalks, fires, clock, seed, shown } = g.harvest;
+      mix(clock);
+      mix(seed / 64);
+      for (const [row, col] of stalks) mix(row * 9 + col);
+      for (const f of fires) { mix(f.row * 9 + f.col); mix(f.t); }
+      for (const n of shown) mix(n);
+    }
     return h;
   });
 }

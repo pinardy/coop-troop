@@ -23,7 +23,7 @@ interface Twist {
 const PLAIN: readonly FlockId[] = ["henrietta", "pip"];
 /** Who throws in place of those two, the plainest first. */
 const INSTEAD: readonly FlockId[] = ["puddles", "ziggy", "duke", "clover"];
-export const HARVEST = { corn: 2, raids: 1.3 };
+const HARVEST = { corn: 2, raids: 1.3 };
 export const QUICK = { cards: 0.6, sky: 0.6 };
 /** How long corn takes to fall on a day with half of it to begin with. */
 const HALF_SKY = 0.85;

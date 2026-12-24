@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ENDLESS, FLOCK_ORDER, HZ, LEVELS, PLENTY, RAIDERS, RAIDER_ORDER, ROWS, SAND_YARDS, SPECIALS, WINTER, act, birdAt, isBoss, isMud, isOut, laidOut, layOut, newGame, nextWave, readLaid, sandWaves, sandboxLevel, step, toughness,
+  ENDLESS, FLOCK_ORDER, HZ, LEVELS, PLENTY, RAIDERS, RAIDER_ORDER, ROWS, SAND_YARDS, SPECIALS, WINTER, HARVEST, act, birdAt, isBoss, isMud, isOut, laidOut, layOut, newGame, nextWave, readLaid, sandWaves, sandboxLevel, step, toughness,
   type Game, type Level,
 } from "../index";
 import { put, raider, ticks } from "../testkit";
@@ -20,8 +20,8 @@ function send(g: Game, n: number): string[] {
 }
 
 describe("The sandbox", () => {
-  it("offers all ten nights, winter's five, the endless one, and every special but those with a belt", () => {
-    expect(SAND_YARDS).toEqual([...LEVELS, ...WINTER, ...SPECIALS.filter((l) => !l.belt), ENDLESS]);
+  it("offers all ten nights, winter's five, the harvest's, the endless one, and every special but those with a belt", () => {
+    expect(SAND_YARDS).toEqual([...LEVELS, ...WINTER, ...HARVEST, ...SPECIALS.filter((l) => !l.belt), ENDLESS]);
   });
 
   it("is quiet for as long as nobody is sent for", () => {

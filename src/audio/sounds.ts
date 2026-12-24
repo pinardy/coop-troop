@@ -311,6 +311,27 @@ const SFX = {
     noise(c, { dur: 0.16, gain: 0.07, filter: 4200, type: "highpass" });
     noise(c, { at: 0.03, dur: 0.05, gain: 0.1, filter: 1600, type: "bandpass" });
   },
+  // Somebody pushing through tall corn: dry leaves, twice.
+  rustle: (c) => {
+    noise(c, { dur: 0.13, gain: 0.05, filter: 3400, sweepTo: 5600, type: "bandpass" });
+    noise(c, { at: 0.12, dur: 0.16, gain: 0.04, filter: 4600, sweepTo: 2800, type: "bandpass" });
+  },
+  // And a square of it going down.
+  swish: (c) => noise(c, { dur: 0.22, gain: 0.09, filter: 5200, sweepTo: 1200, type: "bandpass" }),
+  // Something has begun to smoke: a low breath, and three ticks to turn an ear that way.
+  smoke: (c) => {
+    noise(c, { dur: 0.5, gain: 0.07, filter: 500, sweepTo: 1100, type: "bandpass" });
+    for (const at of [0.08, 0.24, 0.4]) noise(c, { at, dur: 0.04, gain: 0.12, filter: 2400, type: "bandpass" });
+  },
+  // It has caught.
+  catch: (c) => {
+    noise(c, { dur: 0.42, gain: 0.15, filter: 420, sweepTo: 1900, type: "bandpass" });
+    for (const at of [0.16, 0.25, 0.37]) noise(c, { at, dur: 0.04, gain: 0.12, filter: 3000, type: "bandpass" });
+  },
+  hiss: (c) => noise(c, { dur: 0.55, gain: 0.1, filter: 6200, sweepTo: 2600, type: "highpass" }),
+  scorch: (c) => {
+    for (const at of [0, 0.07]) noise(c, { at, dur: 0.05, gain: 0.06, filter: 2800, type: "bandpass" });
+  },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {
     bok(c, 0, 820);

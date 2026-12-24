@@ -63,7 +63,8 @@ describe("buying the third step", () => {
     for (const k of flock) s = buyBoth(s, k);
     expect(s.upgrades).toHaveLength(flock.length);
     expect(s.both.length).toBeGreaterThan(2);
-    expect(s.both.length).toBeLessThan(flock.length / 2);
+    // The harvest has stars to win and nobody new to spend them on, so it is most of them now, and still not all.
+    expect(s.both.length).toBeLessThan(flock.length);
     expect(toSpend(s)).toBeGreaterThanOrEqual(0);
   });
 
