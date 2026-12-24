@@ -158,7 +158,7 @@ export function standTool(ctx: Ctx, l: Layout, t: Tool, tick: number) {
   ctx.translate(x + (t.hurt > 4 ? 2 : 0), y);
   drawTool(ctx, t.kind, { whole, way: t.way, tick, act: t.act });
   ctx.restore();
-  if (whole < 1) drawBar(ctx, x, y + 8, 46, whole, whole > 0.4 ? LEAF : BARN);
+  if (whole < 1) drawBar(ctx, x, y + 8, 46, whole, "ours");
 }
 
 /** The squares a tool in hand would do something for or to, to be lit. */

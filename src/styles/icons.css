@@ -28,8 +28,7 @@ button:not(.ghost, .switch, .night, .goal, .title-corner button, .chip:not(.on))
 /* With no words beside them. */
 .back .icon,
 .bird-sheet .ghost .icon,
-.night-no .icon,
-.goal-head .icon {
+.night-no .icon {
   margin-right: 0;
 }
 
@@ -65,13 +64,6 @@ button:not(.ghost, .switch, .night, .goal, .title-corner button, .chip:not(.on))
 
 .switch > .icon + span {
   flex: 1;
-}
-
-/* A line of goals: the picture beside both the name and the count. */
-.goals h3 .icon {
-  width: 1.4em;
-  height: 1.4em;
-  margin: 0 0.35em 0 0;
 }
 
 .big .icon {

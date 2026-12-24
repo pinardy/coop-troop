@@ -1,14 +1,19 @@
-/* The settings sheet: sounds on one side and the yard on the other, so it all fits a phone. */
+/* The settings sheet: the sounds, the yard, and what goes for the screen and the hand, side by side as far as there is room. */
 .sheet.settings {
-  width: min(100%, 46em);
+  width: min(100%, 62em);
   gap: 0.6em;
 }
 
 .settings-cols {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 2em;
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+  gap: 0.35em 2em;
   width: 100%;
+}
+
+/* The sounds are as tall as the other two together, and have them beside them where there is only room for two. */
+.settings-cols section:first-child {
+  grid-row: 1 / span 2;
 }
 
 .settings-cols section {
@@ -128,10 +133,11 @@ button.switch:active {
 
 /* With the save to move under the rest, the sheet only just fits a phone. */
 .sheet.settings:has(.settings-more) {
+  --foot: 0.8em;
   gap: 0.35em;
-  padding: 0.7em 1.4em 0.8em;
+  padding-top: 0.7em;
 }
 
-.sheet.settings:has(.settings-more) .row {
+.settings-more .row {
   margin-top: 0.1em;
 }

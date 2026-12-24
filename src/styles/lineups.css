@@ -1,0 +1,204 @@
+/* Line-ups: the button beside the count of cards, and the panel it opens. */
+.pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+}
+
+/* The button is as tall as a finger and what shows of it is not, since every line on this sheet is wanted. The rest of it goes up into the edge of the sheet. */
+.sheet.brief.wide .brief-pick:has(.lineups-chip) {
+  margin-top: -0.8em;
+  padding-top: 0;
+  max-height: calc(100% + 0.8em);
+}
+
+button.lineups-chip {
+  display: flex;
+  align-items: flex-end;
+  min-height: 40px;
+  padding: 0 0.3em;
+  border-radius: 0.6em;
+  background: none;
+  box-shadow: none;
+}
+
+.pick-row:has(.lineups-chip) {
+  align-items: flex-end;
+}
+
+.pick-row:has(.lineups-chip) .pick-head {
+  line-height: 26px;
+}
+
+button.lineups-chip:active {
+  box-shadow: none;
+}
+
+.lineups-chip span {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  height: 26px;
+  padding: 0 0.8em;
+  border-radius: 999px;
+  font-size: max(11.5px, 0.88em);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.35);
+}
+
+.lineups-chip .icon {
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0;
+}
+
+.sheet.lineups {
+  width: min(100%, 48em);
+  gap: 0.5em;
+  padding: 0.7em 1.1em 0.9em;
+}
+
+.sheet.lineups h2 {
+  font-size: 1.5em;
+}
+
+/* The hands scroll if they must, and the way out stays where it is. */
+.sheet.lineups:has(.lineup-grid) {
+  overflow: hidden;
+}
+
+.sheet.lineups .fine {
+  font-size: max(11.5px, 0.82em);
+}
+
+.lineup-grid {
+  display: grid;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
+  /* Room for the ring round whichever has the keyboard. */
+  margin: -5px;
+  padding: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em;
+  width: calc(100% + 10px);
+}
+
+.lineup-kept {
+  position: relative;
+  display: grid;
+}
+
+.lineup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25em;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45em 0.7em 0.55em;
+  border-radius: 0.8em;
+  text-align: left;
+  color: var(--cream);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.18);
+}
+
+.lineup strong {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lineup-kept .lineup strong {
+  margin-right: 40px;
+}
+
+.lineup small {
+  font-size: max(11.5px, 0.85em);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.lineup.on {
+  color: var(--ink);
+  background: var(--straw);
+  box-shadow: 0 0.19em 0 var(--straw-deep);
+}
+
+.lineup.new {
+  background: none;
+  box-shadow: none;
+  outline: 2px dashed rgba(255, 246, 227, 0.4);
+  outline-offset: -2px;
+}
+
+.lineup.new:focus-visible {
+  outline: 3px solid var(--cream);
+}
+
+.lineup-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.lineup-faces .portrait {
+  border-radius: 0.4em;
+}
+
+button.lineup-edit {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 40px;
+  padding: 0;
+  border-radius: 0.8em;
+  background: none;
+  box-shadow: none;
+}
+
+button.lineup-edit:active {
+  box-shadow: none;
+}
+
+.lineup-edit .icon {
+  margin: 0;
+}
+
+.lineups-done {
+  flex: none;
+  min-height: 40px;
+}
+
+.lineup-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-weight: 500;
+}
+
+.lineup-name input {
+  width: 13em;
+  min-height: 40px;
+  padding: 0.3em 0.7em;
+  border: 2px solid rgba(255, 246, 227, 0.35);
+  border-radius: 0.6em;
+  /* Under sixteen pixels, an iPhone zooms in on whatever is being typed in. */
+  font: 500 16px var(--font);
+  color: var(--cream);
+  background: rgba(43, 26, 18, 0.55);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.lineup-ideas .chip {
+  min-height: 40px;
+}

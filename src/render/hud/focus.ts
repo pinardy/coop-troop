@@ -10,7 +10,7 @@ import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../pale
 import { drawRosette, rosetteOf } from "../figures/chicken";
 import { drawnIn } from "../figures/chicks";
 import { CELL, inRect, standX, standY, type Layout, type Rect } from "../layout";
-import { text } from "../text";
+import { fontOf, text } from "../text";
 import { drawCorn, fillRound, roundRect } from "../yard/things";
 
 // The bubble by a bird or a spent bale that has been tapped: what more corn would do, and the button
@@ -38,7 +38,7 @@ const BALE_X = -62;
  */
 export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip: number; under: boolean } {
   const n = f.kind === "bird" ? 2 : 1;
-  const w = n === 2 ? 362 : 284;
+  const w = n === 2 ? 424 : 284;
   const head = HEAD + (f.kind === "bird" ? DONE : 0);
   const h = head + BUTTON_H * n + GAP * (n - 1) + PAD + 2;
   const tip = f.kind === "bird" ? standX(l, f.col) : l.fx + BALE_X;
@@ -49,6 +49,12 @@ export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip
   const y = under ? top + CELL + 10 : top - 10 - h;
   const buttons = Array.from({ length: n }, (_, i) => ({ x: x + PAD, y: y + head + i * (BUTTON_H + GAP), w: w - PAD * 2, h: BUTTON_H }));
   return { box: { x, y, w, h }, buttons, tip, under };
+}
+
+/** Whether the bubble is where the signs at the left of the strip go, which then wait until it has gone. */
+export function overSigns(l: Layout, f: Focus): boolean {
+  const { box } = bubbleAt(l, f);
+  return box.y < l.fy + 4 && box.x < l.fx + 60;
 }
 
 /** Whether a bale has gone from a lane and one could be built there again, now or when there is the corn and the room for it. */
@@ -141,13 +147,16 @@ export function drawFocus(ctx: Ctx, g: Game, l: Layout, f: Focus) {
   if (b) {
     text(ctx, `Promote ${FLOCK[b.kind].name}`, box.x + PAD + 6, box.y + 25, 20, INK, "left", 600, 0);
     cost(box.x + box.w - PAD - 6, box.y + 18, 22);
-    text(ctx, doingWords(g, b.kind, b.did) || "Nothing done yet", box.x + PAD + 6, box.y + 45, 16.5, "#6d5642", "left", 500, 0);
+    text(ctx, doingWords(g, b.kind, b.did) || "Nothing done yet", box.x + PAD + 6, box.y + 46, 19.5, "#6d5642", "left", 500, 0);
     buttons.forEach((r, i) => {
       const way = RANKS[b.kind]![i];
       button(r);
       drawRosette(ctx, r.x + 30, r.y + 29, 15, (i + 1) as 1 | 2);
       text(ctx, way.name, r.x + 58, r.y + 31, 25, ink, "left", 700, 0);
-      text(ctx, way.line, r.x + 58, r.y + 55, 17.5, ink, "left", 500, 0);
+      // The longest of them are a little smaller, to stay on the button.
+      ctx.font = fontOf(500, 19.5);
+      const size = Math.min(19.5, (19.5 * (r.w - 68)) / ctx.measureText(way.line).width);
+      text(ctx, way.line, r.x + 58, r.y + 56, size, ink, "left", 500, 0);
     });
     return;
   }

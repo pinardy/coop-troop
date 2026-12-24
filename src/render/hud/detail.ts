@@ -19,6 +19,7 @@ import { TRAITS } from "../../game/birds/traits";
 import { chickIs, chickName } from "../../game/birds/chicks";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
+import { dealWith, type Tip } from "./advice";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
 import { raiderHeight, raiderLength } from "../figures/critters";
@@ -30,6 +31,8 @@ import { Kept } from "./tray";
 
 // The panel about a raider that has been tapped, or about a card that is held still: what it is, how it is
 // doing, and what to do about it or with it. It is kept as a picture and painted again only when it changes.
+
+export { dealWith };
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -50,91 +53,11 @@ export type Detail =
 
 // ---- What to say ----
 
-/** A line about a raider, and the birds it is about. Without any of those in hand it is not worth saying. */
-type Tip = [line: string, ...needs: FlockId[]];
-
-const DEAL: Record<RaiderId, readonly Tip[]> = {
-  fox: [["Anything that throws will see it off."], ["Nine of Henrietta's eggs do it.", "henrietta"]],
-  bucket: [
-    ["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"],
-    ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."],
-  ],
-  weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
-  magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"]],
-  hawk: [
-    ["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"],
-    ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."],
-  ],
-  badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants three throwers in the lane."]],
-  mole: [
-    ["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"],
-    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."],
-  ],
-  wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants everything you have in the lane."]],
-  coat: [
-    ["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"],
-    ["So does a Shelly it walks on to.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."],
-  ],
-  rats: [["Two of them. See it off and there are two rats."], ["Ziggy's quills go through both.", "ziggy"], ["Tom holds them while the eggs land.", "tom"]],
-  rat: [["Quick, and two eggs see it off."]],
-  hedgehog: [
-    ["Patches up every raider near it, but not itself."], ["Ziggy's quills go through to it.", "ziggy"], ["Duke's boots land on it.", "duke"],
-    ["Dizzy from Rusty's crow, it can do nothing.", "rusty"], ["Pepper gets it and those round it.", "pepper"],
-    ["See off whoever is in front, and it is next."],
-  ],
-  newt: [
-    ["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"],
-    ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."],
-  ],
-  stoat: [
-    ["Hard to see on snow until it is close, or hit."], ["Dot's lantern shows it up.", "dot"], ["A Tom out in front spots it for the lane.", "tom"],
-    ["A chicken out in front spots it for the lane."],
-  ],
-  sledge: [
-    ["Quick once it is going. Three foxes fall off it."], ["A Pepper gets it and all three.", "pepper"],
-    ["So does a Shelly it runs on to.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."],
-  ],
-  raccoon: [["Carries off the first thing it can lift."], ["It cannot lift Tom.", "tom"], ["Rusty's crow makes it drop what it has.", "rusty"], ["See it off and it drops what it has."]],
-  reynard: [
-    ["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"],
-    ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."],
-  ],
-  bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
-  boreas: [
-    ["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"],
-    ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."],
-  ],
-  // He never comes the same way for long, so what to do goes by his plan: see SLY.
-  slink: [["He has a plan. He always has."]],
-  tusker: [
-    ["Paws the ground, then charges down his lane."], ["Run into Tom, he reels. Hit him then.", "tom"],
-    ["Honey trips him up. Hit him then.", "clover"], ["Rusty's crow puts him off for a moment.", "rusty"],
-    ["Run into a fence or mud, he reels. Hit him then."],
-  ],
-};
-
-/** One or two lines on what to do about a raider, as it is just now, with the cards there are. */
-export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot" | "haul">, hand: readonly FlockId[]): string[] {
-  if (r.kind === "magpie" && r.fleeing) return [r.loot > 0 ? "It has your corn. Knock it down to get it back." : "On its way home with nothing."];
-  if (r.kind === "raccoon" && r.fleeing)
-    return r.haul
-      ? [
-        `It has ${r.haul.tool ? `your ${TOOLS[r.haul.tool.kind].name.toLowerCase()}` : FLOCK[r.haul.bird!.kind].name}. See it off before it gets away.`,
-        ...(hand.includes("rusty") ? ["Rusty's crow makes it drop what it has."] : []),
-      ]
-      : ["On its way home with nothing."];
-  if (r.kind === "mole" && !r.under) return ["Up, and behind your throwers.", hand.includes("tom") ? "Tom in the first square holds it up." : "A thrower in the first square can still hit it."];
-  if (r.kind === "hawk" && !r.flying) return ["Down on the grass, and no tougher than a fox."];
-  const [first, ...rest] = DEAL[r.kind];
-  const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1);
-  return next ? [first[0], next[0]] : [first[0]];
-}
-
 /** What to do about Slink, by what he has come with. */
 const SLY: Record<RivalPlan, readonly Tip[]> = {
   bucket: [
     ["What is thrown has to break his bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off him.", "maggie"],
-    ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly he walks on to.", "shelly"], ["It wants three throwers in the lane."],
+    ["A Pepper does not notice it.", "pepper"], ["A Shelly in his way does not notice it.", "shelly"], ["It wants three throwers in the lane."],
   ],
   edge: [["He goes over to a lane that throws less, once."], ["Have as many throwers there as here."]],
   spade: [
@@ -168,7 +91,7 @@ function slyLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
 const MARKED: Record<MarkId, readonly Tip[]> = {
   padded: [
     ["What is thrown at it does half as much."], ["Ziggy's quills go through the padding.", "ziggy"], ["One of Duke's boots knocks it off.", "duke"],
-    ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane will do it."],
+    ["A Pepper does not notice it.", "pepper"], ["A Shelly in its way does not notice it.", "shelly"], ["Two throwers in the lane will do it."],
   ],
   quick: [["Half as fast again as the others."], ["Honey takes all of that off it.", "clover"], ["Tom holds it up.", "tom"], ["Put somebody in its way."]],
   stubborn: [["Nothing slows it, shoves it or turns it."], ["Tom still stops it.", "tom"], ["Pepper still blows it up.", "pepper"], ["One more thrower in the lane will do it."]],

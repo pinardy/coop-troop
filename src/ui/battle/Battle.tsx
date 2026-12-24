@@ -193,6 +193,7 @@ export function Battle({
   yard.gone = !!pair?.gone;
   yard.ui.flock = loadout;
   yard.ui.tools = kit;
+  yard.ui.featDone = before.featDone;
   if (sand) yard.ui.pack = pack;
   yard.g.autoCollect = auto;
   // Until the night begins. In the sandbox she does whatever she was last asked to.
@@ -343,6 +344,7 @@ export function Battle({
             onTrick?.(id);
           }}
           onToggle={toggle}
+          onTake={(cards) => { play("tap"); setLoadout(cards); }}
           onDifficulty={(d) => change(d, handicaps)}
           onStart={start}
         />

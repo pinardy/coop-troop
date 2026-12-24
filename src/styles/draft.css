@@ -1,11 +1,6 @@
-/* A run with a scratch flock: its card on the Nights page, its line on the Goals page, and the choice of three between two yards. */
+/* A run with a scratch flock: its card on the Nights page, and the choice of three between two yards. */
 .night-special.draft {
   color: var(--cream);
-  background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
-}
-
-/* Among the runs on the Goals page it has as much as any of them. */
-.goal.run.draft {
   background: linear-gradient(90deg, #3d6b4a, #7d5a2a);
 }
 

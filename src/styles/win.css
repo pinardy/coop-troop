@@ -1,0 +1,130 @@
+/* The sheet for a night that was held (ui/battle/HowItWent.tsx). It has its full size at once, and only what is on it comes in by turns. */
+.sheet.won {
+  overflow: hidden;
+}
+
+.won-told {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden auto;
+  touch-action: pan-x pan-y;
+  /* A new hat's picture hangs a little below its line, and is not to be cut off. */
+  padding-bottom: 0.3em;
+}
+
+.won-told > .won-main,
+.won-said,
+.won-lines,
+.won-news {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55em;
+  width: 100%;
+}
+
+.won-lines:empty,
+.won-news:empty {
+  display: none;
+}
+
+/* The corner is for asking who did what. */
+.sheet.won:has(> .who-ask) :is(h2, .eyebrow) {
+  max-width: calc(100% - 88px);
+}
+
+/* Its buttons keep their places, whatever is over them. */
+.sheet.won > .row {
+  flex: none;
+  margin-top: 0.15em;
+}
+
+/* With a good deal to tell, how it went is on one side and the news on the other, so that less of it is out of sight. */
+.sheet.won:has(.won-news > :nth-child(2)) {
+  width: min(100%, 50em);
+}
+
+.won-told:has(.won-news > :nth-child(2)) {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 1.1em;
+  align-items: center;
+  align-items: safe center;
+}
+
+/* A long list goes by with the stars still to be seen. */
+.won-told.long:has(.won-news > :nth-child(2)) > .won-main {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+/* And the corner is on the side that has room in it. */
+.sheet.won:has(.won-news > :nth-child(2)) > .who-ask {
+  right: auto;
+  left: 0.7em;
+}
+
+/* There is more further down. */
+.won-told.below {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 2.2em), rgba(0, 0, 0, 0.12));
+  mask-image: linear-gradient(#000 calc(100% - 2.2em), rgba(0, 0, 0, 0.12));
+}
+
+.won-told:focus-visible {
+  outline-offset: -3px;
+  border-radius: 0.6em;
+}
+
+/* Each star comes down onto the dim one that marks its place. */
+.won-said .stars span {
+  position: relative;
+  display: inline-block;
+}
+
+.won-said .stars b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: inherit;
+  color: var(--straw);
+  animation: star-lands 0.42s ease-out var(--at) both;
+}
+
+/* It touches down 190 milliseconds in, which is when it is heard (see landing.ts). */
+@keyframes star-lands {
+  0% { opacity: 0; transform: translateY(-0.55em) scale(2.1); animation-timing-function: ease-in; }
+  45% { opacity: 1; transform: scale(0.8); }
+  72% { transform: scale(1.18); }
+  100% { opacity: 1; transform: none; }
+}
+
+.won-lines > *,
+.won-news > * {
+  animation: news-opens 0.28s ease-out calc(var(--from) + (var(--before, 0) + var(--turn-no, 4)) * var(--turn)) both;
+}
+
+@keyframes news-opens {
+  from { opacity: 0; transform: translateY(-0.45em) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+:is(.won-lines, .won-news) > :nth-child(1) { --turn-no: 0; }
+:is(.won-lines, .won-news) > :nth-child(2) { --turn-no: 1; }
+:is(.won-lines, .won-news) > :nth-child(3) { --turn-no: 2; }
+.won-news > :nth-child(4) { --turn-no: 3; }
+.won-news > :nth-child(n + 5) { --turn-no: 4; }
+
+/* The news waits for the short lines before it. There are never more than three. */
+.won-told:has(.won-lines > :nth-child(1)) .won-news { --before: 1; }
+.won-told:has(.won-lines > :nth-child(2)) .won-news { --before: 2; }
+.won-told:has(.won-lines > :nth-child(3)) .won-news { --before: 3; }
+
+/* Cut short, or told: everything is where it belongs. */
+.won-told.over .stars b,
+.won-told.over :is(.won-lines, .won-news) > * {
+  animation: none;
+}

@@ -45,7 +45,7 @@ import { stormStep } from "../nights/storm";
 import { atTool, newKit, shooTool, spook, takesTools, toolStep, trample } from "../nights/tools";
 import { newTeam, teamStep, teamsUp } from "../together/team";
 import { credit, litBy, throwerOf, type Doer, spoil } from "./doings";
-import { putDown } from "./undo";
+import { putDown, undoLeft } from "./undo";
 import { pitch, versusStep } from "../together/versus";
 import { hurt, loose, settle, spawn, wake } from "./yard";
 
@@ -94,6 +94,8 @@ const BALE_ON_BOSS = 0.423;
 const FLAT = 1e6;
 /** Corn for each second a wave is sent early. */
 const EARLY_RATE = 2;
+/** And what sending for one has to be worth before it counts as early. */
+const IN_HAND = 10;
 
 export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[]; both?: readonly FlockId[]; traits?: Traits; chicks?: Chicks } = {}): Game {
   const recharge = Object.fromEntries(FLOCK_ORDER.map((id) => [id, 0])) as Record<FlockId, number>;
@@ -223,16 +225,16 @@ export const earlyBonus = (g: Game): number => (g.belt || g.level.stand || g.san
 /** What the time saved by sending the next wave now is worth: two for every second, to the nearest five. */
 function timeSaved(g: Game): number {
   if (!canCallEarly(g)) return 0;
-  const wait = sec(waveGap(g)) - g.waveClock;
-  return Math.max(0, Math.floor((wait / HZ) * EARLY_RATE / 5) * 5);
+  return worthOf(sec(waveGap(g)) - g.waveClock);
 }
+const worthOf = (wait: number) => Math.max(0, Math.floor((wait / HZ) * EARLY_RATE / 5) * 5);
 
 /** Sends for the next wave and pays the bonus, or has the belt's next card come at once. Returns the bonus, or -1 if there is no wave to send for. */
 export function callEarly(g: Game): number {
   if (!canCallEarly(g)) return -1;
   const bonus = earlyBonus(g);
   // Only a wave sent with time in hand counts as early.
-  if (timeSaved(g) >= 10) g.tally.early++;
+  if (timeSaved(g) >= IN_HAND) g.tally.early++;
   g.called = true;
   pay(g, bonus);
   if (g.belt) g.beltClock = 0;
@@ -879,6 +881,58 @@ export function challengeMet(g: Game, c: Challenge | undefined = g.level.challen
     case "without": return !c.birds.some((k) => g.tally.used.includes(k));
     case "early": return g.tally.early >= c.n;
   }
+}
+
+/** How a challenge stands part way through a night. */
+export interface Standing {
+  /** Still to play for; met, if the yard is only held; or missed, whatever is done from here on. */
+  state: "on" | "met" | "missed";
+  /** Missed, but the chicken who did it can still be taken back, and then it is not. */
+  back?: boolean;
+  /** So many of so many, where there is something to count: waves to send early, or chickens there may be. */
+  now?: number;
+  of?: number;
+}
+
+/**
+ * How the night's challenge stands just now. A count to reach can be met before the night is over, and a thing not to do
+ * only when it is. Once a night is over it says what challengeMet does.
+ */
+export function challengeStands(g: Game, c: Challenge | undefined = g.level.challenge): Standing | null {
+  if (!c) return null;
+  const { tally } = g;
+  const over = g.status !== "playing";
+  /** Not to be done: kept to as far as it goes, or broken. `spare` is whether it would not be but for the last chicken out. */
+  const kept = (ok: boolean, spare: boolean): Standing => (ok ? { state: over ? "met" : "on" } : { state: "missed", ...(spare && lastOut(g) && { back: true }) });
+  const stands = (): Standing => {
+    switch (c.kind) {
+      case "noLoss": return kept(!tally.lost, false);
+      case "maxBirds": return { ...kept(tally.placed <= c.n, tally.placed - 1 <= c.n), now: tally.placed, of: c.n };
+      case "without": {
+        const out = c.birds.filter((k) => tally.used.includes(k));
+        const last = lastOut(g)?.kind;
+        return kept(!out.length, out.length === 1 && out[0] === last && tally.calls[last] === 1);
+      }
+      case "early": return { state: tally.early >= c.n ? "met" : !over && tally.early + earlyLeft(g) >= c.n ? "on" : "missed", now: tally.early, of: c.n };
+    }
+  };
+  return g.status === "lost" ? { ...stands(), state: "missed", back: undefined } : stands();
+}
+
+/** The last chicken put down, while there is still time to take her back. */
+const lastOut = (g: Game): Bird | undefined => (undoLeft(g) ? g.birds.find((b) => b.id === g.put[g.who]!.id) : undefined);
+
+/** The most waves that could still be sent for early: those to come, less any the one before leaves no time for. */
+function earlyLeft(g: Game): number {
+  let n = 0;
+  // One that has been sent for already is in the tally.
+  for (let i = g.wave + (g.called ? 1 : 0); i < g.plan.length; i++) {
+    const before = i === g.wave ? g.queue : g.plan[i - 1].spawns;
+    const allIn = before.length ? before[before.length - 1].at : 0;
+    const from = Math.max(allIn, i ? sec(g.level.gap / 3) : 0, i === g.wave ? g.waveClock : 0);
+    if (worthOf(sec(i ? g.level.gap : g.level.lull) - from) >= IN_HAND) n++;
+  }
+  return n;
 }
 
 /**

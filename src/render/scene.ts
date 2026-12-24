@@ -12,7 +12,7 @@ import { wayFrom, whyNotTool } from "../game/nights/tools";
 import { TIN } from "../game/birds/helpers";
 import { LINE } from "../game/puzzles/puzzles";
 import { cannotSend } from "../game/together/versus";
-import { BARN, LEAF, STRAW } from "../palette";
+import { STRAW } from "../palette";
 import { bendOf } from "../game/nights/crossing";
 import { isMending } from "../game/raiders/tricks";
 import { ROWDY, isEgged } from "../game/raiders/marks";
@@ -33,6 +33,7 @@ import { Hud } from "./hud/hud";
 import { drawPower, drawPreview, glowPower } from "./hud/power";
 import { CELL, cellAt, standX, standY, type Layout } from "./layout";
 import { face } from "./hud/coming";
+import { Hedge } from "./yard/hedge";
 import { Mist } from "./yard/mist";
 import { Pictures } from "./pictures";
 import { PAIL, effectOf, type Flyer, type Gone, type Pail, type Show } from "./effects";
@@ -107,6 +108,8 @@ export interface Ui {
   looking?: boolean;
   /** In a boss rush, the best time there is to beat, in ticks. */
   best?: number;
+  /** The night's challenge has been met before, so how it stands is said more quietly. */
+  featDone?: boolean;
 }
 
 /** How big a bird is drawn in the yard. Pecking Order's rig is about a hundred tall; a cell is a hundred too. */
@@ -159,6 +162,7 @@ export class Stage {
   /** Made the first time it is wanted: the yard in the editor, which is new for every picture, never has one. */
   private made: Hud | null = null;
   private mist = new Mist();
+  private hedge = new Hedge();
   /** How cold the yard looks, from 0 to 1. It comes on and goes off over about a second. */
   private chill = 0;
   /** How hard the wind looks to be blowing, and which way by its sign, and how bright the moon is, from 0 to 1. A little of either is the sign of one on its way. */
@@ -193,6 +197,7 @@ export class Stage {
   /** Turns what happened this tick into things to look at, and returns the sounds that go with them. */
   consume(g: Game, l: Layout): Cue[] {
     this.mist.step(g);
+    this.hedge.step(g);
     this.chill = Math.max(0, Math.min(1, this.chill + (isSnap(g) ? 0.02 : -0.02)));
     if (g.weather) this.weather(g);
     const show: Show = {
@@ -338,6 +343,8 @@ export class Stage {
     if (fog) this.mist.draw(ctx, l, k, fog, fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
     ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
     drawMoonlight(ctx, l, this.clock, this.moon);
+    // Over the fog, which is as thick there as anywhere.
+    if (ui.hud) this.hedge.draw(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     if (fog) drawReach(ctx, l, this.reached, true);
     if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * drawnIn(g, b.kind).size);
@@ -618,7 +625,7 @@ export class Stage {
     if (b.kind === "shelly") drawMound(ctx, x, y, b.armed, tick);
     // Not until it has got there.
     if (b.tin > 0 && !this.pails.some((p) => p.tx === x + PAIL && p.ty === standY(l, b.row) + 2)) drawPail(ctx, x + PAIL, y + 2, b.tin / TIN);
-    if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, b.hp / b.maxHp > 0.4 ? LEAF : BARN);
+    if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, "ours");
   }
 
   /** Copies a picture on to the yard at a place in its units: on whole pixels, unless it is something that drifts, which would be seen to jump. Says whether there was one. */
@@ -766,7 +773,7 @@ export class Stage {
     const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink"].includes(r.kind) && r.hp < r.maxHp && !isBig(r);
     if (r.mark) this.mark(ctx, l, r, mid, y, tick, barred);
     if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);
-    // While a newt grows back the bar is green, and going the wrong way. A raccoon's is by its feet, with its arms full over its head.
-    if (barred) drawBar(ctx, mid, r.haul ? y + 8 : y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
+    // While a newt grows back the bar is going the wrong way. A raccoon's is by its feet, with its arms full over its head.
+    if (barred) drawBar(ctx, mid, r.haul ? y + 8 : y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? "mending" : "theirs");
   }
 }

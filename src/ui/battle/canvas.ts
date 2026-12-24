@@ -1,4 +1,5 @@
 import type { Cue } from "../../render/cues";
+import { buzz } from "../../audio/buzz";
 import { play } from "../../audio/sounds";
 import { useStage } from "../common/stage";
 
@@ -25,7 +26,7 @@ export function useYardCanvas(under = 0) {
   };
 }
 
-/** Plays the noises a tick calls for. The same one twice in a breath is just louder, so only one is let through. */
+/** Plays the noises a tick calls for, and buzzes when a bale goes. The same one twice in a breath is just louder, so only one is let through. */
 export function cuePlayer() {
   const last = new Map<Cue, number>();
   return (cues: readonly Cue[], now: number) => {
@@ -33,6 +34,7 @@ export function cuePlayer() {
       if (now - (last.get(cue) ?? -1e9) < 45) continue;
       last.set(cue, now);
       play(cue);
+      if (cue === "bale") buzz();
     }
   };
 }

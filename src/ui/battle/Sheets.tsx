@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from "react";
 import {
-  FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
+  FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
   WEATHER, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
 } from "../../game";
+import { BriefHead, ComingRow, useAsking } from "./Coming";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { ExtrasChip, ExtrasSheet } from "./ExtrasSheet";
 import { HandicapLine, HandicapsHeld } from "./HandicapSheet";
+import { HowItWent, LandingStars } from "./HowItWent";
+import { useLanding } from "./landing";
 import type { Outcome } from "./outcome";
 import type { Theirs } from "./usePairing";
 import type { FarmHere, Medals, Save } from "../save/save";
@@ -17,6 +20,7 @@ import type { Sky } from "./WeatherChoice";
 import { RivalLine, RivalNews, ShowdownBrief, ShowdownNews } from "./RivalLine";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
+import { LineupSheet, LineupsChip } from "./LineupSheet";
 import { LossReport } from "./LossReport";
 import { RushBrief, RushClock } from "./RushSheet";
 import { Meet } from "./Meet";
@@ -31,7 +35,7 @@ import { ToolNews, ToolPicture } from "./ToolSheet";
 import { ChickNews } from "../flock/Chicks";
 import { useChicksHere } from "../flock/chicksHere";
 import { AskWho } from "./WhoDid";
-import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
+import { eyebrowOf, featLine, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
 // The sheets that go over the yard before a night, while it is paused, and once it is over.
 
@@ -73,9 +77,9 @@ interface Ended extends Told {
   rival?: Save["rival"];
 }
 
-/** With a `game`, who did what in it can be asked for from the corner. */
-function Sheet({ label, className = "sheet", game, children }: { label: string; className?: string; game?: Game; children: ReactNode }) {
-  const inside = (ask?: ReactNode) => <div className={className} role="dialog" aria-label={label}>{children}{ask}</div>;
+/** With a `game`, who did what in it can be asked for from the corner. `told` is the id of what a screen reader is to read out as it comes up. */
+function Sheet({ label, className = "sheet", told, game, children }: { label: string; className?: string; told?: string; game?: Game; children: ReactNode }) {
+  const inside = (ask?: ReactNode) => <div className={className} role="dialog" aria-label={label} aria-describedby={told}>{children}{ask}</div>;
   return <div className="sheet-wrap">{game ? <AskWho game={game}>{inside}</AskWho> : inside()}</div>;
 }
 
@@ -99,6 +103,14 @@ function ChallengeLine({ word, done, children }: { word?: string; done?: boolean
   );
 }
 
+/** The same part way through a night, with how it stands. */
+function ChallengeSoFar({ game, done }: { game: Game; done: boolean }) {
+  const at = challengeStands(game);
+  if (!at) return null;
+  const { word, so } = featLine(game, at, done);
+  return <ChallengeLine word={word} done={done || at.state === "met"}>{`${challengeText(game.level.challenge!)}. ${so}`.trim()}</ChallengeLine>;
+}
+
 /** With two: what they did for each other. */
 function TeamLine({ about, game }: { about: About; game: Game }) {
   const words = teamWords(about, game);
@@ -120,7 +132,7 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
 
 export function Brief({
   about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, onToggle,
-  onDifficulty, onHandicap, onTool, onTrick, onStart, onExit,
+  onTake, onDifficulty, onHandicap, onTool, onTrick, onStart, onExit,
 }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
   flock: readonly FlockId[];
@@ -147,6 +159,8 @@ export function Brief({
   /** On a night that may have weather. */
   sky?: Sky;
   onToggle(k: FlockId): void;
+  /** Takes a whole hand in place of the one that is picked. */
+  onTake(cards: FlockId[]): void;
   onDifficulty(d: Difficulty): void;
   onHandicap?(id: HandicapId): void;
   onStart(): void;
@@ -173,12 +187,18 @@ export function Brief({
   const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
   const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
-  const [packing, setPacking] = useState(false);
-  if (packing) {
+  /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
+  const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
+  const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had);
+  /** With two there are four cards each, and what is good beside one friend is not beside another, so no hands are kept. */
+  const hands = choosing && !pair ? { level, flock, most, loadout } : null;
+  const [over, setOver] = useState<"" | "extras" | "lineups">("");
+  if (over === "lineups" && hands) return <LineupSheet tonight={hands} onTake={onTake} onDone={() => setOver("")} />;
+  if (over === "extras") {
     return (
       <ExtrasSheet
         game={game} pal={pair?.pal} guest={pair?.me === 1} extras={extras}
-        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onAlong={onAlong} loadout={loadout} onDone={() => setPacking(false)}
+        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onAlong={onAlong} loadout={loadout} onDone={() => setOver("")}
       />
     );
   }
@@ -186,10 +206,9 @@ export function Brief({
     <Sheet label={level.name} className={!picking ? "sheet brief" : (level.given ?? flock).length > 12 ? "sheet brief wide many" : "sheet brief wide"}>
       <div className="brief-main">
         <p className="eyebrow">{eyebrowOf(about)}</p>
-        <h2>{level.name}</h2>
-        <p>{level.line}</p>
+        <BriefHead level={level} asking={asking} />
         {twist && <p className="twist"><strong>Today: {twist.name}</strong> {twist.line}</p>}
-        {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 5 ? 30 : 38} />}
+        {coming.length > 1 && <ComingRow word={level.eggs ? "In the eggs:" : "Coming:"} asking={asking} />}
         <RivalLine rival={level.rival} />
         {level.showdown && <ShowdownBrief acts={level.showdown} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
@@ -224,19 +243,23 @@ export function Brief({
       </div>
       {picking && (
         <div className="brief-pick">
-          <p className="pick-head">
-            {!level.given
-              ? `Take ${pair ? "four" : most > 6 ? "seven" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}`
-              : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
-          </p>
+          <div className="pick-row">
+            <p className="pick-head">
+              {!level.given
+                ? `Take ${pair ? "four" : most > 6 ? "seven" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}`
+                : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
+            </p>
+            {hands && <LineupsChip tonight={hands} onOpen={() => setOver("lineups")} />}
+          </div>
           <div className="pick-grid">
             {(level.given ?? flock).map((k) => {
               const on = loadout.includes(k);
               const better = game.upgrades.includes(k);
+              const good = asking.good.includes(k);
               return (
                 <button
                   key={k}
-                  className={`pick${on ? " on" : ""}${better ? " upgraded" : ""}`}
+                  className={`pick${on ? " on" : ""}${better ? " upgraded" : ""}${good ? " good" : ""}`}
                   aria-pressed={on}
                   disabled={!!level.given || ready || (!on && loadout.length >= most)}
                   onClick={() => onToggle(k)}
@@ -244,6 +267,7 @@ export function Brief({
                 >
                   <Portrait bird={k} size={40} />
                   <span>{FLOCK[k].name}</span>
+                  {good && <em className="pick-good">Good</em>}
                   <small>{FLOCK[k].role} · {costOf(game, k)}</small>
                   {better && <UpgradeMark both={game.both.includes(k)} />}
                   {game.traits[k] && <TraitMark id={game.traits[k].id} />}
@@ -273,7 +297,7 @@ export function Brief({
         )}
         {own?.extra}
         {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
-        {(tools || trick || handicaps || sky || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setPacking(true)} />}
+        {(tools || trick || handicaps || sky || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || !!pair) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
           {!pair ? "Start" : ready ? `Waiting for ${pair.pal}` : "Ready"}
@@ -283,7 +307,7 @@ export function Brief({
   );
 }
 
-export function Paused({ about: { level, hard, streak, own, pair }, game, reunited, stays, onGo, onAgain, onSettings, onExit }: Told & {
+export function Paused({ about: { level, hard, streak, own, pair }, game, before, reunited, stays, onGo, onAgain, onSettings, onExit }: Told & {
   /** The other player has only just come back, and the pause is so that both can find their feet. */
   reunited: boolean;
   /** The night is kept if it is left. */
@@ -298,7 +322,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
     <Sheet label="Paused" game={game}>
       <h2>{reunited ? "Both back" : "Paused"}</h2>
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", on Hard" : level.easy ? ", on Easy" : ""}</p>
-      {level.challenge && <ChallengeLine>{challengeText(level.challenge)}</ChallengeLine>}
+      <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
       <HandicapLine on={level.handicaps} />
@@ -333,30 +357,22 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
   const played: Difficulty = hard ? "hard" : level.easy ? "easy" : "normal";
   const puzzle = isPuzzle(level);
   const line = heldLine(about, result, before, hasNext);
-  return (
-    <Sheet label="Night held" game={game}>
-      <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
-      <h2>{heldHead(about, stars)}</h2>
-      {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
-      {!level.hard && !puzzle && !own && !level.rush && !level.showdown && (
-        <p className="stars" aria-label={`${stars} of 3 stars`}>
-          {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? "on" : ""}>★</span>)}
-        </p>
-      )}
-      {line ? <p>{line}</p> : !level.showdown && (
-        <p className="fine">
-          {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
-          {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
-          {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
-        </p>
-      )}
-      <TeamLine about={about} game={game} />
+  const starry = !level.hard && !puzzle && !own && !level.rush && !level.showdown;
+  // Kept here and not lower down, so that a look at who did what does not have it all told again.
+  const over = useLanding(starry ? stars : 0);
+  /** What was won besides the stars. */
+  const lines = (
+    <>
       {medals && !medals[played] && <MedalNews of={played} />}
       {level.challenge && (
         <ChallengeLine word={feat ? "Challenge met" : featDone ? "Challenge already met" : "Challenge missed"} done={feat || featDone}>{challengeText(level.challenge)}</ChallengeLine>
       )}
       <HandicapsHeld points={result.handicaps ?? 0} best={before.handicapBest ?? 0} />
-      {level.daily && <CopyResult text={shareText(level.daily, game)} />}
+    </>
+  );
+  /** And whoever and whatever is new. */
+  const news = (
+    <>
       {prize && <Meet bird={prize} title={`${FLOCK[prize].name} joins the flock`}>{FLOCK[prize].blurb}</Meet>}
       {newTools && <ToolNews />}
       {newTrick && <TrickNews trick={newTrick} />}
@@ -366,6 +382,25 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       {level.showdown ? <ShowdownNews first={!!medals && !Object.values(medals).some(Boolean)} /> : <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />}
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
+    </>
+  );
+  return (
+    <Sheet label="Night held" className="sheet won" told="won-said" game={game}>
+      <HowItWent id="won-said" stars={starry ? stars : 0} over={over} lines={lines} news={news}>
+        <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
+        <h2>{heldHead(about, stars)}</h2>
+        {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
+        {starry && <LandingStars stars={stars} />}
+        {line ? <p>{line}</p> : !level.showdown && (
+          <p className="fine">
+            {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
+            {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
+            {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
+          </p>
+        )}
+        <TeamLine about={about} game={game} />
+        {level.daily && <CopyResult text={shareText(level.daily, game)} />}
+      </HowItWent>
       <Ways about={about} to="pick the next one" onExit={onExit}>
         {streak === undefined && <button className="ghost" onClick={onAgain}><Icon name="again" />Again</button>}
         {hasNext && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{level.way ? "What it brought" : level.draft ? "Pick one" : puzzle ? "Next yard" : "Next night"}</button>}
