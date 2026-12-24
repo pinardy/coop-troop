@@ -18,8 +18,9 @@ export const CHICK_GROWN = 4;
 /** One of a kind, and no more than this between them. */
 export const CHICKS_MOST = 4;
 
-/** What a chick is of the grown one after so many nights, in price and in health. */
-export const CHICK_PART = [0.6, 0.7, 0.8, 0.9, 1] as const;
+/** What a chick is of the grown one after so many nights, in health and in price. The price is ahead of the rest of her, or a cheap one half way there would be better than she will be when she is grown. */
+export const CHICK_PART: readonly number[] = [0.6, 0.7, 0.8, 0.9, 1];
+export const CHICK_PRICE: readonly number[] = [0.6, 0.75, 0.87, 0.95, 1];
 /** And how much she does the night after she hatches, which grows by as much each night too. It is a little over what she costs, because she takes up a card and a square as a grown one would. */
 const WORK = 0.65;
 /** But a young Goldie does more, because what she brings is what all the others are bought with and a night that starts slowly stays slow, and a young Rusty less, because one crow in time is worth so much that a cheap one would be better than he will ever be again. */
@@ -74,8 +75,8 @@ const BUSY: readonly FlockId[] = ["goldie", "clover", "rusty", "maggie"];
 
 /** What being small does to a chick's numbers. Once she is grown there is nothing to do. */
 export function chickMods(g: Game, kind: FlockId): Partial<Mods> | null {
-  const part = CHICK_PART[g.chicks[kind]?.size ?? CHICK_GROWN], work = workOf(g, kind);
-  return part === 1 ? null : { cost: part, hp: part, ...(BUSY.includes(kind) ? { pace: 1 / work } : { dmg: work }) };
+  const size = g.chicks[kind]?.size ?? CHICK_GROWN, work = workOf(g, kind);
+  return size === CHICK_GROWN ? null : { cost: CHICK_PRICE[size], hp: CHICK_PART[size], ...(BUSY.includes(kind) ? { pace: 1 / work } : { dmg: work }) };
 }
 /** How much a chicken does tonight, out of what a grown one of her kind would. A small one waits that much longer for her power too. */
 export function workOf(g: Game, kind: FlockId): number {

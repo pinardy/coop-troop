@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CHICKS_MOST, CHICK_GROWN, CHICK_PART, FLOCK, HATCH_AFTER, NEST_AFTER, TRAITS, bred, canNest, chickIs, chickName, giveAway, his, lay, whyNotLay, type Chick, type FlockId, type Nest, type NestEgg, type Pair,
+  CHICKS_MOST, CHICK_GROWN, CHICK_PART, CHICK_PRICE, FLOCK, HATCH_AFTER, NEST_AFTER, TRAITS, bred, canNest, chickIs, chickName, giveAway, his, lay, whyNotLay, type Chick, type FlockId, type Nest, type NestEgg, type Pair,
 } from "../../game";
 import { play } from "../../audio/sounds";
 import { drawEgg, oval } from "../../render/yard/things";
@@ -179,7 +179,7 @@ function ChickRow({ save, chick, onGo }: { save: Save; chick: Chick; onGo(): voi
         <h3>{chickName(chick)} <small>{chickIs(kind, age)}</small></h3>
         <p className="fine">
           {age < CHICK_GROWN ? <><Dots n={age} of={CHICK_GROWN} say={`${age} of ${CHICK_GROWN} nights`} />Grown in {CHICK_GROWN - age} more {CHICK_GROWN - age > 1 ? "nights" : "night"}. </> : "All grown up. "}
-          {priceOf(kind, save, CHICK_PART[age])} corn, {healthOf(kind, save, CHICK_PART[age])} health
+          {priceOf(kind, save, CHICK_PRICE[age])} corn, {healthOf(kind, save, CHICK_PART[age])} health
         </p>
       </div>
       <button className="ghost" onClick={() => (sure ? onGo() : setSure(true))} aria-live="polite">{sure ? `Sure? ${his(kind) ? "He" : "She"} goes to live on another farm` : "Let go"}</button>
