@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, type FlockId, type Level, type WeatherId } from "../../game";
+import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, type FlockId, type Level, type ToolId, type TrickId, type WeatherId } from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
@@ -73,6 +73,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
   const written = useRef(false);
   /** The night on the screen has been held, or was one that never is. Until then another go at it has the same weather. */
   const over = useRef(false);
+  /** What this player was taking into the night that is up. The night is dealt again when the weather is turned down, and that should not undo it. */
+  const kit = useRef<{ id: number; cards: readonly FlockId[]; tools: readonly ToolId[]; trick: TrickId | null } | null>(null);
   const now = useRef({ night, gone, stage });
   now.current = { night, gone, stage };
   const link = useRef<NetLink | null>(null);
@@ -297,6 +299,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
     setScore([0, 0]);
   };
   if (night && level) {
+    const taken = kit.current?.id === night.id ? kit.current : null;
     const sheet = (
       <Rejoin
         pal={pal}
@@ -319,19 +322,19 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         key={`${night.seed}-${night.round}`}
         level={level}
         settings={settings}
-        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet, onCalm: me === 0 && !gone ? () => pick(night.id, {}) : undefined, vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) } }}
+        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet, onCalm: me === 0 && !gone ? () => pick(night.id, {}) : undefined, onKit: (k) => { kit.current = { id: night.id, ...k }; }, vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) } }}
         // In a versus night whoever keeps the coop has the pick of the whole flock, so neither is the better off for what they have held.
         flock={level.versus ? DEALT : flockFor(save, level)}
         upgrades={[]}
         spend={0}
-        saved={save.loadout}
+        saved={taken?.cards ?? save.loadout}
         auto={false}
         fast={false}
         slow={false}
         best={level.rush ? save.pairBest.time : level.endless ? save.pairBest.waves : 0}
         far={save.pairBest.rounds}
-        tools={hasTools(save) && !level.versus ? save.tools : undefined}
-        trick={save.trick}
+        tools={hasTools(save) && !level.versus ? taken?.tools ?? save.tools : undefined}
+        trick={taken ? taken.trick : save.trick}
         tricks={tricksOf(save)}
         marks={save.marks}
         featDone={false}
@@ -341,6 +344,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         hasNext={ROAD.some((l) => l.id === night.id + 1) && ROAD.some((l) => l.id === night.id)}
         onFast={() => {}}
         onDone={(o) => {
+          kit.current = null;
           // A versus night is between the two of them, and nothing of it is kept. A night held is the keeper's.
           if (level.versus) return setScore(([a, b]) => ((level.versus!.keeper === 0) === o.won ? [a + 1, b] : [a, b + 1]));
           over.current = o.won || !!level.endless;

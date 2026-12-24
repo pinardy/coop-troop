@@ -75,14 +75,6 @@
   height: 1.15em;
 }
 
-.tally-medal {
-  white-space: nowrap;
-}
-
-.tally-medal + .tally-medal {
-  margin-left: 0.4em;
-}
-
 /* The daily yard's twist, which is the first thing to know about it. */
 .twist {
   padding: 0.4em 0.8em 0.45em;

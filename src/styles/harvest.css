@@ -47,7 +47,7 @@
   background: var(--cream);
 }
 
-/* Three tabs are one too many for the head of the page on a small phone, so there they are nearer together and the pictures go. */
+/* Four tabs are too many for the head of the page on a small phone, so there they are nearer together and the pictures go. */
 .nights-tabs {
   flex-wrap: nowrap;
 }

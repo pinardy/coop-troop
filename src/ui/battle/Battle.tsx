@@ -26,7 +26,6 @@ import { stored } from "../save/store";
 import { DOG_LEARNT, hintFor, meetMark, pairsUnder } from "./words";
 import type { TraitTold } from "../flock/Traits";
 import "../../styles/resume.css";
-import "../../styles/weather.css";
 
 // A night in the yard: the canvas, the loop that runs it, keeping two devices together, and which sheet is up.
 // What taps and keys do is in hand.ts, the sheets are in Sheets.tsx, and what they say is in words.ts.
@@ -93,6 +92,8 @@ export interface Pair {
   hold: MutableRefObject<(() => { kept: Kept | null } | null) | null>;
   /** On a night with weather, and for the host alone: the same night without. */
   onCalm?(): void;
+  /** Told what this player is taking, so that it is still taken if the same night is dealt again before it is over. */
+  onKit?(kit: { cards: readonly FlockId[]; tools: readonly ToolId[]; trick: TrickId | null }): void;
   /** In a versus night: nights won so far by the host and by the guest, and how the host asks for another with the sides swapped. */
   vs?: { score: readonly [number, number]; onSwap(): void };
 }
@@ -611,6 +612,7 @@ export function Battle({
     };
   }, []);
   useEffect(() => {
+    pair?.onKit?.({ cards: loadout, tools: packed, trick: mine });
     pair?.link.send({ k: "cards", s: pair.seed, cards: loadout, tools: [...packed], trick: mine, ready, ask: false });
   }, [loadout, packed, mine, ready]);
   useEffect(() => {

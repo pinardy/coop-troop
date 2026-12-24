@@ -81,12 +81,55 @@
   opacity: 0.6;
 }
 
-/* Eight more off the main road, three to a row under the ten. They take what height there is, so the page fits a phone without scrolling. */
+/* The ten have the page to themselves, so they take more of it. */
+.nights.ten .night {
+  min-height: 9.4em;
+}
+
+.stage:not(.short) .nights.ten .night {
+  min-height: 12em;
+}
+
+.nights.ten .night-no {
+  grid-row: auto;
+  align-self: start;
+}
+
+.nights.ten .night-name {
+  align-self: end;
+}
+
+/* What all of it comes to, under the nights. */
+.nights-tally {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2em 1.3em;
+  margin-top: 0.8em;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+
+/* Everything off the main road: four with stars, two to a row, and six with a best to beat, three to a row. All of it fits a phone without scrolling. */
 .specials {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5em 0.65em;
-  margin-top: 0.65em;
+}
+
+.specials.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.specials-head {
+  margin: 0 0 0.35em;
+  font-size: 1.05em;
+  line-height: 1.2;
+  color: var(--straw);
+}
+
+.specials + .specials-head {
+  margin-top: 0.7em;
 }
 
 .night-special {
