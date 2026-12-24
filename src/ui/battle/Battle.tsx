@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId, weathered, weatherFor,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -25,6 +25,7 @@ import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
 import { stored } from "../save/store";
 import { DOG_LEARNT, hintFor, meetMark, pairsUnder } from "./words";
 import "../../styles/resume.css";
+import "../../styles/weather.css";
 
 // A night in the yard: the canvas, the loop that runs it, keeping two devices together, and which sheet is up.
 // What taps and keys do is in hand.ts, the sheets are in Sheets.tsx, and what they say is in words.ts.
@@ -86,6 +87,8 @@ export interface Pair {
   kept: Kept | null;
   /** Filled in here: what there is to carry on with, should the link go. Null once the night is over, and `kept` is null before it has begun. */
   hold: MutableRefObject<(() => { kept: Kept | null } | null) | null>;
+  /** On a night with weather, and for the host alone: the same night without. */
+  onCalm?(): void;
   /** In a versus night: nights won so far by the host and by the guest, and how the host asks for another with the sides swapped. */
   vs?: { score: readonly [number, number]; onSwap(): void };
 }
@@ -152,6 +155,8 @@ interface Props extends Before {
   onTools?(ids: ToolId[]): void;
   /** The marks seen before tonight, which need no telling about. */
   marks?: readonly MarkId[];
+  /** It has been held before, so it may have weather this time: see weather.ts. */
+  held?: boolean;
   auto: boolean;
   fast: boolean;
   /** Half speed while there is something in hand. */
@@ -198,7 +203,7 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, tools, onTools, marks, auto, fast, slow,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, tools, onTools, marks, held = false, auto, fast, slow,
   best, far, way, featDone, handicapBest, newHats, newTools, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
@@ -214,8 +219,12 @@ export function Battle({
   const [handi, setHandi] = useState<readonly HandicapId[]>(from?.handicaps ?? []);
   /** What has been built on the farm, or for a night carried on with, what had been when it began. */
   const [built, setBuilt] = useState(from ? from.g.level.farm : farm?.farm);
+  /** The weather a night that has been held is to have this time, if any, and whether the player would rather it had none. Two playing, and the sandbox, have theirs on the level already. */
+  const roll = () => weatherFor(plain, Date.now() & 0x7fffffff);
+  const [sky, setSky] = useState(() => (from ? from.g.level.weather : held ? roll() : undefined));
+  const [calm, setCalm] = useState(false);
   const made = (diff: Difficulty, handi: readonly HandicapId[], built: Farm | undefined) => farmed(handicapped(atDifficulty(plain, diff), handi), built);
-  const level = useMemo(() => made(diff, handi, built), [plain, diff, handi, built]);
+  const level = useMemo(() => weathered(made(diff, handi, built), calm ? undefined : sky), [plain, diff, handi, built, calm, sky]);
   // A handicap may keep somebody at home.
   const flock = useMemo(() => joined.filter((k) => !level.barred?.includes(k)), [joined, level]);
   const [run, setRun] = useState(0);
@@ -609,6 +618,11 @@ export function Battle({
     const room = mostIn(next);
     if (!choosing || room !== most) setLoadout(firstLoadout(next, flock, room === most ? saved : loadout, room));
     setBuilt(farm?.farm);
+    // A night that was lost is there to be tried again as it was. Once it has been held, or for one that never is, there is a new sky.
+    if (result && (result.won || (held && level.endless))) {
+      setSky(roll());
+      setCalm(false);
+    }
     setResult(null);
     setPhase("brief");
     setRun((n) => n + 1);
@@ -686,6 +700,7 @@ export function Battle({
           farm={farm}
           onHandicap={(id) => change(diff, handi.includes(id) ? handi.filter((x) => x !== id) : [...handi, id])}
           tools={tools && takesTools(level) ? packed : undefined}
+          sky={pair ? level.weather && { id: level.weather, on: true, onFlip: pair.onCalm } : sky && weathered(level, sky).weather && { id: sky, on: !calm, onFlip: () => { play("tap"); setCalm(!calm); } }}
           onTool={togglePacked}
           onToggle={toggle}
           onDifficulty={(d) => change(d, handi)}

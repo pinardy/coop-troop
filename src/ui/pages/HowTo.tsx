@@ -13,6 +13,7 @@ import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
+import { drawGust, drawMoon } from "../../render/yard/weather";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -307,6 +308,13 @@ const MORE: [string, string, Draw][] = [
       oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 20, 20, "#2b1a12");
       oval(ctx, 22 + i * 28, 40 + (i % 2) * 26, 16, 16, fill);
     });
+  }],
+  ["Weather", "Wind, or a clear moon, on some nights you have held before.", (ctx) => {
+    ctx.fillStyle = "#26304f";
+    roundRect(ctx, 4, 6, 92, 92, 14);
+    ctx.fill();
+    drawMoon(ctx, 66, 34, 17);
+    drawGust(ctx, 40, 72, 24, 1, CREAM);
   }],
   ["Puzzles", "Crack eggs, play the foxes, make a last stand, build a yard, or try the Sandbox.", (ctx) => {
     ctx.translate(50, 86);

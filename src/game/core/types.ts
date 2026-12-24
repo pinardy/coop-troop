@@ -6,6 +6,7 @@ import type { Harvest } from "../nights/harvest";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { TwistId } from "../nights/twists";
+import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
 import type { Haul } from "../raiders/harvest";
 
@@ -500,6 +501,8 @@ export interface Level {
   sandbox?: true;
   /** One boss after another, against the clock: see rush.ts. */
   rush?: true;
+  /** What the weather does part way through, on a night that has been held before: see weather.ts. */
+  weather?: WeatherId;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -615,6 +618,7 @@ export type GameEvent =
   | { type: "charge"; row: number; x: number }
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
   | { type: "shove"; row: number; col: number; back: boolean }
+  | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -694,6 +698,8 @@ export interface Game {
   marks?: Marks;
   /** Only on a night with tall corn or fires: see harvest.ts. */
   harvest?: Harvest;
+  /** Only on a night with weather: see weather.ts. */
+  weather?: Weather;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

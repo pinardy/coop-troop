@@ -1,5 +1,5 @@
 import { fromB64, squeeze, toB64, unsqueeze } from "../codec";
-import type { FlockId, LockMessage, RaiderId, ToolId, Who, Worn } from "../game";
+import type { FlockId, LockMessage, RaiderId, ToolId, WeatherId, Who, Worn } from "../game";
 import { grow, mark, passwordIn, shrink } from "./sdp";
 
 // The link between two players, as Cluck & Cover has it: there is no server. They swap a pair of codes by any
@@ -10,11 +10,11 @@ export type NetMessage =
   /** Hello, with a name and the version of the rules. `ask` asks for one back. `has` is the night this device has kept from before the link dropped, and whose seat it is in. `hats` is what this player's birds wear. */
   | { k: "hi"; name: string; v: number; ask: boolean; has: { seed: number; seat: Who } | null; hats?: Worn }
   /** The host has picked a night, and the seed it is to be played from. NO_NIGHT is back to the list. */
-  | { k: "night"; id: number; seed: number }
+  | { k: "night"; id: number; seed: number; weather?: WeatherId }
   /** The cards and tools this player means to take, and whether they are ready. `ask` asks for the other's. */
   | { k: "cards"; s: number; cards: FlockId[]; tools: ToolId[]; ready: boolean; ask: boolean }
   /** The night as it was when the link dropped, for a player who has come back, and which seat is theirs. */
-  | { k: "back"; id: number; seed: number; seat: Who; kept: Kept | null }
+  | { k: "back"; id: number; seed: number; seat: Who; kept: Kept | null; weather?: WeatherId }
   /** Look here: a square pointed at for the other player. Not part of the yard. */
   | { k: "look"; s: number; row: number; col: number }
   | { k: "bye" }

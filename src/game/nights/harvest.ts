@@ -7,6 +7,7 @@ import { spoil } from "../core/undo";
 import { birdAt, hurt, isMud, toolAt } from "../core/yard";
 import { isBoss } from "../raiders/bosses";
 import { isIce } from "./cold";
+import { windOf } from "./weather";
 
 // Harvest nights: tall corn left standing in the yard, and fires in the dry. One rule for each, as in the winter.
 //
@@ -128,11 +129,13 @@ function strikes(g: Game, h: Harvest) {
   if (at) kindle(g, h, ...at);
 }
 
-/** Half way through, a burning square may light one of the squares of corn beside it. */
+/** Half way through, a burning square may light one of the squares of corn beside it. With a wind it always does, if there is any downwind of it. */
 function spreads(g: Game, h: Harvest, f: Fire) {
   const roll = next(h), pick = next(h);
   const beside = ([[0, -1], [0, 1], [-1, 0], [1, 0]] as const).map(([r, c]) => [f.row + r, f.col + c] as const).filter(([r, c]) => isStalk(g, r, c) && canBurn(g, r, c) && !fireAt(g, r, c));
-  if (beside.length && roll < SPREADS) kindle(g, h, ...beside[Math.floor(pick * beside.length)]);
+  const down = beside.find(([r, c]) => windOf(g) && r === f.row && c === f.col + windOf(g));
+  if (down) kindle(g, h, ...down);
+  else if (beside.length && roll < SPREADS) kindle(g, h, ...beside[Math.floor(pick * beside.length)]);
 }
 
 /** Everyone on a burning square feels it, twice a second. Ember is used to it, and so is nobody else. */

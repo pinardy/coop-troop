@@ -332,6 +332,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onDone, onNe
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
       marks: save.marks, tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id),
+      held: id > 0 ? !!save.stars[id] : save.endless > 0,
     };
   });
   const { money, ...night } = start;

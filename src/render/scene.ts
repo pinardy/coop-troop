@@ -49,6 +49,8 @@ import { drawRain, drawWet } from "./yard/rain";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
+import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
+import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
 import { text } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval, roundRect } from "./yard/things";
 
@@ -146,7 +148,7 @@ const PAIL = 40;
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "bark" | "whistle" | "gift" | "call" | "joint" | "rustle" | "swish" | "smoke" | "catch" | "hiss" | "scorch" | "snort" | "gallop";
+  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "bark" | "whistle" | "gift" | "call" | "joint" | "rustle" | "swish" | "smoke" | "catch" | "hiss" | "scorch" | "snort" | "gallop" | "gust" | "moon";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -175,6 +177,9 @@ export class Stage {
   private mist = new Mist();
   /** How cold the yard looks, from 0 to 1. It comes on and goes off over about a second. */
   private chill = 0;
+  /** How hard the wind looks to be blowing, and which way by its sign, and how bright the moon is, from 0 to 1. A little of either is the sign of one on its way. */
+  private blow = 0;
+  private moon = 0;
   /** The squares the bird in hand would reach, or none. */
   private reached: Reached[] = [];
 
@@ -207,6 +212,7 @@ export class Stage {
     const P = this.particles;
     this.mist.step(g);
     this.chill = Math.max(0, Math.min(1, this.chill + (isSnap(g) ? 0.02 : -0.02)));
+    if (g.weather) this.weather(g);
     for (const r of g.raiders) if ((r.slip || r.skid) && g.tick % 4 === 0) P.dust(l.fx + r.x * CELL + 50, standY(l, r.row), "#e6f7ff", 2);
     for (const r of g.raiders) {
       if (r.kind !== "reynard" || r.windup !== 1) continue;
@@ -566,6 +572,15 @@ export class Stage {
           else if (e.what === "on") this.say("A cold snap!");
           cues.push(e.what === "over" ? "ready" : "wind");
           break;
+        case "weather":
+          if (e.id === "wind") {
+            this.say(e.what === "coming" ? "The wind is getting up" : e.what === "over" ? "The wind has dropped" : e.way > 0 ? "Wind at your back!" : "Wind in your face!");
+            cues.push(e.what === "coming" ? "wind" : e.what === "on" ? "gust" : "ready");
+          } else {
+            this.say(e.what === "coming" ? "The clouds are parting" : e.what === "over" ? "Dark again" : "A clear moon!");
+            cues.push(e.what === "over" ? "ready" : "moon");
+          }
+          break;
         case "singe":
           P.dust(x + 34, y - 30, "#5b4a45", 2);
           P.drops(x + 34, y - 24, "#ff9a4a", 3);
@@ -658,6 +673,15 @@ export class Stage {
     return cues;
   }
 
+  /** The wind getting up and dropping, and the moon coming out and going in, each over about a second. */
+  private weather(g: Game) {
+    const soon = spellComing(g) ? 0.35 : 0;
+    const wind = g.level.weather === "wind" ? windOf(g) || soon * g.weather!.way : 0;
+    const moon = isMoonlit(g) ? 1 : g.level.weather === "moon" ? soon : 0;
+    this.blow += Math.max(-0.02, Math.min(0.02, wind - this.blow));
+    this.moon += Math.max(-0.02, Math.min(0.02, moon - this.moon));
+  }
+
   /** What the winter raiders do that is no event of the yard's: a stoat is spotted, a sledge gets up speed, and Boreas starts to put his head back. */
   private winter(g: Game, l: Layout, r: Raider, cues: Cue[]) {
     const x = l.fx + r.x * CELL;
@@ -721,6 +745,7 @@ export class Stage {
     drawWarmth(ctx, g, l, this.clock);
     if (g.harvest) drawCut(ctx, g, l);
     if (g.harvest) drawEmbers(ctx, g, l, this.clock);
+    drawBent(ctx, g, l, this.clock, this.blow);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
@@ -795,6 +820,7 @@ export class Stage {
     // The fog drifts a little, so it does not look painted on. Whole pixels only, or the browser resamples it every frame.
     if (fog) this.mist.draw(ctx, l, k, fog, fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
     ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
+    drawMoonlight(ctx, l, this.clock, this.moon);
     if (fog) drawReach(ctx, l, this.reached, true);
     if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * FLOCK[b.kind].size);
@@ -809,6 +835,7 @@ export class Stage {
       drawChill(ctx, l, this.chill);
       drawSnow(ctx, l, this.clock, this.chill);
     }
+    drawWind(ctx, g, l, this.clock, this.blow);
     this.particles.draw(ctx);
     if (looks?.length) drawLooks(ctx, l, looks, now, true);
     this.ghost(ctx, g, l, ui, hover);
@@ -856,7 +883,7 @@ export class Stage {
     oval(ctx, x, y - 6 + bob, 27, 27, "rgba(255,246,200,0.5)");
     oval(ctx, x, y - 6 + bob, 21, 21, "rgba(255,250,225,0.65)");
     if (d.gold) drawGoldCob(ctx, x, y - 6 + bob, 23, this.clock);
-    else drawCorn(ctx, x, y - 6 + bob, 19, -0.5 + Math.sin((tick + d.id * 5) * 0.05) * 0.12);
+    else drawCorn(ctx, x, y - 6 + bob, 19, -0.5 + Math.sin((tick + d.id * 5) * 0.05) * 0.12 + (d.landed && this.blow ? (x - l.fx) * 0.04 * Math.abs(this.blow) : 0));
     ctx.globalAlpha = 1;
   }
 
@@ -1032,6 +1059,8 @@ export class Stage {
       ctx.clip();
       ctx.translate(x, y + sink);
     } else ctx.translate(x, y);
+    // Leaning with the wind, and shaken by it.
+    if (this.blow) ctx.rotate(this.blow * (0.07 + (lively() ? Math.sin(this.clock * 0.5 + b.id * 2) * 0.02 : 0)));
     ctx.scale(BIRD * size, BIRD * size);
     drawChicken(ctx, def, pose, flash ? flashPalette(def) : cold ? coldPalette(def) : undefined, b.rank, wornBy(b.kind, b.by !== g.who));
     ctx.restore();

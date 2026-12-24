@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, markedName, type Act, type Game, type Level } from "../../game";
+import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, markedName, weatherKinds, weathered, WEATHER, type Act, type Game, type Level, } from "../../game";
 import { play } from "../../audio/sounds";
 import { Battle, type SandAt, type Swapped } from "../battle/Battle";
 import { groundNotes } from "../battle/words";
@@ -26,9 +26,11 @@ export function Sandbox({ save, settings, onFast, onExit }: {
   onExit(): void;
 }) {
   const [setup, setSetup] = useState(readSetup);
-  const { from, bare } = setup;
+  const { from, bare, weather } = setup;
   const source = SAND_YARDS.find((l) => l.id === from)!;
-  const level = useMemo(() => sandboxLevel(source), [from, bare]);
+  const level = useMemo(() => weathered(sandboxLevel(source), weather), [from, bare, weather]);
+  /** What there is to pick from here. The night as it is comes first. */
+  const skies = [undefined, ...weatherKinds(level)];
   const game = useRef<Game | null>(null);
   const latest = useRef(setup);
   latest.current = setup;
@@ -82,7 +84,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
         show: (at) => (
           <>
             <Strip key={from} at={at} name={nameOf(source)} />
-            {at.choosing && <Choose at={at} source={source} bare={bare} onBare={upgraded ? () => change({ bare: !bare }) : undefined} onPick={(id) => change({ from: id })} />}
+            {at.choosing && <Choose at={at} source={source} bare={bare} onBare={upgraded ? () => change({ bare: !bare }) : undefined} onSky={skies.length > 1 ? () => change({ weather: skies[(skies.indexOf(level.weather) + 1) % skies.length] }) : undefined} onPick={(id) => change({ from: id })} />}
           </>
         ),
       }}
@@ -173,7 +175,7 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
 }
 
 /** Which night, and which wave of it. */
-function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Level; bare: boolean; onBare?: () => void; onPick(id: number): void }) {
+function Choose({ at, source, bare, onBare, onSky, onPick }: { at: SandAt; source: Level; bare: boolean; onBare?: () => void; onSky?: () => void; onPick(id: number): void }) {
   const { yard: { g }, hand, phase, onStart, onExit } = at;
   const does = useDoes(at);
   const [, again] = useReducer((n: number) => n + 1, 0);
@@ -226,6 +228,7 @@ function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Leve
         <div className="row brief-go">
           <button className="ghost" onClick={onExit}><Icon name={begun ? "leave" : "back"} />{begun ? "Leave the yard" : "Back"}</button>
           {onBare && <button className={bare ? "chip" : "chip on"} aria-pressed={!bare} onClick={onBare}><Icon name="star" />{bare ? "Without upgrades" : "With your upgrades"}</button>}
+          {onSky && <button className={g.level.weather ? "chip on" : "chip"} title="With every wave you send" onClick={onSky}>Weather: {g.level.weather ? WEATHER[g.level.weather].name : "none"}</button>}
           <button onClick={begun ? () => hand.pause(false) : onStart} autoFocus><Icon name="play" />{begun ? "Carry on" : "Start"}</button>
         </div>
       </div>
