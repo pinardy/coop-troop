@@ -82,7 +82,7 @@ describe("what a night held with handicaps leaves behind", () => {
     expect([row.have, row.want]).toEqual([21, HANDICAP_MOST]);
     expect(row.goals).toHaveLength(29);
     expect(row.goals.slice(0, 3).map((g) => [g.points, g.most, g.done])).toEqual([[11, 11, true], [4, 11, false], [0, 11, false]]);
-    expect(row.goals[20]).toMatchObject({ points: 6, most: 6, done: true, shut: "", start: { level: 101 } });
+    expect(row.goals[25]).toMatchObject({ points: 6, most: 6, done: true, shut: "", start: { level: 101 } });
   });
 });
 

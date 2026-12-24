@@ -3,7 +3,7 @@ import { FLOCK_ORDER, OFFERS, RAIDER_ORDER } from "../../game";
 import { readSave, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
-const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 101, 102, 103, 104].map((n) => [n, v]));
+const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 101, 102, 103, 104].map((n) => [n, v]));
 /** Everything done, which makes the longest code there can be. */
 const full = readSave({
   stars: all(3), feats: all(true), hard: all(true), together: all(3), endless: 41, daily: { key: "2026-12-23", best: 2480, won: true }, streak: 12, streakKey: "2026-12-23",
