@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BASKET_ID, DEN_YARDS, EGG_YARDS, LEVELS, LONG_ID, SPECIALS, dailyLevel, levelById, longNight, type Level } from "../../game";
+import { BASKET_ID, DEN_YARDS, EGG_YARDS, LEVELS, LONG_ID, ROAD, SPECIALS, WINTER, dailyLevel, levelById, longNight, type Level } from "../../game";
 import type { Outcome } from "../battle/Battle";
-import { afterNight, bestAt, dayBefore, deeds, flockFor, flockOf, furthest, hatsOf, readSave, streakOn, type Save } from "./save";
+import { afterNight, bestAt, dayBefore, deeds, flockFor, flockOf, furthest, hatsOf, held, reach, readSave, streakOn, winterWaits, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
 const road = LEVELS.map((l) => l.id);
@@ -116,13 +116,13 @@ describe("what a night leaves behind", () => {
 });
 
 describe("skipping ahead", () => {
-  const birds = (n: number) => ["goldie", "henrietta", ...LEVELS.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];
+  const birds = (n: number) => ["goldie", "henrietta", ...ROAD.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];
   const same = (a: readonly string[], b: readonly string[]) => expect([...a].sort()).toEqual([...b].sort());
 
   it("lends a night come to early the birds it was made for, and no yard fewer than it had", () => {
     const fresh = readSave({});
     same(flockOf(fresh), ["goldie", "henrietta"]);
-    for (const level of LEVELS) same(flockFor(fresh, level), birds(level.id - 1));
+    for (const level of ROAD) same(flockFor(fresh, level), birds(level.id - 1));
     for (const level of SPECIALS) same(flockFor(fresh, level), birds(level.after!));
     same(flockFor(fresh, longNight(0)), birds(LEVELS.length));
     same(flockFor(fresh, levelById(0)), birds(5));
@@ -134,5 +134,28 @@ describe("skipping ahead", () => {
     same(flockOf(save), birds(6));
     same(flockFor(save, levelById(2)), birds(6));
     same(flockFor(save, levelById(9)), birds(8));
+  });
+});
+
+describe("winter in the save", () => {
+  const ten = readSave({ stars: each(road, 3), feats: each(road, true), hard: each(road, true) });
+
+  it("comes after the ten, and says so until a night of it has been held", () => {
+    expect([held(ten), reach(ten), winterWaits(ten)]).toEqual([10, 11, true]);
+    const one = readSave({ stars: { ...each(road, 3), 11: 1 } });
+    expect([held(one), reach(one), winterWaits(one)]).toEqual([11, 12, false]);
+    const all = readSave({ stars: each(ROAD.map((l) => l.id), 1) });
+    expect([held(all), reach(all), furthest(all)]).toEqual([15, 15, 15]);
+    // Somebody who has skipped one of the ten has that to hold first.
+    const gap = readSave({ stars: { ...each(road, 1), 4: 0 } });
+    expect([reach(gap), winterWaits(gap)]).toEqual([4, false]);
+  });
+
+  it("keeps its stars, medals and points, and gives nothing towards the hats for the ten", () => {
+    const s = readSave({ stars: each(WINTER.map((l) => l.id), 3), feats: { 11: true }, hard: { 12: true }, easy: { 13: true }, handicaps: { 14: 99 }, together: { 1: 2 } });
+    expect(s).toMatchObject({ stars: each([11, 12, 13, 14, 15], 3), feats: { 11: true }, hard: { 12: true }, easy: { 13: true }, handicaps: { 14: 11 } });
+    expect(deeds(s)).toMatchObject({ stars: 15, feats: 1, hard: 1, roadStars: 0, roadFeats: 0, roadHard: 0, nights: 10 });
+    // Whoever had the hats for the ten nights has them still.
+    expect(hatsOf(ten)).toEqual(expect.arrayContaining(["topper", "crown", "bucket"]));
   });
 });

@@ -1,8 +1,8 @@
-/* The goals page: fifteen columns, a name and a square for each of fourteen nights, sized so all of it fits a phone. */
+/* The goals page: twenty columns, a name and a square for each of nineteen nights, sized so all of it fits a phone. */
 .goals {
   display: grid;
-  grid-template-columns: 8.6em repeat(14, minmax(0, 1fr));
-  gap: 0.3em;
+  grid-template-columns: 8.4em repeat(19, minmax(0, 1fr));
+  gap: 0.3em 0.2em;
   align-items: stretch;
   min-width: 46em;
   max-width: 78em;
@@ -20,6 +20,11 @@
 
 .goal-head {
   text-align: center;
+}
+
+/* Winter's five are told from the ten by the colour of their numbers. */
+.goal-head.winter {
+  color: #bfe3f2;
 }
 
 .goals h3 {
@@ -68,8 +73,13 @@
   box-shadow: none;
 }
 
+/* Three stars have to go in a square, however narrow the phone makes it. */
+.goal:not(.run) {
+  container-type: inline-size;
+}
+
 .goal-stars {
-  font-size: 0.78em;
+  font-size: min(0.78em, 30cqw);
   letter-spacing: 0;
   color: rgba(255, 246, 227, 0.28);
 }
@@ -87,7 +97,8 @@
 }
 
 .goal.run {
-  grid-column: span 3;
+  flex: 1 1 0;
+  min-width: 0;
   padding: 0.2em 0.7em;
   text-align: left;
   color: var(--cream);
@@ -118,14 +129,10 @@
   opacity: 0.6;
 }
 
-.goal-gap {
-  grid-column: span 2;
-}
-
-/* It takes whatever the ten nights held by two leave of their line. */
-.goal.run.rest {
-  grid-column: 12 / -1;
-  padding-inline: 0.55em;
+/* Whatever the squares leave of their line is shared out between the runs beside them. */
+.goal-runs {
+  display: flex;
+  gap: 0.3em;
 }
 
 .goal-next {

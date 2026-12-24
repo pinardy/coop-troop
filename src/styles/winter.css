@@ -1,0 +1,63 @@
+/* Winter's five on the Nights page: taller than the ten, with snow on the ground and coming down, and a line about each. */
+.nights.winter .night {
+  position: relative;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.3em;
+  min-height: 14em;
+  height: 100%;
+  padding: 0.7em 0.8em 0.6em;
+  overflow: hidden;
+  --sky: #a9d3e8;
+  --far: #d3e6f0;
+  --snow: #f7fbfd;
+  background:
+    radial-gradient(circle at 58% 25%, #fff 0 0.12em, transparent 0.15em),
+    radial-gradient(circle at 88% 11%, #fff 0 0.15em, transparent 0.18em),
+    radial-gradient(circle at 74% 19%, #fff 0 0.1em, transparent 0.13em),
+    radial-gradient(circle at 40% 17%, #fff 0 0.12em, transparent 0.15em),
+    radial-gradient(circle at 12% 21%, #fff 0 0.1em, transparent 0.13em),
+    radial-gradient(95% 72% at 32% 100%, var(--snow) 99.4%, transparent 100%),
+    radial-gradient(80% 78% at 88% 100%, var(--far) 99.4%, transparent 100%),
+    linear-gradient(var(--sky) 60%, var(--snow) 60%);
+}
+
+.nights.winter .night.at-dusk {
+  --sky: #dc9a90;
+  --far: #cdb4c8;
+  --snow: #eee2ec;
+}
+
+/* Blue enough for pale words, since the ones over the sky are. */
+.nights.winter .night.at-night {
+  --sky: #1f2c50;
+  --far: #364a72;
+  --snow: #4a608a;
+}
+
+.nights.winter .night-no {
+  grid-row: auto;
+  align-self: start;
+}
+
+.nights.winter .night-name {
+  align-self: start;
+  margin-top: 1.5em;
+  font-size: 1.08em;
+}
+
+.night-line {
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Something the player has yet to see. */
+.new-dot {
+  margin-left: 0.5em;
+  padding: 0.08em 0.5em 0.12em;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--ink);
+  background: #bfe3f2;
+}
