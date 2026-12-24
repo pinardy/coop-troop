@@ -17,6 +17,7 @@ import type { Kept, NetLink } from "../../net/net";
 import { BoonSheet } from "./BoonSheet";
 import { cuePlayer, fine, useYardCanvas } from "./canvas";
 import { handFor, type LiveYard, type Phase } from "./hand";
+import { coarse } from "../common/stage";
 import { LinkLine } from "../together/Rejoin";
 import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import type { Going, Night } from "../save/resume";
@@ -277,17 +278,23 @@ export function Battle({
   useEffect(keep, [phase]);
   useEffect(() => {
     // Stepping away pauses the night. Neither of these can be counted on alone: a phone may close a hidden page without another word.
-    const hide = () => {
-      if (!document.hidden) return;
+    const away = () => {
       keep();
       if (yard.phase === "play") hand.pause(true);
     };
+    const hide = () => document.hidden && away();
+    // A phone's notifications pulled down over the page do not hide it, but they do take its focus. On a desk that may
+    // only be a click in another window, with the yard still in view. The strip the phone's bars take off the page at the
+    // same time is no sign of it: a swipe at the edge brings those back by itself, in the middle of play.
+    const blur = () => !pair && coarse() && !document.hasFocus() && away();
     window.addEventListener("pagehide", keep);
     document.addEventListener("visibilitychange", hide);
+    window.addEventListener("blur", blur);
     window.addEventListener("keydown", hand.key);
     return () => {
       window.removeEventListener("pagehide", keep);
       document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("blur", blur);
       window.removeEventListener("keydown", hand.key);
     };
   }, []);

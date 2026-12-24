@@ -17,7 +17,8 @@ interface StageBox {
 const Ctx = createContext<StageBox>({ w: 0, h: 0, turned: false, local: (e) => ({ x: e.clientX, y: e.clientY }) });
 export const useStage = () => useContext(Ctx);
 
-const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+/** What there is to point with is a finger, and so it is most likely a phone. */
+export const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 export function Viewport({ children }: { children: ReactNode }) {
   const fit = useRef<HTMLDivElement>(null);
