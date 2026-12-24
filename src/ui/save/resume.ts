@@ -141,14 +141,17 @@ function fits(x: unknown, level: Level): x is Game {
   const did = (d: unknown) => like(d, { ...noDoings(), n: 0, spent: 0 });
   /** What only some have, and most are without. */
   const maybe = (o: Loose, ...keys: string[]) => keys.every((k) => o[k] === undefined || (Number.isFinite(o[k]) && (o[k] as number) >= 0));
+  const hen = (b: unknown) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze");
+  /** What a raccoon on its way out has hold of: a chicken, or on a night with tools one of those, and not both. */
+  const haul = (r: Loose) => r.haul === undefined || (isThing(r.haul) && r.fleeing === true && (r.haul.tool === undefined ? hen(r.haul.bird) : r.haul.bird === undefined && !!model.kit && aTool(r.haul.tool)));
   const bale = (b: unknown) => like(b, model.bales[0]) && isBale(b.state);
   const card = (c: unknown) => like(c, { id: 0, kind: "", x: 0 }) && isBird(c.kind);
   const egg = (e: unknown) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
   const square = (m: unknown) => Array.isArray(m) && isRow(m[0]) && whole(m[1], 0, COLS - 1);
   const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
   return ["playing", "won", "lost"].includes(x.status as string)
-    && allOf(x.birds, (b) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze"))
-    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark) && (r.spent === undefined || r.spent === true))
+    && allOf(x.birds, hen)
+    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark) && (r.spent === undefined || r.spent === true) && haul(r))
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
@@ -170,11 +173,13 @@ function fits(x: unknown, level: Level): x is Game {
     && (!model.nests || (allOf(x.nests, (n) => typeof n === "boolean") && (x.nests as unknown[]).length === ROWS));
 }
 
+const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
+const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0;
+
 /** Tools of kinds there are, one to a square and nobody else on it, with a count of how many have been put out. */
 function fitsKit(k: unknown, birds: Game["birds"], square: (m: unknown) => boolean): boolean {
   if (!like(k, newKit())) return false;
-  const model = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
-  if (!allOf(k.out, (t) => like(t, model) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0)) return false;
+  if (!allOf(k.out, aTool)) return false;
   const all = [...birds, ...(k.out as Game["birds"])].map((o) => o.row * COLS + o.col);
   return new Set(all).size === all.length && allOf(k.wet, square) && like(k.used, newKit().used) && Object.values(k.used).every((n) => whole(n, 0, 1e6));
 }

@@ -24,6 +24,7 @@ import { hedgehog, newt, spill } from "../raiders/tricks";
 import { dropBounty, endlessWave, isStubborn, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
 import { flatten, harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
+import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
@@ -669,6 +670,7 @@ function raiders(g: Game) {
     // Whatever has been put on its feet, it takes no notice.
     if (isStubborn(r)) r.slow = r.thick = 0;
     winterStep(r);
+    comeRound(r);
     const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
@@ -704,6 +706,8 @@ function raiders(g: Game) {
     if (r.mark) sneak(g, r);
     if (r.kind === "reynard" && reynard(g, r)) continue;
     if (r.kind === "boreas" && boreas(g, r)) continue;
+    if (r.kind === "tusker" && tusker(g, r, stuck)) continue;
+    if (r.kind === "raccoon" && raccoon(g, r, stuck)) continue;
     if (r.flying) fly(g, r, stuck);
     else walk(g, r, stuck);
     arrive(g, r);
@@ -775,6 +779,7 @@ function sweep(g: Game) {
   for (const r of [...g.raiders]) {
     if (r.hp > 0 && !r.fled) continue;
     g.raiders.splice(g.raiders.indexOf(r), 1);
+    haulEnds(g, r);
     // Clear of the yard with what it came for.
     if (r.fled) continue;
     g.tally.downed++;

@@ -3,6 +3,7 @@ import { FLOCK_ORDER } from "../birds/flock";
 import { ENDLESS, ROAD, ROWS, SPECIALS, isPond, nightLabel, sec } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
 import { endlessWave } from "../raiders/marks";
+import { haulEnds } from "../raiders/harvest";
 import { newBarrow } from "../nights/barrow";
 import { carrier } from "../nights/golden";
 import { READY, spawn } from "../core/yard";
@@ -110,6 +111,8 @@ export function clearSand(g: Game, all: boolean): boolean {
   if (!s) return false;
   for (const { row, x, kind, flying } of g.raiders) g.events.push({ type: "raiderDown", row, x, kind, flying });
   Object.assign(s, { on: false, inside: nobody(), last: null, over: 0 });
+  // What any of them was making off with stays.
+  for (const r of g.raiders) haulEnds(g, r);
   g.raiders = [];
   g.queue = [];
   g.called = false;

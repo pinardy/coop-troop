@@ -45,11 +45,11 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
 /** Which of the raiders of wave `n` (from 1) has a golden cob on it, or -1. */
 export function goldAt(level: Level, n: number, spawns: readonly Spawn[]): number {
   if (n % EVERY !== 0 || level.id === 1 || level.stand) return -1;
-  // From the middle of the wave: neither the first in, before anything is ready, nor a magpie, who would only take it away again.
+  // From the middle of the wave: neither the first in, before anything is ready, nor a magpie or a raccoon, who would only take it away again.
   const from = Math.floor(spawns.length / 2);
   for (let i = 0; i < spawns.length; i++) {
     const at = (from + i) % spawns.length;
-    if (spawns[at].kind !== "magpie" && !isBoss(spawns[at].kind)) return at;
+    if (spawns[at].kind !== "magpie" && spawns[at].kind !== "raccoon" && !isBoss(spawns[at].kind)) return at;
   }
   return -1;
 }

@@ -422,7 +422,7 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
-const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", boreas: "#a9c6dc" };
+const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", boreas: "#a9c6dc", tusker: "#8d7466" };
 /** A name at the end of one of the two bars. Cream would be lost on snow, so in winter it has a plate behind it. */
 function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: "left" | "right") {
   if (isCold(g.level)) {

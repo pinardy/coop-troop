@@ -63,6 +63,10 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     id: "sledge", name: "Sledge of foxes", blurb: "Three foxes on one sledge. It takes a while to get going and then nothing on foot can catch it, least of all on ice. The first chicken in the way stops it dead. Break it and three foxes roll off, into the lanes either side as well, all near enough for one Pepper.",
     hp: 320, armor: 0, speed: 0.42, bite: 18, biteEvery: 0.5, weight: 5.2, give: 0.7,
   },
+  raccoon: {
+    id: "raccoon", name: "Raccoon", blurb: "Takes the first thing it can lift, be it a chicken or a tool, and carries it off the way it came. It will go a lane out of its way for a tool, and no fence fools it. See it off, or have Rusty crow at it, and it puts down what it has. Tom is too heavy.",
+    hp: 300, armor: 0, speed: 0.38, bite: 10, biteEvery: 0.5, weight: 2.4, give: 1,
+  },
   reynard: {
     id: "reynard", name: "Reynard", blurb: "The oldest fox in the valley. Crouches, then dashes, or slips into the next lane if less is thrown down it. Tom stops a dash, Rusty's crow spoils the crouch, and honey makes the dash a short one. Calls in two weasels at half health.",
     hp: 3300, armor: 0, speed: 0.16, bite: 30, biteEvery: 0.5, weight: 0, give: 0.4,
@@ -75,7 +79,11 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     id: "boreas", name: "Boreas", blurb: "The white wolf, and the winter comes with him. Every so often he stops, puts his head back and howls: whoever is near him runs, and more come over the fence. Rusty's crow spoils it, so does a Pepper while his head is going back, and a Tom in front of him cuts it short.",
     hp: 9000, armor: 0, speed: 0.115, bite: 80, biteEvery: 0.5, weight: 0, give: 0.3,
   },
+  tusker: {
+    id: "tusker", name: "Tusker", blurb: "The wild boar. He paws the ground, then charges, and the first chicken in his way goes back a square, or under him if there is nowhere to go. Run him into Tom, a fence or mud and he reels, and everything does more to him until he has got over it. Honey trips him up, and Rusty's crow puts him off.",
+    hp: 9500, armor: 0, speed: 0.115, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
+  },
 };
 
 /** In the order they are met. What falls out of a coat is not here: nobody meets it any other way, and the coat speaks for it. */
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "reynard", "bruin", "boreas"];
+export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "raccoon", "reynard", "bruin", "boreas", "tusker"];

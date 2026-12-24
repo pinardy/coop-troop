@@ -64,14 +64,17 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   newt: [["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."]],
   stoat: [["Hard to see on snow until it is close, or hit."], ["Dot's lantern shows it up.", "dot"], ["A Tom out in front spots it for the lane.", "tom"], ["A chicken out in front spots it for the lane."]],
   sledge: [["Quick once it is going. Three foxes fall off it."], ["A Pepper gets it and all three.", "pepper"], ["So does a Shelly it runs on to.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."]],
+  raccoon: [["Carries off the first thing it can lift."], ["It cannot lift Tom.", "tom"], ["Rusty's crow makes it drop what it has.", "rusty"], ["See it off and it drops what it has."]],
   reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
   boreas: [["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"], ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."]],
+  tusker: [["Paws the ground, then charges down his lane."], ["Run into Tom, he reels. Hit him then.", "tom"], ["Honey trips him up. Hit him then.", "clover"], ["Rusty's crow puts him off for a moment.", "rusty"], ["Run into a fence or mud, he reels. Hit him then."]],
 };
 
 /** One or two lines on what to do about a raider, as it is just now, with the cards there are. */
-export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot">, hand: readonly FlockId[]): string[] {
+export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot" | "haul">, hand: readonly FlockId[]): string[] {
   if (r.kind === "magpie" && r.fleeing) return [r.loot > 0 ? "It has your corn. Knock it down to get it back." : "On its way home with nothing."];
+  if (r.kind === "raccoon" && r.fleeing) return r.haul ? [`It has ${r.haul.tool ? `your ${TOOLS[r.haul.tool.kind].name.toLowerCase()}` : FLOCK[r.haul.bird!.kind].name}. See it off before it gets away.`, ...(hand.includes("rusty") ? ["Rusty's crow makes it drop what it has."] : [])] : ["On its way home with nothing."];
   if (r.kind === "mole" && !r.under) return ["Up, and behind your throwers.", hand.includes("tom") ? "Tom in the first square holds it up." : "A thrower in the first square can still hit it."];
   if (r.kind === "hawk" && !r.flying) return ["Down on the grass, and no tougher than a fox."];
   const [first, ...rest] = DEAL[r.kind];

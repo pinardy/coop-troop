@@ -105,4 +105,6 @@ export const PAIR_CARDS = 4;
 export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
 
 /** A night for two: the same raiders, and more of them. In the winter and at harvest, by when they know each other, more again. The rush has rounds of its own for two, and the endless night grows faster. */
-export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * (isWinter(level.id) || isHarvest(level.id) ? 2.3 : 1.75) });
+export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level) });
+/** Tusker is handful enough without as many as that behind him. */
+const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) ? 2.3 : 1.75);

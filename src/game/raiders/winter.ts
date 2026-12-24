@@ -5,6 +5,7 @@ import { ENTRY, makeRaider, spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
 import { ROWS, sec } from "../nights/levels";
 import { hurry } from "./marks";
+import { TUSKER } from "./harvest";
 import { letOut, toughOf } from "./tricks";
 
 // Who comes when it snows: the stoat nobody can pick out, a sledge with three foxes on it, and Boreas, the white wolf.
@@ -96,10 +97,12 @@ export function tumble(g: Game, r: Raider) {
   }
 }
 
-/** Boreas breaks off a howl, if he was in the middle of one. */
+/** Boreas breaks off a howl, if he was in the middle of one. Tusker leaves off pawing the ground in the same way. */
 export function hush(g: Game, r: Raider) {
-  if (r.kind !== "boreas" || r.windup === 0) return;
+  if ((r.kind !== "boreas" && r.kind !== "tusker") || r.windup === 0) return;
   r.windup = 0;
+  // Tusker has only been put off.
+  if (r.kind === "tusker") r.roar = sec(TUSKER.again);
   g.events.push({ type: "hush", row: r.row, x: r.x });
 }
 

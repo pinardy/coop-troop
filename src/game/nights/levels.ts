@@ -124,9 +124,8 @@ export const HARVEST: readonly Level[] = [
   },
   {
     id: 17, name: "Somebody at the bins", line: "Corn on the cob, corn in the bins, and somebody out there with a mask on who likes both.", time: "dusk",
-    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 24.5, bigEvery: 4,
-    // lead: raccoon from here
-    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], magpie: [0.2, 0.1], badger: [0.35, 0.2], mole: [0.25, 0.25], hedgehog: [0.18, 0.35] },
+    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 25, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], magpie: [0.2, 0.1], badger: [0.35, 0.2], mole: [0.25, 0.25], hedgehog: [0.18, 0.35], raccoon: [0.3, 0.1] }, meet: "raccoon",
     terrain: { stalks: [[0, 5], [0, 6], [1, 7], [2, 5], [2, 6], [3, 7], [4, 5], [4, 6]], mud: [[1, 4], [3, 4]] }, challenge: { kind: "without", birds: ["tom"] },
   },
   {
@@ -138,18 +137,15 @@ export const HARVEST: readonly Level[] = [
   {
     id: 19, name: "Smoke or fog", line: "One of them is only weather. It is hard to say which from the henhouse.", time: "dusk",
     startCorn: 250, sky: 11, lull: 28, gap: 26, waves: 13, from: 1.5, to: 43, bigEvery: 4,
-    // lead: raccoon from here
-    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6] },
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6], raccoon: [0.25, 0.2] },
     terrain: { fog: 7, mud: [[2, 5]], stalks: [[0, 5], [0, 6], [1, 6], [3, 6], [4, 5], [4, 6]] }, fires: { every: 12, lasts: 8 }, challenge: { kind: "maxBirds", n: 40 },
   },
   {
     id: 20, name: "The last load home", line: "One field left to bring in, and something very big has been sleeping in it.", time: "night",
-    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 14, from: 2, to: 46, bigEvery: 4,
-    // lead: raccoon from here
-    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], hedgehog: [0.12, 0.3], wolf: [0.06, 0.6] },
+    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 14, from: 2, to: 44, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], hedgehog: [0.12, 0.3], wolf: [0.06, 0.6], raccoon: [0.2, 0.15] }, meet: "tusker",
     terrain: { stalks: [[0, 5], [0, 6], [1, 6], [1, 7], [2, 5], [2, 6], [3, 6], [3, 7], [4, 5], [4, 6]] }, fires: { every: 14, lasts: 8 },
-    // lead: boss tusker
-    boss: "bruin", challenge: { kind: "maxBirds", n: 46 },
+    boss: "tusker", challenge: { kind: "maxBirds", n: 46 },
   },
 ];
 /** Every night that goes by a number, in order. */
@@ -167,7 +163,7 @@ export const ENDLESS: Level = {
 };
 
 /** The wave each raider first joins the endless night in. */
-const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, reynard: 999, bruin: 999, boreas: 999, rats: 999, rat: 999 };
+const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, rats: 999, rat: 999 };
 
 export const DAILY_ID = -1;
 /** The first day a daily yard may have a wheelbarrow in it, so that those before it are as they were. How many do, and where the rail goes. */
