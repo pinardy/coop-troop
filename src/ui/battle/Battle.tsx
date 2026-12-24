@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import {
   FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, teachDog, TOOL_ORDER, weathered, bringChicks, chicksOut,
   takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId,
-  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, aimRules,
+  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, type BargainId, aimRules,
 } from "../../game";
 import { holdMusic, startMusic } from "../../audio/music";
 import { play, unlockAudio } from "../../audio/sounds";
 import { BoonSheet } from "./BoonSheet";
+import { PedlarSheet } from "./PedlarSheet";
 import { useYardCanvas } from "./canvas";
 import { handFor, type LiveYard, type Phase } from "./hand";
 import { useFreshPicture, useStepAway } from "./listen";
@@ -291,9 +292,9 @@ export function Battle({
     play("tap");
     flipReady();
   };
-  const pickBoon = (id: BoonId) => {
+  const picked = (a: { k: "boon"; id: BoonId } | { k: "bargain"; id: BargainId | null }) => {
     // With two it is seen to by the loop, once both devices have heard.
-    if (!hand.does({ k: "boon", id }) || pair) return;
+    if (!hand.does(a) || pair) return;
     play("pick");
     setPhase("play");
   };
@@ -337,6 +338,9 @@ export function Battle({
           sky={pair
             ? level.weather && { id: level.weather, on: true, onFlip: pair.onCalm }
             : sky && weathered(level, sky).weather && { id: sky, on: !calm, onFlip: () => { play("tap"); night.flipCalm(); } }}
+          caller={pair
+            ? level.pedlar && { on: true, onFlip: pair.onAlone }
+            : night.calls ? { on: !night.turned, onFlip: () => { play("tap"); night.flipCaller(); } } : undefined}
           onTool={togglePacked}
           trick={takesTrick(level) && (tricks.length > 0 || trick) ? { on: trick, open: tricks } : undefined}
           onTrick={(id) => {
@@ -358,7 +362,9 @@ export function Battle({
         onTray: (what) => { hand.dropAll(); setSwapped(what); },
         onChoose: () => { hand.pause(true); setChoosingSand(true); },
       })}
-      {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} pal={pair?.pal} theirs={!!pair && boonPicker(g) !== pair.me} onPick={pickBoon} />}
+      {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} pal={pair?.pal} theirs={!!pair && boonPicker(g) !== pair.me}
+        onPick={(id) => picked({ k: "boon", id })} />}
+      {phase === "boon" && g.pedlar?.offer && <PedlarSheet game={g} pal={pair?.pal} theirs={!!pair && g.pedlar.turn !== pair.me} onStrike={(id) => picked({ k: "bargain", id })} />}
       {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
       {phase === "won" && result && !level.versus && (
         <Won

@@ -1,4 +1,4 @@
-import { HZ, as, birdAt, dogReady, isBoss, isCold, isHarvestYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
+import { HZ, as, isAsking, birdAt, dogReady, isBoss, isCold, isHarvestYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
 import { cardAt } from "../../render/hud/detail";
@@ -14,7 +14,7 @@ import { hintFor, meetFeat, meetMark, pairsUnder } from "./words";
 // screens refresh faster than the game ticks, and it stops altogether while the yard rests.
 
 export const TUNE = { day: "barnyard", dusk: "cornfield", night: "henhouse" } as const;
-/** Nothing in the yard moves before a night, while it is paused or while there is a boon to pick, so nothing needs drawing. */
+/** Nothing in the yard moves before a night, while it is paused or while there is a boon or a bargain to pick, so nothing needs drawing. */
 const resting = (phase: Phase) => phase === "brief" || phase === "paused" || phase === "boon";
 /** How often the night is written down as it is played, in milliseconds. */
 const KEEP_EVERY = 4000;
@@ -47,6 +47,8 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
   const ctx = canvas.getContext("2d")!;
   const { g, stage, ui } = yard;
   const { level } = g;
+  /** There is a boon to pick, or the pedlar is waiting to be told. */
+  const asks = () => !!g.offer || isAsking(g);
   const hear = cuePlayer();
   let raf = 0;
   let stale = true;
@@ -67,7 +69,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     // What was tapped since the last tick is in the list, and step is about to clear it.
     if (g.events.length) hear(stage.consume(g, yard.layout), now);
     as(g, 0, () => step(g));
-    if (g.offer) setPhase("boon");
+    if (asks()) setPhase("boon");
     for (const { kind } of g.raiders) {
       met.add(kind);
       if (isBoss(kind) || level.showdown) startMusic("boss");
@@ -95,7 +97,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     let waiting = false;
     if (lock && g.status === "playing") {
       const how = lock.tick(() => advance(now));
-      running = how === "ran" && !g.offer;
+      running = how === "ran" && !asks();
       waiting = how === "waiting";
       if (waiting) {
         deaf ||= now;
@@ -104,9 +106,9 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
         deaf = 0;
         setQuiet(false);
       }
-      if (lock.paused !== (phase === "paused")) setPhase(lock.paused ? "paused" : g.offer ? "boon" : "play");
+      if (lock.paused !== (phase === "paused")) setPhase(lock.paused ? "paused" : asks() ? "boon" : "play");
       // Whichever of them it was has picked.
-      else if (phase === "boon" && !g.offer) {
+      else if (phase === "boon" && !asks()) {
         play("pick");
         setPhase("play");
       }

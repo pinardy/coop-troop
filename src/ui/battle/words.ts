@@ -2,7 +2,7 @@ import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
-  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell,
+  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
   type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
@@ -11,6 +11,7 @@ import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
+import { pedlarWords } from "./pedlarWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
@@ -184,6 +185,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   const playing = g.status === "playing";
   const aim = playing && g.aim && !ui.focus && aimHint(g, ui.keys);
   if (aim) return aim;
+  if (playing && !ui.focus && pedlarWords(g)) return pedlarWords(g);
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
   if (playing && g.gate && !ui.focus) {
     const words = gateWords(g);
@@ -336,6 +338,7 @@ export function groundNotes(level: Level): string[] {
     notes.push("Tap a chicken in a lane with one to send her at it. She runs home when she has had enough, and then needs a rest.");
     if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
   }
+  if (level.pedlar) notes.push(`${PEDLAR} calls tonight with his cart: two bargains between two waves, each with a catch.`);
   if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
   return notes;
 }

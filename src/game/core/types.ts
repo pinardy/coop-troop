@@ -6,7 +6,7 @@ import type { Flood, FloodRule } from "../nights/flood";
 import type { Gate, GateRule } from "../nights/gate";
 import type { HandicapId } from "../nights/handicaps";
 import type { Harvest } from "../nights/harvest";
-import type { Pedlar } from "../nights/pedlar";
+import type { BargainId, Pedlar } from "../nights/pedlar";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { Siege, SiegeRule } from "../nights/siege";
@@ -695,6 +695,8 @@ export type GameEvent =
   /** On a night with something else to do: see aims.ts. */
   | { type: "aim"; what: AimNews; row: number; x: number }
   | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
+  | { type: "pedlar"; what: "in" }
+  | { type: "bargain"; id: BargainId | null }
   | { type: "won" }
   | { type: "lost"; row: number };
 

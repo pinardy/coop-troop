@@ -1,7 +1,7 @@
 import {
-  BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, EGGS_KEEP, FLOCK_ORDER, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE, RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS,
-  TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newGate, newHarvest, newKit, newWeather, noDoings, readChicks,
-  readTraits, readTrick, rowsOf, sec, settle, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
+  BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
+  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newGate, newHarvest, newKit, newPedlar, newWeather, noDoings,
+  readChicks, readTraits, readTrick, rowsOf, sec, settle, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
 } from "../../game";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
@@ -25,6 +25,7 @@ export const isBird = among(FLOCK_ORDER);
 const isRaider = among(Object.keys(RAIDERS));
 const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod", "nail", "olive"]);
 const isTool = among(TOOL_ORDER);
+const isBargain = among(BARGAIN_ORDER);
 /** Most have no mark. */
 const isMark = (k: unknown) => k === undefined || MARK_ORDER.includes(k as never);
 /** How many lanes there are in the yard that is being looked at. */
@@ -174,6 +175,16 @@ function fitsGate(o: unknown, level: Level): boolean {
   return !(o.open && (o.barred || o.t)) && (o.n as number) + (o.barred ? 1 : 0) >= (o.bars as number) && (o.n !== opens.length || !(o.open || o.barred || o.t));
 }
 
+/** The pedlar no further along than he goes, after a wave there is, with two different bargains or none, and only what he could have struck. */
+function fitsPedlar(p: unknown, level: Level): boolean {
+  if (!like(p, newPedlar(level, 1)) || !allOf(p.shown, isBargain) || p.shown.length > 4 || !among(["away", "in", "out"])(p.at)) return false;
+  const { offer, struck } = p;
+  const waiting = offer === null || (p.at === "in" && allOf(offer, isBargain) && offer.length === 2 && offer[0] !== offer[1]);
+  return waiting && whole(p.seed, ...SEED) && whole(p.wave, 0, level.waves) && whole(p.calls, 0, 2) && whole(p.t, 0, Math.max(COMING, GOING)) && whole(p.turn, 0, 1)
+    && allOf(struck, (s) => like(s, { id: "", wave: 0, left: 0 }) && isBargain(s.id) && whole(s.wave, 1, level.waves) && whole(s.left, 0, sec(TERMS.fresh.dry)))
+    && struck.length <= 2;
+}
+
 const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
 
 /** Somebody out of her square, on her way along the lane she left it in. */
@@ -204,6 +215,7 @@ const SOME = {
   siege: (x, level, model) => fitsSiege(x.siege, level, model.siege!),
   aim: (x, _, model) => fitsAim(x.aim, model.aim!),
   gate: (x, level) => fitsGate(x.gate, level),
+  pedlar: (x, level) => fitsPedlar(x.pedlar, level),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

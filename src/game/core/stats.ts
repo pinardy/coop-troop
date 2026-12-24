@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game } from "./types";
 import { FLOCK } from "../birds/flock";
 import { boonMods } from "../nights/boons";
+import { bargainMods } from "../nights/pedlar";
 import { rankMods } from "../birds/ranks";
 import { upgradeMods } from "../birds/upgrades";
 import { traitMods, type Traits, sportShare } from "../birds/traits";
@@ -33,7 +34,7 @@ export function modsFor(g: Game, kind: FlockId, b?: Pick<Bird, "rank">): Mods {
   const second = g.second.includes(kind);
   for (const m of [
     has ? upgradeMods(kind, second) : null, has && g.both.includes(kind) ? upgradeMods(kind, !second) : null, b?.rank ? rankMods(kind, b.rank) : null,
-    traitMods(g, kind), chickMods(g, kind), g.boons.length ? boonMods(g.boons, kind) : null,
+    traitMods(g, kind), chickMods(g, kind), g.boons.length ? boonMods(g.boons, kind) : null, g.pedlar?.struck.length ? bargainMods(g, kind) : null,
   ]) {
     if (!m) continue;
     for (const f of FIELDS) out[f] *= m[f] ?? 1;

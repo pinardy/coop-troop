@@ -4,6 +4,7 @@ import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../pal
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { pedlarFace } from "../../render/figures/pedlar";
 import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
 import { drawJoint } from "../../render/hud/team";
@@ -357,6 +358,7 @@ const NIGHTS: [string, string, Draw][] = [
   ["The gate", "On two special nights a sixth lane opens for a wave or two. Fill it, or tap the gate to bar it for corn.", (ctx) => {
     drawShutGate(ctx, 50, 94, 1.7);
   }],
+  ["The pedlar", "Mr Pye may call on nights you have held before. Every bargain has a catch.", pedlarFace],
   ["Slink", "The fox in the red scarf, from night 5. He watches how you play. The sheet says what he is up to.", (ctx) => {
     ctx.translate(4, 94);
     ctx.scale(0.86, 0.86);

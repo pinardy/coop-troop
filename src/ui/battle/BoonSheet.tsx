@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { BOONS, boonsHeld, boonsPicked, type BoonId } from "../../game";
 import { drawBoon } from "../../render/hud/boons";
 import { Picture } from "../common/Picture";
+import { useDeaf } from "./deaf";
 import "../../styles/boons.css";
-
-/** How long the cards are deaf for. The sheet comes up unasked, and a tap or a key meant for the yard may already be on its way. */
-const DEAF_MS = 700;
 
 export function BoonPicture({ id, size }: { id: BoonId; size: number }) {
   return <Picture size={size} of={[id]} draw={(ctx) => drawBoon(ctx, id)} />;
@@ -16,38 +14,7 @@ export function BoonSheet({ offer, wave, held, pal, theirs = false, onPick }: {
   offer: readonly BoonId[]; wave: number; held: readonly BoonId[]; pal?: string; theirs?: boolean; onPick(id: BoonId): void
 }) {
   const sheet = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
-  /** Whether the press now under way began once the cards could hear it. */
-  const fair = useRef(true);
-  const live = useRef({ ready, offer, onPick });
-  live.current = { ready, offer, onPick };
-
-  useEffect(() => {
-    // The sheet itself takes the focus and not a card, or a press of Space to send the next wave would pick one.
-    sheet.current?.focus({ preventScroll: true });
-    const t = theirs ? 0 : window.setTimeout(() => setReady(true), DEAF_MS);
-    const onDown = () => (fair.current = live.current.ready);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      fair.current = live.current.ready;
-      const cards = [...(sheet.current?.querySelectorAll<HTMLButtonElement>(".boon") ?? [])];
-      const n = Number(e.key);
-      if (live.current.ready && n >= 1 && n <= live.current.offer.length) live.current.onPick(live.current.offer[n - 1]);
-      else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        const at = cards.indexOf(document.activeElement as HTMLButtonElement);
-        const step = e.key === "ArrowRight" ? 1 : -1;
-        cards[at < 0 ? (step > 0 ? 0 : cards.length - 1) : (at + step + cards.length) % cards.length]?.focus();
-        e.preventDefault();
-      }
-    };
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
+  const { ready, may } = useDeaf(sheet, { cards: ".boon", shut: theirs, onKey: (n) => n <= offer.length && onPick(offer[n - 1]) });
 
   return (
     <div className="sheet-wrap">
@@ -57,7 +24,7 @@ export function BoonSheet({ offer, wave, held, pal, theirs = false, onPick }: {
         {pal && <p className="fine">{theirs ? "It is for you both. The next one is your pick." : `It is for you both. ${pal} picks the next one.`}</p>}
         <div className={ready ? "boon-cards" : theirs ? "boon-cards deaf theirs" : "boon-cards deaf"}>
           {offer.map((id, i) => (
-            <button key={id} className="boon" aria-disabled={!ready} onClick={() => ready && fair.current && onPick(id)}>
+            <button key={id} className="boon" aria-disabled={!ready} onClick={() => may() && onPick(id)}>
               <span className="boon-key" aria-hidden="true">{i + 1}</span>
               <BoonPicture id={id} size={92} />
               <strong>{BOONS[id].name}</strong>

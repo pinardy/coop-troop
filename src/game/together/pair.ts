@@ -10,6 +10,7 @@ import { placeFromBelt } from "../nights/belt";
 import { sendDog } from "../nights/dog";
 import { takeBoon } from "../nights/boons";
 import { barGate } from "../nights/gate";
+import { strike, type BargainId } from "../nights/pedlar";
 import { gild } from "../nights/golden";
 import { sally } from "../nights/siege";
 import { placeTool, turnFence } from "../nights/tools";
@@ -44,6 +45,7 @@ export type Act =
   | { k: "dog"; row: number }
   | { k: "bar" }
   | { k: "boon"; id: BoonId }
+  | { k: "bargain"; id: BargainId | null }
   | { k: "give"; n: number }
   | { k: "wave"; n: number }
   | { k: "clear"; all: boolean }
@@ -103,6 +105,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "dog": return sendDog(g, a.row);
       case "bar": return barGate(g);
       case "boon": return takeBoon(g, a.id);
+      case "bargain": return strike(g, a.id);
       case "give": return give(g, a.n);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);

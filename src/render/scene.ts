@@ -47,6 +47,7 @@ import { idlePose, poseOf } from "./figures/pose";
 import { drawReach, reachOf, type Reached } from "./yard/reach";
 import { drawBoosted, markPairs } from "./yard/pairs";
 import { boostsOn } from "../game/birds/neighbours";
+import { drawCaller } from "./yard/pedlar";
 import { drawPopcorn } from "./yard/popcorn";
 import { drawAimLane, drawAimUnder, drawCarried } from "./yard/aims";
 import { LampFog } from "./yard/lampfog";
@@ -388,6 +389,7 @@ export class Stage {
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
     if (ui.focus) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
 
+    drawCaller(ctx, g, l);
     for (const d of g.drops) this.drop(ctx, l, d, g.tick);
     if (g.level.storm) drawRain(ctx, l, this.clock);
     if (isCold(g.level)) {
