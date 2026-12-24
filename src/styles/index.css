@@ -8,7 +8,8 @@
   src: url("../assets/fredoka-latin-wght.woff2") format("woff2");
 }
 
-/* One look, day or night: the yard has its own weather. Everything inside the stage is sized in em, and the stage sets the em from its own size. */
+/* One look, day or night: the yard has its own weather. Everything inside the stage is sized in em, and the stage sets the em from its own size.
+   It sets the smallest that any words may be as well, which every size in em is held to (see vite.config.ts). */
 :root {
   color-scheme: dark;
   --table: #5a3421;
@@ -180,6 +181,11 @@ button:disabled {
 :focus-visible {
   outline: 3px solid var(--cream);
   outline-offset: 2px;
+}
+
+/* As browsers have it, but said here so that it is held to the smallest there may be. */
+small {
+  font-size: 0.83em;
 }
 
 .row {
@@ -384,6 +390,19 @@ button:disabled {
   box-shadow: none;
 }
 
+/* With larger words on a phone, the name and the places make room for the rest. */
+.stage.short.large .title-card h1 {
+  font-size: 4.1em;
+}
+
+.stage.short.large .title-places {
+  gap: 0.3em;
+}
+
+.stage.short.large .title-places button {
+  padding-inline: 0.65em;
+}
+
 /* What is wanted once in a while, out of the way of the rest. */
 .title-corner {
   position: absolute;
@@ -391,6 +410,11 @@ button:disabled {
   right: 0.6em;
   display: flex;
   gap: 0.4em;
+}
+
+.title-corner.left {
+  right: auto;
+  left: 0.6em;
 }
 
 .title-corner button {
@@ -411,8 +435,10 @@ button:disabled {
 
 .page header {
   display: flex;
+  /* The tabs go under the name where there is no room for them beside it. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.8em;
+  gap: 0.4em 0.8em;
   padding: 0.7em 1em 0.5em;
 }
 
@@ -529,7 +555,10 @@ button:disabled {
   overflow-y: auto;
   /* Both ways, because on an upright phone the stage is turned and down the page is across the screen. */
   touch-action: pan-x pan-y;
-  padding: 1.1em 1.4em 1.2em;
+  /* How far in what is on it stands, from the sides and from the foot. */
+  --side: 1.4em;
+  --foot: 1.2em;
+  padding: 1.1em var(--side) var(--foot);
   border-radius: 1.3em;
   text-align: center;
   background: var(--table);
@@ -551,6 +580,31 @@ button:disabled {
 
 .sheet .row {
   margin-top: 0.4em;
+}
+
+/* The buttons at the foot of a sheet that is too tall for the screen stay there while the rest goes by under them. */
+.sheet:not(.wide) > .row:last-of-type,
+.sheet > .bird-foot {
+  position: sticky;
+  /* What it sticks to is the inside of the sheet's padding, which it covers. */
+  bottom: calc(-1 * var(--foot));
+  z-index: 1;
+  align-self: stretch;
+  width: auto;
+  margin-inline: calc(-1 * var(--side));
+  margin-bottom: calc(-1 * var(--foot));
+  padding: 0 var(--side) var(--foot);
+  background: var(--table);
+}
+
+.sheet:not(.wide) > .row:last-of-type::before,
+.sheet > .bird-foot::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 0.5em;
+  background: linear-gradient(transparent, var(--table));
+  pointer-events: none;
 }
 
 .sheet .col {
@@ -599,7 +653,8 @@ button:disabled {
 }
 
 .many .pick-grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* Or five, where the longest name would not go in. */
+  grid-template-columns: repeat(auto-fill, minmax(max(4em, (100% - 2em) / 6), 1fr));
 }
 
 .brief-main,
@@ -633,7 +688,7 @@ button:disabled {
 }
 
 @supports (animation-timeline: scroll()) {
-  .sheet.brief.wide .brief-main {
+  .sheet.brief.wide :is(.brief-main, .brief-pick) {
     mask-image: linear-gradient(to top, transparent, #000 var(--more));
     animation: more-below linear both;
     animation-timeline: scroll(self);
@@ -648,6 +703,15 @@ button:disabled {
 .sheet.brief.wide .brief-go {
   grid-column: 1 / -1;
   margin-top: 0.1em;
+}
+
+/* With larger words on a phone they are only just all on one line. */
+.stage.short.large .brief-go {
+  gap: 0.35em;
+}
+
+.stage.short.large .brief-go > button {
+  padding-inline: 0.85em;
 }
 
 .coming {

@@ -1,23 +1,26 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { buzz, hasBuzz, setBuzz } from "../../audio/buzz";
 import { setMusicOn, setMusicVolume } from "../../audio/music";
 import { setShake } from "../../render/scene";
 import { play, setMuted, setSfxVolume } from "../../audio/sounds";
 import { Icon, type IconName } from "../common/Icon";
 import type { Save } from "../save/save";
-import { useStage } from "../common/stage";
+import { FullButton } from "../common/FullButton";
+import { coarse, useStage } from "../common/stage";
 import "../../styles/settings.css";
 
 // The settings, on a sheet that goes over the title or over a paused night.
 
-export type Setting = Pick<Save, "sfx" | "music" | "sfxVol" | "musicVol" | "auto" | "slow" | "shake">;
+export type Setting = Pick<Save, "sfx" | "music" | "sfxVol" | "musicVol" | "auto" | "slow" | "shake" | "buzz" | "large">;
 
-/** Makes the settings so, for the sounds and for the yard. Ears hear loudness by ratio, so the halfway mark is a quarter of the power. */
+/** Makes the settings so, for the sounds, the yard and the hand. The size of the words is up to the stage. Ears hear loudness by ratio, so the halfway mark is a quarter of the power. */
 export function applySettings(s: Setting) {
   setMuted(!s.sfx);
   setSfxVolume(s.sfxVol * s.sfxVol);
   setMusicOn(s.music);
   setMusicVolume(s.musicVol * s.musicVol);
   setShake(s.shake);
+  setBuzz(s.buzz);
 }
 
 /** A slider from 0 to 10. The browser's own does not follow a finger on a stage that is turned a quarter. */
@@ -117,7 +120,10 @@ export function Settings({ save, pair = false, onChange, onInstall, onBack, chil
   };
   /** All the way down is off, and the volume it had is kept for when it is turned on again. */
   const volume = (on: "sfx" | "music", vol: "sfxVol" | "musicVol") => (n: number) => set(n ? { [on]: true, [vol]: n / 10 } : { [on]: false }, on === "music");
-  const flip = (k: "sfx" | "music" | "auto" | "slow" | "shake") => () => set({ [k]: !save[k] });
+  const flip = (k: "sfx" | "music" | "auto" | "slow" | "shake" | "buzz" | "large") => () => {
+    set({ [k]: !save[k] });
+    if (k === "buzz") buzz();
+  };
 
   return (
     <div className="sheet-wrap settings-wrap">
@@ -131,15 +137,20 @@ export function Settings({ save, pair = false, onChange, onInstall, onBack, chil
             <Slider name="Music volume" value={save.music ? Math.round(save.musicVol * 10) : 0} onSet={volume("music", "musicVol")} />
           </section>
           <section>
+            {pair && <p className="fine">With two playing, you pick the corn up yourselves and the yard keeps one speed for both.</p>}
             {!pair && <Switch name="Corn picks itself up" icon="corn" line="No need to tap it. Popcorn still wants a tap." on={save.auto} onFlip={flip("auto")} />}
             {!pair && <Switch name="Slow while placing" icon="slow" line="Half speed with a card in hand." on={save.slow} onFlip={flip("slow")} />}
+          </section>
+          <section>
+            <Switch name="Larger text" icon="letters" line="In the menus and on the sheets." on={save.large} onFlip={flip("large")} />
             <Switch name="Screen shake" icon="shake" line="When something big goes off." on={save.shake} onFlip={flip("shake")} />
-            {pair && <p className="fine">With two playing, you pick the corn up yourselves and the yard keeps one speed for both.</p>}
+            {coarse() && hasBuzz() && <Switch name="Buzz" icon="buzz" line="When a bale goes." on={save.buzz} onFlip={flip("buzz")} />}
           </section>
         </div>
         {children && <div className="settings-more">{children}</div>}
         <div className="row">
           {onInstall && <button className="ghost" onClick={onInstall}><Icon name="install" />Install the game</button>}
+          <FullButton className="ghost" />
           <button onClick={onBack} autoFocus><Icon name="done" />Done</button>
         </div>
       </div>

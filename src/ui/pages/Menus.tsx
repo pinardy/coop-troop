@@ -8,6 +8,7 @@ import {
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
+import { FullButton } from "../common/FullButton";
 import { useEscape } from "../common/hooks";
 import { Icon, type IconName } from "../common/Icon";
 import { Page } from "../common/Page";
@@ -116,6 +117,7 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
           </div>
           <div className={group ? "row title-places" : "row title-places shut"} id="title-places" role="group" aria-label={group ? groups[group].name : undefined}>{group && groups[group].places}</div>
         </div>
+        <div className="title-corner left"><FullButton /></div>
         <div className="title-corner">
           <button onClick={() => onOpen("how")}><Icon name="how" />How to play</button>
           <button onClick={onSettings} ref={gear}><Icon name="settings" />Settings</button>

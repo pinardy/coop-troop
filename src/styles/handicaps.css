@@ -2,7 +2,7 @@
 .handicap-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45em;
+  gap: 0.35em;
   width: 100%;
 }
 
@@ -10,7 +10,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.1em;
-  padding: 0.4em 0.75em 0.45em;
+  padding: 0.3em 0.75em 0.35em;
   border-radius: 0.7em;
   text-align: left;
   line-height: 1.2;

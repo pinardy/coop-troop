@@ -303,7 +303,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   bale: (_, { l, P, y, jolt }) => {
     P.dust(l.fx - 50, y, STRAW, 8);
     jolt(5);
-    return "wallop";
+    return "bale";
   },
   wave: (e, { g, say }) => {
     if (g.rush) say(`${ROUNDS[e.n - 1].name}!`);

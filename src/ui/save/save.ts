@@ -53,6 +53,10 @@ export interface Save {
   musicVol: number;
   /** The yard shakes when something big goes off. */
   shake: boolean;
+  /** The phone buzzes when a bale goes. */
+  buzz: boolean;
+  /** The words in the menus and on the sheets are larger. */
+  large: boolean;
   /** Corn picks itself up. */
   auto: boolean;
   fast: boolean;
@@ -168,6 +172,8 @@ export function readSave(from?: unknown): Save {
     sfxVol: volume(o.sfxVol),
     musicVol: volume(o.musicVol),
     shake: typeof o.shake === "boolean" ? o.shake : !calm(),
+    buzz: typeof o.buzz === "boolean" ? o.buzz : !calm(),
+    large: o.large === true,
     auto: o.auto === true,
     fast: o.fast === true,
     slow: o.slow !== false,

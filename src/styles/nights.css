@@ -137,7 +137,7 @@
   grid-template-rows: auto auto;
   column-gap: 0.7em;
   min-height: 3.6em;
-  padding: 0.35em 0.8em;
+  padding: 0.25em 0.8em;
   background: linear-gradient(90deg, var(--straw), #f2a877);
 }
 
@@ -169,9 +169,6 @@
 
 .night-special .night-foot span {
   display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .night-special.market {

@@ -323,7 +323,7 @@ export default function App({ first }: { first: Save }) {
       }
     }
   };
-  return <Viewport>{body()}</Viewport>;
+  return <Viewport large={save.large}>{body()}</Viewport>;
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */

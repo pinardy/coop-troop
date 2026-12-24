@@ -58,6 +58,18 @@ describe("the settings in a save", () => {
     expect(readSave({}).shake).toBe(false);
     expect(readSave({ shake: true }).shake).toBe(true);
   });
+
+  it("have the buzz on and the words as they are in a save from before there was either", () => {
+    expect(readSave({ stars: { 1: 3 }, shake: false })).toMatchObject({ buzz: true, large: false });
+    expect(readSave({ buzz: false, large: true })).toMatchObject({ buzz: false, large: true });
+    for (const bad of [0, 1, "yes", null, {}]) expect(readSave({ buzz: bad, large: bad })).toMatchObject({ buzz: true, large: false });
+  });
+
+  it("start without the buzz where less movement is asked for, until the player says otherwise", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    expect(readSave({}).buzz).toBe(false);
+    expect(readSave({ buzz: true }).buzz).toBe(true);
+  });
 });
 
 describe("what a night leaves behind", () => {
