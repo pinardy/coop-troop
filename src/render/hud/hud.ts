@@ -377,6 +377,7 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
+const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", boreas: "#a9c6dc" };
 /** A boss gets a bar of its own, opposite the night's. */
 function bossBar(ctx: Ctx, g: Game, l: Layout) {
   const boss = g.raiders.find((r) => isBoss(r.kind));
@@ -384,7 +385,7 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
   const m = l.meter;
   const w = 300;
   fillRound(ctx, l.fx - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
-  fillRound(ctx, l.fx, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, boss.kind === "reynard" ? "#c9582c" : "#7a4f2e");
+  fillRound(ctx, l.fx, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, BOSS_BAR[boss.kind] ?? "#7a4f2e");
   text(ctx, RAIDERS[boss.kind].name, l.fx + w + 16, m.y + m.h - 1, 18, CREAM, "left", 600, 2);
 }
 

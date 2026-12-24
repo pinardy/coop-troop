@@ -14,6 +14,7 @@ import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { inBarrow, rolling } from "../game/nights/barrow";
 import { bendAt, bendOf } from "../game/nights/crossing";
 import { HEDGEHOG, isMending } from "../game/raiders/tricks";
+import { BOREAS, isHidden } from "../game/raiders/winter";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
 import { drawChicken, flashPalette } from "./figures/chicken";
 import { wornBy } from "./figures/hats";
@@ -92,7 +93,7 @@ const YES = "rgba(255,246,227,0.38)";
 const NO = "rgba(181,57,44,0.38)";
 const SOIL = "#7a5233";
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
-const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf"]);
+const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush"]);
 const GOLD = "#ffd24a";
 
 interface Gone {
@@ -111,7 +112,7 @@ interface Flyer {
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves";
+  | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -129,6 +130,8 @@ export class Stage {
   private after = 0;
   /** How far down the screen each raider is drawn, so one that changes lane walks across rather than jumping. */
   private ys = new Map<number, number>();
+  /** Stoats nobody could see a tick ago, so that the moment one is spotted is noticed. */
+  private unseen = new Set<number>();
   /** Bosses that have had their name called out. */
   private named = new Set<RaiderId>();
   /** Made the first time it is wanted: the yard in the editor, which is new for every picture, never has one. */
@@ -171,6 +174,7 @@ export class Stage {
       P.dust(l.fx + r.x * CELL + 90, standY(l, r.row), SOIL, 5);
       cues.push("dirt");
     }
+    for (const r of g.raiders) this.winter(g, l, r, cues);
     for (const r of g.raiders) if (isMending(r) && (g.tick + r.id * 7) % 16 === 0) P.mending(l.fx + r.x * CELL + 60, standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - 26, 1);
     if (g.barrow && rolling(g) && g.tick % 5 === 0) P.dust(standX(l, g.barrow.col), l.fy + g.barrow.at * CELL + 86, CREAM_DEEP, 2);
     for (const e of g.events) {
@@ -420,7 +424,22 @@ export class Stage {
           // Whoever was in it, out all ways at once.
           P.ring(x + 40, y - 30, 40, CREAM_DEEP);
           if (e.kind === "coat") P.shards(x + 40, y - 50, [STRAW, STRAW_DEEP], 8);
-          cues.push(e.kind === "coat" ? "flap" : "squeak");
+          if (e.kind === "sledge") P.shards(x + 50, y - 30, [BARN, "#8a5a34", CREAM], 12, 4);
+          cues.push(e.kind === "coat" ? "flap" : e.kind === "sledge" ? "crack" : "squeak");
+          if (e.kind === "sledge") cues.push("yip");
+          break;
+        case "howl":
+          for (let i = 0; i < (e.short ? 2 : 5); i++) P.ring(x + 40, y - 120, (e.short ? 50 : 90) + i * 62, i % 2 ? "#cfe4f2" : CREAM, 2, 28 + i * 6);
+          for (const r of g.raiders) if (r.keen) P.stars(l.fx + r.x * CELL + 30, standY(l, r.row) - 40, "#bfe3f5", 3);
+          this.announce("boreas");
+          if (e.short) P.word(x + 40, y - 150, "Cut short!", STRAW, 24);
+          else this.jolt(6);
+          cues.push(e.short ? "growl" : "howl");
+          break;
+        case "hush":
+          P.word(x + 40, y - 150, "Spoilt!", STRAW, 26);
+          P.stars(x + 40, y - 110, STRAW, 5);
+          cues.push("dizzy");
           break;
         case "leaves":
           P.ring(x + 40, y - 30, HEDGEHOG.reach * CELL, "#cfe08a", 0, 26);
@@ -438,6 +457,25 @@ export class Stage {
       }
     }
     return cues;
+  }
+
+  /** What the winter raiders do that is no event of the yard's: a stoat is spotted, a sledge gets up speed, and Boreas starts to put his head back. */
+  private winter(g: Game, l: Layout, r: Raider, cues: Cue[]) {
+    const x = l.fx + r.x * CELL;
+    const y = standY(l, r.row) + bendOf(g.level.terrain, r) * CELL;
+    if (isHidden(g, r)) this.unseen.add(r.id);
+    else if (this.unseen.delete(r.id) && r.hp > 0) {
+      this.particles.word(x + 40, y - 56, "!", STRAW, 34);
+      cues.push("spotted");
+    }
+    if (r.kind === "sledge" && !r.eating && r.push <= 0 && r.daze <= 0) {
+      if (r.shift === 1) cues.push("runners");
+      if (r.shift === 0 && g.tick % 7 === 0) this.particles.dust(x + 118, y, g.level.cold ? "#f4f9fd" : CREAM_DEEP, 2);
+    }
+    if (r.kind === "boreas" && r.windup === 1) {
+      this.particles.dust(x + 60, y, g.level.cold ? "#f4f9fd" : CREAM_DEEP, 6);
+      cues.push("growl");
+    }
   }
 
   /** Moves the bits that are only for show. Call once per tick; `running` is whether the yard itself moved. */
@@ -769,6 +807,33 @@ export class Stage {
     ctx.globalAlpha = 1;
   }
 
+  /** A line of footprints in the snow, which is how to find who made them. They stay where they were put while it goes on. */
+  private prints(ctx: Ctx, from: number, y: number, r: Raider) {
+    const gap = 19;
+    const walked = ((COLS + 1 - r.x) * CELL) % gap;
+    for (let i = 0; i < 9; i++) {
+      const x = from + i * gap - gap + walked;
+      if (x < from) continue;
+      const side = Math.floor(((COLS + 1 - r.x) * CELL) / gap) - i;
+      ctx.globalAlpha = 0.75 * (1 - i / 9);
+      for (const dx of [0, 7]) oval(ctx, x + dx, y + (side % 2 ? 1 : -5), 3.1, 2, "#7f97ad");
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** The wind a howl has put behind a raider. */
+  private streaks(ctx: Ctx, x: number, y: number, tick: number) {
+    ctx.strokeStyle = "rgba(120,175,210,0.85)";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const u = ((tick * 2.4 + i * 17) % 40) / 40;
+      ctx.moveTo(x + u * 22, y - 14 + i * 15);
+      ctx.lineTo(x + u * 22 + 24 * (1 - u) + 6, y - 14 + i * 15);
+    }
+    ctx.stroke();
+  }
+
   private raider(ctx: Ctx, g: Game, l: Layout, r: Raider, tick: number) {
     const def = RAIDERS[r.kind];
     const x = l.fx + r.x * CELL;
@@ -784,7 +849,10 @@ export class Stage {
     const sly = r.kind === "reynard";
     const plan = sly && r.windup > 0 ? scheme(g, r) : null;
     const look = plan && "row" in plan ? (plan.row < r.row ? -1 : 1) : 0;
-    if (!r.under && !wet) oval(ctx, mid, y + 1, len * 0.4, 7, "rgba(20,8,2,0.22)");
+    const hidden = isHidden(g, r);
+    if (r.kind === "stoat" && g.level.cold && !wet) this.prints(ctx, x + len * 0.8, y, r);
+    if (!r.under && !wet) oval(ctx, mid, y + 1, len * 0.4, 7, `rgba(20,8,2,${hidden ? 0.07 : 0.22})`);
+    if (r.keen) this.streaks(ctx, x + len + 6, y - raiderHeight(r.kind) * 0.55, tick + r.id * 7);
     ctx.save();
     if (wet) {
       // Wading: legs under the water, a ring round the body.
@@ -800,9 +868,9 @@ export class Stage {
       // Late in the endless night a bucket starts out thicker than a whole one, and is drawn whole until it is worn down to that.
       bucket: def.armor ? Math.min(1, r.armor / def.armor) : 0,
       tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
-      windup: r.windup / (sly ? REYNARD.crouch : BRUIN.swat),
+      windup: r.windup / (sly ? REYNARD.crouch : r.kind === "boreas" ? BOREAS.windup : BRUIN.swat),
       dash: sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze)),
-      look, whole: r.kind === "newt" ? r.hp / r.maxHp : 1, leaf: r.kind === "hedgehog" && r.shift < HZ && !r.daze,
+      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: r.kind === "hedgehog" && r.shift < HZ && !r.daze,
     });
     ctx.restore();
     if (wet) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
@@ -815,6 +883,6 @@ export class Stage {
     }
     if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
     // While a newt grows back the bar is green, and going the wrong way.
-    if (["badger", "wolf", "coat", "newt"].includes(r.kind) && r.hp < r.maxHp) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
+    if (["badger", "wolf", "coat", "newt", "sledge"].includes(r.kind) && r.hp < r.maxHp) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
   }
 }

@@ -8,6 +8,7 @@ import { inBarrow, rolling } from "../nights/barrow";
 import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../nights/levels";
 import { isStill } from "../puzzles/stand";
 import { RAIDERS } from "../raiders/raiders";
+import { isHidden } from "../raiders/winter";
 import { RALLY_TICKS } from "./grow";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
@@ -78,8 +79,8 @@ function marks(g: Game, b: Bird): Raider[] {
     case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < ON_GRASS);
     case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < ON_GRASS);
     // Out of the fog, or he would be throwing at nothing he could see.
-    case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
-    default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col));
+    case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
+    default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r));
   }
 }
 

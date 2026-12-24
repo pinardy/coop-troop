@@ -57,8 +57,11 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   rat: [["Quick, and two eggs see it off."]],
   hedgehog: [["Patches up every raider near it, but not itself."], ["Ziggy's quills go through to it.", "ziggy"], ["Duke's boots land on it.", "duke"], ["Dizzy from Rusty's crow, it can do nothing.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See off whoever is in front, and it is next."]],
   newt: [["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."]],
+  stoat: [["Hard to see on snow until it is close, or hit."], ["Dot's lantern shows it up.", "dot"], ["A Tom out in front spots it for the lane.", "tom"], ["A chicken out in front spots it for the lane."]],
+  sledge: [["Quick once it is going. Three foxes fall off it."], ["A Pepper gets it and all three.", "pepper"], ["So does a Shelly it runs on to.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."]],
   reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
+  boreas: [["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"], ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."]],
 };
 
 /** One or two lines on what to do about a raider, as it is just now, with the cards there are. */

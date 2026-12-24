@@ -132,6 +132,12 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
   if (who === "reynard") return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";
+  if (who === "boreas") {
+    if (has("rusty")) return "Boreas stops before he howls. Rusty's crow in that moment spoils it, so keep his power for it.";
+    return has("tom") ? "Boreas stops before he howls. A Tom right in front of him cuts it short, and nobody comes when he calls." : "Boreas stops before he howls. Hit him hard enough while his head goes back and nothing comes of it.";
+  }
+  if (who === "stoat" && g.level.cold) return has("dot") ? "Nobody can throw at a stoat she cannot see. Dot's lantern shows it up all down her lane." : "Nobody can throw at a stoat she cannot see. A chicken well out in front spots it for the rest of the lane.";
+  if (who === "sledge") return `The first chicken in the way stops a sledge dead. ${has("tom") ? "Stand a Tom well out in front, where the rest can throw at it." : "Keep one well out in front, where the rest can throw at it."}`;
   if (who === "newt") return `A great newt mends as soon as it is let alone. ${has("pepper") ? "A Pepper gets it in one, and" : "Any"} two throwers in a lane keep it from it.`;
   if (g.raiders.some((r) => r.kind === "hedgehog" && r.hp > 0)) return `There was a hedgehog about, patching up the rest. ${has("ziggy") ? "Ziggy's quills go through to it." : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next."}`;
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;

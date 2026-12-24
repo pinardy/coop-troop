@@ -4,6 +4,7 @@ import { COLS, ROWS, isPond, sec, toughness } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { NEWT } from "../raiders/tricks";
+import { BOREAS, SLEDGE, STOAT, hush } from "../raiders/winter";
 import { next } from "./rng";
 import { cobValue, hpOf } from "./stats";
 
@@ -99,6 +100,10 @@ export function dropCorn(g: Game, x: number, y: number, restY: number, vx: numbe
 
 // ---- Raiders ----
 
+/** Ticks before a raider first does whatever it is that `shift` is counting to. */
+const firstShift = (kind: RaiderId) =>
+  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas"].includes(kind) ? 0 : BRUIN.shiftEvery);
+
 /** A raider as it comes out of the hedge. */
 export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Raider {
   const def = RAIDERS[kind];
@@ -107,7 +112,7 @@ export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Rai
     slow: 0, thick: 0, knock: 0, gold: false, biteCd: sec(def.biteEvery), eating: false,
     flying: kind === "hawk" || kind === "magpie", landAt: null, hurt: 0, push: 0, daze: 0, heard: 0, stride: next(g) * 6,
     under: kind === "mole", fleeing: false, loot: 0, fled: false,
-    roar: sec(BRUIN.roarEvery * 0.6), shift: sec(kind === "reynard" ? REYNARD.first : kind === "newt" || kind === "hedgehog" ? 0 : BRUIN.shiftEvery), windup: 0,
+    roar: sec(kind === "boreas" ? BOREAS.first : BRUIN.roarEvery * 0.6), shift: firstShift(kind), windup: 0,
   };
 }
 
@@ -127,6 +132,7 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
   r.hurt = 8;
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
+  if (r.kind === "stoat") r.shift = sec(STOAT.seen);
   if (r.armor > 0 && !through) {
     r.armor -= dmg;
     if (r.armor <= 0) {
@@ -159,4 +165,5 @@ export function wake(g: Game, r: Raider, push: number, daze: number, give = RAID
   r.daze = Math.max(r.daze, sec(daze * give));
   if (r.under) surface(g, r);
   if (r.flying) land(g, r);
+  hush(g, r);
 }

@@ -16,6 +16,7 @@ import { follow } from "../nights/crossing";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
 import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
+import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
@@ -222,12 +223,12 @@ export const lullLeft = (g: Game) => (g.wave === 0 ? Math.max(0, g.level.lull - 
 /** How much of its pace is left to a raider with honey on its feet. */
 const paceOf = (r: Raider) => (r.slow > 0 ? 1 - (r.thick > 0 ? THICK : STICKY) * RAIDERS[r.kind].give : 1);
 
-/** The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, and not lost in the fog. */
+/** The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, and not lost in the fog or against the snow. */
 function target(g: Game, row: number, col: number): Raider | null {
   const far = seesTo(g, row, col);
   let best: Raider | null = null;
   for (const r of g.raiders) {
-    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + 0.15 || r.x > far) continue;
+    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + 0.15 || r.x > far || isHidden(g, r)) continue;
     if (!best || r.x < best.x) best = r;
   }
   return best;
@@ -324,7 +325,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   if (kind === "boot") {
     const from = b.col + 0.6;
     // Thrown at where the raider will be, if it keeps walking.
-    const lead = aim.eating || aim.push > 0 ? 0 : RAIDERS[aim.kind].speed * paceOf(aim) * (g.level.haste ?? 1) * (BOOT_TICKS / HZ);
+    const lead = aim.eating || aim.push > 0 ? 0 : RAIDERS[aim.kind].speed * paceOf(aim) * quickness(g, aim) * (g.level.haste ?? 1) * (BOOT_TICKS / HZ);
     const to = Math.max(b.col + 0.9, aim.x - lead - 0.15);
     loose(g, b, dmg, b.row, { x: from, lob: { from, to, t: 0, dur: BOOT_TICKS }, reach: BOOT_REACH + mods.reach });
     return;
@@ -624,7 +625,8 @@ function raiders(g: Game) {
   for (const r of all) {
     if (r.hurt > 0) r.hurt--;
     if (r.kind === "newt") newt(r);
-    const stuck = paceOf(r) * (g.level.haste ?? 1);
+    winterStep(r);
+    const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
     if (r.knock > 0) r.knock--;
@@ -653,6 +655,7 @@ function raiders(g: Game) {
     if (r.kind === "bruin") bruin(g, r);
     if (r.kind === "hedgehog") hedgehog(g, r);
     if (r.kind === "reynard" && reynard(g, r)) continue;
+    if (r.kind === "boreas" && boreas(g, r)) continue;
     if (r.flying) fly(g, r, stuck);
     else walk(g, r, stuck);
     arrive(g, r);
@@ -730,6 +733,7 @@ function sweep(g: Game) {
     if (r.loot > 0) dropCorn(g, Math.max(0.3, Math.min(COLS - 0.3, r.x + 0.3)), r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ);
     g.events.push({ type: "raiderDown", row: r.row, x: r.x, kind: r.kind, flying: r.flying });
     spill(g, r);
+    tumble(g, r);
   }
 }
 
