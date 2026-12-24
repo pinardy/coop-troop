@@ -67,11 +67,13 @@ describe("golden cobs", () => {
       expect(GOLDEN_LINE[kind], kind).toBeTruthy();
       const tried = (gold: boolean) => {
         const g = yard({ terrain: { fog: 6 } });
-        const b = put(g, kind, 2, 2);
+        // Olive's goes to whoever has got past her.
+        const col = kind === "olive" ? 8 : 2;
+        const b = put(g, kind, 2, col);
         b.hp = 20;
         const foes = [0, 1, 2, 3, 4].map((row) => raider(g, "badger", row, 6.5));
         g.gold = 1;
-        if (gold) expect(gild(g, 2, 2), kind).toBe(true);
+        if (gold) expect(gild(g, 2, col), kind).toBe(true);
         run(g, 5);
         return { hurt: foes.reduce((n, r) => n + 800 - Math.max(0, r.hp), 0), back: foes.reduce((n, r) => n + r.x, 0), corn: g.drops.length, birds: g.birds.length, hp: b.hp, gold: g.gold };
       };

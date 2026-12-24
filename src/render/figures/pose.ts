@@ -4,6 +4,7 @@ import { PEPPER_FUSE } from "../../game/core/engine";
 import { SHELLY_DIG } from "../../game/core/numbers";
 import { HZ } from "../../game/core/grid";
 import { REST, RIGS, type Pose } from "./chicken";
+import { lively } from "../yard/snow";
 
 // There are no sprite sheets. Every frame, what a bird is doing is turned into a pose for
 // Pecking Order's rig: a handful of offsets for the body, head, wing and feet.
@@ -55,6 +56,20 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Re
     return { ...base, rot: -0.3 * k, bx: -3 * k, hx: -4 * k, hrot: -0.3 * k, wing: 0.9 * k, beak: 0.7, eye: "hurt" };
   }
   switch (b.kind) {
+    case "olive":
+      if (b.act < 20) {
+        // Back over her shoulder, without looking: the wing goes up past her head and lets go behind her.
+        const k = 1 - b.act / 20;
+        return { ...base, rot: -0.16 * k, hx: 2 + 2 * k, hrot: -0.12 * k, wing: -0.2 + 2.7 * k, wingExt: 1.25, eye: "happy" };
+      }
+      return base;
+    case "fidget":
+      if (b.act >= 16 && lively() && (tick + b.id * 37) % 170 < 44) {
+        // Cannot keep still: up on one foot, and then the other.
+        const ph = tick * 0.45;
+        return { ...base, by: base.by + Math.abs(Math.sin(ph)) * 2, f1y: Math.max(0, Math.sin(ph)) * 8, f2y: Math.max(0, -Math.sin(ph)) * 8 };
+      }
+      return b.act < 16 ? thrown(b, base) : base;
     case "goldie":
       if (b.act < 34) {
         // Scratching: a hop, wings out, pleased with herself.
@@ -114,11 +129,21 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Re
       }
       return base;
     default:
-      if (b.act < 16) {
-        // The throw: the head whips forward.
-        const k = 1 - b.act / 16;
-        return { ...base, rot: 0.25 * k, hx: 2 + 10 * k, hy: k, beak: k, wing: -0.9, wingExt: 1.15, eye: "angry" };
-      }
-      return base;
+      return b.act < 16 ? thrown(b, base) : base;
   }
+}
+
+/** The throw: the head whips forward. */
+function thrown(b: Bird, base: Readonly<Pose>): Pose {
+  const k = 1 - b.act / 16;
+  return { ...base, rot: 0.25 * k, hx: 2 + 10 * k, hy: k, beak: k, wing: -0.9, wingExt: 1.15, eye: "angry" };
+}
+
+/** Fidget at a trot: leaning into it, one foot after the other. `bobs` is whether she goes up and down with it. */
+export function trotPose(tick: number, bobs: boolean): Pose {
+  const ph = tick * 0.42;
+  return {
+    ...REST, rot: 0.2, hx: 6, hy: -1, by: bobs ? Math.abs(Math.sin(ph)) * 5 : 1, wing: 0.1, wingExt: 1.1, tail: -0.2, eye: "happy",
+    f1x: Math.cos(ph) * 17, f1y: Math.max(0, Math.sin(ph)) * 13, f2x: -Math.cos(ph) * 17, f2y: Math.max(0, -Math.sin(ph)) * 13,
+  };
 }

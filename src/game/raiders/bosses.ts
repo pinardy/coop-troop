@@ -1,6 +1,6 @@
 import type { Game, Raider } from "../core/types";
 import { HZ, ROWS, isWater, sec } from "../core/grid";
-import { THROWS } from "../core/numbers";
+import { throwsAhead } from "../core/numbers";
 import { isMud } from "../core/ground";
 import { spawn } from "../core/yard";
 import { REYNARD } from "./basics";
@@ -24,7 +24,7 @@ function pullUp(g: Game, r: Raider): { x: number; tom: boolean } {
 /** The lane next to his with fewer birds that throw, or null when his own is as quiet. He does not care to get wet or muddy. */
 function quieter(g: Game, r: Raider): number | null {
   if (r.x < REYNARD.slipFrom) return null;
-  const throwers = (row: number) => g.birds.filter((b) => b.row === row && THROWS[b.kind]).length;
+  const throwers = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length;
   let best: number | null = null;
   let fewest = throwers(r.row);
   for (const row of [r.row - 1, r.row + 1]) {

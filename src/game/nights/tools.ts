@@ -2,7 +2,7 @@ import type { Game, Kit, Level, Raider, Tool, ToolId } from "../core/types";
 import { isIce } from "./cold";
 import { tread, groundFor, isMud, birdAt, toolAt } from "../core/ground";
 import { COLS, HZ, ROWS, sec } from "../core/grid";
-import { THROWS } from "../core/numbers";
+import { throwsAhead } from "../core/numbers";
 import { land, isBig, isStubborn } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
 import { hasDifficulty } from "./difficulty";
@@ -96,7 +96,7 @@ export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" 
 export function wayFrom(g: Game, row: number): 1 | -1 {
   if (row <= 0) return 1;
   if (row >= ROWS - 1) return -1;
-  const throwers = (r: number) => g.birds.filter((b) => b.row === r && THROWS[b.kind]).length;
+  const throwers = (r: number) => g.birds.filter((b) => b.row === r && throwsAhead(b.kind)).length;
   return throwers(row - 1) > throwers(row + 1) ? -1 : 1;
 }
 

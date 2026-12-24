@@ -6,7 +6,7 @@ import { rebuildPrice } from "../birds/grow";
 import { ROWS, isWater } from "../core/grid";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
-import { THROWS } from "../core/numbers";
+import { THROWS, throwsAhead } from "../core/numbers";
 import { planOf } from "../raiders/rival";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
@@ -90,7 +90,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   const row = g.lostRow;
   const who = g.lostTo ?? "fox";
   const lane = laneName(row);
-  const throwing = g.birds.filter((b) => b.row === row && THROWS[b.kind]).length;
+  const throwing = g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length;
   const never = !throwing && !tally.eaten[row];
   const waiting = g.belt?.length ?? 0;
   if (g.eggs) {
@@ -112,6 +112,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   const cross = crossingIn(g.level.terrain, row);
   if (never && cross) return `Nothing in ${lane} could throw. Whoever starts in ${laneName(cross.to)} comes out there, past the crossing.`;
+  if (never && g.birds.some((b) => b.row === row && b.kind === "olive")) return `Olive throws behind her, so nothing in ${lane} could throw at what was in front. She wants a thrower with her.`;
   if (never)
     return !g.belt && g.corn >= 100
       ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.`
@@ -122,12 +123,13 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
   if (who === "mole") {
+    if (has("olive")) return "Moles come up behind the throwers. Olive throws that way, so stand her a few squares out in any lane they make for.";
     if (has("shelly")) return "Moles come up behind the throwers. A Shelly in the second square of a lane is waiting for them.";
     if (has("rusty")) return "Moles come up behind the throwers. Rusty's crow brings them up early, in front of him.";
     return "Moles come up in the second square. A thrower in the first one still gets a go at them.";
   }
   if (who === "hawk")
-    return has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
+    return has("olive") && !has("tom") ? "Hawks land behind the first chicken in a lane. If that is Olive, it is just where she throws." : has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
   if (who === "coat" || who === "rats" || who === "rat") {
     if (has("pepper")) return "Rats come out of the coat two at a time. A Pepper while it still has the coat on gets every one of them.";
     if (has("shelly")) return "Rats come out of the coat two at a time. A Shelly under the coat gets every one of them.";

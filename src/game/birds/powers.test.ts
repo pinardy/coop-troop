@@ -51,12 +51,14 @@ describe("a power", () => {
   /** What happens in six seconds with a badger in every lane, with nothing, a power or a golden cob. */
   function after(kind: FlockId, how: "" | "power" | "cob", foe: RaiderId = "badger", terrain?: Terrain) {
     const g = yard({ terrain });
-    const b = ready(g, kind);
+    // Olive's is for whoever has got past her.
+    const col = kind === "olive" ? 7 : 2;
+    const b = ready(g, kind, 2, col);
     b.hp = 20;
     const foes = [0, 1, 2, 3, 4].map((row) => raider(g, foe, row, 5.5, { hp: 1e6, armor: 0 }));
     g.gold = 1;
-    if (how === "power") expect(act(g, { k: "power", row: 2, col: 2 }), kind).toBe(true);
-    if (how === "cob") gild(g, 2, 2);
+    if (how === "power") expect(act(g, { k: "power", row: 2, col }), kind).toBe(true);
+    if (how === "cob") gild(g, 2, col);
     run(g, 6);
     return { hurt: foes.reduce((n, r) => n + 1e6 - r.hp, 0), back: foes.reduce((n, r) => n + r.x, 0), corn: g.drops.length, hp: b.hp };
   }

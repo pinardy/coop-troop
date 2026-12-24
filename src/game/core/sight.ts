@@ -31,6 +31,10 @@ export function fogAt(g: Game, row: number): number {
 export const seesTo = (g: Game, row: number, col: number, lit = false): number =>
   Math.min(THROW_TO, windOf(g) < 0 ? col + 0.5 + CARRY : THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
 
+/** Whether a bird in column `col` who throws behind her sees that far back. The wind that is against her is the one the rest have at their backs. */
+export const seesBehind = (g: Game, row: number, col: number, x: number): boolean =>
+  (windOf(g) <= 0 || x >= col + 0.5 - CARRY) && (x <= fogAt(g, row) || x >= col + 0.5 - CLOSE);
+
 /**
  * Whether Rusty should crow at the fog, with nobody in his reach. Out in front his crow carries into it, and it is
  * better kept for shoving. From further back it does not, so there he crows when someone is just inside it.

@@ -68,7 +68,7 @@ export interface Nest {
 /** What a chick may be called. A code has hers as its place here, so more may be added after these but none moved, and there is room for 48. */
 export const CHICK_NAMES: readonly string[] = [
   "Button", "Biscuit", "Pudding", "Pickle", "Crumpet", "Nutmeg", "Poppet", "Tuppence", "Conker", "Dumpling", "Barley", "Clementine", "Marmalade", "Sprout", "Teasel", "Thimble",
-  "Toffee", "Truffle", "Bobbin", "Custard", "Fidget", "Muffin", "Noodle", "Peanut", "Scone", "Tansy", "Twiglet", "Waffle", "Acorn", "Bumble", "Parsnip", "Skittle",
+  "Toffee", "Truffle", "Bobbin", "Custard", "Crumble", "Muffin", "Noodle", "Peanut", "Scone", "Tansy", "Twiglet", "Waffle", "Acorn", "Bumble", "Parsnip", "Skittle",
 ];
 export const chickName = (c: { name: number }) => CHICK_NAMES[c.name];
 /** What she is: one of her kind, and young until she is grown. */

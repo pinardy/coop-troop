@@ -38,7 +38,8 @@ export function fingerprint(g: Game): number {
     mix(g.mate?.corn ?? 0);
     mix(g.seed / 64);
     mix(g.gold);
-    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); }
+    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); if (b.legs) mix(b.legs); }
+    for (const t of g.trots ?? []) { mix(t.bird.id); mix(t.bird.row * 9 + t.bird.col); mix(t.t); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); if (r.haul) mix((r.haul.bird ?? r.haul.tool)!.id); }
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
@@ -71,6 +72,7 @@ const sound = (c: unknown): c is Cmd => {
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
     case "tool": return TOOL_ORDER.includes(o.tool as ToolId) && whole("row", "col");
     case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
+    case "trot": return whole("row", "col", "toRow", "toCol");
     case "rebuild": case "dog": return whole("row");
     case "wave": return whole("n");
     case "give": return whole("n") && (o.n as number) > 0;

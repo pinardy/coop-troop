@@ -4,7 +4,7 @@ import { BOOT_REACH, THROWS } from "../../game/core/numbers";
 import { PEPPER_REACH, RUSTY_REACH } from "../../game/core/engine";
 import { EMBER_REACH } from "../../game/nights/cold";
 import { DOLLY_REACH, MAGGIE_REACH } from "../../game/birds/helpers";
-import { fogAt, seesTo } from "../../game/core/sight";
+import { fogAt, seesBehind, seesTo } from "../../game/core/sight";
 import { modsFor } from "../../game/core/stats";
 import { CELL, type Layout } from "../layout";
 
@@ -54,6 +54,9 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
     // Where they come over from, in the lanes beside, and the square they are after.
     lane(row, col, col + 1);
     for (const r of [row - 1, row + 1]) lane(r, col + 1, mid + DOLLY_REACH + reach);
+  } else if (kind === "olive") {
+    // Back to the henhouse from where she stands, as far as she can see that way.
+    for (let c = col; c >= 0; c--) if (seesBehind(g, row, col, c + 0.5)) lane(row, c, c + 1, c === col ? 0.5 : 1);
   } else if (THROWS[kind]) {
     // Her lantern comes with her, so Dot sees all of a lane that is still dark.
     const far = seesTo(g, row, col, kind === "dot");

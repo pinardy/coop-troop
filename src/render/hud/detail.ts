@@ -2,6 +2,7 @@ import type { FlockId, Game, MarkId, Raider, RaiderId, ToolId } from "../../game
 import { BLAST, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/numbers";
 import { GOLDIE_EVERY, PEPPER_REACH } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
+import { TROT_REST } from "../../game/birds/fidget";
 import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY } from "../../game/birds/helpers";
 import { bendOf, endsIn } from "../../game/nights/crossing";
 import { laneName } from "../../game/guide/loss";
@@ -95,7 +96,7 @@ const MARKED: Record<MarkId, readonly Tip[]> = {
   ],
   quick: [["Half as fast again as the others."], ["Honey takes all of that off it.", "clover"], ["Tom holds it up.", "tom"], ["Put somebody in its way."]],
   stubborn: [["Nothing slows it, shoves it or turns it."], ["Tom still stops it.", "tom"], ["Pepper still blows it up.", "pepper"], ["One more thrower in the lane will do it."]],
-  sneaky: [["It slips into the next lane, once."], ["Have something there that throws."]],
+  sneaky: [["It slips into the next lane, once."], ["Have something there that throws."], ["Fidget can go over to meet it.", "fidget"]],
   rowdy: [["Near it, the others take a third less harm."], ["Rusty's crow shuts it up.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See it off first."]],
 };
 
@@ -128,8 +129,10 @@ const JOB: Record<FlockId, string> = {
   flo: "Whoever is worst hurt in the squares round her.",
   maggie: `Pulls a bucket off every ${MAGGIE_EVERY} seconds, in three lanes.`,
   dolly: "Raiders on foot in the lanes beside come over to her.",
+  olive: "Only at what is behind her, in her own lane.",
+  fidget: `Tap her, then a square: she trots there. Then she rests ${TROT_REST} seconds.`,
 };
-const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail" } as const;
+const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail", olive: "An olive" } as const;
 
 const secs = (s: number) => String(Math.round(s * 10) / 10);
 const gap = (s: number) => (secs(s) === "1" ? "second" : `${secs(s)} seconds`);

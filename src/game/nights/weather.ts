@@ -120,9 +120,9 @@ export const spellLeft = (g: Game) => (!g.weather?.t ? 0 : (isSpell(g) ? sec(WEA
 export const windOf = (g: Game): 1 | -1 | 0 => (g.level.weather === "wind" && isSpell(g) ? g.weather!.way : 0);
 export const isMoonlit = (g: Game) => g.level.weather === "moon" && isSpell(g);
 
-/** What the wind makes of the pace of a throw, and of its weight. */
-export const gust = (g: Game) => { const way = windOf(g); return way > 0 ? GALE.quick : way < 0 ? GALE.slow : 1; };
-export const gale = (g: Game) => (windOf(g) > 0 ? GALE.hard : 1);
+/** What the wind makes of the pace of a throw, and of its weight. `to` is 1 for one thrown out towards the hedge, and -1 for one thrown back to the henhouse. */
+export const gust = (g: Game, to: 1 | -1 = 1) => { const way = windOf(g) * to; return way > 0 ? GALE.quick : way < 0 ? GALE.slow : 1; };
+export const gale = (g: Game, to: 1 | -1 = 1) => (windOf(g) * to > 0 ? GALE.hard : 1);
 
 /** Corn that is on the grass goes with the wind. Returns "home" once it is at the henhouse, and "gone" once it is in the hedge. */
 export function rolls(g: Game, d: { x: number }): "" | "home" | "gone" {

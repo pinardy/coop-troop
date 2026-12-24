@@ -10,6 +10,7 @@ import { gild } from "../nights/golden";
 import { placeTool, turnFence } from "../nights/tools";
 import { promote, rebuild } from "../birds/grow";
 import { doPower } from "../birds/powers";
+import { trot } from "../birds/fidget";
 import { crack, send } from "../puzzles/puzzles";
 import { clearSand, letIn, pickWave, type Laid, PLENTY } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
@@ -39,7 +40,8 @@ export type Act =
   | { k: "boon"; id: BoonId }
   | { k: "give"; n: number }
   | { k: "wave"; n: number }
-  | { k: "clear"; all: boolean };
+  | { k: "clear"; all: boolean }
+  | { k: "trot"; row: number; col: number; toRow: number; toCol: number };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
 export function as<T>(g: Game, who: Who, run: () => T): T {
@@ -93,6 +95,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "give": return give(g, a.n);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);
+      case "trot": return trot(g, a.row, a.col, a.toRow, a.toCol);
       default: return false;
     }
   });

@@ -17,7 +17,8 @@ const kindly = (g: Game, kind: FlockId) => (g.tally.did[kind] ??= { ...noDoings(
 export function credit(g: Game, by: Doer | undefined, what: keyof Doings, n = 1) {
   if (!by || !(n > 0)) return;
   kindly(g, by.kind)[what] += n;
-  const b = g.birds.find((o) => o.id === by.id);
+  // A Fidget on her way somewhere still has eggs in the air.
+  const b = g.birds.find((o) => o.id === by.id) ?? g.trots?.find((t) => t.bird.id === by.id)?.bird;
   if (b) b.did[what] += n;
 }
 
@@ -61,6 +62,7 @@ function helpWords(g: Game, kind: FlockId, n: number): string {
     case "flo": return `mended ${count(n)}`;
     case "maggie": return some(n, "bucket pulled off", "buckets pulled off");
     case "dolly": return `drew ${count(n)} over`;
+    case "fidget": return some(n, "trot", "trots");
     default: return "";
   }
 }

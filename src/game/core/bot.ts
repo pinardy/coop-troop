@@ -10,6 +10,7 @@ import { dogReady, quarry, sendDog } from "../nights/dog";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
+import { trot, whyNotGo, whyNotStop } from "../birds/fidget";
 import { costOf, modsFor, withNeighbours } from "./stats";
 import { COLS, HZ, ROWS, isWater } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
@@ -19,7 +20,7 @@ import { THROWS } from "./numbers";
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
 // use it to check that every night can be held with the birds a player has by then.
 
-const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8 };
+const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8, fidget: 11 };
 
 /** Whether Dot's light is wanted: there is fog, or tall corn, or there are stoats to be lost against the snow. */
 const wantsLight = (level: Level) => level.terrain?.fog !== undefined || !!level.terrain?.stalks || (!!level.cold && !!level.pool.stoat);
@@ -43,7 +44,8 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
   // Whoever came later fills what places the twelve leave.
   if (level.pool.bucket) order.push("maggie");
-  order.push("dolly", "flo", "maggie");
+  if (level.pool.mole || level.pool.hawk) order.push("olive");
+  order.push("dolly", "flo", "maggie", "fidget");
   const out: FlockId[] = [];
   for (const k of order) if (has(k) && !out.includes(k) && out.length < most) out.push(k);
   return out;
@@ -144,11 +146,11 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   /** What throws in this lane: on water, only Puddles can. */
   const basic = (row: number): FlockId => {
     if (isWater(g.level, row)) return "puddles";
-    return (["henrietta", "puddles"] as const).find((k) => flock.includes(k)) ?? "pip";
+    return (["henrietta", "puddles", "fidget"] as const).find((k) => flock.includes(k)) ?? "pip";
   };
   /** Puts Rusty where his crow covers most: the second and fourth lanes, a few squares out. */
   const rustyOut = () => [1, 3].some((row) => !count("rusty", row) && place(g, "rusty", row, spot(g, "rusty", row, 3, 5)));
-  const plain = (["henrietta", "puddles", "pip"] as const).some((k) => flock.includes(k));
+  const plain = (["henrietta", "puddles", "pip", "fidget"] as const).some((k) => flock.includes(k));
 
   // With something to throw in every lane and the yard quiet, send for the next wave and take the corn.
   const gap = waveGap(g) * HZ;
@@ -172,6 +174,16 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (!r.under || r.x < 4.2 || !can("shelly") || !free(g, "shelly", r.row, 1)) continue;
     if (place(g, "shelly", r.row, 1)) return;
   }
+
+  // Or somebody out in front of where it will come up, or of where a hawk will land, who throws behind her.
+  if (can("olive")) for (const r of g.raiders) {
+    // A Tom or two good throwers see to a hawk without her.
+    const passes = r.under || (r.kind === "hawk" && r.flying && power(r.row) < 28 && !count("tom", r.row));
+    if (!passes || r.x < 4 || count("olive", r.row)) continue;
+    const col = spot(g, "olive", r.row, 5, 3);
+    if (col >= 0 && place(g, "olive", r.row, col)) return;
+  }
+  for (const b of g.birds) if (b.kind === "fidget" && !whyNotGo(g, b) && fidgetBot(g, b, deals)) return;
 
   if (g.barrow && !opts.still && barrowBot(g, capped ? [] : flock, deals)) return;
 
@@ -244,7 +256,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (power(row) >= 28 && count("clover", row) === 0) pick.push("clover");
     if (power(row) >= 28 && count("duke", row) === 0) pick.push("duke");
     pick.push("pip");
-    if (power(row) < 28 || !flock.includes("pip")) pick.push("henrietta", "puddles");
+    if (power(row) < 28 || !flock.includes("pip")) pick.push("henrietta", "puddles", "fidget");
     // Dealt none of the plain throwers, it makes do.
     if (!plain) pick.push("ziggy", "dot", "clover", "duke", "maggie");
   }
@@ -361,6 +373,21 @@ function barrowBot(g: Game, flock: readonly FlockId[], dps: (b: Bird) => number)
   const row = need.indexOf(Math.max(...need));
   // Not for a small difference: every trip is time not spent throwing.
   return need[row] > need[b.row] * 1.4 + 8 && wheel(g, row);
+}
+
+/** Sends a Fidget to the lane that is coping worst without her, or out of the way of whoever is about to eat her. Says whether she went. */
+function fidgetBot(g: Game, b: Bird, dps: (b: Bird) => number): boolean {
+  const lanes = LANES.map((row) => {
+    const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie" && !r.under && r.x > 1.5);
+    const near = rs.reduce((m, r) => Math.min(m, r.x), 99);
+    const fixed = g.birds.reduce((n, o) => n + (o !== b && o.row === row ? dps(o) : 0), 0);
+    return { near, need: rs.length ? Math.max(0, bulk(rs) / Math.max(0.7, near) - fixed * 4) + 1 : 0 };
+  });
+  const row = lanes.reduce((best, l, i) => (l.need > lanes[best].need ? i : best), b.row);
+  const eaten = lanes[b.row].near < b.col + 1.1;
+  if (!eaten && lanes[row].need <= lanes[b.row].need * 1.4 + 8) return false;
+  for (let col = 4; col >= 0; col--) if (lanes[row].near > col + 2 && !whyNotStop(g, row, col)) return trot(g, b.row, b.col, row, col);
+  return false;
 }
 
 /** The stand-in player for a night with a belt. Called now and then, and plays at most one card a time. */

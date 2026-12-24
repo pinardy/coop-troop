@@ -11,7 +11,7 @@ import { startle } from "../raiders/harvest";
 import { comeSlink } from "../raiders/showdown";
 import { next } from "./rng";
 import { hpOf } from "./stats";
-import { ENTRY, THROWS } from "./numbers";
+import { BACK_FROM, ENTRY, THROWS } from "./numbers";
 
 // The small things that are done to a yard, whatever kind of night it is: a bird is stood on it, something is thrown, a
 // raider comes in, is hurt or is woken. The engine is built out of these, and so are the rules that only some nights have.
@@ -40,11 +40,12 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
   return b;
 }
 
-/** Lets a shot go from where a bird stands, down her own lane or another. */
+/** Lets a shot go from where a bird stands, down her own lane or another, or `back` towards the henhouse. */
 export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial<Shot> = {}) {
   const { kind } = THROWS[b.kind]!;
-  g.shots.push({ id: g.nextId++, kind, row, x: b.col + 0.8, dmg: dmg * gale(g), hit: [], lob: null, from: b.id, thrower: b.kind, ...extra });
-  g.events.push({ type: "throw", kind, row, x: b.col + 0.8 });
+  const x = b.col + (extra.back ? BACK_FROM : 0.8);
+  g.shots.push({ id: g.nextId++, kind, row, x, dmg: dmg * gale(g, extra.back ? -1 : 1), hit: [], lob: null, from: b.id, thrower: b.kind, ...extra });
+  g.events.push({ type: "throw", kind, row, x });
 }
 
 // ---- Raiders ----

@@ -1,7 +1,7 @@
 import type { Game, Level, MarkId, Marks, Raider, RaiderId, Spawn, Wave } from "../core/types";
 import { cobValue, dropCorn } from "../core/corn";
 import { fork, next } from "../core/rng";
-import { THROWS } from "../core/numbers";
+import { throwsAhead } from "../core/numbers";
 import { goldAt, makeWave } from "../nights/plan";
 import { COLS, HZ, ROWS, isWater } from "../core/grid";
 import { isBoss } from "./basics";
@@ -185,7 +185,7 @@ export function unpad(g: Game, r: Raider) {
 /** The lane a sneaky one would slip into if it went now, or null when there is none it could: of those beside it, the one with fewer to throw. It is asked by the panel about it too. */
 export function sneaksTo(g: Game, r: Raider): number | null {
   if (r.mark !== "sneaky" || r.spent) return null;
-  const throwers = (row: number) => g.birds.filter((b) => b.row === row && THROWS[b.kind]).length;
+  const throwers = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length;
   const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < ROWS && !isWater(g.level, row));
   return lanes.length ? lanes.reduce((a, b) => (throwers(b) < throwers(a) ? b : a)) : null;
 }

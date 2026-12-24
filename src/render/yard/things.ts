@@ -55,6 +55,13 @@ export function fillRound(ctx: Ctx, x: number, y: number, w: number, h: number, 
   ctx.fill();
 }
 
+/** A green olive `r` across, with the red end of its stuffing to be seen, or not. */
+export function olive(ctx: Ctx, x: number, y: number, r: number, stuffed = true) {
+  oval(ctx, x, y, r * 1.15, r * 0.95, "#5f7030");
+  oval(ctx, x - r * 0.1, y - r * 0.15, r * 0.95, r * 0.7, "#8fa445");
+  if (stuffed) oval(ctx, x + r * 0.62, y + r * 0.05, r * 0.36, r * 0.42, BARN);
+}
+
 /** Draws one kind of shot at the origin, heading right. `t` animates it; `z` is its size. */
 export function drawShot(ctx: Ctx, kind: ShotKind, z: number, t: number) {
   ctx.save();
@@ -119,6 +126,10 @@ export function drawShot(ctx: Ctx, kind: ShotKind, z: number, t: number) {
       for (const [gx, gy, gr] of [
         [-0.5, -0.2, 0.34], [0.3, -0.4, 0.3], [0.1, 0.3, 0.4], [-0.3, 0.4, 0.26], [0.6, 0.1, 0.24],
       ]) oval(ctx, gx * z, gy * z, gr * z * 0.6, gr * z * 0.6, gr > 0.3 ? "#5a3b22" : "#96701f");
+      break;
+    case "olive":
+      ctx.rotate(-t * 0.25);
+      olive(ctx, 0, 0, z);
       break;
     case "stone":
       // A flat grey pebble, spinning: Cluck & Cover's skimming stone.
