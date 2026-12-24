@@ -914,7 +914,10 @@ export function step(g: Game) {
 /** Bales that have stood all night. One built back up guards its lane but is not counted, for stars or for the score. */
 export const keptBales = (g: Game) => g.bales.filter((b) => b.state === "ready" && !b.rebuilt).length;
 
-/** Bales kept all night: three stars for every one, two if no more than two are gone, one otherwise. One is all there is on Easy. Where there is something else to do, they are for how well that was done. */
+/**
+ * Bales kept all night: three stars for every one, two if no more than two are gone, one otherwise. One is all there is on Easy.
+ * Where there is something else to do, they are for how well that was done.
+ */
 export function stars(g: Game): number {
   if (g.level.easy) return 1;
   if (g.aim) return aimStars(g.aim);
