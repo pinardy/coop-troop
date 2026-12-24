@@ -225,8 +225,8 @@ describe("nights with something else to do", () => {
   it("are lost by whoever holds the lanes and leaves the rest alone", () => {
     for (const level of AIMS) {
       const cards = pickLoadout(FLOCK_ORDER.slice(0, level.after! + 2), level);
-      const lost = [1, 2, 3, 4].filter((i) => playOut(newGame(level, i * 7919), (g) => botStep(g, cards, { aimless: true })).status === "lost");
-      expect(lost.length, level.name).toBeGreaterThanOrEqual(3);
+      const lost = [1, 2, 3, 4, 5, 6, 7, 8].filter((i) => playOut(newGame(level, i * 7919), (g) => botStep(g, cards, { aimless: true })).status === "lost");
+      expect(lost.length, level.name).toBeGreaterThanOrEqual(5);
     }
   });
 

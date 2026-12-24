@@ -110,7 +110,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
   stilts: {
     id: "stilts", name: "Stilts",
     blurb: "A grey heron as tall as the henhouse. She steps over the first two chickens in a lane, then stops dead and stabs one marked square. Shoo whoever is on it, or leave Tom there, and her beak sticks fast: hit her then. Rusty's crow spoils it. Half beaten, she calls the river up and takes to her wings.",
-    hp: 13000, armor: 0, speed: 0.12, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
+    hp: 9500, armor: 0, speed: 0.12, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
   },
 };
 

@@ -208,7 +208,7 @@ export const ENDLESS: Level = {
 const AIM_NIGHTS: readonly Level[] = [
   {
     id: 105, name: "The long way home", line: "Six chicks have been out in the hedge all day. Turn the signpost to a clear lane and see them home.", time: "dusk", special: true, after: 5,
-    startCorn: 150, sky: 10, lull: 24, gap: 25, waves: 10, from: 1.5, to: 17, bigEvery: 5,
+    startCorn: 150, sky: 10, lull: 24, gap: 25, waves: 10, from: 1.5, to: 12.5, bigEvery: 5,
     pool: { fox: [1, 0], bucket: [0.3, 0.2], weasel: [0.4, 0.2], hawk: [0.25, 0.3] },
     aim: { kind: "chicks" }, unlock: "olive", challenge: { kind: "maxBirds", n: 30 },
   },
