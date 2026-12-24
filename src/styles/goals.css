@@ -1,7 +1,7 @@
-/* The goals page: twenty columns, a name and a square for each of nineteen nights, sized so all of it fits a phone. */
+/* The goals page: twenty-five columns, a name and a square for each of twenty-four nights, sized so all of it fits a phone. */
 .goals {
   display: grid;
-  grid-template-columns: 8.4em repeat(19, minmax(0, 1fr));
+  grid-template-columns: 8.4em repeat(24, minmax(0, 1fr));
   gap: 0.3em 0.2em;
   align-items: stretch;
   min-width: 46em;
@@ -22,9 +22,13 @@
   text-align: center;
 }
 
-/* Winter's five are told from the ten by the colour of their numbers. */
+/* Winter's five and the harvest's are told from the ten by the colour of their numbers. */
 .goal-head.winter {
   color: #bfe3f2;
+}
+
+.goal-head.harvest {
+  color: #f6c766;
 }
 
 .goals h3 {

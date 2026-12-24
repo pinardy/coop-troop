@@ -3,7 +3,7 @@ import { FLOCK_ORDER, RAIDER_ORDER } from "../../game";
 import { readSave, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
-const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 101, 102, 103, 104].map((n) => [n, v]));
+const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 101, 102, 103, 104].map((n) => [n, v]));
 /** Everything done, which makes the longest code there can be. */
 const full = readSave({
   stars: all(3), feats: all(true), hard: all(true), together: all(3), endless: 41, daily: { key: "2026-12-23", best: 2480, won: true }, streak: 12, streakKey: "2026-12-23",
@@ -15,7 +15,7 @@ describe("a save as a code", () => {
   it("comes back the same, with the settings of the device it comes to", async () => {
     const code = await codeOf(full);
     console.log(`a full save is ${code.length} letters, and a new one ${(await codeOf(readSave({}))).length}`);
-    expect(code.length).toBeLessThan(700);
+    expect(code.length).toBeLessThan(750);
     expect(await readCode(code, fresh)).toEqual({ ...full, sfx: false, music: false, auto: true, slow: false, fast: true });
     // One with no name in it leaves the name here alone.
     expect(((await readCode(await codeOf({ ...full, name: "" }), fresh)) as Save).name).toBe("Here");
@@ -50,8 +50,8 @@ describe("a save as a code", () => {
 
   it("is laid beside what is here", () => {
     const lines = compare(fresh, full);
-    expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 15, of: 15 });
-    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 57, of: 57 });
+    expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 20, of: 20 });
+    expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 72, of: 72 });
     expect(lines.length).toBe(9);
     // With nothing done on either side there is still something to look at.
     expect(compare(fresh, fresh).map((l) => l.what)).toEqual(["Nights held", "Stars"]);

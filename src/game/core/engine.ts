@@ -23,6 +23,7 @@ import { BRUIN, isBoss, reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
 import { dropBounty, endlessWave, isStubborn, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
+import { flatten, harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
@@ -114,13 +115,14 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (takesDog(level)) g.dog = newDog();
   if (teamsUp(level)) g.team = newTeam();
   if (takesMarks(level)) g.marks = newMarks();
+  if (isHarvestYard(level)) g.harvest = newHarvest(level, seed);
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
 }
 
 /** Why a bird cannot be called out here, or "" when it can. The ground is checked first, then the card. */
-export function whyNot(g: Game, kind: FlockId, row: number, col: number): "" | "corn" | "recharge" | "taken" | "off" | "mud" | "water" | "rail" | "still" {
+export function whyNot(g: Game, kind: FlockId, row: number, col: number): "" | "corn" | "recharge" | "taken" | "off" | "mud" | "water" | "rail" | "fire" | "still" {
   const ground = groundFor(g, kind, row, col);
   if (ground) return ground;
   // She would go off with nobody there.
@@ -238,12 +240,12 @@ export const lullLeft = (g: Game) => (g.wave === 0 ? Math.max(0, g.level.lull - 
 /** How much of its pace is left to a raider with honey on its feet. */
 const paceOf = (r: Raider) => (r.slow > 0 ? 1 - (r.thick > 0 ? THICK : STICKY) * RAIDERS[r.kind].give : 1);
 
-/** The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, and not lost in the fog or against the snow. */
+/** The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, and not lost in the fog, against the snow or in tall corn. */
 function target(g: Game, row: number, col: number): Raider | null {
   const far = seesTo(g, row, col);
   let best: Raider | null = null;
   for (const r of g.raiders) {
-    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + 0.15 || r.x > far || isHidden(g, r)) continue;
+    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + 0.15 || r.x > far || isHidden(g, r) || lostInCorn(g, r)) continue;
     if (!best || r.x < best.x) best = r;
   }
   return best;
@@ -283,6 +285,7 @@ function sky(g: Game) {
 
 function blast(g: Game, row: number, x: number, reachX: number, rows: number, dmg: number, size: number, by: Doer) {
   for (const r of g.raiders) if (Math.abs(r.row - row) <= rows && Math.abs(r.x - x) <= reachX) hurt(g, r, dmg, true, by);
+  if (g.harvest) flatten(g, (r, c) => Math.abs(r - row) <= rows && Math.abs(c + 0.5 - x) <= reachX);
   g.events.push({ type: "blast", row, x, size });
 }
 
@@ -311,6 +314,7 @@ function crow(g: Game, b: Bird, mods: Mods) {
     else wake(g, r, RUSTY_PUSH, RUSTY_DAZE, RAIDERS[r.kind].give * Math.pow(hasSecond(g, "rusty") ? NEW_TUNE : USED_TO, r.heard++));
   }
   blowClear(g, b.row);
+  headsUp(g, [b.row - 1, b.row, b.row + 1]);
   if (b.rank === 2) for (const o of g.birds) if (Math.abs(o.row - b.row) <= 1 && THROWS[o.kind]) o.rally = RALLY_TICKS;
   spoil(g, b.id);
   g.events.push({ type: "crow", row: b.row, col: b.col });
@@ -440,6 +444,7 @@ function thud(g: Game, s: Shot) {
     else if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) hurt(g, r, s.dmg * BOOT_SPLASH, false, by);
   }
   if (s.from !== undefined) spoil(g, s.from);
+  if (g.harvest) flatten(g, (r, c) => r === s.row && Math.abs(c + 0.5 - s.x) <= 0.6);
   g.events.push({ type: "blast", row: s.row, x: s.x, size: 0 });
 }
 
@@ -712,6 +717,7 @@ function bales(g: Game) {
   g.bales.forEach((b, row) => {
     if (b.state !== "rolling") return;
     b.x += 6.5 / HZ;
+    if (g.harvest) flatten(g, (r, c) => r === row && c === Math.floor(b.x));
     for (const r of g.raiders) {
       if (r.row !== row || r.kind === "magpie" || Math.abs(r.x + 0.2 - b.x) >= 0.6) continue;
       if (!isBoss(r.kind)) r.hp = -FLAT;
@@ -802,6 +808,8 @@ export function step(g: Game) {
   // In the sandbox it only rains while there is a raid on, or the yard would be all mud before it was set out.
   if (g.level.storm && (!g.sand || isOut(g))) stormStep(g);
   if (g.level.cold) coldStep(g);
+  // Nor does anything catch fire there before a raid is on.
+  if (g.harvest && (!g.sand || isOut(g))) harvestStep(g);
   sightStep(g);
   if (g.barrow) barrowStep(g);
   if (g.dog) dogStep(g);

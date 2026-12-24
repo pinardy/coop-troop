@@ -85,6 +85,7 @@ const NO_ROOM: Partial<Record<ReturnType<typeof whyNot>, string>> = {
   mud: "Too muddy there for a chicken.",
   water: "Only Puddles can go on the water.",
   rail: "Only the wheelbarrow stands on the rail. Put her in that.",
+  fire: "Nobody will stand in a fire, but for Ember.",
   still: "Pepper goes off at once. Keep the corn, and call her when they are close.",
 };
 
@@ -222,6 +223,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       if (why === "mud") tell(`Too muddy there for a ${name}.`);
       if (why === "water") tell(`A ${name} cannot stand on the water.`);
       if (why === "rail") tell("Only the wheelbarrow stands on the rail.");
+      if (why === "fire") tell(`A ${name} would only burn there.`);
       return play("guard");
     }
     does({ k: "tool", tool: kind, row, col });

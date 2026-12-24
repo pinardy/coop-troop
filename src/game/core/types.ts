@@ -2,6 +2,7 @@ import type { Barrow } from "../nights/barrow";
 import type { Dog } from "../nights/dog";
 import type { Farm } from "../nights/farm";
 import type { HandicapId } from "../nights/handicaps";
+import type { Harvest } from "../nights/harvest";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { TwistId } from "../nights/twists";
@@ -304,6 +305,8 @@ export interface Put {
   tick: number;
   /** The card she came off, on a night with a belt, and where along it. */
   card?: { id: number; at: number };
+  /** There was tall corn on the square, which stands up again if she is taken back. */
+  corn?: true;
 }
 
 export interface Spawn {
@@ -549,6 +552,12 @@ export type GameEvent =
   | { type: "unpad"; row: number; x: number }
   | { type: "sneak"; row: number; x: number; from: number }
   | { type: "bounty"; row: number; x: number }
+  | { type: "rustle"; row: number; x: number }
+  | { type: "cut"; row: number; col: number }
+  | { type: "smoulder"; row: number; col: number }
+  | { type: "alight"; row: number; col: number }
+  | { type: "fireOut"; row: number; col: number; doused: boolean }
+  | { type: "scorch"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -626,6 +635,8 @@ export interface Game {
   dog?: Dog;
   /** Only on a night with marked raiders: see raiders/marks.ts. */
   marks?: Marks;
+  /** Only on a night with tall corn or fires: see harvest.ts. */
+  harvest?: Harvest;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

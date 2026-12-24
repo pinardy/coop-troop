@@ -20,8 +20,8 @@ import { THROWS, groundFor } from "./yard";
 
 const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8 };
 
-/** Whether Dot's light is wanted: there is fog, or there are stoats to be lost against the snow. */
-const wantsLight = (level: Level) => level.terrain?.fog !== undefined || (!!level.cold && !!level.pool.stoat);
+/** Whether Dot's light is wanted: there is fog, or tall corn, or there are stoats to be lost against the snow. */
+const wantsLight = (level: Level) => level.terrain?.fog !== undefined || !!level.terrain?.stalks || (!!level.cold && !!level.pool.stoat);
 
 /** The six cards the stand-in player would take into a night, from the birds it has. */
 export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readonly FlockId[] = [], most = LOADOUT + morePerches(level)): FlockId[] {

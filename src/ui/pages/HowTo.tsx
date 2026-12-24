@@ -9,6 +9,7 @@ import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
+import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
@@ -269,6 +270,12 @@ const MORE: [string, string, Draw][] = [
     ctx.restore();
     hen(ctx, "ember", 42, 88, 0.72);
     drawCold(ctx, 84, 18, true);
+  }],
+  ["Tall corn and fire", "Raiders hide in tall corn. Set a chicken on it to tread it flat. Smoke means fire.", (ctx) => {
+    ctx.translate(0, 4);
+    ctx.scale(0.72, 0.9);
+    drawStand(ctx, 40, 68, 96);
+    drawBlaze(ctx, 104, 96);
   }],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
   ["Tools", "Hold night 3, then take up to two kinds along. Tap a fence to turn it round.", (ctx) => {

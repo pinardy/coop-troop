@@ -1,5 +1,5 @@
 import {
-  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newKit, readTools, newDog, takesDog, takesTools, TOOL_ORDER, type ToolId, MARK_ORDER, newMarks, takesMarks,
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newHarvest, isHarvestYard, newKit, readTools, newDog, takesDog, takesTools, TOOL_ORDER, type ToolId, MARK_ORDER, newMarks, takesMarks,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
 import { store, stored } from "./store";
@@ -126,7 +126,7 @@ function fits(x: unknown, level: Level): x is Game {
   const model = newGame(level, 1);
   if (!like(x, model)) return false;
   // Whether there is a belt, eggs or nests goes by the level. A mate is only for two.
-  for (const k of ["belt", "eggs", "nests", "barrow", "mate", "pop", "kit", "dog", "team", "marks"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
+  for (const k of ["belt", "eggs", "nests", "barrow", "mate", "pop", "kit", "dog", "team", "marks", "harvest"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
   if (!like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
   // One of each, to hold the rest up against.
   const spare = newGame(LEVELS[0], 1);
@@ -162,6 +162,7 @@ function fits(x: unknown, level: Level): x is Game {
     && (!model.belt || allOf(x.belt, card))
     && (!model.dog || (like(x.dog, model.dog) && fitsDog(x.dog)))
     && (!model.marks || (like(x.marks, model.marks) && Array.isArray(x.marks.met) && x.marks.met.every((k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, 1e6)))
+    && (!model.harvest || fitsHarvest(x.harvest, level, square))
     && (!model.kit || fitsKit(x.kit, x.birds as Game["birds"], square))
     // One in the barrow at most, in the lane it is in, and nobody on the rail.
     && (!model.barrow || (like(x.barrow, model.barrow) && fitsRail(x.barrow, model.barrow.col, x.birds as Game["birds"])))
@@ -181,6 +182,14 @@ function fitsKit(k: unknown, birds: Game["birds"], square: (m: unknown) => boole
 /** Fern somewhere she could be. */
 const fitsDog = (d: Loose) => isRow(d.row) && among(["home", "out", "bark", "back"])(d.doing) && (d.at as number) >= 0 && (d.at as number) <= ROWS - 1
   && (d.x as number) >= -1 && (d.x as number) <= COLS && whole(d.bark, 0, 1e4) && whole(d.rest, 0, 1e4) && whole(d.runs, 0, 1e6);
+
+/** Tall corn no more than the night began with, and fires that are on the grass and not yet burnt out. */
+function fitsHarvest(h: unknown, level: Level, square: (m: unknown) => boolean): boolean {
+  if (!like(h, newHarvest(level, 1)) || !allOf(h.stalks, square) || !allOf(h.shown, (n) => whole(n, 0, 1e4)) || (h.shown as unknown[]).length !== ROWS) return false;
+  const grew = (level.terrain?.stalks ?? []).map(([r, c]) => r * COLS + c);
+  return (h.stalks as number[][]).every(([r, c]) => grew.includes(r * COLS + c)) && whole(h.seed, -0x80000000, 0x7fffffff) && whole(h.clock, 0, 1e6) && whole(h.burnt, 0, 1e6)
+    && allOf(h.fires, (f) => like(f, { row: 0, col: 0, t: 0 }) && onGrass(f) && whole(f.t, 0, 1e5));
+}
 
 function fitsRail(b: Loose, col: number, birds: Game["birds"]): boolean {
   const on = birds.filter((o) => o.col === col);
@@ -202,6 +211,8 @@ function sinceKept(g: unknown, level: Level): Loose {
     ...(g.dog === undefined && takesDog(level) && { dog: newDog() }),
     // Nobody who had come by then had a mark, and none of those still to come in a night worked out ahead.
     ...(g.marks === undefined && takesMarks(level) && { marks: newMarks() }),
+    // Tall corn that was not there yet, on a night that has been given some since, has all still to be trodden down.
+    ...(g.harvest === undefined && isHarvestYard(level) && { harvest: newHarvest(level, Number(g.seed) | 0) }),
     ...(!g.tally.did && {
       birds: g.birds.map((b: object) => ({ ...b, did: noDoings() })),
       tally: { ...g.tally, did: Object.fromEntries(Object.entries(calls).map(([k, n]) => [k, { ...noDoings(), n, spent: 0 }])) },

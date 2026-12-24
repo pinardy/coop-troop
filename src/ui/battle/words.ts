@@ -1,5 +1,5 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, type MarkId,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, type MarkId,
   type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -129,6 +129,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const line = coldWords(g, ui.flock);
     if (line) return line;
   }
+  if (playing && !ui.focus && g.harvest) {
+    const line = fireWords(g, ui.flock);
+    if (line) return line;
+  }
   if (playing && g.level.id < 5 && g.drops.some((d) => d.pop)) return "Popcorn! Tap it before it goes off.";
   if (g.gold > 0 && lesson.gold) return "Tap the golden cob, then a chicken to give it to.";
   if (g.belt && !g.level.eggs && g.tally.placed === 0) return "Tap a card on the belt, then a square.";
@@ -143,6 +147,15 @@ function coldWords(g: Game, hand: readonly FlockId[]): string {
   if (!n) return "";
   const who = `${n} ${n === 1 ? "chicken" : "chickens"}`;
   return on ? `${who} cold, and a third slower.${hand.includes("ember") ? " They are warm beside Ember." : ""}` : `A cold snap is coming. It will slow ${who}.`;
+}
+
+/** What a fire that is under a chicken, or about to be, means for her, or "" while nobody is standing in one. */
+function fireWords(g: Game, hand: readonly FlockId[]): string {
+  const near = (when: typeof isBurning) => g.birds.find((b) => feelsFire(b) && b.kind !== "pepper" && !isDamp(g, b.row, b.col) && when(g, b.row, b.col));
+  const on = near(isBurning);
+  if (on) return `${FLOCK[on.kind].name} is standing in a fire.${hand.includes("puddles") ? " Puddles beside it puts it out." : ""}`;
+  const next = near(isSmouldering);
+  return next ? `The straw is smoking under ${FLOCK[next.kind].name}.${hand.includes("puddles") ? " Puddles beside it stops it catching." : ""}` : "";
 }
 
 const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
@@ -196,6 +209,8 @@ export function groundNotes(level: Level): string[] {
   if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");
   if (t.ice?.length || (t.frozen && t.pond?.length)) notes.push("Ice: a raider that steps on to it slides a square, past anyone standing there. One shoved over it slides back a square further.");
   if (level.cold) notes.push("Cold snaps: while one is on, chickens who throw or scratch are a third slower, unless Ember is beside them.");
+  if (t.stalks?.length) notes.push("Tall corn: nobody can throw at a raider in it unless she is close, or has a lantern. Set a chicken down on it to tread it flat.");
+  if (level.fires) notes.push(`Fires: a dry square smokes for ${SMOULDER} seconds, then burns whoever is on it, and may light tall corn beside it. Nothing burns near Puddles or a sprinkler.`);
   if (t.mud?.length) notes.push("Mud: no chicken stands in it, and raiders wade.");
   if (t.cross?.length) notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
@@ -220,7 +235,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (pair) return `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.special) return "A night off the main road";
-  return isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
+  return isHarvest(level.id) ? `Harvest: night ${level.id} of ${ROAD.length}` : isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
 }
 
 export function heldHead({ level, hard, own }: About, stars: number): string {

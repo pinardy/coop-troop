@@ -47,6 +47,14 @@ export function fingerprint(g: Game): number {
     if (g.team) for (const n of [g.team.rest, g.team.done, ...g.team.given, g.team.call ? g.team.call.id * 2 + g.team.call.who : -1, g.team.call?.left ?? 0]) mix(n);
     mix(g.marks?.down ?? 0);
     for (const t of g.kit?.out ?? []) { mix(t.id); mix(t.hp); mix(t.way); }
+    if (g.harvest) {
+      const { stalks, fires, clock, seed, shown } = g.harvest;
+      mix(clock);
+      mix(seed / 64);
+      for (const [row, col] of stalks) mix(row * 9 + col);
+      for (const f of fires) { mix(f.row * 9 + f.col); mix(f.t); }
+      for (const n of shown) mix(n);
+    }
     return h;
   });
 }

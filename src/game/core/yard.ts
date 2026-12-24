@@ -5,6 +5,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { NEWT } from "../raiders/tricks";
 import { comeMarked, isStubborn, softened } from "../raiders/marks";
+import { isBurning, tread } from "../nights/harvest";
 import { BOREAS, SLEDGE, STOAT, hush } from "../raiders/winter";
 import { next } from "./rng";
 import { cobValue, hpOf } from "./stats";
@@ -44,14 +45,15 @@ export const isMud = (g: Game, row: number, col: number) => g.mud.some(([r, c]) 
 export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
 export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
 
-/** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, on the rail and not in a barrow that is standing still, or someone is there already. */
-export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "taken" {
+/** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, in a fire, on the rail and not in a barrow that is standing still, or someone is there already. */
+export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" {
   const { barrow } = g;
   if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
   if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
   if (birdAt(g, row, col) || toolAt(g, row, col)) return "taken";
+  if (g.harvest && kind !== "ember" && isBurning(g, row, col)) return "fire";
   if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";
   return "";
 }
@@ -70,6 +72,8 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
     balm: 0, pull: 0, tin: 0,
   };
   g.birds.push(b);
+  // She treads down whatever tall corn was there.
+  if (g.harvest) tread(g, row, col);
   g.tally.placed++;
   cameOut(g, kind);
   spentOn(g, kind, paid);

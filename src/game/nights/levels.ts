@@ -7,7 +7,7 @@ import { STAND_YARDS, standPlan } from "../puzzles/stand";
 import { RUSH, rushPlan } from "./rush";
 import { twisted } from "./twists";
 
-// Ten nights, each a little worse than the last, five more in the snow, one that does not end, and one a day that is
+// Ten nights, each a little worse than the last, five more in the snow, five at harvest, one that does not end, and one a day that is
 // the same yard for everybody.
 
 /** Ticks in a second, and so many seconds in ticks. */
@@ -114,9 +114,48 @@ export const WINTER: readonly Level[] = [
     boss: "boreas", challenge: { kind: "maxBirds", n: 42 },
   },
 ];
+/** Five more, for whoever has held the winter: tall corn that hides whoever is in it, and fires in the dry. See harvest.ts. No new chicken joins. */
+export const HARVEST: readonly Level[] = [
+  {
+    id: 16, name: "As high as a fox", line: "Nobody has got round to cutting the corn. Now and then a bit of it rustles, and there is no wind.", time: "day",
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 25.5, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.45, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], coat: [0.15, 0.35], newt: [0.15, 0.3] },
+    terrain: { stalks: [[0, 5], [0, 6], [0, 7], [1, 4], [1, 5], [1, 6], [2, 6], [2, 7], [3, 4], [3, 5], [3, 6], [4, 5], [4, 6], [4, 7]] }, challenge: { kind: "early", n: 3 },
+  },
+  {
+    id: 17, name: "Somebody at the bins", line: "Corn on the cob, corn in the bins, and somebody out there with a mask on who likes both.", time: "dusk",
+    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 24.5, bigEvery: 4,
+    // lead: raccoon from here
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], magpie: [0.2, 0.1], badger: [0.35, 0.2], mole: [0.25, 0.25], hedgehog: [0.18, 0.35] },
+    terrain: { stalks: [[0, 5], [0, 6], [1, 7], [2, 5], [2, 6], [3, 7], [4, 5], [4, 6]], mud: [[1, 4], [3, 4]] }, challenge: { kind: "without", birds: ["tom"] },
+  },
+  {
+    id: 18, name: "Dry as a bone", line: "No rain for a month. Something in the stubble has begun to smoke.", time: "day",
+    startCorn: 250, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 36, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], coat: [0.18, 0.3], wolf: [0.06, 0.6] },
+    terrain: { stalks: [[0, 6], [1, 6], [1, 7], [3, 6], [3, 7], [4, 6]] }, fires: { every: 10, lasts: 8 }, challenge: { kind: "without", birds: ["puddles"] },
+  },
+  {
+    id: 19, name: "Smoke or fog", line: "One of them is only weather. It is hard to say which from the henhouse.", time: "dusk",
+    startCorn: 250, sky: 11, lull: 28, gap: 26, waves: 13, from: 1.5, to: 43, bigEvery: 4,
+    // lead: raccoon from here
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6] },
+    terrain: { fog: 7, mud: [[2, 5]], stalks: [[0, 5], [0, 6], [1, 6], [3, 6], [4, 5], [4, 6]] }, fires: { every: 12, lasts: 8 }, challenge: { kind: "maxBirds", n: 40 },
+  },
+  {
+    id: 20, name: "The last load home", line: "One field left to bring in, and something very big has been sleeping in it.", time: "night",
+    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 14, from: 2, to: 46, bigEvery: 4,
+    // lead: raccoon from here
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], hedgehog: [0.12, 0.3], wolf: [0.06, 0.6] },
+    terrain: { stalks: [[0, 5], [0, 6], [1, 6], [1, 7], [2, 5], [2, 6], [3, 6], [3, 7], [4, 5], [4, 6]] }, fires: { every: 14, lasts: 8 },
+    // lead: boss tusker
+    boss: "bruin", challenge: { kind: "maxBirds", n: 46 },
+  },
+];
 /** Every night that goes by a number, in order. */
-export const ROAD: readonly Level[] = [...LEVELS, ...WINTER];
+export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST];
 export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
+export const isHarvest = (id: number) => HARVEST.some((l) => l.id === id);
 
 /** The night that does not end: raids grow until something gets through. */
 export const ENDLESS: Level = {

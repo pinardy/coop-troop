@@ -22,6 +22,7 @@ import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG, isMending } from "../game/raiders/tricks";
 import { ROWDY, isEgged } from "../game/raiders/marks";
 import { BOREAS, isHidden } from "../game/raiders/winter";
+import { lostInCorn } from "../game/nights/harvest";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
 import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
 import { wornBy } from "./figures/hats";
@@ -44,6 +45,7 @@ import { boostsOn } from "../game/birds/neighbours";
 import { drawPopcorn } from "./yard/popcorn";
 import { dogInHand, laneAt, markDog, yardDog } from "./yard/dog";
 import { drawRain, drawWet } from "./yard/rain";
+import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { text } from "./text";
@@ -143,7 +145,7 @@ const PAIL = 40;
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "bark" | "whistle" | "gift" | "call" | "joint";
+  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "bark" | "whistle" | "gift" | "call" | "joint" | "rustle" | "swish" | "smoke" | "catch" | "hiss" | "scorch";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -580,6 +582,34 @@ export class Stage {
           P.stars(l.fx - 24, y - 44, STRAW, 4);
           cues.push("ready");
           break;
+        case "rustle":
+          // Bits of leaf off the tops, whoever it is.
+          P.shards(x, y - 74, ["#98a53c", "#c9b24a"], 3, 3);
+          cues.push("rustle");
+          break;
+        case "cut":
+          P.shards(x, y - 34, ["#98a53c", "#6f7d2a", STRAW], 9, 5);
+          cues.push("swish");
+          break;
+        case "smoulder":
+          P.ring(x, y - 18, 58, "#8f8780", 0, 26);
+          P.dust(x, y - 20, "#8f8780", 5);
+          cues.push("smoke");
+          break;
+        case "alight":
+          P.ring(x, y - 24, 60, "#f58a2e", 0, 18);
+          P.drops(x, y - 30, "#ffb347", 8);
+          cues.push("catch");
+          break;
+        case "scorch":
+          P.drops(x + ("col" in e ? 0 : 6), y - 26, "#ff9a4a", 2);
+          if (g.tick % HZ < HZ / 2) cues.push("scorch");
+          break;
+        case "fireOut":
+          if (e.doused) P.ring(x, y - 20, 50, "#dfe9ee", 0, 20);
+          P.dust(x, y - 14, e.doused ? "#e6eef2" : "#5d5250", e.doused ? 9 : 4);
+          if (e.doused) cues.push("hiss");
+          break;
         case "won":
           for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
           break;
@@ -642,6 +672,8 @@ export class Stage {
 
     if (g.nests) this.line(ctx, l);
     drawWarmth(ctx, g, l, this.clock);
+    if (g.harvest) drawCut(ctx, g, l);
+    if (g.harvest) drawEmbers(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
@@ -666,6 +698,10 @@ export class Stage {
         drawEgg(ctx, standX(l, e.col), y, e.sure, t < 40 ? Math.sin(t * 0.5) * 0.1 * (1 - t / 40) : 0);
       }
       this.glow(ctx, g, l, row);
+      if (g.harvest) {
+        drawTallCorn(ctx, g, l, row, this.clock, false);
+        drawFires(ctx, g, l, row, this.clock, false);
+      }
       if (g.kit) for (const t of g.kit.out) if (t.row === row) standTool(ctx, l, t, tick);
       const cart = g.barrow?.row === row ? barrowNow(g, l) : null;
       if (cart) drawBarrowBack(ctx, cart.x, cart.y);
@@ -676,6 +712,10 @@ export class Stage {
       // Furthest back first, so the one in front is drawn over the one behind.
       const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
       for (const r of here) this.raider(ctx, g, l, r, tick);
+      if (g.harvest) {
+        drawTallCorn(ctx, g, l, row, this.clock, true);
+        drawFires(ctx, g, l, row, this.clock, true);
+      }
       if (bale.state === "rolling") drawBale(ctx, l.fx + bale.x * CELL, y + 4, 34, (bale.x * CELL) / 34);
       for (const s of g.shots) if (s.row === row) this.shot(ctx, l, s, y, g.tick);
     }
@@ -1051,6 +1091,8 @@ export class Stage {
       ctx.clip();
       ctx.translate(x, y + 9);
     } else ctx.translate(x, y);
+    // In the shade of the corn: there to be seen by whoever is playing, though not by whoever is throwing.
+    if (lostInCorn(g, r)) ctx.globalAlpha = 0.62;
     drawRaider(ctx, r.kind, {
       stride: r.stride,
       bite: r.eating && r.kind !== "bruin" ? 1 - Math.min(1, r.biteCd / every) : -1,
