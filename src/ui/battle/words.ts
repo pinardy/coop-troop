@@ -176,7 +176,7 @@ const LANES = ["top", "second", "middle", "fourth", "bottom"] as const;
 const SAID = 4 * HZ;
 const SUMMED = 10 * HZ;
 
-const named = (kind: RaiderId) => (isBoss(kind) ? RAIDERS[kind].name : `${/^[aeiou]/i.test(RAIDERS[kind].name) ? "an" : "a"} ${RAIDERS[kind].name.toLowerCase()}`);
+const named = (kind: RaiderId) => (isBoss(kind) || kind === "slink" ? RAIDERS[kind].name : `${/^[aeiou]/i.test(RAIDERS[kind].name) ? "an" : "a"} ${RAIDERS[kind].name.toLowerCase()}`);
 
 /** How it is going in the sandbox, where nobody getting in ends anything but it should not go by unseen. */
 function sandWords(g: Game, s: Sand): string {

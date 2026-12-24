@@ -370,6 +370,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onC
       chicks={save.nest.chicks}
       onChick={onChick}
       newChicks={chicks.fresh}
+      rival={save.rival}
       settings={settings}
       first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
       streak={at.streak}

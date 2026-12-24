@@ -10,6 +10,7 @@ import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
 import { WayBrief } from "./WayStop";
 import type { Sky } from "./WeatherChoice";
+import { RivalLine, RivalNews } from "./RivalLine";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
 import { LossReport } from "./LossReport";
@@ -64,6 +65,8 @@ interface Ended extends Told {
   result: Outcome;
   newHats: readonly HatId[];
   newTraits?: readonly TraitTold[];
+  /** What Slink knows by now, this night included. */
+  rival?: Save["rival"];
 }
 
 /** With a `game`, who did what in it can be asked for from the corner. */
@@ -180,6 +183,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         <p>{level.line}</p>
         {twist && <p className="twist"><strong>Today: {twist.name}</strong> {twist.line}</p>}
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 5 ? 30 : 38} />}
+        <RivalLine rival={level.rival} />
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
         {level.way && <WayBrief way={level.way} />}
@@ -303,7 +307,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
   );
 }
 
-export function Won({ about, game, result, before, newHats, newTraits, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
+export function Won({ about, game, result, before, newHats, newTraits, rival, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
   /** Stars to spend on the flock, or 0 if that needs no saying. */
   spend: number;
   /** What is in the barn now, tonight's included. */
@@ -347,6 +351,7 @@ export function Won({ about, game, result, before, newHats, newTraits, spend, ba
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
+      <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
@@ -357,7 +362,7 @@ export function Won({ about, game, result, before, newHats, newTraits, spend, ba
   );
 }
 
-export function Lost({ about, game, result, before, hand, newHats, newTraits, barn, onAgain, onExit }: Ended & {
+export function Lost({ about, game, result, before, hand, newHats, newTraits, rival, barn, onAgain, onExit }: Ended & {
   /** What is in the barn now. The endless night puts some in, though it is never held. */
   barn?: number;
   /** Every card there was to play tonight, between both players if there are two. */
@@ -377,6 +382,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ba
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
+      <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
         <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>

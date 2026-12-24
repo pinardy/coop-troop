@@ -330,6 +330,11 @@ const NIGHTS: [string, string, Draw][] = [
     drawMoon(ctx, 66, 34, 17);
     drawGust(ctx, 40, 72, 24, 1, CREAM);
   }],
+  ["Slink", "The fox in the red scarf, from night 5. He watches how you play. The sheet says what he is up to.", (ctx) => {
+    ctx.translate(4, 94);
+    ctx.scale(0.86, 0.86);
+    drawRaider(ctx, "slink", { ...STILL, gear: "mask" });
+  }],
   ["Puzzles", "Crack eggs, play the foxes, make a last stand, build a yard, or try the Sandbox.", (ctx) => {
     ctx.translate(50, 86);
     ctx.scale(1.25, 1.25);

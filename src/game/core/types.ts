@@ -11,6 +11,7 @@ import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
 import type { Haul } from "../raiders/harvest";
+import type { Rival, RivalGoes } from "../raiders/rival";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -56,7 +57,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
-export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
@@ -509,6 +510,8 @@ export interface Level {
   rush?: true;
   /** What the weather does part way through, on a night that has been held before: see weather.ts. */
   weather?: WeatherId;
+  /** Slink is coming tonight: what with, and down which lane. See raiders/rival.ts. */
+  rival?: Rival;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -625,6 +628,7 @@ export type GameEvent =
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
   | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
+  | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -710,6 +714,8 @@ export interface Game {
   harvest?: Harvest;
   /** Only on a night with weather: see weather.ts. */
   weather?: Weather;
+  /** Only on a night Slink comes to: whether he has yet, and what came of it. See raiders/rival.ts. */
+  rival?: RivalGoes;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

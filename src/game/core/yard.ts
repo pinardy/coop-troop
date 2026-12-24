@@ -9,6 +9,7 @@ import { isBurning, tread } from "../nights/harvest";
 import { gale } from "../nights/weather";
 import { BOREAS, SLEDGE, STOAT, hush } from "../raiders/winter";
 import { TUSKER, charging, startle } from "../raiders/harvest";
+import { comeSlink } from "../raiders/rival";
 import { next } from "./rng";
 import { cobValue, hpOf } from "./stats";
 
@@ -127,6 +128,7 @@ export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Rai
 }
 
 export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
+  if (kind === "slink") return comeSlink(g, row);
   const r = makeRaider(g, kind, row, ENTRY + next(g) * 0.5);
   if (g.level.endless) {
     const tough = toughness(g.wave);

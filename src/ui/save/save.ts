@@ -1,5 +1,5 @@
 import {
-  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest,
+  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest, readRival, rivalLearns, type RivalRecord,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -89,6 +89,8 @@ export interface Save {
   barn: Barn;
   /** What has been built is used, on the nights it counts for. */
   farming: boolean;
+  /** What Slink knows of the player, and how often he has been beaten. Null until there is anything to know. */
+  rival: RivalRecord | null;
 }
 
 /** All the corn that has ever gone into the barn, how much of it was there to begin with, and what has been built. What is left is worked out from the rest, so it can never drift. */
@@ -182,6 +184,7 @@ export function readSave(from?: unknown): Save {
     taught: o.taught === true,
     barn: readBarn(o.barn, stars),
     farming: o.farming !== false,
+    rival: readRival(o.rival),
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
@@ -448,7 +451,8 @@ const afterBarn = (save: Save, level: Level, o: Outcome): Save =>
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
   const { id, daily, draft, way } = level;
-  const save = afterBarn(afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...before, diff: diffOf(o) } : before, o), id, o), level, o);
+  const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
+  const save = afterBarn(afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...seen, diff: diffOf(o) } : seen, o), id, o), level, o);
   const now = run + (o.won ? 1 : 0);
   // A scratch flock scores for the yard it is lost in too.
   if (draft) return draft.score + o.score > save.draft.score ? { ...save, draft: { score: draft.score + o.score, yards: now } } : save;

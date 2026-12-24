@@ -163,7 +163,7 @@ export const ENDLESS: Level = {
 };
 
 /** The wave each raider first joins the endless night in. */
-const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, rats: 999, rat: 999 };
+const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, slink: 999, rats: 999, rat: 999 };
 
 export const DAILY_ID = -1;
 /** The first day a daily yard may have a wheelbarrow in it, so that those before it are as they were. How many do, and where the rail goes. */

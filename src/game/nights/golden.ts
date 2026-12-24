@@ -49,7 +49,7 @@ export function goldAt(level: Level, n: number, spawns: readonly Spawn[]): numbe
   const from = Math.floor(spawns.length / 2);
   for (let i = 0; i < spawns.length; i++) {
     const at = (from + i) % spawns.length;
-    if (spawns[at].kind !== "magpie" && spawns[at].kind !== "raccoon" && !isBoss(spawns[at].kind)) return at;
+    if (spawns[at].kind !== "magpie" && spawns[at].kind !== "raccoon" && spawns[at].kind !== "slink" && !isBoss(spawns[at].kind)) return at;
   }
   return -1;
 }

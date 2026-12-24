@@ -9,6 +9,7 @@ import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { bountyOf, markedName, sneaksTo } from "../../game/raiders/marks";
+import { SLINK, planOf, slinksTo, type RivalPlan } from "../../game/raiders/rival";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
@@ -70,6 +71,8 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
   boreas: [["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"], ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."]],
+  // He never comes the same way for long, so what to do goes by his plan: see SLY.
+  slink: [["He has a plan. He always has."]],
   tusker: [["Paws the ground, then charges down his lane."], ["Run into Tom, he reels. Hit him then.", "tom"], ["Honey trips him up. Hit him then.", "clover"], ["Rusty's crow puts him off for a moment.", "rusty"], ["Run into a fence or mud, he reels. Hit him then."]],
 };
 
@@ -82,6 +85,28 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
   const [first, ...rest] = DEAL[r.kind];
   const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1);
   return next ? [first[0], next[0]] : [first[0]];
+}
+
+/** What to do about Slink, by what he has come with. */
+const SLY: Record<RivalPlan, readonly Tip[]> = {
+  bucket: [["What is thrown has to break his bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off him.", "maggie"], ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly he walks on to.", "shelly"], ["It wants three throwers in the lane."]],
+  edge: [["He goes over to a lane that throws less, once."], ["Have as many throwers there as here."]],
+  spade: [["He means to dig under the first chicken he meets."], ["Rusty's crow brings him up early.", "rusty"], ["A Shelly right behind her will be waiting.", "shelly"], ["A Tom right behind her stops him.", "tom"], ["Put somebody right behind her."]],
+  sack: [["After corn. Three cobs, and he is off home."], ["Pick yours up before he does."]],
+  mask: [["He changes lanes twice before he is done."], ["Keep a Pepper back until he has.", "pepper"], ["Rusty's crow is heard in three lanes.", "rusty"], ["Have something that throws in every lane."]],
+};
+/** The same as he is just now, once some of it is behind him. */
+function slyLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
+  const plan = planOf(g);
+  if (r.under) return ["Nothing thrown can reach him down there.", ...(hand.includes("rusty") ? ["Rusty's crow brings him up."] : [])];
+  if (r.loot > 0) return [`He has ${r.loot} of your corn in there.`, "Beat him before he is home, and it is yours again."];
+  if (plan === "bucket" && r.armor <= 0) return ["His bucket has gone. He is only a fox, if a tough one."];
+  if ((plan === "edge" || plan === "mask") && r.roar <= 0) return ["He has changed lanes, and will not again."];
+  if (plan === "spade" && r.roar <= 0) return ["He has had his go with the spade."];
+  const to = plan === "edge" ? slinksTo(g, r) : null;
+  const [first, ...rest] = SLY[plan];
+  const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1)!;
+  return [to === null ? first[0] : `He has his eye on ${laneName(to)}.`, next[0]];
 }
 
 /** The same for a mark. The first is for anyone. */
@@ -238,7 +263,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     if (!r || r.hp <= 0) return null;
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
-    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : dealWith(r, hand);
+    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : r.kind === "slink" ? slyLines(g, r, hand) : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
     // Where the paths cross, what most wants knowing is where this one will come out.
     const end = endsIn(g.level.terrain, r);
@@ -252,7 +277,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     const armor = Math.ceil(r.armor);
     const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
     // The bucket goes first, so it is the bar on top.
-    if (armor > 0) bars.unshift({ now: armor, full: Math.max(def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
+    if (armor > 0) bars.unshift({ now: armor, full: Math.max(r.kind === "slink" ? SLINK.bucket : def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
     return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: markedName(r.kind, r.mark), lines, face: r.kind, mark: r.mark, bars };
   }
   const { bird, raider, tool } = d.card;

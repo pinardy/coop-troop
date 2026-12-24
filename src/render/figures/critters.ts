@@ -1,4 +1,5 @@
 import type { RaiderId } from "../../game/core/types";
+import type { RivalPlan } from "../../game/raiders/rival";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { mixHex } from "./chicken";
 import { oval } from "../yard/things";
@@ -39,6 +40,8 @@ export interface RaiderPose {
   /** A raccoon with its arms full, and Tusker reeling after a charge. */
   laden?: boolean;
   reel?: boolean;
+  /** What Slink has brought along. With his bucket, `bucket` is what is left of it, and with his sack, `loot` is whether there is anything in it. */
+  gear?: RivalPlan;
 }
 
 /** Standing still, for a picture of one. */
@@ -66,6 +69,7 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   bruin: { z: 4.1, nose: 23, top: 30 },
   boreas: { z: 3.95, nose: 28, top: 32 },
   tusker: { z: 3.9, nose: 29, top: 29 },
+  slink: { z: 2.5, nose: 25, top: 31 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -1259,8 +1263,162 @@ function tusker(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.restore();
 }
 
+/** His bucket is blue, and a better one than the others find. The farm has it in the end. */
+export const ENAMEL = { side: "#4f86b8", rim: "#dfeaf2", dark: "#386690" };
+/** And his scarf, which it has as well. */
+export const SCARF = "#e0402f";
+const SCARF_DARK = "#a62a20";
+
+/** What he carries over his back: a spade, or a sack that fills out once there is corn in it. */
+function carried(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  if (p.gear === "spade") {
+    ctx.save();
+    ctx.translate(-3, -17);
+    ctx.rotate(0.42);
+    ctx.strokeStyle = c("#c49a62");
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-10, 0);
+    ctx.moveTo(14, -2.6);
+    ctx.lineTo(14, 2.6);
+    ctx.stroke();
+    ctx.fillStyle = c("#c3cad0");
+    ctx.beginPath();
+    ctx.moveTo(-9, -4.4);
+    ctx.lineTo(-16, -4.2);
+    ctx.quadraticCurveTo(-21.5, 0, -16, 4.2);
+    ctx.lineTo(-9, 4.4);
+    ctx.closePath();
+    ctx.fill();
+    oval(ctx, -13.6, 0, 3, 1, c("#7a848c"));
+    ctx.restore();
+  }
+  if (p.gear === "sack") {
+    const full = p.loot ? 1 : 0.68;
+    oval(ctx, -5, -16 - 4.4 * full, 8.4 * full, 7.4 * full, c("#c9a76c"), -0.2);
+    oval(ctx, -7, -14.6 - 3 * full, 5 * full, 4 * full, c("#b08e55"), -0.2);
+    tri(ctx, c("#c9a76c"), 0.4, -19 - 4 * full, 7.6, -21.6, 3.4, -15);
+    oval(ctx, 2.8, -18.6 - 2.4 * full, 1.5, 2.2, c("#7a5233"), 0.6);
+    if (p.loot) for (const [x, y] of [[-6, -27.4], [-1.4, -26.6]]) oval(ctx, x, y, 2, 3.2, c(STRAW), 0.3);
+  }
+}
+
+/** And what he has on his head: the bucket, a bit of the hedge, or somebody's idea of a chicken. */
+function worn(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  if (p.gear === "bucket" && p.bucket > 0) {
+    ctx.translate(12.4, -23.4);
+    ctx.rotate(-0.16 - (1 - p.bucket) * 0.28);
+    ctx.fillStyle = c(ENAMEL.side);
+    ctx.beginPath();
+    ctx.moveTo(-7.2, 1.2);
+    ctx.lineTo(-5.2, -10.2);
+    ctx.lineTo(5.2, -10.2);
+    ctx.lineTo(7.2, 1.2);
+    ctx.closePath();
+    ctx.fill();
+    oval(ctx, 0, -10.2, 5.2, 1.3, c(ENAMEL.dark));
+    ctx.fillStyle = c(ENAMEL.rim);
+    ctx.fillRect(-7.4, -0.8, 14.8, 2);
+    ctx.strokeStyle = c(ENAMEL.dark);
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(0, -4.6, 7.8, Math.PI * 1.16, Math.PI * 1.84);
+    ctx.stroke();
+    if (p.bucket < 0.67) oval(ctx, 2.6, -5, 1.9, 1.3, c(ENAMEL.dark), 0.4);
+    if (p.bucket < 0.34) oval(ctx, -2.8, -3.6, 1.7, 1.1, c(ENAMEL.dark), -0.3);
+  }
+  if (p.gear === "edge") for (const [x, y, len, rot] of [[9, -24.6, 10.4, -2.3], [10.4, -25, 12, -1.45], [12.4, -24.8, 10.4, -0.7], [8, -22.4, 7.6, -2.9]] as const) leaf(ctx, x, y, len, rot, c("#b7d65a"), c("#3f7a37"));
+  if (p.gear === "mask") {
+    // Tied on with string, comb and all.
+    ctx.strokeStyle = c("#7a5233");
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(7, -20.6);
+    ctx.lineTo(14, -19);
+    ctx.stroke();
+    for (const [x, y, r] of [[13, -26, 2.3], [16.2, -26.8, 2.6], [19.2, -25, 2.1]]) oval(ctx, x, y, r, r, c("#d8392b"));
+    oval(ctx, 16.4, -19.4, 5.4, 6.4, c(CREAM), 0.1);
+    tri(ctx, c("#ee9f3b"), 20.4, -21, 27.6, -17.6, 20, -15.4);
+    oval(ctx, 19.6, -13.6, 1.5, 2.3, c("#d8392b"));
+    oval(ctx, 17.6, -20.6, 1.5, 1.6, INK);
+  }
+}
+
+/** Slink: longer in the leg and darker than the rest of them, with a red scarf nobody could miss and one eyebrow up. */
+function slink(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride) * 1.1;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  // He draws himself up before he does something clever.
+  const up = Math.min(1, (p.windup ?? 0) * 4);
+  const coat = "#8f4a34", back = "#6a3327", sock = "#2f1d19";
+  if (p.under) return burrow(ctx, p, c);
+  legs(ctx, [-9.5, 8], -9, 9, p.stride, c(sock), c("#1f1311"), 2.2);
+  ctx.save();
+  ctx.translate(-10, -13);
+  ctx.rotate(0.18 + run * 0.05 + up * 0.35);
+  oval(ctx, -8.4, 0, 10, 4.6, c(back));
+  oval(ctx, -15.6, 0, 4.6, 3.6, c(CREAM));
+  ctx.restore();
+  oval(ctx, 0, -12.4 + run * 0.2, 13, 5.4, c(coat));
+  oval(ctx, -2, -15 + run * 0.2, 10, 2.8, c(back));
+  oval(ctx, 7, -10 + run * 0.2, 5, 2.8, c("#e7c9a2"));
+  carried(ctx, p, c);
+  ctx.save();
+  ctx.translate(lunge * 4, lunge * 2 + run * 0.2 - up * 1.6);
+  // The scarf, with both ends out behind him.
+  for (const [dy, len, fill] of [[1.4, 11, SCARF_DARK], [-1, 13, SCARF]] as const) {
+    ctx.strokeStyle = c(fill);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(7, -15.4);
+    ctx.quadraticCurveTo(1, -18 + dy - run, 7 - len, -15.6 + dy * 2 + run * 1.4);
+    ctx.stroke();
+  }
+  oval(ctx, 9.4, -15.2, 4.8, 3.6, c(SCARF), 0.5);
+  oval(ctx, 10.4, -14, 3.4, 1.2, c(SCARF_DARK), 0.5);
+  tri(ctx, c(coat), 8.6, -22.4, 9.4, -31, 13.2, -23.4);
+  tri(ctx, c(sock), 9, -26.6, 9.4, -31, 11.2, -26.8);
+  tri(ctx, c(coat), 12.8, -22.8, 16, -30.2, 17.6, -21.2);
+  tri(ctx, c(sock), 14.6, -26.6, 16, -30.2, 16.8, -26);
+  oval(ctx, 13, -19.4, 6.4, 5.2, c(coat));
+  ctx.fillStyle = c(CREAM);
+  ctx.beginPath();
+  ctx.moveTo(13.2, -18);
+  ctx.quadraticCurveTo(19, -20.6, 25, -17);
+  ctx.quadraticCurveTo(23, -13.6, 16, -14);
+  ctx.quadraticCurveTo(12, -14.6, 13.2, -18);
+  ctx.closePath();
+  ctx.fill();
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 17, -14.8, 24, -15.4, 18, -11.8 + lunge);
+  oval(ctx, 24.6, -17.6, 1.5, 1.3, INK);
+  oval(ctx, 15.4, -20.6, 1.9, 1.7, c(STRAW));
+  oval(ctx, 16, -20.5, 0.8, 1.3, INK);
+  ctx.strokeStyle = c(sock);
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(12.6, -24);
+  ctx.lineTo(18.2, -23.4 - up);
+  ctx.stroke();
+  worn(ctx, p, c);
+  ctx.restore();
+}
+
+/** All there is to see of him under the ground: the earth he throws up, and the blade of the spade now and then. */
+function burrow(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const heave = Math.sin(p.stride * 1.6);
+  oval(ctx, 4, -2.4, 15, 5 + heave * 0.6, c("#7a5233"));
+  oval(ctx, 8, -5, 8, 3.6 + heave, c("#946c47"));
+  oval(ctx, -8, -2, 6, 2.6, c("#5a3b22"));
+  ctx.save();
+  ctx.translate(14, -5 - Math.max(0, heave) * 4);
+  ctx.rotate(-0.7);
+  oval(ctx, 0, 0, 4.6, 3, c("#c3cad0"));
+  ctx.restore();
+}
+
 const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => string) => void> = {
-  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas, raccoon, tusker,
+  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas, raccoon, tusker, slink,
 };
 
 /**
@@ -1278,6 +1436,6 @@ export function drawRaider(ctx: Ctx, kind: RaiderId, p: RaiderPose) {
   // Walking left, towards the henhouse; a magpie on its way out is the only thing that faces the other way.
   ctx.scale(p.away ? z : -z, z);
   ctx.translate(-nose, 0);
-  DRAW[kind](ctx, kind === "bucket" ? p : { ...p, bucket: 0 }, p.flash ? white : (hex) => hex);
+  DRAW[kind](ctx, kind === "bucket" || kind === "slink" ? p : { ...p, bucket: 0 }, p.flash ? white : (hex) => hex);
   ctx.restore();
 }
