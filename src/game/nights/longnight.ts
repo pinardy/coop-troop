@@ -5,6 +5,7 @@ import { LEVELS } from "./levels";
 // its own corn, as it always does, so what goes from one to the next is only how many have been held.
 
 export const LONG_ID = 500;
+export const LONG_NAME = "One long night";
 
 /** Night `n` of the run, counting from 0: the night it is made from, with nobody to win and no challenge. */
 export function longNight(n: number): Level {

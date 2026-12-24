@@ -1,4 +1,4 @@
-import {
+import { LONG_NAME,
   DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, type MarkId,
   type FlockId, type Game, type Level, type RaiderId, type Sand, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell, spellComing, spellLeft,
 } from "../../game";
@@ -236,7 +236,7 @@ export function groundNotes(level: Level): string[] {
 /** The small line over a sheet's heading. */
 export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
-  if (level.leg) return `One long night: ${level.leg} of ${LEVELS.length}`;
+  if (level.leg) return `${LONG_NAME}: ${level.leg} of ${LEVELS.length}`;
   if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
   if (level.way) return `${WINDING_NAME}: ${level.way.path.length} of ${WAY_STEPS}`;
   if (level.stand) return "Last stand";
@@ -328,7 +328,7 @@ export function lostWords(about: About, r: Outcome, best: number, far = 0, way?:
   if (level.leg) {
     const held = level.leg - 1;
     return {
-      eyebrow: "One long night",
+      eyebrow: LONG_NAME,
       head: held === 0 ? "No nights held" : held === 1 ? "One night held" : `${held} nights held`,
       line: best > held ? `Your best is ${best}.` : held ? "You have never got further." : "It ends at the first one lost, and that was the first.",
     };

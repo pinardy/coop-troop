@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, clockWords, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId, type Nest } from "../../game";
+import { LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, clockWords, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId, type Nest } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
@@ -248,7 +248,7 @@ function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
           best={save.endless > 0 && `Best: ${many(save.endless, "wave")}`}
         />
         <Special
-          look="long" icon="long" name="One long night" line="All ten in a row. One loss ends it." onPick={() => onPick(LONG_ID)}
+          look="long" icon="long" name={LONG_NAME} line="All ten in a row. One loss ends it." onPick={() => onPick(LONG_ID)}
           best={nights > 0 && `Best: ${many(nights, "night")}, ${many(bales, "bale")}`}
         />
         <Special

@@ -1,5 +1,5 @@
 import {
-  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest, readRival, rivalLearns, type RivalRecord,
+  ENDLESS, WINDING_ID,  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest, readRival, rivalLearns, type RivalRecord,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -414,14 +414,7 @@ export function dayBefore(key: string): string {
 export const streakOn = (save: Save, today: string) => (save.streakKey === today || save.streakKey === dayBefore(today) ? save.streak : 0);
 
 /** The best there has been in a yard with no end or no stars to it: today's score, how far a run has got, or in a boss rush the time to beat. */
-export function bestAt(save: Save, { id, daily }: Level): number {
-  if (daily) return save.daily?.key === daily ? save.daily.best : 0;
-  if (id === BASKET_ID) return save.basket;
-  if (id === DEN_ID) return save.den;
-  if (id === DRAFT_ID) return save.draft.score;
-  if (id === RUSH_ID) return save.rush.time;
-  return id === LONG_ID ? save.long.nights : save.endless;
-}
+export const bestAt = (save: Save, { id, daily }: Level): number => (daily ? (save.daily?.key === daily ? save.daily.best : 0) : (BESTS[id]?.best ?? BESTS[ENDLESS.id].best!)(save));
 
 // ---- What a yard leaves behind ----
 
@@ -457,28 +450,42 @@ function afterOther(save: Save, id: number, which: "easy" | "hard"): Save {
 const afterBarn = (save: Save, level: Level, o: Outcome): Save =>
   o.barn && fillsBarn(level) ? { ...save, barn: { ...save.barn, corn: save.barn.corn + o.barn } } : save;
 
+/** The yards with a place of their own in the save, where the stars and the medals of the rest do not go: the best there has been, for those that show it, and what one more go changes. `now` is how many yards of a run have been held with this one, and `bales` how many it has kept. */
+const BESTS: Readonly<Record<number, { best?(save: Save): number; after(save: Save, level: Level, o: Outcome, now: number, bales: number): Partial<Save> }>> = {
+  [ENDLESS.id]: { best: (s) => s.endless, after: ({ endless }, _, o) => ({ endless: Math.max(endless, o.waves) }) },
+  [BASKET_ID]: { best: (s) => s.basket, after: ({ basket }, _, __, now) => ({ basket: Math.max(basket, now) }) },
+  [DEN_ID]: { best: (s) => s.den, after: ({ den }, _, __, now) => ({ den: Math.max(den, now) }) },
+  [LONG_ID]: {
+    best: (s) => s.long.nights,
+    after: ({ long }, _, o, now, bales) => (o.won && (now > long.nights || (now === long.nights && bales > long.bales)) ? { long: { nights: now, bales } } : {}),
+  },
+  [DRAFT_ID]: {
+    best: (s) => s.draft.score,
+    // It scores for the yard it is lost in too.
+    after(save, level, o, now) {
+      const score = level.draft!.score + o.score;
+      return score > save.draft.score ? { draft: { score, yards: now } } : {};
+    },
+  },
+  [WINDING_ID]: {
+    // And so does this, by how far along it that was.
+    after(save, level, o) {
+      const steps = level.way!.path.length - (o.won ? 0 : 1), score = level.way!.score + o.score;
+      return wayBeats(steps, score, save.way) ? { way: { steps, score } } : {};
+    },
+  },
+  [RUSH_ID]: { best: (s) => s.rush.time, after: ({ rush }, _, o) => ({ rush: afterRush(rush, o) }) },
+  [SHOWDOWN_ID]: { after: ({ showdown }, _, o) => (o.won ? { showdown: showdown | bitOf(diffOf(o)) } : {}) },
+};
+
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
-  const { id, daily, draft, way } = level;
+  const { id, daily } = level;
   const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
   const save = afterBarn(afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...seen, diff: diffOf(o) } : seen, o), id, o), level, o);
   const now = run + (o.won ? 1 : 0);
-  // A scratch flock scores for the yard it is lost in too.
-  if (draft) return draft.score + o.score > save.draft.score ? { ...save, draft: { score: draft.score + o.score, yards: now } } : save;
-  // And so does the winding road, by how far along it that was.
-  if (way) {
-    const steps = way.path.length - (o.won ? 0 : 1), score = way.score + o.score;
-    return wayBeats(steps, score, save.way) ? { ...save, way: { steps, score } } : save;
-  }
-  if (id === BASKET_ID) return { ...save, basket: Math.max(save.basket, now) };
-  if (id === DEN_ID) return { ...save, den: Math.max(save.den, now) };
-  if (id === LONG_ID) {
-    const best = save.long;
-    return o.won && (now > best.nights || (now === best.nights && bales > best.bales)) ? { ...save, long: { nights: now, bales } } : save;
-  }
-  if (id === RUSH_ID) return { ...save, rush: afterRush(save.rush, o) };
-  if (id === SHOWDOWN_ID) return o.won ? { ...save, showdown: save.showdown | bitOf(diffOf(o)) } : save;
-  if (id === 0) return { ...save, endless: Math.max(save.endless, o.waves) };
+  const of = BESTS[id];
+  if (of) return { ...save, ...of.after(save, level, o, now, bales) };
   if (daily) return afterDaily(save, daily, o);
   if (!o.won) return save;
   if (PUZZLE_YARDS.some((l) => l.id === id)) return { ...save, puzzles: [...new Set([...save.puzzles, id])] };

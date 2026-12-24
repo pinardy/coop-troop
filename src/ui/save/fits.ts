@@ -1,0 +1,167 @@
+import {
+  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SPELL, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
+  readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type FlockId, type Game, type Level, type Traits,
+} from "../../game";
+
+// Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
+// yard comes to be made of is looked for here too, and after that each part of it has a check of its own.
+
+export type Loose = Record<string, unknown>;
+type Check = (x: unknown) => boolean;
+const kindOf = (x: unknown) => (x === null || x === undefined ? "none" : Array.isArray(x) ? "list" : typeof x);
+export const isThing = (x: unknown): x is Loose => kindOf(x) === "object";
+export const whole = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
+const among = (list: readonly string[]) => (k: unknown) => list.includes(k as string);
+/** Whether everything `model` has is there in `x` and of the same kind. Where the model has nothing, anything goes. */
+const like = (x: unknown, model: object): x is Loose => isThing(x) && Object.entries(model).every(([k, m]) => kindOf(m) === "none" || kindOf(x[k]) === kindOf(m));
+export const allOf = (list: unknown, ok: Check): list is unknown[] => Array.isArray(list) && list.every(ok);
+
+const SEED = [-0x80000000, 0x7fffffff] as const;
+/** More of anything than there will ever be. */
+const LOTS = 1e6;
+
+export const isBird = among(FLOCK_ORDER);
+const isRaider = among(Object.keys(RAIDERS));
+const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod", "nail"]);
+const isTool = among(TOOL_ORDER);
+/** Most have no mark. */
+const isMark = (k: unknown) => k === undefined || MARK_ORDER.includes(k as never);
+const isRow = (n: unknown) => whole(n, 0, ROWS - 1);
+const onGrass = (x: Loose) => isRow(x.row) && whole(x.col, 0, COLS - 1);
+const isSquare = (m: unknown) => Array.isArray(m) && onGrass({ row: m[0], col: m[1] });
+const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
+/** What only some have, and most are without. */
+const maybe = (o: Loose, ...keys: string[]) => keys.every((k) => o[k] === undefined || (Number.isFinite(o[k]) && (o[k] as number) >= 0));
+
+/** One of each, to hold the rest up against. */
+const spare = newGame(LEVELS[0], 1);
+settle(spare, "goldie", 0, 0);
+const BIRD = spare.birds[0];
+const RAIDER = makeRaider(spare, "fox", 0, 9);
+const BALE = spare.bales[0];
+const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
+
+const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze");
+const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0;
+
+// ---- Raiders ----
+
+/** Slink is only where he is expected. */
+const slinks = (o: Loose, level: Level) => o.kind !== "slink" || !!level.rival || !!level.showdown;
+
+/** On his own night he has a trick with him, and in the last raid it is the one he has got to. Nobody else has either. */
+function fitsTrick({ kind, plan, grand }: Loose, { showdown }: Level): boolean {
+  if (kind !== "slink" || !showdown) return plan === undefined && grand === undefined;
+  return RIVAL_PLANS.includes(plan as never) && (grand === undefined || (whole(grand, 0, RIVAL_PLANS.length - 1) && showdown[grand as number].plan === plan));
+}
+
+/** What a raccoon on its way out has hold of: a chicken, or on a night with tools one of those, and not both. */
+function fitsHaul({ haul, fleeing }: Loose, tools: boolean): boolean {
+  if (haul === undefined) return true;
+  return isThing(haul) && fleeing === true && (haul.tool === undefined ? isHen(haul.bird) : haul.bird === undefined && tools && aTool(haul.tool));
+}
+
+const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
+  like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark)
+  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools);
+
+const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
+const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, fitsSpawn(level));
+
+// ---- What is in the air or on the grass ----
+
+const fitsLob: Check = (l) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
+const fitsShot: Check = (s) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && fitsLob(s.lob);
+const fitsCorn: Check = (d) => like(d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
+const fitsBale: Check = (b) => like(b, BALE) && among(["ready", "rolling", "gone"])(b.state);
+
+// ---- What has been counted ----
+
+function fitsTally({ used, guest, did }: Loose): boolean {
+  const doings: Check = (d) => like(d, { ...noDoings(), n: 0, spent: 0 });
+  return allOf(used, isBird) && (guest === undefined || (isThing(guest) && Object.values(guest).every(Number.isInteger))) && Object.entries(did as Loose).every(([k, d]) => isBird(k) && doings(d));
+}
+
+// ---- Who the flock is ----
+
+/** Traits there are, each out of what its chicken is offered, and none where they do not count. */
+function fitsTraits(t: unknown, level: Level): boolean {
+  const known = takesTraits(level) ? readTraits(t) : {};
+  return isThing(t) && Object.entries(t).every(([k, one]) => known[k as FlockId]?.grown === (one as Loose | null)?.grown && !!known[k as FlockId]);
+}
+
+/** Chicks that could be, just as a yard has them, and none where they do not go. The first trait of each has the place of the grown one's. */
+const fitsChicks = (c: unknown, traits: unknown, level: Level) =>
+  JSON.stringify(c) === JSON.stringify(takesTraits(level) ? readChicks(c) : {}) && JSON.stringify(traits) === JSON.stringify(withChicks(traits as Traits, c as Chicks));
+
+// ---- What only some nights have ----
+
+/** One in the barrow at most, in the lane it is in, and nobody on the rail. */
+function fitsBarrow(b: Loose, col: number, birds: Game["birds"]): boolean {
+  const on = birds.filter((o) => o.col === col);
+  return b.col === col && isRow(b.row) && isRow(b.to) && whole(b.want, -1, ROWS - 1) && whole(b.rest, 0, BARROW_REST)
+    && Math.round(b.at as number) === b.row && on.length < 2 && on.every((o) => o.row === b.row);
+}
+
+/** Tools of kinds there are, one to a square and nobody else on it, with a count of how many have been put out. */
+function fitsKit(k: Loose, birds: Game["birds"]): boolean {
+  if (!allOf(k.out, aTool)) return false;
+  const all = [...birds, ...(k.out as Game["birds"])].map((o) => o.row * COLS + o.col);
+  return new Set(all).size === all.length && allOf(k.wet, isSquare) && like(k.used, newKit().used) && Object.values(k.used).every((n) => whole(n, 0, LOTS));
+}
+
+/** Fern somewhere she could be. */
+const fitsDog = (d: Loose) => isRow(d.row) && among(["home", "out", "bark", "back"])(d.doing) && (d.at as number) >= 0 && (d.at as number) <= ROWS - 1
+  && (d.x as number) >= -1 && (d.x as number) <= COLS && whole(d.bark, 0, 1e4) && whole(d.rest, 0, 1e4) && whole(d.runs, 0, LOTS) && (d.trick === undefined || readTrick(d.trick) !== null);
+
+/** Tall corn no more than the night began with, and fires that are on the grass and not yet burnt out. */
+function fitsHarvest(h: unknown, level: Level): boolean {
+  if (!like(h, newHarvest(level, 1)) || !allOf(h.stalks, isSquare) || !allOf(h.shown, (n) => whole(n, 0, 1e4)) || h.shown.length !== ROWS) return false;
+  const grew = (level.terrain?.stalks ?? []).map(([r, c]) => r * COLS + c);
+  return (h.stalks as number[][]).every(([r, c]) => grew.includes(r * COLS + c)) && whole(h.seed, ...SEED) && whole(h.clock, 0, LOTS) && whole(h.burnt, 0, LOTS)
+    && allOf(h.fires, (f) => like(f, { row: 0, col: 0, t: 0 }) && onGrass(f) && whole(f.t, 0, 1e5));
+}
+
+/** A spell that is no further on than one goes, and one to come in a wave there is. */
+const fitsWeather = (w: unknown, level: Level) => like(w, newWeather(level, 1)) && whole(w.seed, ...SEED) && whole(w.n, 0, LOTS) && whole(w.t, 0, sec(WEATHER_WARNING + SPELL))
+  && Math.abs(w.way as number) === 1 && whole(w.wave, 0, level.endless ? LOTS : level.waves) && whole(w.after, 0, 1e4);
+
+const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
+
+/** Those parts, each there on just the nights that a new yard has it. A mate is only for two, and so is a team. */
+const SOME = {
+  belt: (x) => allOf(x.belt, (c) => like(c, { id: 0, kind: "", x: 0 }) && isBird(c.kind)),
+  eggs: (x) => allOf(x.eggs, fitsEgg),
+  nests: (x) => allOf(x.nests, (n) => typeof n === "boolean") && x.nests.length === ROWS,
+  barrow: (x, _, model) => like(x.barrow, model.barrow!) && fitsBarrow(x.barrow, model.barrow!.col, x.birds as Game["birds"]),
+  pop: (x, _, model) => like(x.pop, model.pop!) && whole(x.pop.seed, ...SEED) && whole(x.pop.n, 1, LOTS),
+  kit: (x) => like(x.kit, newKit()) && fitsKit(x.kit, x.birds as Game["birds"]),
+  dog: (x, _, model) => like(x.dog, model.dog!) && fitsDog(x.dog),
+  marks: (x, _, model) => like(x.marks, model.marks!) && allOf(x.marks.met, (k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, LOTS),
+  harvest: (x, level) => fitsHarvest(x.harvest, level),
+  weather: (x, level) => fitsWeather(x.weather, level),
+  rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
+  mate: () => true,
+  team: () => true,
+} satisfies { [K in keyof Game]?: (x: Loose, level: Level, model: Game) => boolean };
+
+/** Whether `x` could be a yard of this level. */
+export function fits(x: unknown, level: Level): x is Game {
+  const model = newGame(level, 1);
+  if (!like(x, model) || !like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
+  const wave = fitsWave(level);
+  return among(["playing", "won", "lost"])(x.status)
+    && allOf(x.birds, isHen) && allOf(x.raiders, fitsRaider(level, !!model.kit))
+    && allOf(x.shots, fitsShot) && allOf(x.drops, fitsCorn)
+    && allOf(x.bales, fitsBale) && x.bales.length === ROWS
+    && allOf(x.plan, wave) && x.plan.length === model.plan.length && whole(x.wave, 0, level.endless ? LOTS : model.plan.length)
+    && allOf(x.queue, fitsSpawn(level)) && (!model.upcoming || wave(x.upcoming))
+    && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
+    && [x.upgrades, x.second, x.both, x.dealt].every((list) => allOf(list, isBird))
+    && fitsTraits(x.traits, level) && fitsChicks(x.chicks, x.traits, level)
+    && fitsTally(x.tally)
+    && boons(x.boons) && (x.offer === null || boons(x.offer))
+    && allOf(x.mud, isSquare) && (x.wet === null || isSquare(x.wet))
+    && allOf(x.clear, Number.isFinite) && x.clear.length === ROWS
+    && (Object.keys(SOME) as (keyof typeof SOME)[]).every((k) => kindOf(x[k]) === kindOf(model[k]) && (kindOf(model[k]) === "none" || SOME[k](x, level, model)));
+}

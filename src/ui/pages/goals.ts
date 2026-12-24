@@ -1,4 +1,4 @@
-import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
+import { BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
 import { STARRED, showdownWaits, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
@@ -99,9 +99,9 @@ export function runs(save: Save, today: string): Run[] {
   return [
     { id: "daily", name: "Daily yard", line: `${won ? "Held today" : "Not held today"}${streak ? `, ${many(streak, "day")} running` : ""}`, next: won ? "Beat today's score in the daily yard" : "Hold today's daily yard", shut: "", start: { level: DAILY_ID } },
     { id: "endless", name: ENDLESS.name, line: best(save.endless, "wave"), next: beat(ENDLESS.name, save.endless, "wave"), shut: "", start: { level: 0 } },
-    { id: "basket", name: "The bottomless basket", line: best(save.basket, "yard"), next: beat("The bottomless basket", save.basket, "yard"), shut: "", start: { level: BASKET_ID } },
-    { id: "den", name: "All night long", line: best(save.den, "yard"), next: beat("All night long", save.den, "yard"), shut: "", start: { level: DEN_ID } },
-    { id: "long", name: "One long night", line: best(save.long.nights, "night"), next: beat("One long night", save.long.nights, "night"), shut: "", start: { level: LONG_ID } },
+    { id: "basket", name: BASKET_NAME, line: best(save.basket, "yard"), next: beat(BASKET_NAME, save.basket, "yard"), shut: "", start: { level: BASKET_ID } },
+    { id: "den", name: DEN_NAME, line: best(save.den, "yard"), next: beat(DEN_NAME, save.den, "yard"), shut: "", start: { level: DEN_ID } },
+    { id: "long", name: LONG_NAME, line: best(save.long.nights, "night"), next: beat(LONG_NAME, save.long.nights, "night"), shut: "", start: { level: LONG_ID } },
     {
       id: "draft", name: DRAFT_NAME, shut: "", start: { level: DRAFT_ID },
       line: draft.score ? `Best ${draft.score.toLocaleString()}` : "Not tried yet",

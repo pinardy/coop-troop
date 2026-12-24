@@ -22,6 +22,7 @@ export const EGG_YARDS: readonly Level[] = [
 ];
 
 export const BASKET_ID = 200;
+export const BASKET_NAME = "The bottomless basket";
 
 /** The basket with no bottom: yard after yard until one is lost. `n` counts from 0. */
 export function basketYard(n: number): Level {
@@ -59,7 +60,7 @@ export function basketYard(n: number): Level {
   left -= pips;
   add(birds, "henrietta", left);
   const time = (["day", "dusk", "night"] as const)[n % 3];
-  return eggYard(BASKET_ID, "The bottomless basket", "One yard after another, until one is lost.", { from: COLS - deep, birds, raiders, sure: 5 }, time);
+  return eggYard(BASKET_ID, BASKET_NAME, "One yard after another, until one is lost.", { from: COLS - deep, birds, raiders, sure: 5 }, time);
 }
 
 // ---- The foxes' turn ----
@@ -78,6 +79,7 @@ export const DEN_YARDS: readonly Level[] = [
 ];
 
 export const DEN_ID = 300;
+export const DEN_NAME = "All night long";
 
 /** Puts a list in any old order. */
 export function shuffle<T>(box: { seed: number }, list: T[]) {
@@ -104,6 +106,6 @@ export function denRun(n: number, seed: number, corn: number): Level {
   while (birds.length < 25) birds.push(".");
   shuffle(box, birds);
   const rows = Array.from({ length: ROWS }, (_, r) => birds.slice(r * 5, r * 5 + 5).join(""));
-  return denYard(DEN_ID, "All night long", "One yard after another. What corn you have left goes with you.", corn, ["fox", "bucket", "weasel", "hawk", "mole", "badger"], rows);
+  return denYard(DEN_ID, DEN_NAME, "One yard after another. What corn you have left goes with you.", corn, ["fox", "bucket", "weasel", "hawk", "mole", "badger"], rows);
 }
 

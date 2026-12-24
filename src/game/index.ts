@@ -50,6 +50,7 @@ export * from "./nights/winding";
 export * from "./nights/crossing";
 export * from "./nights/rush";
 export * from "./nights/weather";
+export * from "./nights/tonight";
 export * from "./together/lockstep";
 export * from "./together/versus";
 export * from "./together/team";

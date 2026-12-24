@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf, takeAlong, type FlockId } from "./game";
+import { DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf, takeAlong, type FlockId } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -21,7 +21,8 @@ import { useInstallPrompt } from "./ui/common/pwa";
 import { Puzzles } from "./ui/pages/Puzzles";
 import { Sandbox } from "./ui/sandbox/Sandbox";
 import { ReplyTab } from "./ui/together/ReplyTab";
-import { draftIn, forgetNight, keepBetween, keepNight, nightText, nightWords, waitingNight, wayIn, yardFor, type Night, type Yard } from "./ui/save/resume";
+import { forgetNight, keepBetween, keepNight, nightText, nightWords, waitingNight, wayIn, yardFor, type Night, type Yard } from "./ui/save/resume";
+import { RUNS } from "./ui/save/runs";
 import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
@@ -50,8 +51,6 @@ type Screen =
 
 /** Corn added to a run of the foxes' yards for each one robbed. */
 const RUN_PAY = 50;
-/** The yards that come one after another until one is lost. */
-const RUNS = [BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, WINDING_ID];
 
 /** Where a link that was opened leads: to a yard somebody made, to the screen for two with an invite, or to passing a reply on to the tab the invite is in. */
 function linked(): Screen | null {
@@ -118,7 +117,7 @@ export default function App({ first }: { first: Save }) {
     setScreen(next);
   };
   const home = () => go({ at: "title" });
-  const toYard = (level: number, more: Partial<Yard> = {}) => go({ at: "yard", level, go: Date.now(), streak: RUNS.includes(level) ? 0 : undefined, ...more });
+  const toYard = (level: number, more: Partial<Yard> = {}) => go({ at: "yard", level, go: Date.now(), streak: RUNS[level] ? 0 : undefined, ...more });
   const start = (s: Start) => (s.level === null ? go({ at: "together" }) : toYard(s.level, { hard: s.hard }));
   const settingsOver = (close: () => void) => <Settings save={save} onChange={change} onBack={close} />;
 
@@ -143,7 +142,7 @@ export default function App({ first }: { first: Save }) {
     switch (screen.at) {
       case "yard": {
         const { level, streak, bales = 0 } = screen;
-        const run = streak ?? 0;
+        const run = RUNS[level];
         // A scratch flock that has held a yard picks who or what goes on with it before the next.
         if (level === DRAFT_ID && screen.draft && draftPicking(screen.draft)) {
           const taken = (draft: typeof screen.draft) => {
@@ -154,8 +153,8 @@ export default function App({ first }: { first: Save }) {
           return <DraftPick key={screen.go} draft={screen.draft} best={save.draft.score} onPick={taken} onExit={() => go({ at: "nights", from: level })} />;
         }
         const way = level === WINDING_ID ? wayIn(screen) : undefined;
-        // The next of the ten in one long night is waiting, but it is this one.
-        const itself = waiting?.between && (way ? waiting.yard.way?.seed === way.seed : (level === LONG_ID || level === DRAFT_ID) && waiting.yard.streak === streak);
+        // The next yard of a run is waiting, but it is this one.
+        const itself = waiting?.between && waiting.yard.level === level && run?.same?.(waiting.yard, screen);
         const other = waiting && !screen.from && !itself ? { words: nightWords(waiting), back: carryOn } : undefined;
         // The winding road has a map to pick a way over between two places, and things to pick at most of them.
         if (way && way.at !== "yard") {
@@ -183,20 +182,17 @@ export default function App({ first }: { first: Save }) {
             onTrick={(trick) => change({ trick })}
             onChick={(k, along) => setSave((s) => ({ ...s, nest: takeAlong(s.nest, k, along) }))}
             onDone={(yard, o) => {
-              const kept = bales + o.bales;
               // Written down at once, so that the run is there to go on with wherever it is left. A loss leaves nothing.
-              if (level === LONG_ID && o.won && run + 1 < LEVELS.length) keepBetween({ level, go: Date.now(), streak: run + 1, bales: kept });
-              if (level === DRAFT_ID && o.won && run + 1 < DRAFT_YARDS) keepBetween({ level, go: Date.now(), streak: run + 1, draft: draftAfter(draftIn(screen), { spent: o.spent ?? [], score: o.score }) });
-              if (way && o.won && way.path.length < WAY_STEPS) keepBetween({ level, go: screen.go, streak: way.held + 1, way: wayMove(way, { k: "held", gone: o.spent ?? [], corn: o.purse ?? 0, score: o.score }) });
-              setSave((s) => afterNight(s, yard, o, run, kept));
+              if (o.won && run?.next && run.more(screen)) keepBetween(run.next(screen, o));
+              setSave((s) => afterNight(s, yard, o, streak ?? 0, bales + o.bales));
             }}
             onNext={(corn) => {
-              if (level === LONG_ID || level === DRAFT_ID || way) carryOn();
+              if (run?.next) carryOn();
               else if (streak === undefined) toYard(level + 1);
               else toYard(level, { streak: streak + 1, corn: corn + RUN_PAY });
             }}
             onAgain={() => toYard(level)}
-            onExit={() => go(level >= BASKET_ID && level !== LONG_ID ? { at: "puzzles" } : { at: "nights", from: level })}
+            onExit={() => go(isPuzzle(yardFor(screen)) ? { at: "puzzles" } : { at: "nights", from: level })}
           />
         );
       }
@@ -344,9 +340,8 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onC
   const [start] = useState(() => {
     const level = yardFor(at);
     const { id } = level;
-    const run = at.streak !== undefined;
-    // A night on the main road has another after it, a puzzle the next of its kind, and a run always one more, but for the long night's ten.
-    const hasNext = level.way ? level.way.path.length < WAY_STEPS : level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
+    // A night on the main road has another after it, and a puzzle the next of its kind. A run knows for itself.
+    const hasNext = RUNS[at.level]?.more(at) ?? (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
     return {
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory), money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.

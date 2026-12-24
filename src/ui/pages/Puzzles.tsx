@@ -1,4 +1,4 @@
-import { BASKET_ID, DEN_ID, DEN_YARDS, EGG_YARDS, STAND_YARDS, type Level } from "../../game";
+import { BASKET_NAME, DEN_NAME, BASKET_ID, DEN_ID, DEN_YARDS, EGG_YARDS, STAND_YARDS, type Level } from "../../game";
 import { Icon } from "../common/Icon";
 import { Page } from "../common/Page";
 import type { Save } from "../save/save";
@@ -42,7 +42,7 @@ export function Puzzles({ save, onPick, onYards, onSand, onBack }: { save: Save;
           <p className="fine">A yard full of eggs, with a chicken or a raider in each. Crack them all.</p>
           <ol>
             {list(EGG_YARDS)}
-            {run(BASKET_ID, "The bottomless basket", save.basket)}
+            {run(BASKET_ID, BASKET_NAME, save.basket)}
           </ol>
         </section>
         <section>
@@ -50,7 +50,7 @@ export function Puzzles({ save, onPick, onYards, onSand, onBack }: { save: Save;
           <p className="fine">Send the raiders, and rob all five nests before the corn runs out.</p>
           <ol>
             {list(DEN_YARDS)}
-            {run(DEN_ID, "All night long", save.den)}
+            {run(DEN_ID, DEN_NAME, save.den)}
           </ol>
         </section>
         <section>
