@@ -182,9 +182,10 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.eggs) return "Crack the eggs";
   if (level.den) return "The foxes' turn";
   if (level.versus) return "Versus";
-  if (pair) return `Night ${level.id}, for two`;
-  if (level.endless) return "The endless night";
-  if (level.rush) return "Against the clock";
+  const two = pair ? ", for two" : "";
+  if (level.endless) return `The endless night${two}`;
+  if (level.rush) return `Against the clock${two}`;
+  if (pair) return `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.special) return "A night off the main road";
   return isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;

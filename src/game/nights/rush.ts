@@ -27,6 +27,9 @@ export const ROUNDS: readonly Round[] = [
   { name: "All at once", bosses: ["reynard", "bruin"], crowd: { fox: 2 } },
 ];
 
+/** The same for two, who have twice the corn: as many rounds, by the same names, with twice the crowd in each, and at the end all three of the big ones. */
+export const ROUNDS_FOR_TWO: readonly Round[] = ROUNDS.map((r) => ({ ...r, bosses: r.bosses.length > 1 ? [...r.bosses, "boreas"] : r.bosses, crowd: Object.fromEntries(Object.entries(r.crowd).map(([k, n]) => [k, n * 2])) }));
+
 /** Seconds into a round that the first boss comes, and between one and the next, and over how long the crowd is spread. */
 const FIRST = 3;
 const APART = 5;
@@ -49,8 +52,8 @@ export interface Rush {
 export const newRush = (level: Level): Rush | null => (level.rush ? { from: 0, down: 0 } : null);
 
 /** The rounds, worked out ahead. Who comes and when is the same every time, so that one time can be held up against another. Down which lane is not. */
-export function rushPlan(seed: number): Wave[] {
-  return ROUNDS.map((round, i) => {
+export function rushPlan(seed: number, pair = false): Wave[] {
+  return (pair ? ROUNDS_FOR_TWO : ROUNDS).map((round, i) => {
     const box = { seed: fork(seed, i) };
     /** Every lane once before any of them twice. */
     let lanes: number[] = [];

@@ -1,4 +1,4 @@
-import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LEVELS, LONG_ID, ROUNDS, RUSH, RUSH_ID, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
 import { STARRED, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
@@ -61,7 +61,7 @@ export function goalRows(save: Save): GoalRow[] {
   const hard = STARRED.map((l): Goal => ({
     id: l.id, line: `Hold ${nightLabel(l)} on Hard`, done: !!save.hard[l.id], shut: "", start: { level: l.id, hard: true },
   }));
-  const together = LEVELS.map((l): Goal => {
+  const together = ROAD.map((l): Goal => {
     const n = save.together[l.id] ?? 0;
     return { id: l.id, line: `Hold ${nightLabel(l)} with someone`, done: n > 0, stars: n, shut: "", start: { level: null } };
   });

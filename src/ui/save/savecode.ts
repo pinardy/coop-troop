@@ -6,7 +6,7 @@ import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 
 /** Which parts of a save are what the player has done, and go with the code. The rest are how this device is set up, and stay. */
 const GOES: Record<keyof Save, boolean> = {
-  stars: true, feats: true, hard: true, easy: true, owed: true, handicaps: true, together: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
+  stars: true, feats: true, hard: true, easy: true, owed: true, handicaps: true, together: true, pairBest: true, endless: true, daily: true, streak: true, streakKey: true, streakBest: true, hats: true,
   upgrades: true, second: true, both: true, loadout: true, tools: true, puzzles: true, basket: true, long: true, den: true, draft: true, rush: true, met: true, name: true, taught: true, barn: true,
   farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
 };
@@ -15,9 +15,11 @@ const parts = Object.keys(GOES).filter((k) => GOES[k as keyof Save]) as (keyof S
 const MARK = "CT1";
 
 const empty = (x: unknown) => !x || (typeof x === "object" && Object.keys(x).length === 0);
+/** Two have done nothing yet that is kept there. Most have not, and it need not make the code longer. */
+const unpaired = (k: keyof Save, x: unknown) => k === "pairBest" && !Object.values(x as Save["pairBest"]).some(Boolean);
 
 export async function codeOf(save: Save): Promise<string> {
-  const kept = Object.fromEntries(parts.filter((k) => !empty(save[k])).map((k) => [k, save[k]]));
+  const kept = Object.fromEntries(parts.filter((k) => !empty(save[k]) && !unpaired(k, save[k])).map((k) => [k, save[k]]));
   return seal(MARK, await squeeze(JSON.stringify(kept)));
 }
 
@@ -70,6 +72,9 @@ export function compare(here: Save, there: Save): Line[] {
     line("Held on Easy", (s) => yes(s.easy), STARRED.length),
     line("Handicap points", (s) => sum(s.handicaps)),
     line("Held by two", (s) => yes(s.together)),
+    line("Best endless night for two, in waves", (s) => s.pairBest.waves),
+    line("Boss rush for two, rounds seen off", (s) => s.pairBest.rounds, ROUNDS.length),
+    { ...line("Best boss rush for two", (s) => s.pairBest.time), words: (n: number) => (n ? clockWords(n, true) : "None"), low: true },
     line("Puzzles done", (s) => s.puzzles.length, PUZZLE_YARDS.length),
     line("Best endless night, in waves", (s) => s.endless),
     line("Nights held in one long night", (s) => s.long.nights, LEVELS.length),

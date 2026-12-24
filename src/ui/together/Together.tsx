@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEALT, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, RAIDER_ORDER, VS_ID, VS_LULL, nightLabel, pairLevel, readWorn, swapSides, versusById, type FlockId } from "../../game";
-import { NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
+import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, type FlockId, type Level } from "../../game";
+import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
 import { Battle, type Outcome } from "../battle/Battle";
 import { awaitReply, fromAddress, onMoved, sayMoved, whoseNight, type Has } from "./handoff";
 import { Icon } from "../common/Icon";
 import { Page, Stars } from "../pages/Menus";
+import { many } from "../pages/goals";
 import { Rejoin } from "./Rejoin";
-import { NAME_MOST, flockFor, flockOf, type Save } from "../save/save";
+import { NAME_MOST, flockFor, flockOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { InvitePanel, PasteBox, ReplyPanel, own } from "./Swap";
 import { Portrait } from "../common/Portrait";
@@ -31,11 +32,12 @@ const tidy = (name: unknown) => (typeof name === "string" ? name.trim().slice(0,
 function readKept(k: Kept | null): Kept | null {
   if (!k || typeof k !== "object" || !k.g) return null;
   const hand = (i: 0 | 1): FlockId[] => FLOCK_ORDER.filter((x) => Array.isArray(k.cards?.[i]) && k.cards[i].includes(x)).slice(0, LOADOUT);
-  return { g: k.g, speed: k.speed === 2 ? 2 : 1, met: RAIDER_ORDER.filter((x) => Array.isArray(k.met) && k.met.includes(x)), cards: [hand(0), hand(1)] };
+  const kit = (i: 0 | 1) => readTools(k.tools?.[i]).slice(0, PAIR_TOOLS);
+  return { g: k.g, speed: k.speed === 2 ? 2 : 1, met: RAIDER_ORDER.filter((x) => Array.isArray(k.met) && k.met.includes(x)), cards: [hand(0), hand(1)], tools: [kit(0), kit(1)] };
 }
 
-/** Whether there is such a night for two: one of the ten, or a versus night one way round or the other. */
-const known = (id: number) => LEVELS.some((x) => x.id === id) || !!versusById(id);
+/** Whether there is such a night for two: one to hold together, or a versus night one way round or the other. */
+const known = (id: number) => PAIR_NIGHTS.some((x) => x.id === id) || !!versusById(id);
 
 /** A night being played: which, from what seed, and, if it is one from before the link dropped, the yard as it was. `round` goes up each time. */
 interface Night {
@@ -58,7 +60,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
   const [shaky, setShaky] = useState(false);
   const [night, setNight] = useState<Night | null>(null);
   // Worked out once a night: a fresh one is a fresh yard, and this screen draws itself again when the result is saved.
-  const level = useMemo(() => (night ? versusById(night.id) ?? pairLevel(LEVELS[night.id - 1]) : null), [night]);
+  const level = useMemo(() => (night ? versusById(night.id) ?? pairLevel(levelById(night.id)) : null), [night]);
   /** What the host is picking: a night to hold together, or a side in a versus night. And the versus nights won so far, the host's first. */
   const [mode, setMode] = useState<"together" | "versus">("together");
   const [score, setScore] = useState<[number, number]>([0, 0]);
@@ -272,7 +274,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
     setNight({ id, seed, kept: null, round: 0 });
   };
   const toList = () => {
-    if (me === 0) link.current?.send({ k: "night", id: 0, seed: 0 });
+    if (me === 0) link.current?.send({ k: "night", id: NO_NIGHT, seed: 0 });
     setNight(null);
     if (me === 1 || gone) leave();
   };
@@ -316,11 +318,13 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         auto={false}
         fast={false}
         slow={false}
-        best={0}
+        best={level.rush ? save.pairBest.time : level.endless ? save.pairBest.waves : 0}
+        far={save.pairBest.rounds}
+        tools={hasTools(save) && !level.versus ? save.tools : undefined}
         featDone={false}
         newHats={news.fresh}
         prize={null}
-        hasNext={!level.versus && night.id < LEVELS.length}
+        hasNext={ROAD.some((l) => l.id === night.id + 1) && ROAD.some((l) => l.id === night.id)}
         onFast={() => {}}
         onDone={(o) => {
           // A versus night is between the two of them, and nothing of it is kept. A night held is the keeper's.
@@ -335,6 +339,21 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
     );
   }
 
+  const { pairBest } = save;
+  const nights = (list: readonly Level[]) => (
+    <ol className="pair-nights">
+      {list.map((l) => (
+        <li key={l.id}>
+          <button className={`night puzzle at-${l.time}`} onClick={() => pick(l.id)}>
+            <span className="night-no">{l.id}</span>
+            <span className="night-name">{l.name}</span>
+            <Stars n={save.together[l.id] ?? 0} label={`${nightLabel(l)}: ${save.together[l.id] ?? 0} of 3 stars for two`} />
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+
   return (
     <Page title="Two players" icon="pair" onBack={onBack}>
       <div className="together">
@@ -342,7 +361,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         {!can && <p className="warn">This browser cannot link up with another one.</p>}
         {stage === "choose" && (
           <>
-            <p>Hold a night together, each on your own device. You take four chickens each and have your own corn, and a good many more raiders come.</p>
+            <p>Hold a night together, each on your own device: any of the ten, the winter, the boss rush, or the night with no end. You take four chickens each and have your own corn, share your tools, and a good many more raiders come.</p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
             {!own() && <p className="fine">This looks like a preview of the game. Linking up may be blocked here; it is meant for a copy on its own web address.</p>}
             <label className="name">Your name <input value={save.name} maxLength={NAME_MOST} placeholder="Up to you" onChange={(e) => onName(e.target.value)} /></label>
@@ -388,17 +407,28 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
               </>
             )}
             {!gone && me === 0 && mode === "together" && (
-              <ol className="pair-nights">
-                {LEVELS.map((l) => (
-                  <li key={l.id}>
-                    <button className={`night puzzle at-${l.time}`} onClick={() => pick(l.id)}>
-                      <span className="night-no">{l.id}</span>
-                      <span className="night-name">{l.name}</span>
-                      <Stars n={save.together[l.id] ?? 0} label={`${nightLabel(l)}: ${save.together[l.id] ?? 0} of 3 stars for two`} />
+              <>
+                {nights(LEVELS)}
+                <h3>Winter</h3>
+                {nights(WINTER)}
+                <h3>Without stars</h3>
+                <ul className="pair-nights">
+                  <li>
+                    <button className="night puzzle at-night" onClick={() => pick(RUSH.id)}>
+                      <span className="night-no"><Icon name="rush" /></span>
+                      <span className="night-name">{RUSH.name}</span>
+                      <small>{pairBest.time ? `Best ${clockWords(pairBest.time, true)}` : pairBest.rounds ? `Best ${pairBest.rounds} of ${ROUNDS.length} rounds` : "Against the clock"}</small>
                     </button>
                   </li>
-                ))}
-              </ol>
+                  <li>
+                    <button className="night puzzle at-night" onClick={() => pick(ENDLESS.id)}>
+                      <span className="night-no"><Icon name="endless" /></span>
+                      <span className="night-name">{ENDLESS.name}</span>
+                      <small>{pairBest.waves ? `Best ${many(pairBest.waves, "wave")}` : "No last wave"}</small>
+                    </button>
+                  </li>
+                </ul>
+              </>
             )}
             {(me === 1 || mode === "together") && <p className="fine">You bring your own chickens: {flockOf(save).map((k) => FLOCK[k].name).join(", ")}, and whoever the night you pick is made for. No upgrades.</p>}
           </>

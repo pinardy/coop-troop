@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
-  FLOCK_ORDER, HZ, LEVELS, ROAD, ROWS, RUSH, TOOL_ORDER, WHOLE_FARM, WINTER, act, atDifficulty, botStep, farmed, isIce, levelById, newGame, pairLevel, place, spawn, step, takesFarm, takesTools,
+  FLOCK_ORDER, HZ, ROAD, ROWS, RUSH, TOOL_ORDER, WHOLE_FARM, WINTER, act, atDifficulty, botStep, farmed, isIce, levelById, newGame, pairLevel, place, spawn, step, takesFarm, takesTools,
   type FlockId, type Game, type Level, type RaiderId,
 } from "../../game";
 import { readSave, flockOf } from "./save";
@@ -83,11 +83,13 @@ it("holds together with every raider there is coming at once over ice, into fenc
 });
 
 it("keeps the farm and the tools to the nights they are for", () => {
-  const no = [pairLevel(LEVELS[8]), levelById(-1), RUSH];
+  const no = [levelById(-1), RUSH, pairLevel(RUSH)];
   expect(no.map((l) => [takesFarm(l), takesTools(l)])).toEqual(no.map(() => [false, false]));
   // Tools can be had on Hard, where a medal says how it was held. What has been built cannot.
   expect(ROAD.map((l) => [takesFarm(atDifficulty(l, "hard")), takesTools(atDifficulty(l, "hard"))])).toEqual(ROAD.map(() => [false, true]));
-  const g = newGame(pairLevel(LEVELS[8]), 1);
+  // Two share tools, and leave what either has built at home.
+  expect(ROAD.map(pairLevel).map((l) => [takesFarm(l), takesTools(l)])).toEqual(ROAD.map(() => [false, true]));
+  const g = newGame(pairLevel(RUSH), 1);
   expect(TOOL_ORDER.map((tool) => act(g, { k: "tool", tool, row: 0, col: 3 }, 0))).toEqual([false, false, false]);
 });
 

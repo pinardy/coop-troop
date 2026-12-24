@@ -20,8 +20,8 @@ export function BoonPicture({ id, size }: { id: BoonId; size: number }) {
   return <canvas ref={ref} className="portrait" style={{ width: size, height: size }} aria-hidden="true" />;
 }
 
-/** The choice of three between waves of the endless night. */
-export function BoonSheet({ offer, wave, held, onPick }: { offer: readonly BoonId[]; wave: number; held: readonly BoonId[]; onPick(id: BoonId): void }) {
+/** The choice of three between waves of the endless night. With two playing, `pal` is the other's name, and `theirs` is that it is their turn to pick. */
+export function BoonSheet({ offer, wave, held, pal, theirs = false, onPick }: { offer: readonly BoonId[]; wave: number; held: readonly BoonId[]; pal?: string; theirs?: boolean; onPick(id: BoonId): void }) {
   const sheet = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   /** Whether the press now under way began once the cards could hear it. */
@@ -32,7 +32,7 @@ export function BoonSheet({ offer, wave, held, onPick }: { offer: readonly BoonI
   useEffect(() => {
     // The sheet itself takes the focus and not a card, or a press of Space to send the next wave would pick one.
     sheet.current?.focus({ preventScroll: true });
-    const t = window.setTimeout(() => setReady(true), DEAF_MS);
+    const t = theirs ? 0 : window.setTimeout(() => setReady(true), DEAF_MS);
     const onDown = () => (fair.current = live.current.ready);
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
@@ -60,8 +60,9 @@ export function BoonSheet({ offer, wave, held, onPick }: { offer: readonly BoonI
     <div className="sheet-wrap">
       <div ref={sheet} className="sheet boons" role="dialog" aria-modal="true" aria-label="Pick a boon" tabIndex={-1}>
         <p className="eyebrow">After wave {wave}</p>
-        <h2>Pick one</h2>
-        <div className={ready ? "boon-cards" : "boon-cards deaf"}>
+        <h2>{theirs ? `${pal} is picking` : "Pick one"}</h2>
+        {pal && <p className="fine">{theirs ? "It is for you both. The next one is your pick." : `It is for you both. ${pal} picks the next one.`}</p>}
+        <div className={ready ? "boon-cards" : theirs ? "boon-cards deaf theirs" : "boon-cards deaf"}>
           {offer.map((id, i) => (
             <button key={id} className="boon" aria-disabled={!ready} onClick={() => ready && fair.current && onPick(id)}>
               <span className="boon-key" aria-hidden="true">{i + 1}</span>

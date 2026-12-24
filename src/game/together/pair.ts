@@ -1,5 +1,7 @@
 import type { Game, Level, RaiderId, FlockId, BoonId, ToolId, Who } from "../core/types";
 import { callEarly, collectNear, place, shoo } from "../core/engine";
+import { ENDLESS, ROAD, isWinter } from "../nights/levels";
+import { RUSH } from "../nights/rush";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
@@ -93,5 +95,8 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
 /** How many cards each player takes. */
 export const PAIR_CARDS = 4;
 
-/** A night for two: the same raiders, and more of them. */
-export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * 1.75 });
+/** What there is for two to hold together: every night on the road, the boss rush, and the night with no end. */
+export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
+
+/** A night for two: the same raiders, and more of them. In the winter, by when they know each other, more again. The rush has rounds of its own for two, and the endless night grows faster. */
+export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * (isWinter(level.id) ? 2.3 : 1.75) });

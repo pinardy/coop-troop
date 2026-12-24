@@ -68,6 +68,8 @@ export interface Save {
   rush: { time: number; rounds: number };
   /** Best stars for each night held by two, and the name the other player sees. */
   together: Record<number, number>;
+  /** The best two have done where there are no stars: waves of the endless night, and in the boss rush as it is for one. */
+  pairBest: { waves: number; time: number; rounds: number };
   name: string;
   /** Raiders seen so far, for the almanac. */
   met: RaiderId[];
@@ -122,6 +124,8 @@ export function readSave(from?: unknown): Save {
   }
   const handicaps = readBests(o.handicaps, stars);
   const count = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.floor(n as number)) : 0);
+  // Whoever has a time has seen them all off, and nobody else has.
+  const readRush = (r?: Partial<Save["rush"]>) => (count(r?.time) ? { time: count(r?.time), rounds: ROUNDS.length } : { time: 0, rounds: Math.min(ROUNDS.length - 1, count(r?.rounds)) });
   const d = o.daily;
   const save: Save = {
     stars,
@@ -155,9 +159,9 @@ export function readSave(from?: unknown): Save {
     long: { nights: Math.min(LEVELS.length, count(o.long?.nights)), bales: Math.min(LEVELS.length * ROWS, count(o.long?.bales)) },
     den: count(o.den),
     draft: { score: count(o.draft?.score), yards: Math.min(DRAFT_YARDS, count(o.draft?.yards)) },
-    // Whoever has a time has seen them all off, and nobody else has.
-    rush: count(o.rush?.time) ? { time: count(o.rush?.time), rounds: ROUNDS.length } : { time: 0, rounds: Math.min(ROUNDS.length - 1, count(o.rush?.rounds)) },
+    rush: readRush(o.rush),
     together,
+    pairBest: { waves: count(o.pairBest?.waves), ...readRush(o.pairBest) },
     name: typeof o.name === "string" ? o.name.slice(0, NAME_MOST) : "",
     met: Array.isArray(o.met) ? RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) : [],
     taught: o.taught === true,
@@ -388,10 +392,14 @@ const metIn = (save: Save, o: Outcome) => [...new Set([...save.met, ...o.met])];
 /** Whichever yard it was, and however it went: who was met, and the cards that were taken. */
 export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, met: metIn(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
 
-/** A night held by two. */
-export const afterPair = (save: Save, id: number, o: Outcome): Save => ({
-  ...save, met: metIn(save, o), together: o.won ? { ...save.together, [id]: Math.max(save.together[id] ?? 0, o.stars) } : save.together,
-});
+/** A night played by two, held or not. */
+export function afterPair(before: Save, id: number, o: Outcome): Save {
+  const save = { ...before, met: metIn(before, o) };
+  const best = save.pairBest;
+  if (id === 0) return { ...save, pairBest: { ...best, waves: Math.max(best.waves, o.waves) } };
+  if (id === RUSH_ID) return { ...save, pairBest: { ...best, ...afterRush(best, o) } };
+  return o.won ? { ...save, together: { ...save.together, [id]: Math.max(save.together[id] ?? 0, o.stars) } } : save;
+}
 
 /** A night held with handicaps on: the points, if they are the most there have been for it. The night's stars are seen to as ever. */
 const afterHandicaps = (save: Save, id: number, o: Outcome): Save =>
@@ -431,9 +439,9 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
   return { ...save, owed, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
 }
 
-const afterRush = (best: Save["rush"], { won, time = 0, rounds = 0 }: Outcome): Save["rush"] => ({
-  time: won && time && (!best.time || time < best.time) ? time : best.time, rounds: Math.max(best.rounds, rounds),
-});
+function afterRush(best: Save["rush"], { won, time = 0, rounds = 0 }: Outcome): Save["rush"] {
+  return { time: won && time && (!best.time || time < best.time) ? time : best.time, rounds: Math.max(best.rounds, rounds) };
+}
 
 /** The best score of the day, and a day more on the run of days if this is the first time that day it was held. `key` is the yard's own day, which may be over by the time the yard is. */
 function afterDaily(save: Save, key: string, o: Outcome): Save {

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId } from "../../game";
+import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId } from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
-import type { Outcome } from "./Battle";
+import type { Outcome, Theirs } from "./Battle";
 import type { FarmHere, Medals } from "../save/save";
 import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
@@ -17,7 +17,7 @@ import { GuestWaits } from "../together/Rejoin";
 import { shareText } from "./share";
 import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
-import { ToolChip, ToolNews, ToolSheet } from "./ToolSheet";
+import { ToolChip, ToolNews, ToolPicture, ToolSheet } from "./ToolSheet";
 import { AskWho } from "./WhoDid";
 import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, type About } from "./words";
 
@@ -104,7 +104,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   /** The yard is set out as it was on the last go. */
   setOut: boolean;
   /** With two: the other's cards and whether they are ready, and whether this player is. */
-  other: { cards: readonly FlockId[]; ready: boolean };
+  other: Theirs;
   ready: boolean;
   waiting?: { words: string; back(): void };
   /** On a night that takes handicaps: those that are on, and those there are to take. */
@@ -142,8 +142,8 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   /** And so are the tools. */
   const [packing, setPacking] = useState(false);
   if (weighing && handicaps && onHandicap) return <HandicapSheet {...handicaps} best={before.handicapBest ?? 0} onToggle={onHandicap} onDone={() => setWeighing(false)} />;
-  if (packing && tools && onTool) return <ToolSheet game={game} on={tools} onToggle={onTool} onDone={() => setPacking(false)} />;
-  const chip = tools && <ToolChip on={tools} onOpen={() => setPacking(true)} />;
+  if (packing && tools && onTool) return <ToolSheet game={game} on={tools} pal={pair?.pal} onToggle={onTool} onDone={() => setPacking(false)} />;
+  const chip = tools && <ToolChip on={tools} shut={!!pair && ready} onOpen={() => setPacking(true)} />;
   return (
     <Sheet label={level.name} className={!picking ? "sheet brief" : (level.given ?? flock).length > 12 ? "sheet brief wide many" : "sheet brief wide"}>
       <div className="brief-main">
@@ -154,7 +154,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 6 ? 30 : 38} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
-        {level.rush && <RushBrief best={best} far={before.far ?? 0} />}
+        {level.rush && <RushBrief best={best} far={before.far ?? 0} pair={!!pair} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         <DifficultyLine level={level} hard={hard} />
         {meet && !known && <Meet raider={meet.id} title={level.id === 1 ? meet.name : `New: ${meet.name}`}>{meet.blurb}</Meet>}
@@ -211,15 +211,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
               );
             })}
           </div>
-          {pair && (
-            <>
-              <div className="coming pal">
-                <span>{pair.pal}{other.ready ? " is ready:" : other.cards.length ? " takes:" : " is choosing"}</span>
-                {other.cards.map((k) => <Portrait key={k} bird={k} size={30} pal />)}
-              </div>
-              <p className="fine">You each have your own corn. Whoever picks a cob up, you both get it.</p>
-            </>
-          )}
+          {pair && <p className="fine">You each have your own corn. Whoever picks a cob up, you both get it.</p>}
           {dry && <p className="fine warn">No Puddles: nothing of yours can stand in the flooded lane.</p>}
         </div>
       )}
@@ -231,6 +223,13 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
           </p>
         )}
         {pair?.me !== 1 && <button className="ghost" onClick={onExit}><Icon name="back" />Back</button>}
+        {pair && (
+          <div className="coming pal">
+            <span>{pair.pal}{other.ready ? " is ready:" : other.cards.length ? " takes:" : " is choosing"}</span>
+            {other.cards.map((k) => <Portrait key={k} bird={k} size={30} pal />)}
+            {takesTools(level) && other.tools.map((k) => <ToolPicture key={k} kind={k} size={30} />)}
+          </div>
+        )}
         {own?.extra}
         {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
         {handicaps && <HandicapChip on={handicaps.on} best={before.handicapBest ?? 0} onOpen={() => setWeighing(true)} />}

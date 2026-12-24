@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, type ToolId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, type ToolId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -54,6 +54,13 @@ export interface Outcome {
   rounds?: number;
   /** Corn for the barn. */
   barn?: number;
+}
+
+/** What the other of two has said they are taking, and whether they are ready. */
+export interface Theirs {
+  cards: FlockId[];
+  tools: ToolId[];
+  ready: boolean;
 }
 
 /** What a night for two needs to know about the other player. */
@@ -215,17 +222,18 @@ export function Battle({
   const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
   /** The tools taken along. In the sandbox all of them are to hand, on a tray of their own. */
-  const [packed, setPacked] = useState<readonly ToolId[]>(from ? from.tools ?? [] : tools ?? []);
-  const kit = !takesTools(level) ? [] : !sand ? packed : swapped === "tools" ? TOOL_ORDER : [];
+  const [packed, setPacked] = useState<readonly ToolId[]>(from ? from.tools ?? [] : pair ? pair.kept?.tools[pair.me] ?? (tools ?? []).slice(0, PAIR_TOOLS) : tools ?? []);
   /** With two: whether this player is ready, and what the other has said. */
   const [ready, setReady] = useState(false);
-  const [other, setOther] = useState<{ cards: FlockId[]; ready: boolean }>({ cards: pair?.kept?.cards[pair.me ? 0 : 1] ?? [], ready: false });
+  const [other, setOther] = useState<Theirs>({ cards: pair?.kept?.cards[pair.me ? 0 : 1] ?? [], tools: pair?.kept?.tools[pair.me ? 0 : 1] ?? [], ready: false });
+  /** The tools on the tray. With two, whatever either has brought is there for both. */
+  const kit = !takesTools(level) ? [] : sand ? (swapped === "tools" ? TOOL_ORDER : []) : TOOL_ORDER.filter((k) => packed.includes(k) || other.tools.includes(k));
   /** Nothing has come from the other device for a while. */
   const [quiet, setQuiet] = useState(false);
 
   // What the loop and the listeners need of the latest render.
-  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other.cards });
-  live.current = { onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other.cards };
+  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other });
+  live.current = { onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other };
   const met = useRef(new Set<RaiderId>());
   /** With a night carried on with: whether the other device has said it is there. Turns sent before that would be lost. */
   const heard = useRef(!pair?.kept);
@@ -380,7 +388,7 @@ export function Battle({
       let waiting = false;
       if (lock && g.status === "playing") {
         const how = lock.tick(() => advance(now));
-        running = how === "ran";
+        running = how === "ran" && !g.offer;
         waiting = how === "waiting";
         if (waiting) {
           deaf ||= now;
@@ -389,7 +397,12 @@ export function Battle({
           deaf = 0;
           setQuiet(false);
         }
-        if (lock.paused !== (phase === "paused")) setPhase(lock.paused ? "paused" : "play");
+        if (lock.paused !== (phase === "paused")) setPhase(lock.paused ? "paused" : g.offer ? "boon" : "play");
+        // Whichever of them it was has picked.
+        else if (phase === "boon" && !g.offer) {
+          play("pick");
+          setPhase("play");
+        }
       } else if (running) advance(now);
       stage.step(running);
       if (phase === "play" && g.status !== "playing") {
@@ -446,7 +459,7 @@ export function Battle({
       const { phase } = yard;
       // With two playing the turns go on while the yard rests, or neither would hear the other ask to go on.
       const cut = yard.gone && g.status === "playing";
-      const lock = (phase === "paused" || phase === "play") && heard.current && !cut ? yard.lock : null;
+      const lock = (phase === "paused" || phase === "play" || phase === "boon") && heard.current && !cut ? yard.lock : null;
       const still = cut || (resting(phase) && !lock);
       raf = still ? 0 : requestAnimationFrame(frame);
       ui.slow = phase === "play" && live.current.slow && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling);
@@ -529,7 +542,7 @@ export function Battle({
   useEffect(() => {
     if (!pair) return;
     const { link, seed, me, pal, hold } = pair;
-    const say = (ask: boolean) => link.send({ k: "cards", s: seed, cards: live.current.loadout, ready: live.current.ready, ask });
+    const say = (ask: boolean) => link.send({ k: "cards", s: seed, cards: live.current.loadout, tools: [...live.current.packed], ready: live.current.ready, ask });
     const off = link.subscribe((m) => {
       if (m.k === "t" || m.k === "sum" || m.k === "yard") yard.lock!.receive(m);
       else if (m.k === "look" && m.s === seed && yard.phase === "play") {
@@ -541,7 +554,7 @@ export function Battle({
           heard.current = true;
           yard.redraw();
         }
-        setOther({ cards: FLOCK_ORDER.filter((k) => Array.isArray(m.cards) && m.cards.includes(k)).slice(0, most), ready: m.ready === true });
+        setOther({ cards: FLOCK_ORDER.filter((k) => Array.isArray(m.cards) && m.cards.includes(k)).slice(0, most), tools: readTools(m.tools).slice(0, PAIR_TOOLS), ready: m.ready === true });
         if (m.ask) say(false);
       }
     });
@@ -550,9 +563,10 @@ export function Battle({
       const { g } = yard;
       if (g.status !== "playing") return null;
       if (yard.phase === "brief") return { kept: null };
-      const { loadout: mine, theirs } = live.current;
+      const { loadout: mine, packed, theirs } = live.current;
+      const both = <T,>(mine: T, theirs: T) => (me ? [theirs, mine] : [mine, theirs]);
       // Through JSON at once: the yard may not be moved again, but nothing says it will not.
-      return { kept: JSON.parse(JSON.stringify({ g: wholeYard(g), speed: yard.lock!.speed, met: [...met.current], cards: me ? [theirs, mine] : [mine, theirs] })) as Kept };
+      return { kept: JSON.parse(JSON.stringify({ g: wholeYard(g), speed: yard.lock!.speed, met: [...met.current], cards: both(mine, theirs.cards), tools: both(packed, theirs.tools) })) as Kept };
     };
     return () => {
       off();
@@ -560,8 +574,8 @@ export function Battle({
     };
   }, []);
   useEffect(() => {
-    pair?.link.send({ k: "cards", s: pair.seed, cards: loadout, ready, ask: false });
-  }, [loadout, ready]);
+    pair?.link.send({ k: "cards", s: pair.seed, cards: loadout, tools: [...packed], ready, ask: false });
+  }, [loadout, packed, ready]);
   useEffect(() => {
     if (!pair || !ready || !other.ready || phase !== "brief") return;
     play("fight");
@@ -594,6 +608,8 @@ export function Battle({
   };
   const togglePacked = (id: ToolId) => {
     play("tap");
+    // One each, so another takes its place. What is taken alone is left as it was.
+    if (pair) return setPacked(packed.includes(id) ? [] : [id]);
     const next = TOOL_ORDER.filter((k) => packed.includes(k) !== (k === id));
     setPacked(next);
     onTools?.(next);
@@ -618,7 +634,8 @@ export function Battle({
     else setPhase("play");
   };
   const pickBoon = (id: BoonId) => {
-    if (!hand.does({ k: "boon", id })) return;
+    // With two it is seen to by the loop, once both devices have heard.
+    if (!hand.does({ k: "boon", id }) || pair) return;
     play("pick");
     setPhase("play");
   };
@@ -673,7 +690,7 @@ export function Battle({
         onTray: (what) => { hand.dropAll(); setSwapped(what); },
         onChoose: () => { hand.pause(true); setChoosingSand(true); },
       })}
-      {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} onPick={pickBoon} />}
+      {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} pal={pair?.pal} theirs={!!pair && boonPicker(g) !== pair.me} onPick={pickBoon} />}
       {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
       {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} spend={spend} barn={farm?.corn} hasNext={hasNext} onNext={onNext} />}
       {phase === "lost" && result && !level.versus && <Lost {...told} result={result} newHats={newHats} barn={farm?.corn} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}

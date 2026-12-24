@@ -1,5 +1,5 @@
 import { fromB64, squeeze, toB64, unsqueeze } from "../codec";
-import type { FlockId, LockMessage, RaiderId, Who, Worn } from "../game";
+import type { FlockId, LockMessage, RaiderId, ToolId, Who, Worn } from "../game";
 import { grow, mark, passwordIn, shrink } from "./sdp";
 
 // The link between two players, as Cluck & Cover has it: there is no server. They swap a pair of codes by any
@@ -9,10 +9,10 @@ export type NetMessage =
   | LockMessage
   /** Hello, with a name and the version of the rules. `ask` asks for one back. `has` is the night this device has kept from before the link dropped, and whose seat it is in. `hats` is what this player's birds wear. */
   | { k: "hi"; name: string; v: number; ask: boolean; has: { seed: number; seat: Who } | null; hats?: Worn }
-  /** The host has picked a night, and the seed it is to be played from. Nought is back to the list. */
+  /** The host has picked a night, and the seed it is to be played from. NO_NIGHT is back to the list. */
   | { k: "night"; id: number; seed: number }
-  /** The cards this player means to take, and whether they are ready. `ask` asks for the other's. */
-  | { k: "cards"; s: number; cards: FlockId[]; ready: boolean; ask: boolean }
+  /** The cards and tools this player means to take, and whether they are ready. `ask` asks for the other's. */
+  | { k: "cards"; s: number; cards: FlockId[]; tools: ToolId[]; ready: boolean; ask: boolean }
   /** The night as it was when the link dropped, for a player who has come back, and which seat is theirs. */
   | { k: "back"; id: number; seed: number; seat: Who; kept: Kept | null }
   /** Look here: a square pointed at for the other player. Not part of the yard. */
@@ -29,10 +29,15 @@ export interface Kept {
   met: RaiderId[];
   /** Each player's cards. */
   cards: [FlockId[], FlockId[]];
+  /** And the tools each brought. */
+  tools: [ToolId[], ToolId[]];
 }
 
+/** The number that stands for no night at all. Nought is the endless one. */
+export const NO_NIGHT = -999;
+
 /** Goes up whenever a change to the rules would have two versions play the same yard differently. */
-export const RULES_VERSION = 6;
+export const RULES_VERSION = 7;
 
 // A public STUN server lets two players behind home routers find each other. On one network it is not needed.
 const CONFIG: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
