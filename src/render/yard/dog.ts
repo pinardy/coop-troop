@@ -1,8 +1,8 @@
-import { DOG, dogReady, quarry, whyNotDog, type Dog } from "../../game/nights/dog";
+import { DOG, dogReady, hasCob, herdsTo, quarry, restOf, whyNotDog, type Dog, type TrickId } from "../../game/nights/dog";
 import { bendAt } from "../../game/nights/crossing";
-import { COLS, ROWS, isWater, sec } from "../../game/nights/levels";
+import { COLS, ROWS, isWater } from "../../game/nights/levels";
 import type { Game } from "../../game/core/types";
-import { BARN, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
+import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";
 import { lively } from "./snow";
 import { drawRipple, fillRound, oval } from "./things";
@@ -22,6 +22,15 @@ export interface DogPose {
   how: "sit" | "alert" | "lie" | "run" | "bark";
   /** For everything that goes round and round: ticks, or how far she has run. */
   t: number;
+  /** She has a cob in her mouth. */
+  cob?: boolean;
+}
+
+/** A cob held crossways, about the middle of it. */
+function cobAt(ctx: Ctx, x: number, y: number) {
+  oval(ctx, x + 6, y + 7, 4, 8, LEAF, 0.25);
+  oval(ctx, x, y, 5.6, 11, STRAW, 0.25);
+  oval(ctx, x - 1.6, y - 2, 1.8, 6, CREAM, 0.25);
 }
 
 const leg = (ctx: Ctx, x: number, y: number, tx: number, ty: number, fill: string) => {
@@ -102,7 +111,7 @@ function scarf(ctx: Ctx, x: number, y: number, a: number) {
 }
 
 /** Fern at the origin, feet on the ground and facing right. */
-export function drawDog(ctx: Ctx, { how, t }: DogPose) {
+export function drawDog(ctx: Ctx, { how, t, cob }: DogPose) {
   const moves = lively();
   ctx.save();
   ctx.lineCap = "round";
@@ -164,6 +173,7 @@ export function drawDog(ctx: Ctx, { how, t }: DogPose) {
     ctx.translate(28, -32 + (bark ? 4 - woof * 7 : 0));
     ctx.rotate(bark ? -0.12 - woof * 0.22 : 0.08);
     head(ctx, bark ? woof : 0.35, bark ? 0 : -0.8, false);
+    if (cob) cobAt(ctx, 16, 7);
   }
   ctx.restore();
 }
@@ -197,7 +207,7 @@ export function yardDog(ctx: Ctx, g: Game, l: Layout, held: boolean, hud: boolea
   } else ctx.translate(x, y);
   if (d.doing === "back") ctx.scale(-1, 1);
   // Running, her legs go by how far she has gone, so they stop when the yard does.
-  drawDog(ctx, { how, t: how === "bark" ? DOG.barks - d.bark : how === "run" ? Math.abs(d.x + d.at) * (d.doing === "back" ? 36 : 26) : clock });
+  drawDog(ctx, { how, t: how === "bark" ? DOG.barks - d.bark : how === "run" ? Math.abs(d.x + d.at) * (d.doing === "back" ? 36 : 26) : clock, cob: hasCob(d) });
   ctx.restore();
   if (wet) drawRipple(ctx, x, y - 9, 56, clock);
   if (!hud || d.doing !== "home") return;
@@ -208,7 +218,7 @@ export function yardDog(ctx: Ctx, g: Game, l: Layout, held: boolean, hud: boolea
     ctx.fillStyle = STRAW;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, 9.5, -Math.PI / 2, -Math.PI / 2 + (1 - Math.min(1, d.rest / sec(DOG.rest))) * Math.PI * 2);
+    ctx.arc(cx, cy, 9.5, -Math.PI / 2, -Math.PI / 2 + (1 - Math.min(1, d.rest / restOf(d))) * Math.PI * 2);
     ctx.fill();
   } else if (how === "alert" && !held) {
     // Somebody she could see to: a paw print over her head.
@@ -255,7 +265,36 @@ export function markDog(ctx: Ctx, g: Game, l: Layout, over: number, clock: numbe
     ctx.beginPath();
     ctx.ellipse(x, y + bendAt(g.level.terrain, row, r.x) * CELL + 86, 50, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
+    const to = g.dog!.trick === "herd" ? herdsTo(g, r) : null;
+    if (to !== null) arrow(ctx, x + 58, y + 50, to < row ? -1 : 1, row === over ? STRAW : CREAM);
   }
+}
+
+/** Which way she would send somebody: up a lane or down one. */
+function arrow(ctx: Ctx, x: number, y: number, way: 1 | -1, fill: string) {
+  for (const [grow, f] of [[4, INK], [0, fill]] as const) {
+    ctx.fillStyle = ctx.strokeStyle = f;
+    ctx.lineWidth = grow * 2;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (const [dx, dy] of [[-6, -18], [6, -18], [6, 2], [16, 2], [0, 20], [-16, 2], [-6, 2]]) ctx.lineTo(x + dx, y + dy * way);
+    ctx.closePath();
+    if (grow) ctx.stroke();
+    ctx.fill();
+  }
+}
+
+/** One of her tricks, in a box a hundred across. */
+export function drawTrick(ctx: Ctx, trick: TrickId) {
+  ctx.save();
+  if (trick === "guard") fillRound(ctx, 6, 84, 88, 10, 5, "#8fb563");
+  ctx.save();
+  ctx.translate(trick === "guard" ? 48 : trick === "herd" ? 36 : 44, 88);
+  ctx.scale(trick === "guard" ? 1.15 : 1.05, trick === "guard" ? 1.15 : 1.05);
+  drawDog(ctx, trick === "guard" ? { how: "alert", t: 0 } : trick === "herd" ? { how: "bark", t: 7 } : { how: "run", t: 3, cob: true });
+  ctx.restore();
+  if (trick === "herd") arrow(ctx, 84, 30, -1, STRAW);
+  ctx.restore();
 }
 
 /** Dragged, she is under the finger. */

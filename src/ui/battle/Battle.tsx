@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, readTrick, takesTrick, teachDog, type TrickId, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -65,6 +65,7 @@ export interface Outcome {
 export interface Theirs {
   cards: FlockId[];
   tools: ToolId[];
+  trick: TrickId | null;
   ready: boolean;
 }
 
@@ -150,6 +151,10 @@ interface Props extends Before {
   /** The tools taken last time, once there are any to be had, and what to do when others are picked. */
   tools?: readonly ToolId[];
   onTools?(ids: ToolId[]): void;
+  /** The trick Fern did last time, those she has learnt, and what to do when another is picked. */
+  trick?: TrickId | null;
+  tricks?: readonly TrickId[];
+  onTrick?(id: TrickId | null): void;
   /** The marks seen before tonight, which need no telling about. */
   marks?: readonly MarkId[];
   auto: boolean;
@@ -198,8 +203,8 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, tools, onTools, marks, auto, fast, slow,
-  best, far, way, featDone, handicapBest, newHats, newTools, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, auto, fast, slow,
+  best, far, way, featDone, handicapBest, newHats, newTools, newTrick, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -221,7 +226,7 @@ export function Battle({
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Outcome | null>(null);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools });
+  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick });
   /** In a versus night the keeper has the yard alone, and takes a full hand. Whoever has the den takes no chickens, and has the pack on the tray. */
   const mostIn = (level: Level) => (sand ? flock.length : pair && !level.versus ? PAIR_CARDS : LOADOUT + morePerches(level));
   const most = mostIn(level);
@@ -232,15 +237,18 @@ export function Battle({
   const [packed, setPacked] = useState<readonly ToolId[]>(from ? from.tools ?? [] : pair ? pair.kept?.tools[pair.me] ?? (tools ?? []).slice(0, PAIR_TOOLS) : tools ?? []);
   /** With two: whether this player is ready, and what the other has said. */
   const [ready, setReady] = useState(false);
-  const [other, setOther] = useState<Theirs>({ cards: pair?.kept?.cards[pair.me ? 0 : 1] ?? [], tools: pair?.kept?.tools[pair.me ? 0 : 1] ?? [], ready: false });
+  const [other, setOther] = useState<Theirs>({ cards: pair?.kept?.cards[pair.me ? 0 : 1] ?? [], tools: pair?.kept?.tools[pair.me ? 0 : 1] ?? [], trick: null, ready: false });
   /** The tools on the tray. With two, whatever either has brought is there for both. */
   const kit = !takesTools(level) ? [] : sand ? (swapped === "tools" ? TOOL_ORDER : []) : TOOL_ORDER.filter((k) => packed.includes(k) || other.tools.includes(k));
   /** Nothing has come from the other device for a while. */
   const [quiet, setQuiet] = useState(false);
 
   // What the loop and the listeners need of the latest render.
-  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other });
-  live.current = { onDone, onFast, onKeep, loadout, slow, hard, ready, packed, theirs: other };
+  /** Fern's trick for tonight. With two it is the one who invited that has the say. */
+  const [mine, setMine] = useState<TrickId | null>(asked && tricks.includes(asked) ? asked : null);
+  const trick = pair?.me ? other.trick : mine;
+  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, ready, packed, mine, theirs: other });
+  live.current = { onDone, onFast, onKeep, loadout, slow, hard, ready, packed, mine, theirs: other };
   const met = useRef(new Set<RaiderId>());
   /** With a night carried on with: whether the other device has said it is there. Turns sent before that would be lost. */
   const heard = useRef(!pair?.kept);
@@ -289,6 +297,8 @@ export function Battle({
   yard.ui.tools = kit;
   if (sand) yard.ui.pack = pack;
   yard.g.autoCollect = auto;
+  // Until the night begins. In the sandbox she does whatever she was last asked to.
+  if (phase === "brief") teachDog(yard.g, trick);
 
   useEffect(() => {
     startMusic((level.endless && !sand) || level.rush ? "boss" : level.den ? "henhouse" : TUNE[level.time]);
@@ -553,7 +563,7 @@ export function Battle({
   useEffect(() => {
     if (!pair) return;
     const { link, seed, me, pal, hold } = pair;
-    const say = (ask: boolean) => link.send({ k: "cards", s: seed, cards: live.current.loadout, tools: [...live.current.packed], ready: live.current.ready, ask });
+    const say = (ask: boolean) => link.send({ k: "cards", s: seed, cards: live.current.loadout, tools: [...live.current.packed], trick: live.current.mine, ready: live.current.ready, ask });
     const off = link.subscribe((m) => {
       if (m.k === "t" || m.k === "sum" || m.k === "yard") yard.lock!.receive(m);
       else if (m.k === "look" && m.s === seed && yard.phase === "play") {
@@ -565,7 +575,7 @@ export function Battle({
           heard.current = true;
           yard.redraw();
         }
-        setOther({ cards: FLOCK_ORDER.filter((k) => Array.isArray(m.cards) && m.cards.includes(k)).slice(0, most), tools: readTools(m.tools).slice(0, PAIR_TOOLS), ready: m.ready === true });
+        setOther({ cards: FLOCK_ORDER.filter((k) => Array.isArray(m.cards) && m.cards.includes(k)).slice(0, most), tools: readTools(m.tools).slice(0, PAIR_TOOLS), trick: readTrick(m.trick), ready: m.ready === true });
         if (m.ask) say(false);
       }
     });
@@ -585,8 +595,8 @@ export function Battle({
     };
   }, []);
   useEffect(() => {
-    pair?.link.send({ k: "cards", s: pair.seed, cards: loadout, tools: [...packed], ready, ask: false });
-  }, [loadout, packed, ready]);
+    pair?.link.send({ k: "cards", s: pair.seed, cards: loadout, tools: [...packed], trick: mine, ready, ask: false });
+  }, [loadout, packed, mine, ready]);
   useEffect(() => {
     if (!pair || !ready || !other.ready || phase !== "brief") return;
     play("fight");
@@ -600,7 +610,7 @@ export function Battle({
       setBefore((b) => ({
         best: !level.rush ? Math.max(b.best, level.endless ? result.waves : result.score) : result.won && !(b.best && b.best < result.time!) ? result.time! : b.best,
         far: Math.max(b.far ?? 0, result.rounds ?? 0),
-        featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize, newTools: b.newTools && !result.won,
+        featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize, newTools: b.newTools && !result.won, newTrick: result.won ? null : b.newTrick,
         handicapBest: Math.max(b.handicapBest ?? 0, result.handicaps ?? 0),
       }));
     }
@@ -687,6 +697,11 @@ export function Battle({
           onHandicap={(id) => change(diff, handi.includes(id) ? handi.filter((x) => x !== id) : [...handi, id])}
           tools={tools && takesTools(level) ? packed : undefined}
           onTool={togglePacked}
+          trick={takesTrick(level) && (tricks.length > 0 || trick) ? { on: trick, open: tricks } : undefined}
+          onTrick={(id) => {
+            setMine(id);
+            onTrick?.(id);
+          }}
           onToggle={toggle}
           onDifficulty={(d) => change(d, handi)}
           onStart={start}

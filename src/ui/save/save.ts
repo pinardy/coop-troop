@@ -1,5 +1,5 @@
 import {
-  MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS,
+  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -35,6 +35,8 @@ export interface Save {
   loadout: FlockId[];
   /** The tools last taken into one. */
   tools: ToolId[];
+  /** The trick Fern was last asked to do, if any. */
+  trick: TrickId | null;
   sfx: boolean;
   music: boolean;
   /** How loud each is, from 0 to 1, for when it is on. */
@@ -145,6 +147,7 @@ export function readSave(from?: unknown): Save {
     both: Array.isArray(o.both) ? (o.both as FlockId[]) : [],
     loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT + 1) : [],
     tools: readTools(o.tools),
+    trick: readTrick(o.trick),
     sfx: o.sfx !== false,
     music: o.music !== false,
     sfxVol: volume(o.sfxVol),
@@ -244,6 +247,10 @@ const TOOLS_AFTER = 3;
 export const hasTools = (save: Save) => furthest(save) >= TOOLS_AFTER;
 /** Whether holding a night is what opens them. */
 export const opensTools = (save: Save, id: number) => !hasTools(save) && id >= TOOLS_AFTER && id <= LEVELS.length;
+
+/** What Fern has learnt so far, which goes by the furthest night held, and what holding a night would teach her. */
+export const tricksOf = (save: Save): TrickId[] => TRICK_ORDER.filter((k) => furthest(save) >= TRICKS[k].after);
+export const teaches = (save: Save, id: number): TrickId | null => (id > ROAD.length ? null : [...TRICK_ORDER].reverse().find((k) => id >= TRICKS[k].after && furthest(save) < TRICKS[k].after) ?? null);
 
 /** Goldie and Henrietta, and whoever the first `n` nights bring. */
 const joinedBy = (n: number): FlockId[] => ["goldie", "henrietta", ...ROAD.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];

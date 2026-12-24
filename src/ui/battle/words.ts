@@ -70,7 +70,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     if (g.sand) return b ? `Send ${FLOCK[b.kind].name} back to the coop.` : "Tap a chicken to send her back to the coop.";
     return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : "half"} her corn.`;
   }
-  if (ui.dogging) return `${ui.dragging ? "Let go in" : "Tap"} a lane. Fern barks at the nearest raider in it.`;
+  if (ui.dogging) return `${ui.dragging ? "Let go in" : "Tap"} a lane. ${g.dog?.trick === "herd" ? "Fern sends the nearest raider out of it." : g.dog?.trick === "guard" ? "Fern barks at the nearest raider in it, or waits there." : "Fern barks at the nearest raider in it."}`;
   if (ui.wheeling) {
     const b = inBarrow(g);
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";

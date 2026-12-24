@@ -1,8 +1,8 @@
 import type { Game, Level, Raider } from "../core/types";
-import { ROWS, sec } from "./levels";
+import { HZ, ROWS, isWater, sec } from "./levels";
 import { hasDifficulty } from "./difficulty";
 import { USED_TO } from "../core/engine";
-import { wake } from "../core/yard";
+import { THROWS, dropCorn, wake } from "../core/yard";
 import { isBoss } from "../raiders/bosses";
 import { RAIDERS } from "../raiders/raiders";
 import { isStubborn } from "../raiders/marks";
@@ -11,6 +11,7 @@ import { isStubborn } from "../raiders/marks";
 // the nearest raider on foot and barks: it and those close behind it go back about a step, and it is kept standing
 // there for a moment. Then she trots home and has to get her breath back. She hurts nobody, nobody can hurt her, she
 // takes no square, and a raider minds her less each time, so a lane cannot be held with her for long.
+// She learns three tricks as nights are held, and does one of them, picked before the night, on top of all that.
 
 export const DOG = {
   /** Where the middle of her is when she is home, in squares from the edge of the grass, and how far up a lane she will go for somebody. */
@@ -33,6 +34,34 @@ export const DOG = {
   brief: 4,
 };
 
+/** What she can be taught. */
+export type TrickId = "fetch" | "guard" | "herd";
+export const TRICKS: Record<TrickId, { name: string; line: string; cost: string; after: number }> = {
+  fetch: { name: "Fetch", line: "She comes home with a cob each time she has barked at somebody.", cost: "She rests ten seconds longer.", after: 4 },
+  guard: { name: "Guard", line: "She sees to her own lane without being sent, once somebody is nearly at the bale. Send her to an empty lane and she moves there.", cost: "She rests five seconds longer.", after: 6 },
+  herd: { name: "Herd", line: "The first in the lane is sent into the one beside it, whichever has more to throw. It works once on each raider.", cost: "She does not hold it still.", after: 8 },
+};
+export const TRICK_ORDER: readonly TrickId[] = ["fetch", "guard", "herd"];
+/** Seconds more that she rests after barking, for the trick she is doing. */
+const TIRED: Record<TrickId, number> = { fetch: 10, guard: 5, herd: 0 };
+/** How near the henhouse somebody has to be before she goes for them by herself. */
+export const GUARDS = 1.4;
+/** How near a chicken in the next lane may be to where a raider would be herded. */
+const CLEAR = 0.9;
+export const readTrick = (x: unknown): TrickId | null => TRICK_ORDER.find((k) => k === x) ?? null;
+/** The nights she may do one on. On the winding road everybody sets out level. */
+export const takesTrick = (l: Level) => takesDog(l) && !l.way;
+/** Has her do a trick tonight, or none. It is for before the night begins. */
+export function teachDog(g: Game, trick: TrickId | null | undefined) {
+  if (!g.dog || !takesTrick(g.level)) return;
+  if (trick) g.dog.trick = trick;
+  else delete g.dog.trick;
+}
+/** How long she rests after barking, in ticks. */
+export const restOf = (d: Dog) => sec(DOG.rest + (d.trick ? TIRED[d.trick] : 0));
+/** Whether she is on her way home with a cob: one she has barked for, since after finding nobody she hardly rests at all. */
+export const hasCob = (d: Dog) => d.trick === "fetch" && d.doing === "back" && d.rest > sec(DOG.brief);
+
 export interface Dog {
   /** The lane she lives in, which is the one she was last sent down. */
   row: number;
@@ -45,6 +74,8 @@ export interface Dog {
   rest: number;
   /** Times she has been sent tonight. */
   runs: number;
+  /** The trick she is doing tonight, if any. */
+  trick?: TrickId;
 }
 
 /** Whether a night has her: those with a difficulty but the first, one long night, the endless night, the winding road and the sandbox, for one or for two. Not one with a belt, nor any yard that is dealt or timed. */
@@ -70,7 +101,16 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
   if (!Number.isInteger(row) || row < 0 || row >= ROWS) return "off";
   if (d.doing !== "home") return "out";
   if (d.rest > 0) return "rest";
-  return quarry(g, row) ? "" : "nobody";
+  // On guard she can be moved to any lane, to wait there.
+  return quarry(g, row) || (d.trick === "guard" && row !== d.row) ? "" : "nobody";
+}
+
+/** The lane she would herd a raider into: of those beside it, the one with more to throw, and failing that one that still has its bale. Null if there is none it could go to, or it has been herded before. */
+export function herdsTo(g: Game, r: Raider): number | null {
+  if (r.herded || r.haul) return null;
+  const good = (row: number) => g.birds.filter((b) => b.row === row && THROWS[b.kind]).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);
+  const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < ROWS && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
+  return lanes.length ? lanes.reduce((a, b) => (good(b) > good(a) ? b : a)) : null;
 }
 
 /** Whether she is home and has her breath back. */
@@ -85,13 +125,21 @@ export function sendDog(g: Game, row: number): boolean {
 
 function barkAt(g: Game, first: Raider) {
   const d = g.dog!;
-  Object.assign(d, { doing: "bark", bark: DOG.barks, rest: sec(DOG.rest) });
+  Object.assign(d, { doing: "bark", bark: DOG.barks, rest: restOf(d) });
+  const to = d.trick === "herd" ? herdsTo(g, first) : null;
   for (const r of g.raiders) {
     if (r.row !== d.row || !mindsDog(r) || r.x < first.x || r.x > first.x + DOG.near) continue;
     // She and a crow count as the same sort of noise: whoever is used to one is used to the other.
-    wake(g, r, DOG.shove, r === first ? DOG.hold : 0, RAIDERS[r.kind].give * Math.pow(USED_TO, r.heard++));
+    wake(g, r, DOG.shove, r === first && d.trick !== "herd" ? DOG.hold : 0, RAIDERS[r.kind].give * Math.pow(USED_TO, r.heard++));
   }
   g.events.push({ type: "bark", row: d.row, x: d.x });
+  if (to === null) return;
+  g.events.push({ type: "sneak", row: to, x: first.x, from: first.row });
+  first.row = to;
+  first.herded = true;
+  first.eating = false;
+  // Whatever slide it was in was along the other lane.
+  delete first.slip;
 }
 
 /** One tick of her. Only called on a night that has her. */
@@ -99,11 +147,16 @@ export function dogStep(g: Game) {
   const d = g.dog!;
   if (d.doing === "home") {
     if (d.rest > 0 && --d.rest === 0) g.events.push({ type: "dogUp", row: d.row });
+    if (d.trick === "guard" && dogReady(g) && (quarry(g, d.row)?.x ?? 99) < GUARDS) sendDog(g, d.row);
   } else if (d.doing === "bark") {
     if (--d.bark <= 0) d.doing = "back";
   } else if (d.doing === "back") {
+    const cob = hasCob(d);
     d.x = Math.max(DOG.home, d.x - DOG.trot / sec(1));
-    if (d.x <= DOG.home) d.doing = "home";
+    if (d.x > DOG.home) return;
+    d.doing = "home";
+    // She puts it down where it can be picked up like any other.
+    if (cob) dropCorn(g, 0.35, d.row + 0.5, d.row + 0.78, 0.4 / HZ, -1 / HZ);
   } else if (d.at !== d.row) {
     // Along the henhouse first, and then out.
     const left = d.row - d.at;

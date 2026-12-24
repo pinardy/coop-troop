@@ -4,6 +4,7 @@ import { act, as, sitAs, type Act } from "./pair";
 import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
+import { TRICK_ORDER } from "../nights/dog";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
 // did: the yard plays out the same way from the same seed and the same taps. Time is cut into short turns.
@@ -39,7 +40,7 @@ export function fingerprint(g: Game): number {
     mix(g.gold);
     for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); if (r.haul) mix((r.haul.bird ?? r.haul.tool)!.id); }
-    if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); }
+    if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
     mix(g.drops.length);

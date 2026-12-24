@@ -12,7 +12,7 @@ import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { drawTool } from "../../render/yard/tools";
-import { drawDog } from "../../render/yard/dog";
+import { drawDog, drawTrick } from "../../render/yard/dog";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -288,6 +288,7 @@ const MORE: [string, string, Draw][] = [
     ctx.scale(1.3, 1.3);
     drawDog(ctx, { how: "alert", t: 0 });
   }],
+  ["Her tricks", "Nights 4, 6 and 8 each teach her one. Pick one before a night.", (ctx) => drawTrick(ctx, "herd")],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
     ctx.fillStyle = "#4a2a1a";

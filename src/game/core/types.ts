@@ -170,6 +170,8 @@ export interface Raider {
   slip?: number;
   skid?: boolean;
   slid?: number;
+  /** Fern has sent it into another lane, which she does only once: see dog.ts. */
+  herded?: boolean;
   /** Crows it has heard, and barks. Each moves it less than the last. */
   heard: number;
   /** A mole still under the grass: nothing thrown can touch it. */

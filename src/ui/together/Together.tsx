@@ -9,7 +9,7 @@ import { Icon } from "../common/Icon";
 import { Page, Stars } from "../pages/Menus";
 import { many } from "../pages/goals";
 import { Rejoin } from "./Rejoin";
-import { NAME_MOST, flockFor, flockOf, hasTools, type Save } from "../save/save";
+import { NAME_MOST, flockFor, flockOf, tricksOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { InvitePanel, PasteBox, ReplyPanel, own } from "./Swap";
 import { Portrait } from "../common/Portrait";
@@ -321,6 +321,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         best={level.rush ? save.pairBest.time : level.endless ? save.pairBest.waves : 0}
         far={save.pairBest.rounds}
         tools={hasTools(save) && !level.versus ? save.tools : undefined}
+        trick={save.trick}
+        tricks={tricksOf(save)}
         marks={save.marks}
         featDone={false}
         newHats={news.fresh}

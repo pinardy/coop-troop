@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type ToolId } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -25,7 +25,7 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, unbuild, writeSave, hasTools, opensTools,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -173,6 +173,7 @@ export default function App({ first }: { first: Save }) {
             waiting={other}
             onFast={(fast) => change({ fast })}
             onTools={(tools) => change({ tools })}
+            onTrick={(trick) => change({ trick })}
             onDone={(yard, o) => {
               const kept = bales + o.bales;
               // Written down at once, so that the run is there to go on with wherever it is left. A loss leaves nothing.
@@ -308,13 +309,14 @@ export default function App({ first }: { first: Save }) {
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
-function YardScreen({ save, at, settings, waiting, onFast, onTools, onDone, onNext, onAgain, onExit }: {
+function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onDone, onNext, onAgain, onExit }: {
   save: Save;
   at: Yard & { from?: Night };
   settings(close: () => void): ReactNode;
   waiting?: { words: string; back(): void };
   onFast(fast: boolean): void;
   onTools(tools: ToolId[]): void;
+  onTrick(trick: TrickId | null): void;
   onDone(level: Level, o: Outcome): void;
   onNext(corn: number): void;
   onAgain(): void;
@@ -331,7 +333,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onDone, onNe
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
-      marks: save.marks, tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id),
+      marks: save.marks, tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id), trick: save.trick, tricks: tricksOf(save), newTrick: teaches(save, id),
     };
   });
   const { money, ...night } = start;
@@ -355,6 +357,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onDone, onNe
       onKeep={(now) => (now ? keepNight(at, now) : forgetNight())}
       onFast={onFast}
       onTools={onTools}
+      onTrick={onTrick}
       onDone={(o) => {
         hats.before();
         onDone(start.level, o);

@@ -124,7 +124,7 @@ export function clearSand(g: Game, all: boolean): boolean {
   if (g.level.storm) g.stormClock = sec(g.level.storm.every);
   g.clear = nobody();
   g.barrow = newBarrow(g.level);
-  if (g.dog) g.dog = newDog();
+  if (g.dog) g.dog = { ...newDog(), ...(g.dog.trick && { trick: g.dog.trick }) };
   if (g.harvest) g.harvest = newHarvest(g.level, g.sand!.seed);
   return true;
 }
