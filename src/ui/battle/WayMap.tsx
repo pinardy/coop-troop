@@ -98,8 +98,13 @@ export function WayMap({ way, best, waiting, onGo, onBack }: {
   const say = (p: WayPlace) => {
     const n = ahead.indexOf(p);
     const place = map[p.step].length === 1 ? "" : `, ${map[p.step].length === 2 ? ["upper", "lower"][p.across] : ["upper", "middle", "lower"][p.across]}`;
-    const next = p.step < WAY_STEPS - 1 && within.has(p) ? ` Leads to ${p.to.map((t) => map[p.step + 1][t]).map((t) => (t.level ? `${KIND[t.kind].word.toLowerCase()} ${t.name}` : KIND[t.kind].word.toLowerCase())).join(" and ")}.` : "";
-    return `Step ${p.step + 1}${place}. ${KIND[p.kind].word}${p.level && p.kind !== "boss" ? `, ${p.name}` : ""}.${p.level ? ` ${groundWords(p)}. Coming: ${comingTo(p).map((k) => RAIDERS[k].name).join(", ")}.` : ""} ${been(p) ? "You have been here." : n >= 0 ? "You can go here next." : within.has(p) ? "" : "Out of your way now."}${next}`;
+    const next = p.step < WAY_STEPS - 1 && within.has(p)
+      ? ` Leads to ${p.to.map((t) => map[p.step + 1][t]).map((t) => (t.level ? `${KIND[t.kind].word.toLowerCase()} ${t.name}` : KIND[t.kind].word.toLowerCase())).join(" and ")}.`
+      : "";
+    const name = p.level && p.kind !== "boss" ? `, ${p.name}` : "";
+    const about = p.level ? ` ${groundWords(p)}. Coming: ${comingTo(p).map((k) => RAIDERS[k].name).join(", ")}.` : "";
+    const reach = been(p) ? "You have been here." : n >= 0 ? "You can go here next." : within.has(p) ? "" : "Out of your way now.";
+    return `Step ${p.step + 1}${place}. ${KIND[p.kind].word}${name}.${about} ${reach}${next}`;
   };
 
   const coming = comingTo(at);
@@ -134,7 +139,8 @@ export function WayMap({ way, best, waiting, onGo, onBack }: {
                 aria-label={say(p)} aria-pressed={p === at} aria-current={p === here ? "step" : undefined} onClick={() => press(p)}
               >
                 {p.kind === "boss" ? <Portrait raider={wayBoss(way.seed)} size={big ? 58 : 40} /> : <Icon name={been(p) ? "done" : KIND[p.kind].icon} />}
-                {p.level && p.kind !== "boss" && !been(p) && <span className="way-faces">{comingTo(p).filter((k) => k !== "fox").map((k) => <Portrait key={k} raider={k} size={big ? 26 : 19} />)}</span>}
+                {p.level && p.kind !== "boss"
+                  && !been(p) && <span className="way-faces">{comingTo(p).filter((k) => k !== "fox").map((k) => <Portrait key={k} raider={k} size={big ? 26 : 19} />)}</span>}
               </button>
             );
           })}

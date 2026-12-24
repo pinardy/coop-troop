@@ -65,7 +65,10 @@ export const MAGGIE_REACH = 4.5;
 /** What a bucket takes of what would have bitten her, once it is standing in front of her. */
 export const TIN = 120;
 
-/** Raiders with something to be pulled off them, in her lane and the ones beside it, nearest first. Nobody pulls the armour off a boss, and she cannot get at what is underground or lost in the fog. */
+/**
+ * Raiders with something to be pulled off them, in her lane and the ones beside it, nearest first. Nobody pulls the
+ * armour off a boss, and she cannot get at what is underground or lost in the fog.
+ */
 export const tinned = (g: Game, b: Bird, reach: number) =>
   g.raiders.filter((r) => r.armor > 0 && r.hp > 0 && !r.under && !isBoss(r.kind) && Math.abs(r.row - b.row) <= 1 && r.x > b.col + 0.15 && r.x <= Math.min(b.col + 0.5 + reach, seesTo(g, r.row, b.col)))
     .sort((p, q) => p.x - q.x || p.id - q.id);

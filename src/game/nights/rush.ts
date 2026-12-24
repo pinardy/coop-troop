@@ -28,7 +28,10 @@ export const ROUNDS: readonly Round[] = [
 ];
 
 /** The same for two, who have twice the corn: as many rounds, by the same names, with twice the crowd in each, and at the end all three of the big ones. */
-export const ROUNDS_FOR_TWO: readonly Round[] = ROUNDS.map((r) => ({ ...r, bosses: r.bosses.length > 1 ? [...r.bosses, "boreas"] : r.bosses, crowd: Object.fromEntries(Object.entries(r.crowd).map(([k, n]) => [k, n * 2])) }));
+export const ROUNDS_FOR_TWO: readonly Round[] = ROUNDS.map((r) => ({
+  ...r, bosses: r.bosses.length > 1 ? [...r.bosses, "boreas"] : r.bosses,
+  crowd: Object.fromEntries(Object.entries(r.crowd).map(([k, n]) => [k, n * 2])),
+}));
 
 /** Seconds into a round that the first boss comes, and between one and the next, and over how long the crowd is spread. */
 const FIRST = 3;

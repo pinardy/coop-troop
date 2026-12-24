@@ -48,7 +48,9 @@ const GOLD = "#ffd24a";
 const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round by the edge", spade: "with a spade", sack: "with a sack", mask: "in a mask" };
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
-const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff"]);
+const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff",
+]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
 export interface Show {

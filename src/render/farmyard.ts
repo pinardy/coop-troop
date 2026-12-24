@@ -53,7 +53,9 @@ function sky(ctx: Ctx) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, FARM_W, 130);
   oval(ctx, 388, 34, 17, 17, "#ffe08a");
-  for (const [x, y, z] of [[70, 30, 1], [300, 24, 0.7]]) for (const [dx, dy, r] of [[-16, 3, 10], [0, 0, 14], [17, 4, 9]]) oval(ctx, x + dx * z, y + dy * z, r * z * 1.3, r * z * 0.75, "rgba(255,255,255,0.8)");
+  for (const [x, y, z] of [[70, 30, 1], [300, 24, 0.7]]) for (const [dx, dy, r] of [[-16, 3, 10], [0, 0, 14], [17, 4, 9]]) oval(
+    ctx, x + dx * z, y + dy * z, r * z * 1.3, r * z * 0.75, "rgba(255,255,255,0.8)"
+  );
   oval(ctx, 80, 140, 170, 48, "#8fce7d");
   oval(ctx, 340, 142, 190, 40, "#9bd488");
   ctx.fillStyle = "#7cc46c";

@@ -72,7 +72,9 @@ const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: []
 
 const fitsLob: Check = (l) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
 const fitsShot: Check = (s) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && fitsLob(s.lob);
-const fitsCorn: Check = (d) => like(d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
+const fitsCorn: Check = (d) => like(
+  d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }
+) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
 const fitsBale: Check = (b) => like(b, BALE) && among(["ready", "rolling", "gone"])(b.state);
 
 // ---- What has been counted ----

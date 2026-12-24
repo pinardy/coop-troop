@@ -102,7 +102,10 @@ describe("a kept night with a chick", () => {
     const { o } = kept();
     const spoilt = (over: object) => readNight(JSON.stringify({ ...o, g: { ...o.g, ...over } }));
     expect(spoilt({})).not.toBeNull();
-    for (const no of [7, [1], { yeti: chicks.goldie }, { goldie: null }, { goldie: { ...chicks.goldie, size: 5 } }, { goldie: { ...chicks.goldie, name: 200 } }, { goldie: { ...chicks.goldie, traits: ["company", "early"] } }]) expect(spoilt({ chicks: no })).toBeNull();
+    for (const no of [
+      7, [1], { yeti: chicks.goldie }, { goldie: null }, { goldie: { ...chicks.goldie, size: 5 } }, { goldie: { ...chicks.goldie, name: 200 } },
+      { goldie: { ...chicks.goldie, traits: ["company", "early"] } },
+    ]) expect(spoilt({ chicks: no })).toBeNull();
     // Three traits at once.
     expect(spoilt({ traits: { ...o.g.traits, goldie: { id: "keen", grown: true } } })).toBeNull();
     const rush = kept(RUSH_ID).o;

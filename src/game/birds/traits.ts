@@ -39,7 +39,10 @@ export const his = (kind: FlockId) => FLOCK[kind].breed === "rooster";
 const who = (kind: FlockId) => (his(kind) ? { she: "he", her: "him", hers: "his" } : { she: "she", her: "her", hers: "her" });
 
 export const TRAITS: Record<TraitId, { name: string; line(kind: FlockId, grown: boolean): string }> = {
-  early: { name: "Early riser", line: (k, grown) => (grown ? `${cap(who(k).hers)} first two cards of the night are back in half the time.` : `${cap(who(k).hers)} first card of the night is back in half the time.`) },
+  early: {
+    name: "Early riser",
+    line: (k, grown) => (grown ? `${cap(who(k).hers)} first two cards of the night are back in half the time.` : `${cap(who(k).hers)} first card of the night is back in half the time.`),
+  },
   steady: { name: "Steady", line: (_, grown) => (grown ? "Takes a quarter more eating." : "Takes 15% more eating.") },
   company: { name: "Good company", line: (k, grown) => `Chickens above, below, behind and in front of ${who(k).her} mend ${of(COMPANY, grown)} health a second.` },
   keen: { name: "Keen", line: (k, grown) => `Once promoted, ${who(k).hers} power is back ${grown ? "a quarter" : "a sixth"} sooner.` },
@@ -48,7 +51,10 @@ export const TRAITS: Record<TraitId, { name: string; line(kind: FlockId, grown: 
 };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-/** What each can pick from: a quick card only for those whose card is slow, and full pockets for those who are there to be eaten. A code has hers as its place here, so more may be added after these but none moved. */
+/**
+ * What each can pick from: a quick card only for those whose card is slow, and full pockets for those who are there to
+ * be eaten. A code has hers as its place here, so more may be added after these but none moved.
+ */
 export const OFFERS: Record<FlockId, readonly TraitId[]> = {
   goldie: ["company", "steady", "keen"],
   henrietta: ["steady", "company", "keen"],
@@ -68,7 +74,10 @@ export const OFFERS: Record<FlockId, readonly TraitId[]> = {
   dolly: ["pockets", "early", "keen"],
 };
 
-/** Whether traits count in a night: where the player brings a flock of their own, and nobody else is measured by it. That is any night with a difficulty, one long night, the endless night and the sandbox. */
+/**
+ * Whether traits count in a night: where the player brings a flock of their own, and nobody else is measured by it.
+ * That is any night with a difficulty, one long night, the endless night and the sandbox.
+ */
 export const takesTraits = (l: Level): boolean =>
   !l.pair && !l.versus && !l.own && !l.daily && !l.draft && !l.way && !l.rush && !l.given && (hasDifficulty(l) || !!l.leg || !!l.sandbox || (!!l.endless && l.id === 0));
 

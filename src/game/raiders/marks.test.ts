@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  ENDLESS, FLOCK_ORDER, LEVELS, MARKS, MARKS_FROM, MARK_ORDER, ROAD, RUSH, SPECIALS, STAND_YARDS, EGG_YARDS, DEN_YARDS, VS_ID,
-  atDifficulty, basketYard, bountyOf, carrier, dailyLevel, dealtLevel, draftYard, endlessWave, fingerprint, longNight, makePlan, makeWave, newDraft, newGame, pairLevel, pickLoadout, pickWave, placeTool, sandboxLevel, sneaksTo, step, takesMarks, versusById, wake, whoComes, collect, hurt,
-  type Game, type Level, type MarkId, type RaiderId, type Spawn, type Wave,
+  ENDLESS, FLOCK_ORDER, LEVELS, MARKS, MARKS_FROM, MARK_ORDER, ROAD, RUSH, SPECIALS, STAND_YARDS, EGG_YARDS, DEN_YARDS, VS_ID, atDifficulty,
+  basketYard, bountyOf, carrier, dailyLevel, dealtLevel, draftYard, endlessWave, fingerprint, longNight, makePlan, makeWave, newDraft, newGame,
+  pairLevel, pickLoadout, pickWave, placeTool, sandboxLevel, sneaksTo, step, takesMarks, versusById, wake, whoComes, collect, hurt, type Game,
+  type Level, type MarkId, type RaiderId, type Spawn, type Wave,
 } from "../index";
 import { Two, botIdeas, put, raider, run, ticks, yard } from "../testkit";
 
@@ -65,7 +66,10 @@ describe("who is marked", () => {
   });
 
   it("is on the nights that take them and no others", () => {
-    const yes: Level[] = [...LATER, ...SPECIALS.filter((l) => !l.belt), ENDLESS, longNight(3), longNight(9), pairLevel(LEVELS[5]), pairLevel(ENDLESS), sandboxLevel(LEVELS[8]), atDifficulty(LEVELS[4], "easy")];
+    const yes: Level[] = [
+      ...LATER, ...SPECIALS.filter((l) => !l.belt), ENDLESS, longNight(3), longNight(9), pairLevel(LEVELS[5]), pairLevel(ENDLESS),
+      sandboxLevel(LEVELS[8]), atDifficulty(LEVELS[4], "easy"),
+    ];
     const no: Level[] = [
       ...LEVELS.slice(0, 3), ...SPECIALS.filter((l) => l.belt), longNight(0), longNight(2), sandboxLevel(LEVELS[1]), RUSH, pairLevel(RUSH), ...STAND_YARDS, ...EGG_YARDS, ...DEN_YARDS,
       basketYard(5), draftYard(newDraft(7)), versusById(VS_ID + 1)!, { ...LEVELS[7], own: true },

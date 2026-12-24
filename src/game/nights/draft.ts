@@ -52,7 +52,10 @@ const STEPS: readonly Step[] = [
   { name: "Pecking order", line: "More of them, and of more kinds.", time: "dusk", corn: 175, sky: 9, waves: 7, to: 10.5, bigEvery: 4, kinds: 2 },
   { name: "Feathers fly", line: "Dusk, and the hedge is full of eyes.", time: "dusk", corn: 225, sky: 9, waves: 7, to: 12, bigEvery: 4, kinds: 3 },
   { name: "After dark", line: "Night. Less corn falls, and more comes over the fence.", time: "night", corn: 250, sky: 11, waves: 8, to: 11, bigEvery: 4, kinds: 3 },
-  { name: "Home to roost", line: "The last yard. Hold it and the flock is made. Reynard comes at the end to see that you do not.", time: "night", corn: 300, sky: 11, waves: 8, to: 11, bigEvery: 4, kinds: 4 },
+  {
+    name: "Home to roost", line: "The last yard. Hold it and the flock is made. Reynard comes at the end to see that you do not.", time: "night",
+    corn: 300, sky: 11, waves: 8, to: 11, bigEvery: 4, kinds: 4,
+  },
 ];
 
 /** Who may come besides foxes, none of them wanting any one chicken to answer it, which is why there are no moles: how often, how far into the night, and the first yard (from 0) they are seen in. */
@@ -104,7 +107,9 @@ export function startDraft(g: Game) {
 export const spentBales = (g: Game): number[] => g.bales.flatMap((b, row) => (b.state === "ready" ? [] : [row]));
 
 /** The run after a yard has been held: one more to its count, the bales as that yard left them, and what it scored. Reynard is too much for a lane with no bale, so the last yard has all five. */
-export const draftAfter = (d: Draft, o: { spent: readonly number[]; score: number }): Draft => ({ ...d, held: d.held + 1, gone: d.held + 1 < DRAFT_YARDS - 1 ? [...o.spent] : [], score: d.score + o.score });
+export const draftAfter = (d: Draft, o: { spent: readonly number[]; score: number }): Draft => ({
+  ...d, held: d.held + 1, gone: d.held + 1 < DRAFT_YARDS - 1 ? [...o.spent] : [], score: d.score + o.score,
+});
 
 // ---- The offers ----
 

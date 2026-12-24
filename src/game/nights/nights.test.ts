@@ -163,7 +163,11 @@ describe("the nights off the main road, played by the stand-in player", () => {
     it(`${level.name} can be held, and not by doing nothing`, () => {
       const out = Array.from({ length: 12 }, (_, i) => play(i + 1, (g) => botStep(g, cards)));
       const won = out.filter((g) => g.status === "won").length;
-      console.log(`${level.name}: won ${won}/12, stars ${out.map((g) => (g.status === "won" ? stars(g) : "x")).join("")}, secs ${out.map((g) => Math.round(g.tick / 60)).join(" ")}, lost birds ${out.map((g) => g.tally.lost).join(" ")}, placed ${out.map((g) => g.tally.placed).join(" ")}, mud ${out.map((g) => g.mud.length).join(" ")}`);
+      console.log([
+        `${level.name}: won ${won}/12`, `stars ${out.map((g) => (g.status === "won" ? stars(g) : "x")).join("")}`,
+        `secs ${out.map((g) => Math.round(g.tick / 60)).join(" ")}`, `lost birds ${out.map((g) => g.tally.lost).join(" ")}`,
+        `placed ${out.map((g) => g.tally.placed).join(" ")}`, `mud ${out.map((g) => g.mud.length).join(" ")}`,
+      ].join(", "));
       expect(won).toBeGreaterThanOrEqual(8);
       expect(play(99).status).toBe("lost");
     });

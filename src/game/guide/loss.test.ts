@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEN_YARDS, EGG_YARDS, ENDLESS, HZ, LEVELS, act, botStep, hardLevel, laneName, lossAdvice, lossReport, makeRaider, newGame, pairLevel, place, step, type FlockId, type Game, type Level, type RaiderId } from "../index";
+import {
+  DEN_YARDS, EGG_YARDS, ENDLESS, HZ, LEVELS, act, botStep, hardLevel, laneName, lossAdvice, lossReport, makeRaider, newGame, pairLevel, place, step,
+  type FlockId, type Game, type Level, type RaiderId,
+} from "../index";
 import { playOut, yard } from "../testkit";
 
 const HAND: FlockId[] = ["goldie", "henrietta", "tom", "shelly"];

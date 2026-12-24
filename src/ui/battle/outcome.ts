@@ -64,6 +64,7 @@ export const bettered = (b: Before, result: Outcome, level: Level, diff: Difficu
   ...b,
   best: !level.rush ? Math.max(b.best, level.endless ? result.waves : result.score) : result.won && !(b.best && b.best < result.time!) ? result.time! : b.best,
   far: Math.max(b.far ?? 0, result.rounds ?? 0),
-  featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize, newTools: b.newTools && !result.won, newTrick: result.won ? null : b.newTrick,
+  featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize,
+  newTools: b.newTools && !result.won, newTrick: result.won ? null : b.newTrick,
   handicapBest: Math.max(b.handicapBest ?? 0, result.handicaps ?? 0),
 });

@@ -170,7 +170,10 @@ describe("versus between stand-ins", () => {
   const SEEDS = Array.from({ length: 12 }, (_, i) => (i + 1) * 7919);
   const tell = (style: Style, out: Game[]) => {
     const kept = out.filter((g) => g.status === "won").length;
-    console.log(`versus, ${style}: keeper won ${kept}/${out.length}, secs ${out.map((g) => Math.round(g.tick / HZ)).join(" ")}, bales ${out.map(keptBales).join("")}, sent ${out.map((g) => g.vs!.sent).join(" ")}, birds ${out.map((g) => g.birds.length).join(" ")}`);
+    console.log([
+      `versus, ${style}: keeper won ${kept}/${out.length}`, `secs ${out.map((g) => Math.round(g.tick / HZ)).join(" ")}`,
+      `bales ${out.map(keptBales).join("")}`, `sent ${out.map((g) => g.vs!.sent).join(" ")}`, `birds ${out.map((g) => g.birds.length).join(" ")}`,
+    ].join(", "));
     return kept;
   };
 

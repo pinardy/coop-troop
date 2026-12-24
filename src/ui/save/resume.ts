@@ -1,6 +1,7 @@
 import {
-  DAILY_ID, DRAFT_NAME, DRAFT_YARDS, LOADOUT, LONG_NAME, RAIDER_ORDER, RUSH_ID, SHOWDOWN_ID, WAY_STEPS, WINDING_NAME, draftPicking, isStill, morePerches, newGame, nightLabel, readActs, readFarm, readRivalAt, readTools, readWeather, todayKey, tonight, wayPlace,
-  type FlockId, type Game, type HandicapId, type RaiderId, type ToolId, type Way,
+  DAILY_ID, DRAFT_NAME, DRAFT_YARDS, LOADOUT, LONG_NAME, RAIDER_ORDER, RUSH_ID, SHOWDOWN_ID, WAY_STEPS, WINDING_NAME, draftPicking, isStill,
+  morePerches, newGame, nightLabel, readActs, readFarm, readRivalAt, readTools, readWeather, todayKey, tonight, wayPlace, type FlockId, type Game,
+  type HandicapId, type RaiderId, type ToolId, type Way,
 } from "../../game";
 import { allOf, fits, isBird, isThing, whole, type Loose } from "./fits";
 import { broughtUpToDate } from "./older";
@@ -60,7 +61,11 @@ export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met, tools 
   }));
 }
 
-/** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. A scratch flock is kept so too, with what it has picked up, and so is a run along the winding road, wherever on it that is. */
+/**
+ * Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing.
+ * A scratch flock is kept so too, with what it has picked up, and so is a run along the winding road, wherever on it
+ * that is.
+ */
 export function keepBetween({ level, go, streak, bales, draft, way }: Yard) {
   write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales, draft, way: movesOf(way) } }));
 }
@@ -125,7 +130,10 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const handicaps = level.handicaps ?? [];
     const g: Loose = { ...broughtUpToDate(o.g, level), level, events: [] };
     if (!fits(g, level)) return null;
-    return { yard, g, hard, handicaps, loadout: (o.loadout as FlockId[]).filter((k) => !level.barred?.includes(k)), met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)), tools: readTools(o.tools) };
+    return {
+      yard, g, hard, handicaps, loadout: (o.loadout as FlockId[]).filter((k) => !level.barred?.includes(k)),
+      met: RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)), tools: readTools(o.tools),
+    };
   } catch {
     return null;
   }

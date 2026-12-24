@@ -1,5 +1,10 @@
 import {
-  ENDLESS, WINDING_ID,  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest, readRival, rivalLearns, type RivalRecord,
+  ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
+  FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
+  WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
+  readTools, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, type MarkId,
+  type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type ToolId, type Memories,
+  type TraitId, type Nest, type RivalRecord,
 } from "../../game";
 import type { Outcome } from "../battle/outcome";
 import { store, stored } from "./store";
@@ -239,7 +244,9 @@ export function held(save: Save): number {
 /** The medals a night has: bronze for Easy, silver for Normal and gold for Hard. Each is for holding it at that difficulty and no other. */
 export type Medals = Record<Difficulty, boolean>;
 const bitOf = (d: Difficulty) => 1 << DIFFICULTIES.indexOf(d);
-export const medalsOf = (save: Save, id: number): Medals => (id === SHOWDOWN_ID ? (Object.fromEntries(DIFFICULTIES.map((d) => [d, !!(save.showdown & bitOf(d))])) as Medals) : { easy: !!save.easy[id], normal: !!save.stars[id] && !save.owed[id], hard: !!save.hard[id] });
+export const medalsOf = (save: Save, id: number): Medals => (id === SHOWDOWN_ID
+  ? (Object.fromEntries(DIFFICULTIES.map((d) => [d, !!(save.showdown & bitOf(d))])) as Medals)
+  : { easy: !!save.easy[id], normal: !!save.stars[id] && !save.owed[id], hard: !!save.hard[id] });
 
 /** How many more times Slink has to be beaten before he wants to settle it. Once he does, that is not taken back. */
 export const showdownIn = (save: Save) => (save.showdown ? 0 : Math.max(0, SHOWDOWN_AFTER - (save.rival?.beaten ?? 0)));
@@ -268,7 +275,8 @@ export const opensTools = (save: Save, id: number) => !hasTools(save) && id >= T
 
 /** What Fern has learnt so far, which goes by the furthest night held, and what holding a night would teach her. */
 export const tricksOf = (save: Save): TrickId[] => TRICK_ORDER.filter((k) => furthest(save) >= TRICKS[k].after);
-export const teaches = (save: Save, id: number): TrickId | null => (id > ROAD.length ? null : [...TRICK_ORDER].reverse().find((k) => id >= TRICKS[k].after && furthest(save) < TRICKS[k].after) ?? null);
+export const teaches = (save: Save, id: number): TrickId
+  | null => (id > ROAD.length ? null : [...TRICK_ORDER].reverse().find((k) => id >= TRICKS[k].after && furthest(save) < TRICKS[k].after) ?? null);
 
 /** Goldie and Henrietta, and whoever the first `n` nights bring. */
 const joinedBy = (n: number): FlockId[] => ["goldie", "henrietta", ...ROAD.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];
@@ -450,7 +458,11 @@ function afterOther(save: Save, id: number, which: "easy" | "hard"): Save {
 const afterBarn = (save: Save, level: Level, o: Outcome): Save =>
   o.barn && fillsBarn(level) ? { ...save, barn: { ...save.barn, corn: save.barn.corn + o.barn } } : save;
 
-/** The yards with a place of their own in the save, where the stars and the medals of the rest do not go: the best there has been, for those that show it, and what one more go changes. `now` is how many yards of a run have been held with this one, and `bales` how many it has kept. */
+/**
+ * The yards with a place of their own in the save, where the stars and the medals of the rest do not go: the best there
+ * has been, for those that show it, and what one more go changes. `now` is how many yards of a run have been held with
+ * this one, and `bales` how many it has kept.
+ */
 const BESTS: Readonly<Record<number, { best?(save: Save): number; after(save: Save, level: Level, o: Outcome, now: number, bales: number): Partial<Save> }>> = {
   [ENDLESS.id]: { best: (s) => s.endless, after: ({ endless }, _, o) => ({ endless: Math.max(endless, o.waves) }) },
   [BASKET_ID]: { best: (s) => s.basket, after: ({ basket }, _, __, now) => ({ basket: Math.max(basket, now) }) },

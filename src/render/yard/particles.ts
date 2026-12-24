@@ -167,14 +167,23 @@ export class Particles {
     for (let i = 0; i < bits; i++) {
       const a = -Math.PI * rnd();
       const v = 1.5 + rnd() * (2.5 + r / 14);
-      this.add("clod", x + spread(r * 0.4), y + spread(r * 0.3), { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, g: 0.14, life: 40 + rnd() * 30, size: 1.6 + rnd() * 2.6, color: soil, vr: spread(0.3) });
+      this.add(
+        "clod", x + spread(r * 0.4), y + spread(r * 0.3),
+        { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, g: 0.14, life: 40 + rnd() * 30, size: 1.6 + rnd() * 2.6, color: soil, vr: spread(0.3) }
+      );
     }
     for (let i = 0; i < Math.round(3 + r / 9); i++) {
-      this.add("smoke", x + spread(r * 0.5), y + spread(r * 0.4), { vx: spread(0.5), vy: -0.3 - rnd() * 0.6, life: 34 + rnd() * 26, size: r * (0.22 + rnd() * 0.2), color: i % 2 ? "#5a4a40" : "#8d857c" });
+      this.add(
+        "smoke", x + spread(r * 0.5), y + spread(r * 0.4),
+        { vx: spread(0.5), vy: -0.3 - rnd() * 0.6, life: 34 + rnd() * 26, size: r * (0.22 + rnd() * 0.2), color: i % 2 ? "#5a4a40" : "#8d857c" }
+      );
     }
     if (egg) {
       this.add("splat", x, y, { size: Math.min(11, r * 0.24), life: 46 });
-      for (let i = 0; i < 5; i++) this.add("shell", x, y, { vx: spread(3), vy: -1 - rnd() * 3, g: 0.16, life: 36 + rnd() * 20, size: 2.5 + rnd() * 2, color: i % 2 ? CREAM : CREAM_DEEP, vr: spread(0.4) });
+      for (let i = 0; i < 5; i++) this.add(
+        "shell", x, y,
+        { vx: spread(3), vy: -1 - rnd() * 3, g: 0.16, life: 36 + rnd() * 20, size: 2.5 + rnd() * 2, color: i % 2 ? CREAM : CREAM_DEEP, vr: spread(0.4) }
+      );
     }
   }
 
@@ -187,7 +196,10 @@ export class Particles {
 
   feathers(x: number, y: number, color: string, count: number, force = 2.4) {
     for (let i = 0; i < count; i++) {
-      this.add("feather", x + spread(6), y + spread(8), { vx: spread(force), vy: -rnd() * force - 0.4, g: 0.035, life: 60 + rnd() * 50, size: 3.5 + rnd() * 3, color, rot: rnd() * 6, vr: spread(0.2) });
+      this.add(
+        "feather", x + spread(6), y + spread(8),
+        { vx: spread(force), vy: -rnd() * force - 0.4, g: 0.035, life: 60 + rnd() * 50, size: 3.5 + rnd() * 3, color, rot: rnd() * 6, vr: spread(0.2) }
+      );
     }
   }
 
@@ -218,7 +230,10 @@ export class Particles {
 
   /** Bits of something hard: eggshell, bucket. */
   shards(x: number, y: number, colors: readonly string[], count: number, size = 3) {
-    for (let i = 0; i < count; i++) this.add("shell", x, y, { vx: spread(3), vy: -1 - rnd() * 3, g: 0.16, life: 30 + rnd() * 18, size: size * (0.7 + rnd() * 0.7), color: colors[i % colors.length], vr: spread(0.4) });
+    for (let i = 0; i < count; i++) this.add(
+      "shell", x, y,
+      { vx: spread(3), vy: -1 - rnd() * 3, g: 0.16, life: 30 + rnd() * 18, size: size * (0.7 + rnd() * 0.7), color: colors[i % colors.length], vr: spread(0.4) }
+    );
   }
 
   /** Drops of something runny, thrown up from a hit. */

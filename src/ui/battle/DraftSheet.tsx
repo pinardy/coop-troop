@@ -23,7 +23,8 @@ export function DraftBrief({ draft }: { draft: Draft }) {
   if (!draft.held) {
     return (
       <p className="fine ground">
-        Six yards, each worse than the last. Hold one and you pick a chicken or a boon to take on with you. A bale that rolls stays rolled until the last yard, and the first yard lost ends it. Your own flock and its upgrades stay at home.
+        Six yards, each worse than the last. Hold one and you pick a chicken or a boon to take on with you. A bale that rolls stays rolled until the
+        last yard, and the first yard lost ends it. Your own flock and its upgrades stay at home.
       </p>
     );
   }
@@ -84,7 +85,10 @@ export function DraftPick({ draft, best, onPick, onExit }: { draft: Draft; best:
             {draft.birds.map((k) => <Portrait key={k} bird={k} size={30} />)}
           </div>
           <BoonList boons={draft.boons} />
-          <p className="fine">{last(draft) ? "Every bale is put back for the last yard" : balesLeft(draft)} · Score {draft.score.toLocaleString()}{best > draft.score && ` · Best ${best.toLocaleString()}`}</p>
+          <p className="fine">
+            {last(draft) ? "Every bale is put back for the last yard" : balesLeft(draft)} ·
+            Score {draft.score.toLocaleString()}{best > draft.score && ` · Best ${best.toLocaleString()}`}
+          </p>
           <div className="row draft-ways">
             <button className="ghost" onClick={onExit}><Icon name="leave" />Leave for now</button>
             <span className="fine">The run waits for you on the title.</span>

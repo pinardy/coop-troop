@@ -26,12 +26,18 @@ export interface RaiderPose {
   /** A magpie with something in its beak, and one on its way out (drawn facing the other way). */
   loot?: boolean;
   away?: boolean;
-  /** Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. Boreas: 0 to 1 through putting his head back. Tusker: 0 to 1 through pawing the ground. A raccoon: anything at all while it tugs. */
+  /**
+   * Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. Boreas: 0 to 1 through putting his head
+   * back. Tusker: 0 to 1 through pawing the ground. A raccoon: anything at all while it tugs.
+   */
   windup?: number;
   /** Reynard and Tusker: at full stretch. Reynard: which way he is looking while he crouches: up a lane, down one, or straight ahead. */
   dash?: boolean;
   look?: -1 | 0 | 1;
-  /** Rats: seen off, so there is only what they had on. A newt: how much of it there is, 0 to 1. A hedgehog: a leaf held out. A sledge has those last two as well: nobody on it, and how much of it is left. */
+  /**
+   * Rats: seen off, so there is only what they had on. A newt: how much of it there is, 0 to 1. A hedgehog: a leaf held
+   * out. A sledge has those last two as well: nobody on it, and how much of it is left.
+   */
   empty?: boolean;
   whole?: number;
   leaf?: boolean;
@@ -1344,7 +1350,8 @@ function worn(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
     if (p.bucket < 0.67) oval(ctx, 2.6, -5, 1.9, 1.3, c(ENAMEL.dark), 0.4);
     if (p.bucket < 0.34) oval(ctx, -2.8, -3.6, 1.7, 1.1, c(ENAMEL.dark), -0.3);
   }
-  if (p.gear === "edge") for (const [x, y, len, rot] of [[9, -24.6, 10.4, -2.3], [10.4, -25, 12, -1.45], [12.4, -24.8, 10.4, -0.7], [8, -22.4, 7.6, -2.9]] as const) leaf(ctx, x, y, len, rot, c("#b7d65a"), c("#3f7a37"));
+  if (p.gear === "edge")
+    for (const [x, y, len, rot] of [[9, -24.6, 10.4, -2.3], [10.4, -25, 12, -1.45], [12.4, -24.8, 10.4, -0.7], [8, -22.4, 7.6, -2.9]] as const) leaf(ctx, x, y, len, rot, c("#b7d65a"), c("#3f7a37"));
   if (p.gear === "mask") {
     // Tied on with string, comb and all.
     ctx.strokeStyle = c("#7a5233");

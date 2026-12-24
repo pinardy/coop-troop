@@ -15,10 +15,19 @@ const eggYard = (id: number, name: string, line: string, eggs: NonNullable<Level
 
 export const EGG_YARDS: readonly Level[] = [
   eggYard(201, "A dozen or so", "Crack them all. Some have a chicken in. Some do not.", { from: 6, birds: { henrietta: 7, tom: 2 }, raiders: { fox: 6 }, sure: 4 }),
-  eggYard(202, "Mixed grill", "There is a Pepper in there somewhere, and so are the weasels.", { from: 5, birds: { henrietta: 8, pip: 1, shelly: 2, pepper: 2 }, raiders: { fox: 5, weasel: 2 }, sure: 6 }),
+  eggYard(
+    202, "Mixed grill", "There is a Pepper in there somewhere, and so are the weasels.",
+    { from: 5, birds: { henrietta: 8, pip: 1, shelly: 2, pepper: 2 }, raiders: { fox: 5, weasel: 2 }, sure: 6 }
+  ),
   eggYard(203, "Sticky situation", "Clover, Ziggy and a great many buckets.", { from: 5, birds: { henrietta: 2, ziggy: 7, clover: 2, shelly: 2 }, raiders: { fox: 3, bucket: 4 }, sure: 7 }, "dusk"),
-  eggYard(204, "Bad eggs", "Two badgers got in. Nobody knows how.", { from: 5, birds: { pip: 7, tom: 1, clover: 1, pepper: 2 }, raiders: { fox: 5, bucket: 1, weasel: 1, badger: 2 }, sure: 5 }, "dusk"),
-  eggYard(205, "The whole basket", "Twenty-five eggs, and one of them is a wolf.", { from: 4, birds: { pip: 9, henrietta: 1, duke: 2, pepper: 3 }, raiders: { fox: 6, bucket: 2, hawk: 1, wolf: 1 }, sure: 8 }, "night"),
+  eggYard(
+    204, "Bad eggs", "Two badgers got in. Nobody knows how.",
+    { from: 5, birds: { pip: 7, tom: 1, clover: 1, pepper: 2 }, raiders: { fox: 5, bucket: 1, weasel: 1, badger: 2 }, sure: 5 }, "dusk"
+  ),
+  eggYard(
+    205, "The whole basket", "Twenty-five eggs, and one of them is a wolf.",
+    { from: 4, birds: { pip: 9, henrietta: 1, duke: 2, pepper: 3 }, raiders: { fox: 6, bucket: 2, hawk: 1, wolf: 1 }, sure: 8 }, "night"
+  ),
 ];
 
 export const BASKET_ID = 200;

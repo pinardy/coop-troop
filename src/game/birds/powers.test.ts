@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  FLOCK_ORDER, HZ, LEVELS, POWERS, RANKS, STAND_YARDS, act, birdAt, botStep, callEarly, doPower, firstPower, fogAt, gild, newGame, pairLevel, pickLoadout, place, promote, step, versusLevel, whyNotPower,
-  type Cmd, type FlockId, type Game, type RaiderId, type Terrain,
+  FLOCK_ORDER, HZ, LEVELS, POWERS, RANKS, STAND_YARDS, act, birdAt, botStep, callEarly, doPower, firstPower, fogAt, gild, newGame, pairLevel,
+  pickLoadout, place, promote, step, versusLevel, whyNotPower, type Cmd, type FlockId, type Game, type RaiderId, type Terrain,
 } from "../index";
 import { Two, botIdeas, put, raider, run, ticks, yard } from "../testkit";
 

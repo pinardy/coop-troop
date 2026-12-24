@@ -21,7 +21,10 @@ export function DifficultyPick({ on, medals, onPick }: { on: Difficulty; medals:
   return (
     <div className="difficulty" role="group" aria-label="Difficulty">
       {DIFFICULTIES.map((d) => (
-        <button key={d} className={d === on ? "chip on" : "chip"} aria-pressed={d === on} aria-label={`${DIFFICULTY_NAMES[d]}${medals[d] ? `, held, ${METAL[d].toLowerCase()} medal won` : ""}`} onClick={() => onPick(d)}>
+        <button
+          key={d} className={d === on ? "chip on" : "chip"} aria-pressed={d === on}
+          aria-label={`${DIFFICULTY_NAMES[d]}${medals[d] ? `, held, ${METAL[d].toLowerCase()} medal won` : ""}`} onClick={() => onPick(d)}
+        >
           <Medal of={d} won={medals[d]} />{DIFFICULTY_NAMES[d]}
         </button>
       ))}
@@ -31,9 +34,14 @@ export function DifficultyPick({ on, medals, onPick }: { on: Difficulty; medals:
 
 /** What is different about a night on Easy or on Hard, before it starts. */
 export function DifficultyLine({ level, hard }: { level: Level; hard: boolean }) {
-  if (level.easy) return <p className="fine ground">Easy: {level.belt ? "the belt is quicker" : "more corn, cheaper cards"}, and the first bale spent in each lane is put back. It earns one star at most.</p>;
+  if (level.easy)
+    return <p className="fine ground">Easy: {level.belt ? "the belt is quicker" : "more corn, cheaper cards"}, and the first bale spent in each lane is put back. It earns one star at most.</p>;
   if (!hard) return null;
-  return <p className="fine ground">Hard: no bales, {level.belt ? "and a slower belt" : `less corn${level.special || level.id > 6 ? " and dearer cards" : ", dearer cards and more of them out there"}`}. The first raider through ends the night.</p>;
+  return <p className="fine ground">
+    Hard: no
+    bales, {level.belt ? "and a slower belt" : `less corn${level.special || level.id > 6 ? " and dearer cards" : ", dearer cards and more of them out there"}`}.
+    The first raider through ends the night.
+  </p>;
 }
 
 /** On the sheet for a night that has just won a medal. */

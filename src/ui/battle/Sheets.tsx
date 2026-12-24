@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, teamsUp, WEATHER } from "../../game";
+import {
+  FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
+  WEATHER, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
+} from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { ExtrasChip, ExtrasSheet } from "./ExtrasSheet";
 import { HandicapLine, HandicapsHeld } from "./HandicapSheet";
@@ -115,7 +118,10 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
   );
 }
 
-export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, onToggle, onDifficulty, onHandicap, onTool, onTrick, onStart, onExit }: Told & {
+export function Brief({
+  about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, onToggle,
+  onDifficulty, onHandicap, onTool, onTrick, onStart, onExit,
+}: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
   flock: readonly FlockId[];
   loadout: readonly FlockId[];
@@ -219,7 +225,9 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
       {picking && (
         <div className="brief-pick">
           <p className="pick-head">
-            {!level.given ? `Take ${pair ? "four" : most > 6 ? "seven" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}` : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
+            {!level.given
+              ? `Take ${pair ? "four" : most > 6 ? "seven" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}`
+              : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
           </p>
           <div className="pick-grid">
             {(level.given ?? flock).map((k) => {
@@ -297,7 +305,9 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">
         <button onClick={onGo} autoFocus><Icon name="play" />Carry on</button>
-        {pair?.me !== 1 && !level.sandbox && <button className="ghost" aria-live="polite" onClick={() => (level.way && !sure ? setSure(true) : onAgain())}><Icon name="again" />{sure ? "Sure? This road is lost" : level.way ? "Set out on another" : streak ? "Start the run again" : "Start again"}</button>}
+        {pair?.me !== 1 && !level.sandbox && <button className="ghost" aria-live="polite" onClick={() => (level.way && !sure ? setSure(true) : onAgain())}>
+          <Icon name="again" />{sure ? "Sure? This road is lost" : level.way ? "Set out on another" : streak ? "Start the run again" : "Start again"}
+        </button>}
         {onSettings && <button className="ghost" onClick={onSettings}><Icon name="settings" />Settings</button>}
         <button className="ghost" onClick={onExit}><Icon name="leave" />Leave the yard</button>
       </div>

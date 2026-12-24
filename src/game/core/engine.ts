@@ -104,7 +104,8 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge } } : null,
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
     bales: lanes(() => ({ ...READY, state: level.hard || level.den ? "gone" : "ready" })),
-    plan: markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
+    plan: markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [],
+    called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
     second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
@@ -880,7 +881,10 @@ export function challengeMet(g: Game, c: Challenge | undefined = g.level.challen
   }
 }
 
-/** The daily yard's score: raiders seen off, bales kept, waves sent early, and, if it was held, the corn left over. Corn from birds sent home is left out, or the way to win would be to sell the yard at the end. */
+/**
+ * The daily yard's score: raiders seen off, bales kept, waves sent early, and, if it was held, the corn left over. Corn
+ * from birds sent home is left out, or the way to win would be to sell the yard at the end.
+ */
 export function scoreOf(g: Game): number {
   const { downed, early, refund } = g.tally;
   const held = g.status === "won" ? 500 + Math.min(500, Math.floor(Math.max(0, g.corn - refund) / 2)) : 0;

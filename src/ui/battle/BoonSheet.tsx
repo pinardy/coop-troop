@@ -12,7 +12,9 @@ export function BoonPicture({ id, size }: { id: BoonId; size: number }) {
 }
 
 /** The choice of three between waves of the endless night. With two playing, `pal` is the other's name, and `theirs` is that it is their turn to pick. */
-export function BoonSheet({ offer, wave, held, pal, theirs = false, onPick }: { offer: readonly BoonId[]; wave: number; held: readonly BoonId[]; pal?: string; theirs?: boolean; onPick(id: BoonId): void }) {
+export function BoonSheet({ offer, wave, held, pal, theirs = false, onPick }: {
+  offer: readonly BoonId[]; wave: number; held: readonly BoonId[]; pal?: string; theirs?: boolean; onPick(id: BoonId): void
+}) {
   const sheet = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   /** Whether the press now under way began once the cards could hear it. */

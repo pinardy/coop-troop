@@ -14,7 +14,10 @@ export const bothOf = ({ traits: [a, b] }: Pick<Chick, "traits">) => `${TRAITS[a
 export function ChickChoice({ game, loadout, all, onAlong }: { game: Game; loadout: readonly FlockId[]; all: readonly Chick[]; onAlong(kind: FlockId, along: boolean): void }) {
   return (
     <>
-      <p className="fine">One who comes along takes the place of the grown one, on the same card. {game.belt ? "Cards cost nothing tonight, so a young one is only weaker." : "A young one costs less and does less."}</p>
+      <p className="fine">
+        One who comes along takes the place of the grown one, on the same
+        card. {game.belt ? "Cards cost nothing tonight, so a young one is only weaker." : "A young one costs less and does less."}
+      </p>
       <div className={all.length > 1 ? "chick-picks" : "chick-picks one"}>
         {all.map((c) => {
           const as = asIfAlong(game, c);

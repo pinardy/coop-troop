@@ -155,7 +155,10 @@ function PlayYard({ save, flock, sketch, theirs, back, keep, settings, onFast, o
   onDone(o: Outcome): void;
   onExit(): void;
 }) {
-  const [start] = useState(() => ({ level: levelOf(sketch, theirs ? "Somebody made this one, and thinks it can be held." : "You made it. Now hold it."), flock, loadout: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both }));
+  const [start] = useState(() => ({
+    level: levelOf(sketch, theirs ? "Somebody made this one, and thinks it can be held." : "You made it. Now hold it."), flock, loadout: save.loadout,
+    upgrades: save.upgrades, second: save.second, both: save.both,
+  }));
   const traits = useNewTraits(save);
   const chicks = useNewChicks(save);
   return (
@@ -318,7 +321,9 @@ function ShareYard({ sketch, onBack }: { sketch: Sketch; onBack(): void }) {
       <div className="sheet" role="dialog" aria-modal="true" aria-label={`Share ${sketch.name}`}>
         <h2>Share {sketch.name}</h2>
         <p className="fine" role="status">
-          {state === "refused" ? "The browser would not let the game copy that. Select it and copy it by hand." : link ? "The link opens the yard. The code can be pasted in under Your yards." : "Whoever gets the code pastes it in under Your yards, on the Puzzles page."}
+          {state === "refused"
+            ? "The browser would not let the game copy that. Select it and copy it by hand."
+            : link ? "The link opens the yard. The code can be pasted in under Your yards." : "Whoever gets the code pastes it in under Your yards, on the Puzzles page."}
         </p>
         <textarea ref={box} className="code" readOnly rows={2} value={link || code} aria-label={link ? "A link to the yard" : "The yard, as a code"} onFocus={(e) => e.currentTarget.select()} />
         <div className="row">
@@ -345,7 +350,10 @@ function PasteYard({ onOpen, onBack }: { onOpen(s: Sketch): void; onBack(): void
     <div className="sheet-wrap">
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Paste a code">
         <h2>Paste a code</h2>
-        <textarea className="code" rows={2} value={text} placeholder="Paste the code or the link here" aria-label="Paste the code or the link here" autoCapitalize="off" autoComplete="off" spellCheck={false} autoFocus onChange={(e) => { setText(e.target.value); setSaid(""); }} />
+        <textarea
+          className="code" rows={2} value={text} placeholder="Paste the code or the link here" aria-label="Paste the code or the link here"
+          autoCapitalize="off" autoComplete="off" spellCheck={false} autoFocus onChange={(e) => { setText(e.target.value); setSaid(""); }}
+        />
         {said && <p className="fine warn" role="alert">{said}</p>}
         <div className="row">
           <button className="ghost" onClick={onBack}><Icon name="back" />Back</button>
@@ -459,7 +467,10 @@ function YardPicture({ sketch, hold }: { sketch: Sketch; hold?: Hold }) {
   };
   return (
     <div className="yard-picture" ref={frame}>
-      <canvas ref={canvas} width={Math.max(1, Math.round(l.w * sharp))} height={Math.max(1, Math.round(l.h * sharp))} style={{ width: l.w, height: l.h, left }} aria-hidden={hold ? undefined : true} {...own} />
+      <canvas
+        ref={canvas} width={Math.max(1, Math.round(l.w * sharp))} height={Math.max(1, Math.round(l.h * sharp))}
+        style={{ width: l.w, height: l.h, left }} aria-hidden={hold ? undefined : true} {...own}
+      />
     </div>
   );
 }
@@ -581,7 +592,10 @@ function EditYard({ yard, save, flock, onChange, onTry, onBack }: { yard: Kept; 
   const tile = (k: RaiderId, on: boolean, word: string, tap: () => void) => {
     const can = seen.has(k) || on;
     return (
-      <button key={k} className={on ? "yard-tile on" : "yard-tile"} disabled={!can} aria-label={can ? `${RAIDERS[k].name}: ${word}` : "Not seen yet"} title={can ? RAIDERS[k].name : "Not seen yet"} onClick={tap}>
+      <button
+        key={k} className={on ? "yard-tile on" : "yard-tile"} disabled={!can} aria-label={can ? `${RAIDERS[k].name}: ${word}` : "Not seen yet"}
+        title={can ? RAIDERS[k].name : "Not seen yet"} onClick={tap}
+      >
         <Portrait raider={k} size={34} dim={!can} />
         <small>{can ? word : "?"}</small>
       </button>
@@ -632,7 +646,10 @@ function EditYard({ yard, save, flock, onChange, onTry, onBack }: { yard: Kept; 
               <div className="yard-brushes">
                 {TIMES.map((time) => <Chip key={time} on={sketch.time === time} onPick={() => change({ time })}>{TIME_NAMES[time]}</Chip>)}
               </div>
-              <button className="ghost yard-clear" disabled={!sketch.mud.length && !sketch.pond.length && sketch.fog === null && sketch.rail === null} onClick={() => { play("tap"); setNote(""); change({ mud: [], pond: [], fog: null, rail: null }); }}>
+              <button
+                className="ghost yard-clear" disabled={!sketch.mud.length && !sketch.pond.length && sketch.fog === null && sketch.rail === null}
+                onClick={() => { play("tap"); setNote(""); change({ mud: [], pond: [], fog: null, rail: null }); }}
+              >
                 <Icon name="again" />Back to bare grass
               </button>
             </>
@@ -661,13 +678,19 @@ function EditYard({ yard, save, flock, onChange, onTry, onBack }: { yard: Kept; 
                 <span>Bales</span>
                 <span className="switch-knob" aria-hidden="true" />
               </button>
-              <p className="fine yard-tip one" role="status">{sketch.deal.length ? `Dealt these ${sketch.deal.length}, and no others. Six at most.` : "Any six the player likes. Tap to deal them instead."}</p>
+              <p className="fine yard-tip one" role="status">{sketch.deal.length
+                ? `Dealt these ${sketch.deal.length}, and no others. Six at most.`
+                : "Any six the player likes. Tap to deal them instead."}</p>
               <div className="yard-tiles six">
                 {DEALT.map((k) => {
                   const on = sketch.deal.includes(k);
                   const met = flock.includes(k) || on;
                   return (
-                    <button key={k} className={on ? "yard-tile on" : "yard-tile"} aria-pressed={on} disabled={!met || (!on && sketch.deal.length >= LOADOUT)} aria-label={met ? FLOCK[k].name : "Not met yet"} title={met ? `${FLOCK[k].name}: ${FLOCK[k].role}` : "Not met yet"} onClick={() => deal(k)}>
+                    <button
+                      key={k} className={on ? "yard-tile on" : "yard-tile"} aria-pressed={on}
+                      disabled={!met || (!on && sketch.deal.length >= LOADOUT)} aria-label={met ? FLOCK[k].name : "Not met yet"}
+                      title={met ? `${FLOCK[k].name}: ${FLOCK[k].role}` : "Not met yet"} onClick={() => deal(k)}
+                    >
                       <Portrait bird={k} size={34} dim={!met} />
                     </button>
                   );

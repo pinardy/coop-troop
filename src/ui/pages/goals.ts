@@ -1,4 +1,7 @@
-import { BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
+import {
+  BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH,
+  RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level,
+} from "../../game";
 import { STARRED, showdownWaits, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
@@ -97,7 +100,10 @@ export function runs(save: Save, today: string): Run[] {
   const won = save.daily?.key === today && save.daily.won;
   const { draft, rush, way } = save;
   return [
-    { id: "daily", name: "Daily yard", line: `${won ? "Held today" : "Not held today"}${streak ? `, ${many(streak, "day")} running` : ""}`, next: won ? "Beat today's score in the daily yard" : "Hold today's daily yard", shut: "", start: { level: DAILY_ID } },
+    {
+      id: "daily", name: "Daily yard", line: `${won ? "Held today" : "Not held today"}${streak ? `, ${many(streak, "day")} running` : ""}`,
+      next: won ? "Beat today's score in the daily yard" : "Hold today's daily yard", shut: "", start: { level: DAILY_ID },
+    },
     { id: "endless", name: ENDLESS.name, line: best(save.endless, "wave"), next: beat(ENDLESS.name, save.endless, "wave"), shut: "", start: { level: 0 } },
     { id: "basket", name: BASKET_NAME, line: best(save.basket, "yard"), next: beat(BASKET_NAME, save.basket, "yard"), shut: "", start: { level: BASKET_ID } },
     { id: "den", name: DEN_NAME, line: best(save.den, "yard"), next: beat(DEN_NAME, save.den, "yard"), shut: "", start: { level: DEN_ID } },
@@ -121,7 +127,8 @@ export function runs(save: Save, today: string): Run[] {
 }
 
 /**
- * The one thing to offer next. Slink comes before all of it, if he is waiting to settle things. The ten nights come first, then winter's five and the harvest's, the four off the main road, stars, puzzles, challenges
+ * The one thing to offer next. Slink comes before all of it, if he is waiting to settle things. The ten nights come
+ * first, then winter's five and the harvest's, the four off the main road, stars, puzzles, challenges
  * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */

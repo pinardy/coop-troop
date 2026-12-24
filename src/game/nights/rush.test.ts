@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { FLOCK_ORDER, HZ, RAIDERS, ROUNDS, RUSH, RUSH_ID, botStep, clockWords, levelById, makePlan, newGame, pickLoadout, roundsDown, rushTime, sec, step, takesHandicaps, hasDifficulty, type Game } from "../index";
+import {
+  FLOCK_ORDER, HZ, RAIDERS, ROUNDS, RUSH, RUSH_ID, botStep, clockWords, levelById, makePlan, newGame, pickLoadout, roundsDown, rushTime, sec, step,
+  takesHandicaps, hasDifficulty, type Game,
+} from "../index";
 import { playOut, run, ticks } from "../testkit";
 
 /** Sees off whoever is in the yard. */

@@ -1,5 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, takesTools, takesTrick, teachDog, type TrickId, TOOL_ORDER, type ToolId, type MarkId, type Traits, weathered, bringChicks, chicksOut, takesTraits, type Chick, type RivalRecord } from "../../game";
+import {
+  FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, teachDog, TOOL_ORDER, weathered, bringChicks, chicksOut,
+  takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId,
+  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord,
+} from "../../game";
 import { holdMusic, startMusic } from "../../audio/music";
 import { play, unlockAudio } from "../../audio/sounds";
 import { BoonSheet } from "./BoonSheet";
@@ -125,7 +129,9 @@ interface Props extends Before {
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [], onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, rival, auto, fast, slow,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [],
+  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, rival, auto, fast,
+  slow,
   best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
@@ -327,7 +333,9 @@ export function Battle({
           farm={farm}
           onHandicap={(id) => change(diff, handicaps.includes(id) ? handicaps.filter((x) => x !== id) : [...handicaps, id])}
           tools={tools && takesTools(level) ? packed : undefined}
-          sky={pair ? level.weather && { id: level.weather, on: true, onFlip: pair.onCalm } : sky && weathered(level, sky).weather && { id: sky, on: !calm, onFlip: () => { play("tap"); night.flipCalm(); } }}
+          sky={pair
+            ? level.weather && { id: level.weather, on: true, onFlip: pair.onCalm }
+            : sky && weathered(level, sky).weather && { id: sky, on: !calm, onFlip: () => { play("tap"); night.flipCalm(); } }}
           onTool={togglePacked}
           trick={takesTrick(level) && (tricks.length > 0 || trick) ? { on: trick, open: tricks } : undefined}
           onTrick={(id) => {
@@ -350,8 +358,18 @@ export function Battle({
       })}
       {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} pal={pair?.pal} theirs={!!pair && boonPicker(g) !== pair.me} onPick={pickBoon} />}
       {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
-      {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} spend={spend} barn={farm?.corn} hasNext={hasNext} onNext={onNext} />}
-      {phase === "lost" && result && !level.versus && <Lost {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} barn={farm?.corn} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
+      {phase === "won" && result && !level.versus && (
+        <Won
+          {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} spend={spend} barn={farm?.corn} hasNext={hasNext}
+          onNext={onNext}
+        />
+      )}
+      {phase === "lost" && result && !level.versus && (
+        <Lost
+          {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} barn={farm?.corn}
+          hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]}
+        />
+      )}
 
       {pair && !pair.gone && phase !== "won" && phase !== "lost" && (pair.shaky || quiet) && <LinkLine pal={pair.pal} shaky={pair.shaky} onStop={pair.onStop} />}
       {pair?.gone && g.status === "playing" && pair.sheet}

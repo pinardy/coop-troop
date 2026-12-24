@@ -59,7 +59,10 @@ export const SCARE = { reach: 2.5, lanes: 1 };
 /** The share of its price that comes back for one that is sent home as good as new. */
 const REFUND = 0.5;
 
-/** The nights with a difficulty have tools, and the endless night and the sandbox. Not one with a belt, where there is no corn, nor a versus night. With two playing they share them: see PAIR_TOOLS. */
+/**
+ * The nights with a difficulty have tools, and the endless night and the sandbox. Not one with a belt, where there is
+ * no corn, nor a versus night. With two playing they share them: see PAIR_TOOLS.
+ */
 export const takesTools = (l: Level) => !l.belt && !l.given && !l.versus && !l.own && (hasDifficulty({ ...l, pair: undefined }) || !!l.sandbox || (!!l.endless && l.id === 0));
 
 export const newKit = (): Kit => ({ out: [], used: { fence: 0, sprinkler: 0, scarecrow: 0 }, wet: [], dried: 0 });

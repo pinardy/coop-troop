@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, type FlockId, type Level, type ToolId, type TrickId, type WeatherId } from "../../game";
+import {
+  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, clockWords,
+  levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, type FlockId,
+  type Level, type ToolId, type TrickId, type WeatherId,
+} from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
@@ -53,7 +57,9 @@ interface Night {
   weather?: WeatherId;
 }
 
-export function Together({ save, settings, onName, onHeld, onBack }: { save: Save; settings(close: () => void): React.ReactNode; onName(name: string): void; onHeld(level: number, o: Outcome): void; onBack(): void }) {
+export function Together({ save, settings, onName, onHeld, onBack }: {
+  save: Save; settings(close: () => void): React.ReactNode; onName(name: string): void; onHeld(level: number, o: Outcome): void; onBack(): void
+}) {
   const [stage, setStage] = useState<Stage>("choose");
   const [me, setMe] = useState<0 | 1>(0);
   const [code, setCode] = useState("");
@@ -221,7 +227,9 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
     try {
       const why = await link.current.accept(reply);
       if (why === "old" && passed) return false;
-      setError(why === "old" ? "That is a reply to another invite. Have them scan or open the one on this page." : why === "used" && !passed ? "This invite has had its reply. If it does not connect, start again with a new one." : "");
+      setError(why === "old"
+        ? "That is a reply to another invite. Have them scan or open the one on this page."
+        : why === "used" && !passed ? "This invite has had its reply. If it does not connect, start again with a new one." : "");
       if (!why) setWaiting(true);
       return why !== "old";
     } catch {
@@ -326,7 +334,11 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         key={`${night.seed}-${night.round}`}
         level={level}
         settings={settings}
-        pair={{ link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet, onCalm: me === 0 && !gone ? () => pick(night.id, {}) : undefined, onKit: (k) => { kit.current = { id: night.id, ...k }; }, vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) } }}
+        pair={{
+          link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet,
+          onCalm: me === 0 && !gone ? () => pick(night.id, {}) : undefined, onKit: (k) => { kit.current = { id: night.id, ...k }; },
+          vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) },
+        }}
         // In a versus night whoever keeps the coop has the pick of the whole flock, so neither is the better off for what they have held.
         flock={level.versus ? DEALT : flockFor(save, level)}
         upgrades={[]}
@@ -387,7 +399,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         {!can && <p className="warn">This browser cannot link up with another one.</p>}
         {stage === "choose" && (
           <>
-            <p>Hold a night together, each on your own device: any of the ten, the winter, the harvest, the boss rush, or the night with no end. You take four chickens each and have your own corn, share your tools, and a good many more raiders come.</p>
+            <p>
+              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the boss rush, or the night with no end. You
+              take four chickens each and have your own corn, share your tools, and a good many more raiders come.
+            </p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
             {!own() && <p className="fine">This looks like a preview of the game. Linking up may be blocked here; it is meant for a copy on its own web address.</p>}
             <label className="name">Your name <input value={save.name} maxLength={NAME_MOST} placeholder="Up to you" onChange={(e) => onName(e.target.value)} /></label>
@@ -458,7 +473,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
                 </ul>
               </>
             )}
-            {(me === 1 || mode === "together") && <p className="fine">You bring your own chickens: {flockOf(save).map((k) => FLOCK[k].name).join(", ")}, and whoever the night you pick is made for. No upgrades.</p>}
+            {(me === 1 || mode === "together") && <p className="fine">
+              You bring your own chickens: {flockOf(save).map((k) => FLOCK[k].name).join(", ")}, and whoever the night you pick is made for. No
+              upgrades.
+            </p>}
           </>
         )}
       </div>

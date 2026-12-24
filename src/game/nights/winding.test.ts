@@ -187,9 +187,12 @@ describe("a kept run", () => {
     expect(readWay({ seed, log })).not.toBeNull();
     const last = log.length - 1;
     const bent: unknown[] = [
-      null, 7, [], {}, { seed }, { log }, { seed: 1.5, log }, { seed: "1", log }, { seed, log: "go" }, { seed, log: log.slice(1) }, { seed, log: [...log, null] }, { seed, log: [...log, { k: "fly" }] },
+      null, 7, [], {}, { seed }, { log }, { seed: 1.5, log }, { seed: "1", log }, { seed, log: "go" }, { seed, log: log.slice(1) },
+      { seed, log: [...log, null] }, { seed, log: [...log, { k: "fly" }] },
       { seed, log: [...log, { k: "go", to: 9 }] }, { seed, log: [...log, { k: "go" }] }, { seed, log: [...log, log[last]] }, { seed, log: Array(101).fill(log[0]) },
-      ...[{ gone: [5] }, { gone: [1, 1] }, { gone: null }, { corn: PURSE_YARD.most + 1 }, { corn: -1 }, { corn: "9" }, { score: NaN }, { score: 1e9 }].map((x) => ({ seed, log: log.map((m) => (m.k === "held" ? { ...m, ...x } : m)) })),
+      ...[
+        { gone: [5] }, { gone: [1, 1] }, { gone: null }, { corn: PURSE_YARD.most + 1 }, { corn: -1 }, { corn: "9" }, { score: NaN }, { score: 1e9 },
+      ].map((x) => ({ seed, log: log.map((m) => (m.k === "held" ? { ...m, ...x } : m)) })),
       { seed, log: log.map((m) => (m.k === "take" ? { k: "take", n: 7 } : m)) },
     ];
     for (const x of bent) expect(readWay(x), JSON.stringify(x)).toBeNull();

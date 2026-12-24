@@ -125,13 +125,20 @@ export const HARVEST: readonly Level[] = [
   {
     id: 19, name: "Smoke or fog", line: "One of them is only weather. It is hard to say which from the henhouse.", time: "dusk",
     startCorn: 250, sky: 11, lull: 28, gap: 26, waves: 13, from: 1.5, to: 43, bigEvery: 4,
-    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6], raccoon: [0.25, 0.2] },
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25],
+      hedgehog: [0.15, 0.3], wolf: [0.06, 0.6], raccoon: [0.25, 0.2],
+    },
     terrain: { fog: 7, mud: [[2, 5]], stalks: [[0, 5], [0, 6], [1, 6], [3, 6], [4, 5], [4, 6]] }, fires: { every: 12, lasts: 8 }, challenge: { kind: "maxBirds", n: 40 },
   },
   {
     id: 20, name: "The last load home", line: "One field left to bring in, and something very big has been sleeping in it.", time: "night",
     startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 14, from: 2, to: 44, bigEvery: 4,
-    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], hedgehog: [0.12, 0.3], wolf: [0.06, 0.6], raccoon: [0.2, 0.15] }, meet: "tusker",
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3],
+      hedgehog: [0.12, 0.3], wolf: [0.06, 0.6], raccoon: [0.2, 0.15],
+    },
+    meet: "tusker",
     terrain: { stalks: [[0, 5], [0, 6], [1, 6], [1, 7], [2, 5], [2, 6], [3, 6], [3, 7], [4, 5], [4, 6]] }, fires: { every: 14, lasts: 8 },
     boss: "tusker", challenge: { kind: "maxBirds", n: 46 },
   },
@@ -145,7 +152,10 @@ export const isHarvest = (id: number) => HARVEST.some((l) => l.id === id);
 export const ENDLESS: Level = {
   id: 0, name: "Until sunrise", line: "No last wave, and a boon to pick after every fifth.", time: "night",
   startCorn: 250, sky: 11, lull: 26, gap: 24, waves: 999, from: 2, to: 0, bigEvery: 5,
-  pool: { fox: [1, 0], bucket: [0.45, 0], weasel: [0.4, 0], magpie: [0.15, 0], hawk: [0.35, 0], badger: [0.35, 0], mole: [0.25, 0], wolf: [0.06, 0], coat: [0.14, 0], hedgehog: [0.12, 0], newt: [0.14, 0] },
+  pool: {
+    fox: [1, 0], bucket: [0.45, 0], weasel: [0.4, 0], magpie: [0.15, 0], hawk: [0.35, 0], badger: [0.35, 0], mole: [0.25, 0], wolf: [0.06, 0],
+    coat: [0.14, 0], hedgehog: [0.12, 0], newt: [0.14, 0],
+  },
   terrain: { mud: [[1, 4], [3, 4], [2, 6]] },
   endless: true,
 };
@@ -184,7 +194,9 @@ export const SPECIALS: readonly Level[] = [
 ];
 
 /** What a night is called in passing: its number, or its name if it has none. */
-export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
+export const nightLabel = (level: Level) => (level.leg
+  ? `Long night ${level.leg}`
+  : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
 
 /** One of the three kinds of yard that are puzzles and not nights. */
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;

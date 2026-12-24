@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEALT, FLOCK_ORDER, HZ, RAIDER_ORDER, ROWS, botStep, makePlan, newGame, pickLoadout, step } from "../../game";
 import { seal } from "../../codec";
 import { next } from "../../game/core/rng";
-import { BIRD_BITS, BOSSES, BUILDS, CORNS, CROWD, MOST, MUD_MOST, NAME_LONG, SKIES, WAVES, blank, codeOfYard, isPainted, levelOf, painted, readYard, readYards, tidy, tidyName, tryOut, verdictOf, writeYards, type Brush, type Sketch } from "./yardcode";
+import {
+  BIRD_BITS, BOSSES, BUILDS, CORNS, CROWD, MOST, MUD_MOST, NAME_LONG, SKIES, WAVES, blank, codeOfYard, isPainted, levelOf, painted, readYard,
+  readYards, tidy, tidyName, tryOut, verdictOf, writeYards, type Brush, type Sketch,
+} from "./yardcode";
 
 const full: Sketch = {
   name: "Größe 7, æ & <b>", time: "night", mud: [[0, 0], [0, 8], [3, 4], [4, 8]], pond: [1, 2], fog: 6, rail: null, corn: 1000, sky: 0, waves: 20, build: 4,
@@ -157,7 +160,10 @@ describe("a brush", () => {
   it("says why it cannot", () => {
     const wet = { ...blank("a"), pond: [1] };
     const railed = { ...blank("a"), rail: 4, mud: Array.from({ length: MUD_MOST }, (_, i): [number, number] => [i % 5, 5 + (i % 3)]) };
-    for (const no of [dip(wet, "mud", 1, 3), dip(wet, "rail", 0, 3), dip({ ...wet, pond: [0, 1, 2, 3] }, "pond", 4, 0), dip(wet, "fog", 0, 1), dip(railed, "rail", 0, 8), dip(railed, "mud", 0, 4), dip(railed, "mud", 0, 1)]) expect(typeof no).toBe("string");
+    for (const no of [
+      dip(wet, "mud", 1, 3), dip(wet, "rail", 0, 3), dip({ ...wet, pond: [0, 1, 2, 3] }, "pond", 4, 0), dip(wet, "fog", 0, 1),
+      dip(railed, "rail", 0, 8), dip(railed, "mud", 0, 4), dip(railed, "mud", 0, 1),
+    ]) expect(typeof no).toBe("string");
     // Water takes the rail up, and the rail the mud in its way.
     expect(dip(railed, "pond", 0, 0)).toEqual({ pond: [0], rail: null });
     expect(dip({ ...blank("a"), mud: [[0, 3], [0, 4]] }, "rail", 2, 3)).toEqual({ rail: 3, mud: [[0, 4]] });

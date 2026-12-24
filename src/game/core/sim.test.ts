@@ -16,7 +16,11 @@ describe("the nights", () => {
     it(`night ${level.id} can be held`, () => {
       const out = [1, 2, 3, 4, 5, 6].map((seed) => play(level, seed * 7919));
       const won = out.filter((g) => g.status === "won").length;
-      console.log(`night ${level.id}: won ${won}/6, stars ${out.map((g) => (g.status === "won" ? stars(g) : "x")).join("")}, secs ${out.map((g) => Math.round(g.tick / 60)).join(" ")}, lost birds ${out.map((g) => g.tally.lost).join(" ")}, placed ${out.map((g) => g.tally.placed).join(" ")}`);
+      console.log([
+        `night ${level.id}: won ${won}/6`, `stars ${out.map((g) => (g.status === "won" ? stars(g) : "x")).join("")}`,
+        `secs ${out.map((g) => Math.round(g.tick / 60)).join(" ")}`, `lost birds ${out.map((g) => g.tally.lost).join(" ")}`,
+        `placed ${out.map((g) => g.tally.placed).join(" ")}`,
+      ].join(", "));
       expect(won).toBeGreaterThanOrEqual(4);
     });
     it(`night ${level.id} is lost by doing nothing`, () => {
@@ -29,7 +33,11 @@ describe("the nights", () => {
       const o = { ban: c.kind === "without" ? c.birds : [], bot: { cap: c.kind === "maxBirds" ? c.n - 2 : undefined, eager: c.kind === "early" ? 3 : 0 } };
       const out = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => play(level, seed * 104729, o));
       const met = out.filter((g) => challengeMet(g)).length;
-      console.log(`night ${level.id} challenge (${c.kind}): met ${met}/8, won ${out.filter((g) => g.status === "won").length}/8, placed ${out.map((g) => g.tally.placed).join(" ")}, early ${out.map((g) => g.tally.early).join(" ")}, lost ${out.map((g) => g.tally.lost).join(" ")}`);
+      console.log([
+        `night ${level.id} challenge (${c.kind}): met ${met}/8`, `won ${out.filter((g) => g.status === "won").length}/8`,
+        `placed ${out.map((g) => g.tally.placed).join(" ")}`, `early ${out.map((g) => g.tally.early).join(" ")}`,
+        `lost ${out.map((g) => g.tally.lost).join(" ")}`,
+      ].join(", "));
       expect(met).toBeGreaterThanOrEqual(1);
     });
   }

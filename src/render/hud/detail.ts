@@ -55,33 +55,74 @@ type Tip = [line: string, ...needs: FlockId[]];
 
 const DEAL: Record<RaiderId, readonly Tip[]> = {
   fox: [["Anything that throws will see it off."], ["Nine of Henrietta's eggs do it.", "henrietta"]],
-  bucket: [["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."]],
+  bucket: [
+    ["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"],
+    ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."],
+  ],
   weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
   magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"]],
-  hawk: [["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"], ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."]],
+  hawk: [
+    ["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"],
+    ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."],
+  ],
   badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants three throwers in the lane."]],
-  mole: [["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"], ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."]],
+  mole: [
+    ["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"],
+    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."],
+  ],
   wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants everything you have in the lane."]],
-  coat: [["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."]],
+  coat: [
+    ["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"],
+    ["So does a Shelly it walks on to.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."],
+  ],
   rats: [["Two of them. See it off and there are two rats."], ["Ziggy's quills go through both.", "ziggy"], ["Tom holds them while the eggs land.", "tom"]],
   rat: [["Quick, and two eggs see it off."]],
-  hedgehog: [["Patches up every raider near it, but not itself."], ["Ziggy's quills go through to it.", "ziggy"], ["Duke's boots land on it.", "duke"], ["Dizzy from Rusty's crow, it can do nothing.", "rusty"], ["Pepper gets it and those round it.", "pepper"], ["See off whoever is in front, and it is next."]],
-  newt: [["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."]],
-  stoat: [["Hard to see on snow until it is close, or hit."], ["Dot's lantern shows it up.", "dot"], ["A Tom out in front spots it for the lane.", "tom"], ["A chicken out in front spots it for the lane."]],
-  sledge: [["Quick once it is going. Three foxes fall off it."], ["A Pepper gets it and all three.", "pepper"], ["So does a Shelly it runs on to.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."]],
+  hedgehog: [
+    ["Patches up every raider near it, but not itself."], ["Ziggy's quills go through to it.", "ziggy"], ["Duke's boots land on it.", "duke"],
+    ["Dizzy from Rusty's crow, it can do nothing.", "rusty"], ["Pepper gets it and those round it.", "pepper"],
+    ["See off whoever is in front, and it is next."],
+  ],
+  newt: [
+    ["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"],
+    ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."],
+  ],
+  stoat: [
+    ["Hard to see on snow until it is close, or hit."], ["Dot's lantern shows it up.", "dot"], ["A Tom out in front spots it for the lane.", "tom"],
+    ["A chicken out in front spots it for the lane."],
+  ],
+  sledge: [
+    ["Quick once it is going. Three foxes fall off it."], ["A Pepper gets it and all three.", "pepper"],
+    ["So does a Shelly it runs on to.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."],
+  ],
   raccoon: [["Carries off the first thing it can lift."], ["It cannot lift Tom.", "tom"], ["Rusty's crow makes it drop what it has.", "rusty"], ["See it off and it drops what it has."]],
-  reynard: [["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"], ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."]],
+  reynard: [
+    ["Makes for the lane that throws least."], ["Tom stops his dash.", "tom"], ["Rusty's crow spoils his crouch.", "rusty"],
+    ["Honey makes his dash a short one.", "clover"], ["A bale only knocks him back."],
+  ],
   bruin: [["Swats chickens flat, and changes lane."], ["A bale only knocks him back, so keep throwing."]],
-  boreas: [["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"], ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."]],
+  boreas: [
+    ["Howls to hurry the rest, and to call for more."], ["Tom in front of him cuts it short.", "tom"], ["Rusty's crow spoils it.", "rusty"],
+    ["A Pepper while his head goes back spoils it.", "pepper"], ["Hit him hard while his head goes back."],
+  ],
   // He never comes the same way for long, so what to do goes by his plan: see SLY.
   slink: [["He has a plan. He always has."]],
-  tusker: [["Paws the ground, then charges down his lane."], ["Run into Tom, he reels. Hit him then.", "tom"], ["Honey trips him up. Hit him then.", "clover"], ["Rusty's crow puts him off for a moment.", "rusty"], ["Run into a fence or mud, he reels. Hit him then."]],
+  tusker: [
+    ["Paws the ground, then charges down his lane."], ["Run into Tom, he reels. Hit him then.", "tom"],
+    ["Honey trips him up. Hit him then.", "clover"], ["Rusty's crow puts him off for a moment.", "rusty"],
+    ["Run into a fence or mud, he reels. Hit him then."],
+  ],
 };
 
 /** One or two lines on what to do about a raider, as it is just now, with the cards there are. */
 export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot" | "haul">, hand: readonly FlockId[]): string[] {
   if (r.kind === "magpie" && r.fleeing) return [r.loot > 0 ? "It has your corn. Knock it down to get it back." : "On its way home with nothing."];
-  if (r.kind === "raccoon" && r.fleeing) return r.haul ? [`It has ${r.haul.tool ? `your ${TOOLS[r.haul.tool.kind].name.toLowerCase()}` : FLOCK[r.haul.bird!.kind].name}. See it off before it gets away.`, ...(hand.includes("rusty") ? ["Rusty's crow makes it drop what it has."] : [])] : ["On its way home with nothing."];
+  if (r.kind === "raccoon" && r.fleeing)
+    return r.haul
+      ? [
+        `It has ${r.haul.tool ? `your ${TOOLS[r.haul.tool.kind].name.toLowerCase()}` : FLOCK[r.haul.bird!.kind].name}. See it off before it gets away.`,
+        ...(hand.includes("rusty") ? ["Rusty's crow makes it drop what it has."] : []),
+      ]
+      : ["On its way home with nothing."];
   if (r.kind === "mole" && !r.under) return ["Up, and behind your throwers.", hand.includes("tom") ? "Tom in the first square holds it up." : "A thrower in the first square can still hit it."];
   if (r.kind === "hawk" && !r.flying) return ["Down on the grass, and no tougher than a fox."];
   const [first, ...rest] = DEAL[r.kind];
@@ -91,18 +132,28 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
 
 /** What to do about Slink, by what he has come with. */
 const SLY: Record<RivalPlan, readonly Tip[]> = {
-  bucket: [["What is thrown has to break his bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off him.", "maggie"], ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly he walks on to.", "shelly"], ["It wants three throwers in the lane."]],
+  bucket: [
+    ["What is thrown has to break his bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off him.", "maggie"],
+    ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly he walks on to.", "shelly"], ["It wants three throwers in the lane."],
+  ],
   edge: [["He goes over to a lane that throws less, once."], ["Have as many throwers there as here."]],
-  spade: [["He means to dig under the first chicken he meets."], ["Rusty's crow brings him up early.", "rusty"], ["A Shelly right behind her will be waiting.", "shelly"], ["A Tom right behind her stops him.", "tom"], ["Put somebody right behind her."]],
+  spade: [
+    ["He means to dig under the first chicken he meets."], ["Rusty's crow brings him up early.", "rusty"],
+    ["A Shelly right behind her will be waiting.", "shelly"], ["A Tom right behind her stops him.", "tom"], ["Put somebody right behind her."],
+  ],
   sack: [["After corn. Three cobs, and he is off home."], ["Pick yours up before he does."]],
-  mask: [["He changes lanes twice before he is done."], ["Keep a Pepper back until he has.", "pepper"], ["Rusty's crow is heard in three lanes.", "rusty"], ["Have something that throws in every lane."]],
+  mask: [
+    ["He changes lanes twice before he is done."], ["Keep a Pepper back until he has.", "pepper"], ["Rusty's crow is heard in three lanes.", "rusty"],
+    ["Have something that throws in every lane."],
+  ],
 };
 /** The same as he is just now, once some of it is behind him. */
 function slyLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
   const plan = planOf(g, r);
   const still = r.grand !== undefined;
   if (r.under) return ["Nothing thrown can reach him down there.", ...(hand.includes("rusty") ? ["Rusty's crow brings him up."] : [])];
-  if (still && plan === "sack") return goesLeft(r) > 0 ? ["After corn, and in no hurry to go home with it.", "Pick yours up before he does."] : ["His sack is full. Beat him, and it is all yours again."];
+  if (still && plan === "sack")
+    return goesLeft(r) > 0 ? ["After corn, and in no hurry to go home with it.", "Pick yours up before he does."] : ["His sack is full. Beat him, and it is all yours again."];
   if (r.loot > 0 && !still) return [`He has ${r.loot} of your corn in there.`, "Beat him before he is home, and it is yours again."];
   if (plan === "bucket" && r.armor <= 0) return ["His bucket has gone. He is only a fox, if a tough one."];
   if ((plan === "edge" || plan === "mask") && goesLeft(r) <= 0) return ["He has changed lanes, and will not again."];
@@ -115,7 +166,10 @@ function slyLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
 
 /** The same for a mark. The first is for anyone. */
 const MARKED: Record<MarkId, readonly Tip[]> = {
-  padded: [["What is thrown at it does half as much."], ["Ziggy's quills go through the padding.", "ziggy"], ["One of Duke's boots knocks it off.", "duke"], ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane will do it."]],
+  padded: [
+    ["What is thrown at it does half as much."], ["Ziggy's quills go through the padding.", "ziggy"], ["One of Duke's boots knocks it off.", "duke"],
+    ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane will do it."],
+  ],
   quick: [["Half as fast again as the others."], ["Honey takes all of that off it.", "clover"], ["Tom holds it up.", "tom"], ["Put somebody in its way."]],
   stubborn: [["Nothing slows it, shoves it or turns it."], ["Tom still stops it.", "tom"], ["Pepper still blows it up.", "pepper"], ["One more thrower in the lane will do it."]],
   sneaky: [["It slips into the next lane, once."], ["Have something there that throws."]],
@@ -163,7 +217,8 @@ export function doesWhat(g: Game, k: FlockId): string {
   const t = THROWS[k];
   if (t) return `${k === "pip" ? "Two eggs" : MISSILE[t.kind]} every ${gap(t.every * m.pace)}, ${Math.round(t.dmg * m.dmg)} each.`;
   if (k === "goldie") return `${cobValue(g)} corn every ${Math.round(GOLDIE_EVERY * m.pace)} seconds.`;
-  if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${Math.round(BLAST * m.dmg)}.` : `Dug in at once. One blast of ${Math.round(BLAST * m.dmg)}.`;
+  if (k === "shelly")
+    return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${Math.round(BLAST * m.dmg)}.` : `Dug in at once. One blast of ${Math.round(BLAST * m.dmg)}.`;
   if (k === "pepper") return `One blast of ${Math.round(BLAST * m.dmg)}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
   if (k === "rusty") return `Crows every ${secs(RUSTY_EVERY * m.pace)} seconds, with raiders about.`;
   if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
@@ -306,7 +361,10 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   // A small Maggie is slower with her magnet as well.
   const lines = [doesWhat(g, bird), JOB[bird].replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
-  return { ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${hearts.join()} ${chick?.name}`, w: 410, title: chick ? chickName(chick) : def.name, side: chick ? chickIs(bird, chick.size) : def.role, price, facts, lines, stars, hearts };
+  return {
+    ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${hearts.join()} ${chick?.name}`, w: 410,
+    title: chick ? chickName(chick) : def.name, side: chick ? chickIs(bird, chick.size) : def.role, price, facts, lines, stars, hearts,
+  };
 }
 
 const leftWords = (n: number) => (n > 0 ? `${n} left tonight` : "No more tonight");

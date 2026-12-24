@@ -24,7 +24,10 @@ export function goldAt(level: Level, n: number, spawns: readonly Spawn[]): numbe
 }
 
 /** The wave each raider first joins the endless night in. */
-const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, slink: 999, rats: 999, rat: 999 };
+const ENDLESS_FROM: Record<RaiderId, number> = {
+  fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999,
+  raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, slink: 999, rats: 999, rat: 999,
+};
 
 export function hash(s: string): number {
   let h = 2166136261;
@@ -105,8 +108,18 @@ export const DRAFT_RAIDS = 1;
 /** And where those of the yards along a winding road begin: see winding.ts. */
 export const WAY_RAIDS = 2048;
 
-/** The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the clock. A last stand is the same every time, and so is each yard of a run with a scratch flock or along the winding road, so that leaving one before it starts is no way to a kinder raid. */
-export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level.daily) : level.stand ? level.id * 7919 : level.draft ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS) : level.way ? fork(level.way.seed, WAY_RAIDS + level.way.path.length * 4 + level.way.path[level.way.path.length - 1]) : seed);
+/**
+ * The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the
+ * clock. A last stand is the same every time, and so is each yard of a run with a scratch flock or along the winding
+ * road, so that leaving one before it starts is no way to a kinder raid.
+ */
+export const seedFor = (level: Level, seed: number) => (level.daily
+  ? hash(level.daily)
+  : level.stand
+    ? level.id * 7919
+    : level.draft
+      ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS)
+      : level.way ? fork(level.way.seed, WAY_RAIDS + level.way.path.length * 4 + level.way.path[level.way.path.length - 1]) : seed);
 
 /** The whole night, worked out ahead. The endless night is worked out a wave at a time instead. */
 export function makePlan(level: Level, seed: number): Wave[] {

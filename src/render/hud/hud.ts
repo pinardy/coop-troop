@@ -189,7 +189,10 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
       const price = costOf(g, bird);
       const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
       const poor = g.corn < price;
-      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length, heart: g.chicks[bird] ? 2 : Number(!!g.traits[bird]), def: drawnIn(g, bird) });
+      out.push({
+        i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length,
+        heart: g.chicks[bird] ? 2 : Number(!!g.traits[bird]), def: drawnIn(g, bird),
+      });
     }
   });
   l.tools?.forEach((r, n) => {

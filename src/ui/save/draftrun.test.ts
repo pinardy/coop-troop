@@ -94,7 +94,9 @@ describe("a scratch flock, left and gone back to", () => {
     const bent = (more: object, draft: object = {}) => readNight(JSON.stringify({ ...o, yard: { ...o.yard, ...more, draft: { ...o.yard.draft, ...draft } } }));
     expect(bent({})).not.toBeNull();
     for (const more of [{ streak: 2 }, { streak: 0 }, { streak: DRAFT_YARDS }, { streak: undefined }, { level: 0 }, { level: 500, bales: 3 }]) expect(bent(more), JSON.stringify(more)).toBeNull();
-    for (const draft of [{ held: 4 }, { picked: 1 }, { picked: 4 }, { birds: ["goldie"] }, { boons: ["sack"] }, { gone: [9] }, { seed: "x" }, { score: -5 }]) expect(bent({}, draft), JSON.stringify(draft)).toBeNull();
+    for (const draft of [
+      { held: 4 }, { picked: 1 }, { picked: 4 }, { birds: ["goldie"] }, { boons: ["sack"] }, { gone: [9] }, { seed: "x" }, { score: -5 },
+    ]) expect(bent({}, draft), JSON.stringify(draft)).toBeNull();
     // No run but the first yard of one can be without what it has picked up, and no other yard has any.
     expect(readNight(JSON.stringify({ ...o, yard: { ...o.yard, draft: undefined } }))).toBeNull();
     expect(readNight(JSON.stringify({ ...o, yard: { level: 500, go: 1, streak: 3, bales: 5, draft: o.yard.draft } }))).toBeNull();

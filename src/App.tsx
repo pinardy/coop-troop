@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf, takeAlong, type FlockId } from "./game";
+import {
+  DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
+  type TrickId, type ToolId, type FlockId,
+} from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -28,8 +31,8 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, reach, returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools, pickTrait,
-  type Save,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, reach,
+  returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools, pickTrait, type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
 import { useNewHats } from "./ui/flock/Wardrobe";
@@ -344,7 +347,8 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onC
     // A night on the main road has another after it, and a puzzle the next of its kind. A run knows for itself.
     const hasNext = RUNS[at.level]?.more(at) ?? (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
     return {
-      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory), money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
+      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory),
+      money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,

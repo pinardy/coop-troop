@@ -48,7 +48,8 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
     for (const r of [row, row - 1, row + 1]) lane(r, col + 0.1, mid + RUSTY_REACH + reach);
   } else if (kind === "flo") {
     // All round her, and nothing to raiders.
-    for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
+    for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row
+      + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
   } else if (kind === "dolly") {
     // Where they come over from, in the lanes beside, and the square they are after.
     lane(row, col, col + 1);

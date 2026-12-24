@@ -21,7 +21,11 @@ const HEADS = [...ROAD.map((l) => l.id), <Icon name="market" />, <Icon name="sto
 function Square({ row, goal, no, onStart, onShut }: { row: GoalRow; goal: Goal; no: number; onStart(s: Start): void; onShut(why: string): void }) {
   const how = goal.shut || (goal.most ? `${goal.points} of ${goal.most} points` : goal.done ? "Done" : goal.stars ? `${goal.stars} of 3 stars` : "Not done yet");
   return (
-    <button className={goal.done ? "goal done" : goal.stars || goal.points ? "goal part" : "goal"} aria-disabled={!!goal.shut} title={`${goal.line}. ${how}.`} aria-label={`${goal.line}. ${how}.`} onClick={() => (goal.shut ? onShut(`${goal.line}. ${goal.shut}.`) : onStart(goal.start))}>
+    <button
+      className={goal.done ? "goal done" : goal.stars || goal.points ? "goal part" : "goal"} aria-disabled={!!goal.shut}
+      title={`${goal.line}. ${how}.`} aria-label={`${goal.line}. ${how}.`}
+      onClick={() => (goal.shut ? onShut(`${goal.line}. ${goal.shut}.`) : onStart(goal.start))}
+    >
       {goal.points ? <span className="goal-points">{goal.points}</span> : goal.stars === undefined ? MARK[row.id] ?? no : goal.shut ? "★" : (
         <span className="goal-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= goal.stars! ? "on" : ""}>★</span>)}</span>
       )}

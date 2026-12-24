@@ -112,7 +112,10 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   const cross = crossingIn(g.level.terrain, row);
   if (never && cross) return `Nothing in ${lane} could throw. Whoever starts in ${laneName(cross.to)} comes out there, past the crossing.`;
-  if (never) return !g.belt && g.corn >= 100 ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.` : `Nothing in ${lane} could throw. Put one thrower in every lane before a second in any.`;
+  if (never)
+    return !g.belt && g.corn >= 100
+      ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.`
+      : `Nothing in ${lane} could throw. Put one thrower in every lane before a second in any.`;
   if (g.level.stand && isBoss(who) && has("pepper") && (tally.calls.pepper ?? 0) < 2) return `Two or three Peppers, one after another, take most of ${named(who)}. Keep the corn back for them.`;
   if (g.level.stand && g.corn >= UNSPENT) return `There were ${g.corn} corn unspent, and there is no tomorrow to keep it for.`;
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
@@ -123,41 +126,69 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (has("rusty")) return "Moles come up behind the throwers. Rusty's crow brings them up early, in front of him.";
     return "Moles come up in the second square. A thrower in the first one still gets a go at them.";
   }
-  if (who === "hawk") return has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
+  if (who === "hawk")
+    return has("tom") ? "Hawks fly over the first chicken in a lane, but not over Tom. Stand him in front." : "Hawks land behind the first chicken in a lane. Keep a second thrower well back.";
   if (who === "coat" || who === "rats" || who === "rat") {
     if (has("pepper")) return "Rats come out of the coat two at a time. A Pepper while it still has the coat on gets every one of them.";
     if (has("shelly")) return "Rats come out of the coat two at a time. A Shelly under the coat gets every one of them.";
     return `There are four rats to a coat, and they all have to be seen off. ${has("ziggy") ? "Ziggy's quills go through them all." : "Two throwers to a lane will keep up with them."}`;
   }
   const goldies = tally.calls.goldie ?? 0;
-  if (!g.belt && has("goldie") && g.wave >= GOLDIES_BY && goldies < FEW_GOLDIES) return `${some(goldies)} ${goldies === 1 ? "Goldie" : "Goldies"} all night. Five or six, early on, pay for everyone else.`;
+  if (!g.belt && has("goldie") && g.wave >= GOLDIES_BY && goldies < FEW_GOLDIES)
+    return `${some(goldies)} ${goldies === 1 ? "Goldie" : "Goldies"} all night. Five or six, early on, pay for everyone else.`;
   const tall = g.harvest?.stalks.filter(([r]) => r === row).length ?? 0;
-  if (g.harvest && g.harvest.burnt >= BURNT) return `${some(g.harvest.burnt)} chickens were lost to fires. ${has("puddles") ? "Nothing burns on the squares round a Puddles, so stand her in the middle of the rest." : "Shoo whoever is on straw that smokes, and half her corn comes back."}`;
-  if (tall >= 2) return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ${has("dot") ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat." : "Set a chicken down on it to tread it flat."}`;
+  if (g.harvest && g.harvest.burnt >= BURNT)
+    return `${some(g.harvest.burnt)} chickens were lost to fires. ` + (has("puddles")
+      ? "Nothing burns on the squares round a Puddles, so stand her in the middle of the rest."
+      : "Shoo whoever is on straw that smokes, and half her corn comes back.");
+  if (tall >= 2)
+    return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ` + (has("dot")
+      ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat."
+      : "Set a chicken down on it to tread it flat.");
   if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
-  if (who === "reynard") return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";
+  if (who === "reynard")
+    return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";
   if (who === "boreas") {
     if (has("rusty")) return "Boreas stops before he howls. Rusty's crow in that moment spoils it, so keep his power for it.";
-    return has("tom") ? "Boreas stops before he howls. A Tom right in front of him cuts it short, and nobody comes when he calls." : "Boreas stops before he howls. Hit him hard enough while his head goes back and nothing comes of it.";
+    return has("tom")
+      ? "Boreas stops before he howls. A Tom right in front of him cuts it short, and nobody comes when he calls."
+      : "Boreas stops before he howls. Hit him hard enough while his head goes back and nothing comes of it.";
   }
   if (who === "slink") switch (planOf(g, g.raiders.filter((r) => r.kind === "slink").sort((a, b) => a.x - b.x)[0])) {
-    case "bucket": return `Slink's bucket takes a lot of eggs. ${has("ziggy") ? "Ziggy's quills go straight through it." : has("maggie") ? "Maggie pulls it off him." : has("pepper") ? "A Pepper does not notice it." : "It wants three throwers in his lane."}`;
+    case "bucket":
+      return "Slink's bucket takes a lot of eggs. " + (has("ziggy")
+        ? "Ziggy's quills go straight through it."
+        : has("maggie") ? "Maggie pulls it off him." : has("pepper") ? "A Pepper does not notice it." : "It wants three throwers in his lane.");
     case "edge": return "Slink goes over to a lane that throws less, once. Have as many throwers at the edges as in the middle.";
     case "spade": return `Slink digs under the first chicken he meets, and only once. ${has("tom") ? "A Tom right behind her" : "Somebody right behind her"} is there when he comes up.`;
     case "sack": return "Slink was after corn, and came through when there was none to be had. Two or three throwers to a lane stop him.";
     case "mask": return `Slink changes lanes twice. ${has("pepper") ? "Keep a Pepper back until he has." : "Have something that throws in every lane."}`;
   }
-  if (who === "stoat" && g.level.cold) return has("dot") ? "Nobody can throw at a stoat she cannot see. Dot's lantern shows it up all down her lane." : "Nobody can throw at a stoat she cannot see. A chicken well out in front spots it for the rest of the lane.";
-  if (who === "sledge") return `The first chicken in the way stops a sledge dead. ${has("tom") ? "Stand a Tom well out in front, where the rest can throw at it." : "Keep one well out in front, where the rest can throw at it."}`;
+  if (who === "stoat" && g.level.cold)
+    return has("dot")
+      ? "Nobody can throw at a stoat she cannot see. Dot's lantern shows it up all down her lane."
+      : "Nobody can throw at a stoat she cannot see. A chicken well out in front spots it for the rest of the lane.";
+  if (who === "sledge")
+    return "The first chicken in the way stops a sledge dead. " + (has("tom")
+      ? "Stand a Tom well out in front, where the rest can throw at it."
+      : "Keep one well out in front, where the rest can throw at it.");
   if (who === "tusker") {
     if (has("tom")) return "Tusker backs off, paws the ground and charges. A Tom in his lane sends him reeling, and that is when to hit him.";
-    return has("clover") ? "Tusker paws the ground before he charges. With honey on his feet he trips, and that is when to hit him." : "Tusker paws the ground before he charges. A fence or mud in his lane sends him reeling, and that is when to hit him.";
+    return has("clover")
+      ? "Tusker paws the ground before he charges. With honey on his feet he trips, and that is when to hit him."
+      : "Tusker paws the ground before he charges. A fence or mud in his lane sends him reeling, and that is when to hit him.";
   }
-  if (who === "raccoon") return `A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. ${has("tom") ? "Stand him in front." : "Two throwers to a lane will get it in time."}`;
+  if (who === "raccoon")
+    return "A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. " + (has("tom")
+      ? "Stand him in front."
+      : "Two throwers to a lane will get it in time.");
   if (who === "newt") return `A great newt mends as soon as it is let alone. ${has("pepper") ? "A Pepper gets it in one, and" : "Any"} two throwers in a lane keep it from it.`;
-  if (g.raiders.some((r) => r.kind === "hedgehog" && r.hp > 0)) return `There was a hedgehog about, patching up the rest. ${has("ziggy") ? "Ziggy's quills go through to it." : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next."}`;
+  if (g.raiders.some((r) => r.kind === "hedgehog" && r.hp > 0))
+    return "There was a hedgehog about, patching up the rest. " + (has("ziggy")
+      ? "Ziggy's quills go through to it."
+      : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next.");
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;
   if ((who === "wolf" || who === "badger") && has("pepper")) return `Keep a Pepper back for ${named(who, "a")}. She does more to one than a whole lane of eggs.`;
   if (g.level.stand) return "The raids are the same every time. A lane with few raiders can spare a chicken for this one.";

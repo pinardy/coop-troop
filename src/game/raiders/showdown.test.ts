@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  GRAND, HZ, SHOWDOWN, VISITS, actsFor, acted, atDifficulty, handicapsFor, hasDifficulty, hurt, isBig, levelById, mindsDog, newGame, planOf, readActs, rivalNight, spawn, step, takesDog, takesMarks, takesRival, takesTools,
-  takesTraits, weathered, LEVELS, SLINK, type Game, type Raider, type RivalRecord,
+  GRAND, HZ, SHOWDOWN, VISITS, actsFor, acted, atDifficulty, handicapsFor, hasDifficulty, hurt, isBig, levelById, mindsDog, newGame, planOf, readActs,
+  rivalNight, spawn, step, takesDog, takesMarks, takesRival, takesTools, takesTraits, weathered, LEVELS, SLINK, type Game, type Raider,
+  type RivalRecord,
 } from "../index";
 import { RIVAL_PLANS } from "./rival";
 

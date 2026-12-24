@@ -31,7 +31,10 @@ export function modsFor(g: Game, kind: FlockId, b?: Pick<Bird, "rank">): Mods {
   const out: Mods = { dmg: 1, pace: 1, hp: 1, cost: 1, recharge: 1, reach: 0 };
   const has = g.upgrades.includes(kind);
   const second = g.second.includes(kind);
-  for (const m of [has ? upgradeMods(kind, second) : null, has && g.both.includes(kind) ? upgradeMods(kind, !second) : null, b?.rank ? rankMods(kind, b.rank) : null, traitMods(g, kind), chickMods(g, kind), g.boons.length ? boonMods(g.boons, kind) : null]) {
+  for (const m of [
+    has ? upgradeMods(kind, second) : null, has && g.both.includes(kind) ? upgradeMods(kind, !second) : null, b?.rank ? rankMods(kind, b.rank) : null,
+    traitMods(g, kind), chickMods(g, kind), g.boons.length ? boonMods(g.boons, kind) : null,
+  ]) {
     if (!m) continue;
     for (const f of FIELDS) out[f] *= m[f] ?? 1;
     out.reach += m.reach ?? 0;
@@ -66,7 +69,10 @@ export function bringChicks(g: Game, traits: Traits | undefined, from: Chicks) {
   for (const b of g.birds) b.hp = b.maxHp = Math.round(FLOCK[b.kind].hp * modsFor(g, b.kind, b).hp);
 }
 
-/** What comes back for a bird sent to the coop: half of all that was spent on her, less for what has been eaten of her. Nothing for a Pepper, who is already going off, and all of it while a last stand is still being set out. */
+/**
+ * What comes back for a bird sent to the coop: half of all that was spent on her, less for what has been eaten of her.
+ * Nothing for a Pepper, who is already going off, and all of it while a last stand is still being set out.
+ */
 export function refundOf(b: Bird, g: Game): number {
   if (isStill(g)) return b.paid;
   if (b.kind === "pepper" || g.sand) return 0;

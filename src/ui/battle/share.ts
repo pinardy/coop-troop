@@ -43,4 +43,7 @@ export function shareLines(r: DailyResult): string {
 
 /** The text for a daily yard that has just ended. */
 export const shareText = (key: string, g: Game) =>
-  shareLines({ key, won: g.status === "won", stars: stars(g), score: scoreOf(g), bales: g.bales.filter((b) => b.state === "ready").length, wave: g.wave, waves: g.plan.length, twist: twistWords(g.level)?.name, bare: g.level.hard });
+  shareLines({
+    key, won: g.status === "won", stars: stars(g), score: scoreOf(g), bales: g.bales.filter((b) => b.state === "ready").length, wave: g.wave,
+    waves: g.plan.length, twist: twistWords(g.level)?.name, bare: g.level.hard,
+  });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEN_YARDS, EGG_YARDS, STAND_YARDS, ENDLESS, FLOCK_ORDER, HZ, LEVELS, ROAD, ROWS, RUSH, SLINK, WINDING_ID, botStep, dailyLevel, denRun, draftYard, longNight, newDraft, versusLevel, habitsIn, hardLevel, keepsakes, levelById,
-  newGame, packRival, pairLevel, pickLoadout, planOf, readRival, readRivalAt, rivalFor, rivalHint, rivalLearns, rivalNews, rivalNight, rivalled, sandboxLevel, slinksTo, spawn, step, takesRival, weathered,
+  DEN_YARDS, EGG_YARDS, STAND_YARDS, ENDLESS, FLOCK_ORDER, HZ, LEVELS, ROAD, ROWS, RUSH, SLINK, WINDING_ID, botStep, dailyLevel, denRun, draftYard,
+  longNight, newDraft, versusLevel, habitsIn, hardLevel, keepsakes, levelById, newGame, packRival, pairLevel, pickLoadout, planOf, readRival,
+  readRivalAt, rivalFor, rivalHint, rivalLearns, rivalNews, rivalNight, rivalled, sandboxLevel, slinksTo, spawn, step, takesRival, weathered,
   type Game, type Level, type Raider, type RivalNight, type RivalPlan, type RivalRecord,
 } from "../index";
 import { RIVAL_PLANS, KEEPSAKES } from "./rival";
@@ -64,7 +65,8 @@ describe("when Slink comes", () => {
     expect(ROAD.filter(takesRival).map((l) => l.id)).toEqual(ROAD.map((l) => l.id).filter((id) => id >= 5));
     expect(takesRival(hardLevel(levelById(9)))).toBe(true);
     const others: Level[] = [
-      ...LEVELS.slice(0, 4), ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, denRun(3, 1, 100), RUSH, ENDLESS, dailyLevel("2027-01-05"), versusLevel(0), pairLevel(levelById(9)), sandboxLevel(levelById(9)), weathered(levelById(12), "wind"),
+      ...LEVELS.slice(0, 4), ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, denRun(3, 1, 100), RUSH, ENDLESS, dailyLevel("2027-01-05"), versusLevel(0),
+      pairLevel(levelById(9)), sandboxLevel(levelById(9)), weathered(levelById(12), "wind"),
       longNight(8), draftYard(newDraft(5)), { ...levelById(9), id: WINDING_ID }, { ...levelById(9), own: true } as unknown as Level,
     ];
     for (const l of others) {

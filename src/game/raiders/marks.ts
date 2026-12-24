@@ -79,7 +79,8 @@ const FIRST_MET: readonly string[] = ["fox", "bucket", "weasel"];
  * is no corn to be had.
  */
 export const takesMarks = (l: Level): boolean =>
-  !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && !l.draft && !l.rush && !l.showdown && !(l.daily && l.daily < MARKS_FROM) && Object.keys(l.pool).some((k) => !FIRST_MET.includes(k));
+  !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && !l.draft && !l.rush && !l.showdown && !(l.daily && l.daily < MARKS_FROM)
+    && Object.keys(l.pool).some((k) => !FIRST_MET.includes(k));
 
 export const newMarks = (): Marks => ({ met: [], down: 0 });
 
@@ -168,7 +169,8 @@ export const hurry = (r: Raider) => (r.mark === "quick" && r.slow <= 0 ? HASTY :
 
 /** Whether a rowdy one is near enough to a raider to be egging it on. One that has just been crowed at has other things on its mind. */
 export const isEgged = (g: Game, r: Raider) =>
-  !!g.marks?.met.includes("rowdy") && !isBoss(r.kind) && g.raiders.some((o) => o !== r && o.mark === "rowdy" && o.hp > 0 && o.daze <= 0 && Math.abs(o.row - r.row) <= ROWDY.lanes && Math.abs(o.x - r.x) <= ROWDY.reach);
+  !!g.marks?.met.includes("rowdy") && !isBoss(r.kind)
+    && g.raiders.some((o) => o !== r && o.mark === "rowdy" && o.hp > 0 && o.daze <= 0 && Math.abs(o.row - r.row) <= ROWDY.lanes && Math.abs(o.x - r.x) <= ROWDY.reach);
 
 /** What is left of a blow once a cushion, or being egged on, has had its share. `through` is what goes straight through a bucket, and goes through a cushion too. */
 export const softened = (g: Game, r: Raider, dmg: number, through: boolean) => dmg * (r.mark === "padded" && !r.spent && !through ? PADDED : 1) * (isEgged(g, r) ? ROWDY.takes : 1);

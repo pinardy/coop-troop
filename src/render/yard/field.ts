@@ -67,7 +67,9 @@ const RIPE: Record<Daylight, Partial<Sky>> = {
 /** What the ground is painted in: rough grass, the lanes' two squares, their edge, the grass by the hedge, and tufts on the lanes and off them. */
 const GRASS = { rough: "#63ab5e", even: "#70b962", odd: "#7cc46c", edge: "#5c9f58", far: "#5c9f58", tuft: "#5fa457", scrub: "#4c8f4e" };
 const SNOWY: typeof GRASS = { rough: "#c4d8dc", even: "#b4cfc8", odd: "#c4dbd3", edge: "#8fb0ab", far: "#bcd2d6", tuft: "#6f9f7c", scrub: "#7da38c" };
-const skyFor = (time: Daylight, rain: boolean, snow = false, ripe = false): Sky => (rain ? { ...SKIES[time], ...OVERCAST } : ripe ? { ...SKIES[time], ...RIPE[time] } : snow ? { ...SKIES[time], ...WINTER[time] } : SKIES[time]);
+const skyFor = (time: Daylight, rain: boolean, snow = false, ripe = false): Sky => (rain
+  ? { ...SKIES[time], ...OVERCAST }
+  : ripe ? { ...SKIES[time], ...RIPE[time] } : snow ? { ...SKIES[time], ...WINTER[time] } : SKIES[time]);
 
 /** Cheap repeatable noise so scattered details stay put between repaints. */
 function scatter(seed: number) {

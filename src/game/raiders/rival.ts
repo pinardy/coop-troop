@@ -70,7 +70,8 @@ const WAVE = 0x736c77;
 
 /** Whether he may come to a night: one with a number, from the fifth, played alone and with nothing else about it out of the ordinary. Never on top of weather, which is enough to think about. */
 export const takesRival = (l: Level): boolean =>
-  l.id >= FIRST_NIGHT && ROAD.some((o) => o.id === l.id) && !l.weather && !l.belt && !l.storm && !l.leg && !l.draft && !l.way && !l.daily && !l.given && !l.own && !l.pair && !l.versus && !l.sandbox && !l.rush && !l.eggs && !l.den && !l.stand && !l.endless;
+  l.id >= FIRST_NIGHT && ROAD.some((o) => o.id === l.id) && !l.weather && !l.belt && !l.storm && !l.leg && !l.draft && !l.way && !l.daily && !l.given
+    && !l.own && !l.pair && !l.versus && !l.sandbox && !l.rush && !l.eggs && !l.den && !l.stand && !l.endless;
 
 /** The same night with him in it. On one he does not come to he is left off, and the night is as it was. */
 export const rivalled = (level: Level, rival: Rival | undefined): Level => (rival && takesRival(level) ? { ...level, rival } : level);
@@ -189,7 +190,10 @@ export function laneFor(level: Level, record: RivalRecord | null, plan: RivalPla
 
 // ---- In the raid ----
 
-/** The raids of a night with him in one of them: past the middle, never the last, in place of about as much as he is worth. Nobody the night is there to bring gives way, and somebody always comes with him. */
+/**
+ * The raids of a night with him in one of them: past the middle, never the last, in place of about as much as he is
+ * worth. Nobody the night is there to bring gives way, and somebody always comes with him.
+ */
 export function rivalPlan(level: Level, plan: Wave[], seed: number): Wave[] {
   if (!level.rival || plan.length < 4) return plan;
   const box = { seed: fork(seedFor(level, seed), WAVE) };

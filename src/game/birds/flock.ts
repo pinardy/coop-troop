@@ -138,7 +138,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
 /** The order they join in, which is the order of the cards. */
 export const FLOCK_ORDER: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly"];
 
-/** Those a yard may be dealt when it is worked out from a date, a seed or a code. These are the ones there were when the first such yards were made: anyone who has joined since is left out, or yards already played would change. */
+/**
+ * Those a yard may be dealt when it is worked out from a date, a seed or a code. These are the ones there were when the
+ * first such yards were made: anyone who has joined since is left out, or yards already played would change.
+ */
 export const DEALT: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot"];
 
 /** How many cards can be taken into a night. */

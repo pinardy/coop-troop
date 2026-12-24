@@ -23,7 +23,15 @@ export function ToolPicture({ kind, size = 48 }: { kind: ToolId; size?: number }
 export function ToolChoice({ game, on, pal, onToggle }: { game: Game; on: readonly ToolId[]; pal?: string; onToggle(id: ToolId): void }) {
   return (
     <>
-      <p className="fine">Things to stand in the yard that are not chickens. {pal ? `You bring one kind, and so does ${pal}. Either of you can put out both. There are two of each a night${game.level.endless ? ", and one more every ten waves" : ""}. Whoever puts one out pays.` : <>Take up to {TOOL_KINDS === 2 ? "two" : TOOL_KINDS} kinds, or none. There are {TOOL_EACH === 2 ? "two" : TOOL_EACH} of each a night{game.level.endless ? ", and one more every ten waves" : ""}.</>}</p>
+      <p className="fine">
+        Things to stand in the yard that are not
+        chickens. {pal
+          ? `You bring one kind, and so does ${pal}. Either of you can put out both. There are two of each a night${game.level.endless ? ", and one more every ten waves" : ""}. Whoever puts one out pays.`
+          : <>
+            Take up to {TOOL_KINDS === 2 ? "two" : TOOL_KINDS} kinds, or none. There are {TOOL_EACH === 2 ? "two" : TOOL_EACH} of each a
+            night{game.level.endless ? ", and one more every ten waves" : ""}.
+          </>}
+      </p>
       <div className="tool-grid">
         {TOOL_ORDER.map((k) => {
           const is = on.includes(k);

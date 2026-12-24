@@ -20,7 +20,10 @@ export function DogPicture({ trick, size = 48 }: { trick: TrickId | null; size?:
 export function TrickChoice({ on, open, pair, shut: closed, onPick }: { on: TrickId | null; open: readonly TrickId[]; pair?: boolean; shut?: boolean; onPick(id: TrickId | null): void }) {
   return (
     <>
-      <p className="fine">She does one of them a night, as well as barking. {pair ? "There is one of her between you, so whoever sent the invite picks." : "Tap the one that is on to have her do none."}</p>
+      <p className="fine">
+        She does one of them a night, as well as
+        barking. {pair ? "There is one of her between you, so whoever sent the invite picks." : "Tap the one that is on to have her do none."}
+      </p>
       <div className="tool-grid">
         {TRICK_ORDER.map((k) => {
           const is = on === k, shut = !open.includes(k) && !is;

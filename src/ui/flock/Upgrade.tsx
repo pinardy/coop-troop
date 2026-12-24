@@ -12,7 +12,9 @@ export const readyOf = (k: FlockId, save: Save) => Math.round(FLOCK[k].recharge 
 export const healthOf = (k: FlockId, save: Save, part = 1) => Math.round(FLOCK[k].hp * part * times(k, save, "hp"));
 
 /** The small star on a bird who has her upgrade, and two for one who has both. */
-export const UpgradeMark = ({ both = false }: { both?: boolean }) => <span className={both ? "upgrade-mark both" : "upgrade-mark"} role="img" aria-label={both ? "Upgraded, both ways" : "Upgraded"}>{both ? <>★<br />★</> : "★"}</span>;
+export const UpgradeMark = ({ both = false }: { both?: boolean }) => <span
+  className={both ? "upgrade-mark both" : "upgrade-mark"} role="img" aria-label={both ? "Upgraded, both ways" : "Upgraded"}
+>{both ? <>★<br />★</> : "★"}</span>;
 
 /** What the flock page can do about upgrades. The second says it is the second of her two that is wanted, or that is to come back. */
 export interface Buying {
@@ -29,7 +31,11 @@ export const Purse = ({ n }: { n: number }) => (
   </p>
 );
 
-/** A bird's two upgrades, each with the button that buys it, swaps to it or takes it back. Once she has one, the other has a second button, which adds it: that is the third step. The keys keep whichever is pressed the same button after it, so the keyboard stays on it. */
+/**
+ * A bird's two upgrades, each with the button that buys it, swaps to it or takes it back. Once she has one, the other
+ * has a second button, which adds it: that is the third step. The keys keep whichever is pressed the same button after
+ * it, so the keyboard stays on it.
+ */
 export function UpgradeRow({ save, bird, onBuy, onBoth, onReturn }: { save: Save; bird: FlockId } & Buying) {
   const has = upgradesOf(save, bird);
   const both = has.length > 1;
@@ -52,7 +58,9 @@ export function UpgradeRow({ save, bird, onBuy, onBoth, onReturn }: { save: Save
                 key={on && u !== has[0] ? "add" : "have"}
                 className={has.length ? "ghost" : ""}
                 disabled={!has.length && !can}
-                aria-label={on ? `Take ${u.name} back from ${who}${both ? `, for ${BOTH_COST} stars` : ""}` : adds ? `Give ${who} ${u.name} in place of ${has[0].name}` : `Give ${who} ${u.name} for ${UPGRADE_COST} stars`}
+                aria-label={on
+                  ? `Take ${u.name} back from ${who}${both ? `, for ${BOTH_COST} stars` : ""}`
+                  : adds ? `Give ${who} ${u.name} in place of ${has[0].name}` : `Give ${who} ${u.name} for ${UPGRADE_COST} stars`}
                 onClick={() => (on ? onReturn(bird, i === 1) : onBuy(bird, i === 1))}
               >
                 {on ? "Take back" : adds ? "Swap" : `${UPGRADE_COST} ★`}

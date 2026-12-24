@@ -57,7 +57,8 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
-export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
+  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
@@ -742,6 +743,14 @@ export interface Game {
   autoCollect: boolean;
   /** What happened this tick, for the renderer and the sounds. Cleared at the start of each step. */
   events: GameEvent[];
-  /** `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. `did` is what each kind has done between them, how many of her there were and the corn spent on them. `guest` is how many of the calls were the second player's, if there are two. */
-  tally: { placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[]; calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>>; guest?: Partial<Record<FlockId, number>> };
+  /**
+   * `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. `did` is what each kind
+   * has done between them, how many of her there were and the corn spent on them. `guest` is how many of the calls were
+   * the second player's, if there are two.
+   */
+  tally: {
+    placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[];
+    calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>>;
+    guest?: Partial<Record<FlockId, number>>
+  };
 }

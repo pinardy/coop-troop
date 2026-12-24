@@ -1,6 +1,8 @@
 import {
-  FLOCK, HZ, isBig, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, RAIDERS,
-  whyNot, whyNotGild, whyNotLet, whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
+  FLOCK, HZ, isBig, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
+  promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, RAIDERS, whyNot, whyNotGild, whyNotLet,
+  whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
+  type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
@@ -355,7 +357,10 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       default: return "Not until they are on their way.";
     }
   };
-  /** What is at a point that corn could be spent on: a bird who can be promoted, or a spent bale. Says why not, for a bird who never can. For one who has been, a tap is about her power, and a key is about the promotion. */
+  /**
+   * What is at a point that corn could be spent on: a bird who can be promoted, or a spent bale. Says why not, for a
+   * bird who never can. For one who has been, a tap is about her power, and a key is about the promotion.
+   */
   const spendable = (p: Point, byKey = false): Focus | null => {
     const { g, layout } = yard;
     if (raiding()) return null;

@@ -98,7 +98,9 @@ export function usePairing(pair: Pair | undefined, mine: Mine) {
       const { cards, tools, other, met } = live.current;
       const both = <T,>(mine: T, theirs: T): [T, T] => (me ? [theirs, mine] : [mine, theirs]);
       // Through JSON at once: the yard may not be moved again, but nothing says it will not.
-      return { kept: JSON.parse(JSON.stringify({ g: wholeYard(g), speed: yard.lock!.speed, met: [...met], cards: both(cards, other.cards), tools: both([...tools], other.tools) } satisfies Kept)) as Kept };
+      return {
+        kept: JSON.parse(JSON.stringify({ g: wholeYard(g), speed: yard.lock!.speed, met: [...met], cards: both(cards, other.cards), tools: both([...tools], other.tools) } satisfies Kept)) as Kept,
+      };
     };
     return () => {
       off();

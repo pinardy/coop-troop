@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEN_YARDS, EGG_YARDS, ENDLESS, ENTRY, FLOCK_ORDER, HZ, LEVELS, RACCOON, RAIDERS, RAIDER_ORDER, ROUNDS, ROUNDS_FOR_TWO, ROWS, SANDBOX_ID, SPECIALS, STAND_YARDS, TOOLS, TUSKER, VS_PACK, WINTER, act, birdAt, botStep, carrier, charging, dailyLevel, doPower, fingerprint, hurt, isBoss, letIn, lossAdvice, makeWave, newGame, pairLevel, pickLoadout, placeTool, promote, sandboxLevel, step, toolAt, undo, undoLeft,
-  type FlockId, type Game, type GameEvent, type Level, type RaiderId, type ToolId,
+  DEN_YARDS, EGG_YARDS, ENDLESS, ENTRY, FLOCK_ORDER, HZ, LEVELS, RACCOON, RAIDERS, RAIDER_ORDER, ROUNDS, ROUNDS_FOR_TWO, ROWS, SANDBOX_ID, SPECIALS,
+  STAND_YARDS, TOOLS, TUSKER, VS_PACK, WINTER, act, birdAt, botStep, carrier, charging, dailyLevel, doPower, fingerprint, hurt, isBoss, letIn,
+  lossAdvice, makeWave, newGame, pairLevel, pickLoadout, placeTool, promote, sandboxLevel, step, toolAt, undo, undoLeft, type FlockId, type Game,
+  type GameEvent, type Level, type RaiderId, type ToolId,
 } from "../index";
 import { QUIET, Two, botIdeas, put, raider, run, ticks, yard } from "../testkit";
 
@@ -466,7 +468,10 @@ describe("Tusker", () => {
   });
 
   it("can be held off by the stand-in player whichever chicken stays at home", () => {
-    const level: Level = { ...WINTER[4], cold: undefined, terrain: undefined, boss: "tusker", pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], badger: [0.4, 0.2], raccoon: [0.2, 0.2] } };
+    const level: Level = {
+      ...WINTER[4], cold: undefined, terrain: undefined, boss: "tusker",
+      pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], badger: [0.4, 0.2], raccoon: [0.2, 0.2] },
+    };
     const held = (ban: FlockId[]) => {
       const cards = pickLoadout(FLOCK_ORDER, level, ban, 9);
       return [1, 2, 3, 4, 5].filter((n) => {

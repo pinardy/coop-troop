@@ -38,7 +38,11 @@ export const DOG = {
 export type TrickId = "fetch" | "guard" | "herd";
 export const TRICKS: Record<TrickId, { name: string; line: string; cost: string; after: number }> = {
   fetch: { name: "Fetch", line: "She comes home with a cob each time she has barked at somebody.", cost: "She rests ten seconds longer.", after: 4 },
-  guard: { name: "Guard", line: "She sees to her own lane without being sent, once somebody is nearly at the bale. Send her to an empty lane and she moves there.", cost: "She rests five seconds longer.", after: 6 },
+  guard: {
+    name: "Guard",
+    line: "She sees to her own lane without being sent, once somebody is nearly at the bale. Send her to an empty lane and she moves there.",
+    cost: "She rests five seconds longer.", after: 6,
+  },
   herd: { name: "Herd", line: "The first in the lane is sent into the one beside it, whichever has more to throw. It works once on each raider.", cost: "She does not hold it still.", after: 8 },
 };
 export const TRICK_ORDER: readonly TrickId[] = ["fetch", "guard", "herd"];
@@ -78,9 +82,13 @@ export interface Dog {
   trick?: TrickId;
 }
 
-/** Whether a night has her: those with a difficulty but the first, one long night, the endless night, the winding road and the sandbox, for one or for two. Not one with a belt, nor any yard that is dealt or timed. */
+/**
+ * Whether a night has her: those with a difficulty but the first, one long night, the endless night, the winding road
+ * and the sandbox, for one or for two. Not one with a belt, nor any yard that is dealt or timed.
+ */
 export const takesDog = (l: Level) =>
-  !l.belt && (!l.given || !!l.way) && !l.versus && !l.own && !l.draft && !l.rush && l.id !== 1 && (hasDifficulty({ ...l, pair: undefined }) || !!l.leg || !!l.way || !!l.sandbox || (!!l.endless && l.id === 0));
+  !l.belt && (!l.given || !!l.way) && !l.versus && !l.own && !l.draft && !l.rush && l.id !== 1
+    && (hasDifficulty({ ...l, pair: undefined }) || !!l.leg || !!l.way || !!l.sandbox || (!!l.endless && l.id === 0));
 
 export const newDog = (): Dog => ({ row: 2, at: 2, x: DOG.home, doing: "home", bark: 0, rest: 0, runs: 0 });
 
@@ -105,7 +113,10 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
   return quarry(g, row) || (d.trick === "guard" && row !== d.row) ? "" : "nobody";
 }
 
-/** The lane she would herd a raider into: of those beside it, the one with more to throw, and failing that one that still has its bale. Null if there is none it could go to, or it has been herded before. */
+/**
+ * The lane she would herd a raider into: of those beside it, the one with more to throw, and failing that one that
+ * still has its bale. Null if there is none it could go to, or it has been herded before.
+ */
 export function herdsTo(g: Game, r: Raider): number | null {
   if (r.herded || r.haul) return null;
   const good = (row: number) => g.birds.filter((b) => b.row === row && THROWS[b.kind]).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);

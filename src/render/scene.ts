@@ -585,7 +585,10 @@ export class Stage {
     else if (!aboard) oval(ctx, x, y + 2, 30 * size, 8, "rgba(20,8,2,0.22)");
     const worn = wornBy(b.kind, b.by !== g.who);
     const plain = !flash && !cold && !afloat && !this.blow && b.kind !== "shelly";
-    if (!plain || !this.copy(ctx, x, y, (px, py) => this.pictures.bird(ctx, `${b.kind} ${def.young ?? 0} ${b.rank} ${worn}`, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn)))) {
+    if (!plain || !this.copy(
+      ctx, x, y,
+      (px, py) => this.pictures.bird(ctx, `${b.kind} ${def.young ?? 0} ${b.rank} ${worn}`, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn))
+    )) {
       ctx.save();
       if (b.kind === "shelly" || afloat) {
         // Shelly sinks into the earth as she digs, and only the shell shows once she is in. On water, a bird sits down on her pad.

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  CHICKS_MOST, CHICK_GROWN, CHICK_NAMES, FLOCK, FLOCK_ORDER, HATCH_AFTER, HZ, LEVELS, NEST_AFTER, OFFERS, POWERS, RUSH, TRAITS,
-  botStep, bred, bringChicks, canNest, chicksOut, costOf, firstPower, dailyLevel, giveAway, hpOf, lay, longNight, modsFor, nestAfter, nestNews, newGame, nightWork, packNest, pairLevel, pickLoadout, promote, promotePrice, readChicks, readNest, rechargeOf, sandboxLevel, shoo, step, suits, takeAlong, takesTraits, undo, versusLevel, whyNotLay,
-  type Chick, type Chicks, type FlockId, type Memories, type Nest, type NightWork, type TraitId, type Traits,
+  CHICKS_MOST, CHICK_GROWN, CHICK_NAMES, FLOCK, FLOCK_ORDER, HATCH_AFTER, HZ, LEVELS, NEST_AFTER, OFFERS, POWERS, RUSH, TRAITS, botStep, bred,
+  bringChicks, canNest, chicksOut, costOf, firstPower, dailyLevel, giveAway, hpOf, lay, longNight, modsFor, nestAfter, nestNews, newGame, nightWork,
+  packNest, pairLevel, pickLoadout, promote, promotePrice, readChicks, readNest, rechargeOf, sandboxLevel, shoo, step, suits, takeAlong, takesTraits,
+  undo, versusLevel, whyNotLay, type Chick, type Chicks, type FlockId, type Memories, type Nest, type NightWork, type TraitId, type Traits,
 } from "../index";
 import { QUIET, playOut, put, run } from "../testkit";
 import { drawnAt } from "../../render/figures/chicks";
@@ -259,7 +260,11 @@ describe("keeping it", () => {
       expect(read.chicks.length).toBeLessThanOrEqual(CHICKS_MOST);
     }
     const good = chick("tom");
-    const bad = [{ ...chick("pip"), traits: ["steady", "steady"] }, { ...chick("pip"), traits: ["pockets", "steady"] }, { ...chick("goldie"), traits: ["steady", "early"] }, { ...chick("pip"), age: 5 }, { ...chick("pip"), age: 1.5 }, { ...chick("pip"), name: 99 }, chick("tom", { name: 9 })];
+    const bad = [
+      { ...chick("pip"), traits: ["steady", "steady"] }, { ...chick("pip"), traits: ["pockets", "steady"] },
+      { ...chick("goldie"), traits: ["steady", "early"] }, { ...chick("pip"), age: 5 }, { ...chick("pip"), age: 1.5 }, { ...chick("pip"), name: 99 },
+      chick("tom", { name: 9 }),
+    ];
     expect(readNest({ egg: null, chicks: [good, ...bad] }).chicks).toEqual([good]);
     // An egg that would hatch into a kind there is one of, or with no room for it.
     expect(readNest({ egg: { kind: "tom", other: "pip", traits: ["early", "keen"], warm: 1 }, chicks: [good] }).egg).toBeNull();

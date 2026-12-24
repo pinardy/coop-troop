@@ -23,7 +23,10 @@ const bales = (n: number) => (n === 1 ? "one bale" : `${["No", "One", "Two", "Th
 export function WayBrief({ way }: { way: Way }) {
   return (
     <>
-      {way.held === 0 && <p className="fine ground">Hold it and there is something to pick, and corn for your purse. A bale that rolls stays rolled. The first yard lost ends the run, and your own flock and its upgrades stay at home.</p>}
+      {way.held === 0 && <p className="fine ground">
+        Hold it and there is something to pick, and corn for your purse. A bale that rolls stays rolled. The first yard lost ends the run, and your
+        own flock and its upgrades stay at home.
+      </p>}
       {way.held > 0 && <p className="fine ground">{balesLeft(way)}.{way.path.length < WAY_STEPS && ` ${way.corn} corn in your purse, which is for the trader and not for the yard.`}</p>}
       <BoonList boons={way.boons} />
     </>
@@ -36,7 +39,10 @@ export function WayFlock({ way, size = 30 }: { way: Way; size?: number }) {
   return (
     <div className="coming way-flock" role="img" aria-label={`Your flock: ${say.join("; ")}`}>
       {way.birds.map((k) => (
-        <span key={k} className={way.ups.includes(k) ? "way-bird better" : "way-bird"} title={way.ups.includes(k) ? `${FLOCK[k].name}: ${branchesOf(k)[Number(way.second.includes(k))].line}` : FLOCK[k].name}>
+        <span
+          key={k} className={way.ups.includes(k) ? "way-bird better" : "way-bird"}
+          title={way.ups.includes(k) ? `${FLOCK[k].name}: ${branchesOf(k)[Number(way.second.includes(k))].line}` : FLOCK[k].name}
+        >
           <Portrait bird={k} size={size} />
         </span>
       ))}
@@ -73,7 +79,11 @@ function cardOf(way: Way, d: WayDeal): { kind: string; name: string; line: strin
   if (d.boon) return { kind: "Boon", name: BOONS[d.boon].name, line: draftBoonLine(way, d.boon), picture: (size) => <BoonPicture id={d.boon!} size={size} /> };
   if (d.bales) {
     const n = Math.min(d.bales, way.gone.length);
-    return { kind: "Bales", name: met ? "Help push it out" : "Fresh straw", line: n ? `${bales(n)[0].toUpperCase()}${bales(n).slice(1)} put back.` : "Every bale is standing.", picture: (size) => <BoonPicture id="bale" size={size} /> };
+    return {
+      kind: "Bales", name: met ? "Help push it out" : "Fresh straw",
+      line: n ? `${bales(n)[0].toUpperCase()}${bales(n).slice(1)} put back.` : "Every bale is standing.",
+      picture: (size) => <BoonPicture id="bale" size={size} />,
+    };
   }
   return {
     kind: "Corn", name: met === "stray" ? "Walk her home" : met === "cart" ? "Pick up the corn" : `${d.corn} corn`, line: `${d.corn} corn for your purse.`,

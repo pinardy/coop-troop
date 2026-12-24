@@ -57,7 +57,10 @@ export function Wardrobe({ save, first, onWear, onBack }: { save: Save; first?: 
         <ul className="hat-birds" aria-label="Who is it for?">
           {flock.map((k) => (
             <li key={k}>
-              <button className={k === bird ? "hat-bird on" : "hat-bird"} aria-pressed={k === bird} aria-label={FLOCK[k].name} title={FLOCK[k].name} onClick={() => { play("tap"); setBird(k); setTrying(null); }}>
+              <button
+                className={k === bird ? "hat-bird on" : "hat-bird"} aria-pressed={k === bird} aria-label={FLOCK[k].name} title={FLOCK[k].name}
+                onClick={() => { play("tap"); setBird(k); setTrying(null); }}
+              >
                 <Portrait bird={k} size={44} />
               </button>
             </li>
@@ -113,7 +116,12 @@ export function HatNews({ hats }: { hats: readonly HatId[] }) {
   return (
     <p className="hat-news">
       {hats.map((h) => <HatPic key={h} hat={h} size={30} />)}
-      <span><strong>New {hats.length > 1 ? "hats" : "hat"}: {names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]}.</strong> Try {hats.length > 1 ? "them" : "it"} on in The flock.</span>
+      <span>
+        <strong>
+          New {hats.length > 1 ? "hats" : "hat"}: {names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]}.
+        </strong> Try {hats.length > 1 ? "them" : "it"} on
+        in The flock.
+      </span>
     </p>
   );
 }

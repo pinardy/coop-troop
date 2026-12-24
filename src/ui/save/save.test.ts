@@ -103,7 +103,9 @@ describe("what a night leaves behind", () => {
   it("is read back warily", () => {
     for (const long of [null, 4, "x", [], { nights: "a" }, { nights: -2, bales: NaN }]) expect(readSave({ long } as object).long).toEqual({ nights: 0, bales: 0 });
     expect(readSave({ long: { nights: 99, bales: 999 } }).long).toEqual({ nights: 10, bales: 50 });
-    for (const bad of [null, 4, "x", [], { stars: null, feats: 1, hard: "x", together: [], daily: "today", puzzles: {}, streak: -3 }]) expect(readSave({ stars: bad, ...(bad as object) })).toEqual(none);
+    for (const bad of [
+      null, 4, "x", [], { stars: null, feats: 1, hard: "x", together: [], daily: "today", puzzles: {}, streak: -3 },
+    ]) expect(readSave({ stars: bad, ...(bad as object) })).toEqual(none);
   });
 
   it("takes both along in a code", async () => {

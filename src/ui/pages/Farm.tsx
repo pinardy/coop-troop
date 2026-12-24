@@ -69,9 +69,15 @@ export function FarmPage({ save, onBuild, onUnbuild, onUse, onBack }: { save: Sa
         <div className="farm-side">
           <Yard farm={farm} beaten={beaten} fox={save.showdown > 0} />
           <p className="fine">
-            Hold a night, and half the corn left over goes into the barn: {BARN_LEAST} at least, {BARN_MOST} at most. The endless night pays by the wave.{none && gift > 0 && ` The first ${gift} are for the nights you had held already.`} Anything built can be taken back for all it cost.{beaten > 0 && slinkWords(beaten, save.showdown > 0)}
+            Hold a night, and half the corn left over goes into the barn: {BARN_LEAST} at least, {BARN_MOST} at most. The endless night pays by the
+            wave.{none && gift > 0 && ` The first ${gift} are for the nights you had held already.`} Anything built can be taken back for all it
+            cost.{beaten > 0 && slinkWords(beaten, save.showdown > 0)}
           </p>
-          <Switch name="Play with the farm" icon="farm" line="It counts on the nights with stars, Slink's own and the endless night, on Easy and Normal. Not on Hard, with handicaps, or anywhere else." on={save.farming} onFlip={() => onUse(!save.farming)} />
+          <Switch
+            name="Play with the farm" icon="farm"
+            line="It counts on the nights with stars, Slink's own and the endless night, on Easy and Normal. Not on Hard, with handicaps, or anywhere else."
+            on={save.farming} onFlip={() => onUse(!save.farming)}
+          />
         </div>
         <ul className="perks">
           {PERK_ORDER.map((id) => <Perk key={id} id={id} save={save} onBuild={onBuild} onUnbuild={onUnbuild} />)}

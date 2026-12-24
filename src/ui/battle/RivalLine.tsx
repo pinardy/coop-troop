@@ -32,7 +32,10 @@ export function ShowdownBrief({ acts }: { acts: readonly Rival[] }) {
       <ol className="tricks">
         {acts.map(({ plan }, i) => <li key={plan} className={i === acts.length - 1 ? "last" : ""}><SlinkPicture gear={plan} size={44} />{TRICK[plan]}</li>)}
       </ol>
-      <p className="fine ground">He comes four times, with a trick each time. In the last raid he does all five, and the one he thinks will suit you worst comes last. No bale stops him then, and no dog. One blow never takes more than one trick out of him.</p>
+      <p className="fine ground">
+        He comes four times, with a trick each time. In the last raid he does all five, and the one he thinks will suit you worst comes last. No bale
+        stops him then, and no dog. One blow never takes more than one trick out of him.
+      </p>
     </>
   );
 }
@@ -42,7 +45,12 @@ export function ShowdownNews({ first }: { first: boolean }) {
   return (
     <div className="rival-line showdown">
       <SlinkPicture size={64} />
-      <p>{first ? <>Slink sits down in the grass with nothing left up his sleeve, and asks if there is any work going. <b>There is a fox on the farm now.</b> He will still try his luck some nights, to keep his paw in.</> : "Slink says he let you have that one, and goes back to the farm to feed the chickens."}</p>
+      <p>{first
+        ? <>
+          Slink sits down in the grass with nothing left up his sleeve, and asks if there is any work going. <b>There is a fox on the farm now.</b> He
+          will still try his luck some nights, to keep his paw in.
+        </>
+        : "Slink says he let you have that one, and goes back to the farm to feed the chickens."}</p>
     </div>
   );
 }
@@ -52,5 +60,7 @@ export function RivalNews({ goes, beaten }: { goes?: RivalGoes; beaten: number }
   const line = rivalNews(goes, beaten);
   const left = goes === "beaten" && KEEPSAKES.find((k) => k.at === beaten);
   if (!line) return null;
-  return <div className="rival-line"><SlinkPicture size={38} /><p>{line}{left && <b> {left.line}</b>}{goes === "beaten" && beaten === SHOWDOWN_AFTER && <b> He wants to settle it, too. His own night is with the special ones.</b>}</p></div>;
+  return <div className="rival-line">
+    <SlinkPicture size={38} /><p>{line}{left && <b> {left.line}</b>}{goes === "beaten" && beaten === SHOWDOWN_AFTER && <b> He wants to settle it, too. His own night is with the special ones.</b>}</p>
+  </div>;
 }

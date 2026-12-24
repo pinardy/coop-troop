@@ -231,7 +231,10 @@ export function drawEmbers(ctx: Ctx, g: Game, l: Layout, clock: number) {
   }
 }
 
-/** What stands up from a fire in one lane: smoke, with a ring that closes for as long as there is still time, and flames once it has caught. The `front` ones lick over the feet of whoever is on it. */
+/**
+ * What stands up from a fire in one lane: smoke, with a ring that closes for as long as there is still time, and flames
+ * once it has caught. The `front` ones lick over the feet of whoever is on it.
+ */
 export function drawFires(ctx: Ctx, g: Game, l: Layout, row: number, clock: number, front: boolean) {
   for (const f of g.harvest?.fires ?? []) {
     if (f.row !== row) continue;

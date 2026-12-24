@@ -105,7 +105,10 @@ describe("a night with handicaps gone back to", () => {
       step(g);
     }
   };
-  const SETS: [number, boolean, HandicapId[]][] = [[3, false, ["swift"]], [8, false, ["fog", "goldie", "lean"]], [5, true, ["crowd", "weary"]], [101, false, ["weary", "fog"]], [103, false, [...HANDICAP_ORDER]], [10, false, [...HANDICAP_ORDER]]];
+  const SETS: [number, boolean, HandicapId[]][] = [
+    [3, false, ["swift"]], [8, false, ["fog", "goldie", "lean"]], [5, true, ["crowd", "weary"]], [101, false, ["weary", "fog"]],
+    [103, false, [...HANDICAP_ORDER]], [10, false, [...HANDICAP_ORDER]],
+  ];
 
   for (const [id, hard, ids] of SETS) {
     it(`plays out as it would have: night ${id} with ${ids.join(", ")}${hard ? ", on Hard" : ""}`, () => {

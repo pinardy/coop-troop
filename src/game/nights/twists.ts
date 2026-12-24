@@ -30,7 +30,10 @@ const HALF_SKY = 0.85;
 /** How big the raids are with no bales. */
 const BARE = 0.7;
 const RAIN = { every: 10, most: 20 };
-/** Raiders that can make up a whole raid, what a crowd of them is called, and how big a raid of them alone is beside a mixed one. Moles are not among them: nothing in most hands can deal with that many. */
+/**
+ * Raiders that can make up a whole raid, what a crowd of them is called, and how big a raid of them alone is beside a
+ * mixed one. Moles are not among them: nothing in most hands can deal with that many.
+ */
 const CROWDS: Partial<Record<RaiderId, [name: string, size: number]>> = { bucket: ["bucket foxes", 0.8], weasel: ["weasels", 1], hawk: ["hawks", 1], badger: ["badgers", 0.9] };
 const crowds = (level: Level) => (Object.keys(CROWDS) as RaiderId[]).filter((k) => level.pool[k]);
 

@@ -30,15 +30,30 @@ interface Tune {
 const R = -1;
 const TUNES = {
   // A barn dance: fiddle, boom-chick bass, a snare on the backbeat.
-  barnyard: { root: 196, bpm: 132, minor: false, chords: [0, 0, 5, 7], voice: "fiddle", bass: "boomchick", drums: "country", swing: 0, lead: [[3, R, 4, 5, 4, R, 3, R], [5, R, 6, 5, 4, R, 3, R], [3, R, 4, 5, 6, R, 5, R], [5, 4, 5, 6, 5, R, R, R]] },
+  barnyard: {
+    root: 196, bpm: 132, minor: false, chords: [0, 0, 5, 7], voice: "fiddle", bass: "boomchick", drums: "country", swing: 0,
+    lead: [[3, R, 4, 5, 4, R, 3, R], [5, R, 6, 5, 4, R, 3, R], [3, R, 4, 5, 6, R, 5, R], [5, 4, 5, 6, 5, R, R, R]],
+  },
   // Evening in the corn: a breathy flute over a walking bass, a shaker, and a lazy swing.
-  cornfield: { root: 174.6, bpm: 104, minor: false, chords: [0, 7, 5, 0], voice: "flute", bass: "walk", drums: "shaker", swing: 0.28, lead: [[5, R, R, 4, 3, R, 4, R], [4, R, R, 3, 4, R, 5, R], [3, R, 4, R, 5, R, 6, R], [5, R, 4, R, 3, R, R, R]] },
+  cornfield: {
+    root: 174.6, bpm: 104, minor: false, chords: [0, 7, 5, 0], voice: "flute", bass: "walk", drums: "shaker", swing: 0.28,
+    lead: [[5, R, R, 4, 3, R, 4, R], [4, R, R, 3, 4, R, 5, R], [3, R, 4, R, 5, R, 6, R], [5, R, 4, R, 3, R, R, R]],
+  },
   // The henhouse at night: a music box in a minor key, plucked bass, and a heartbeat for drums.
-  henhouse: { root: 164.8, bpm: 96, minor: true, chords: [0, 0, 5, 7], voice: "musicbox", bass: "pizzicato", drums: "heartbeat", swing: 0, lead: [[3, R, 5, R, 4, R, 3, R], [6, R, 5, R, 4, R, R, R], [3, 4, 5, R, 4, R, 3, R], [4, R, 5, R, 6, R, R, R]] },
+  henhouse: {
+    root: 164.8, bpm: 96, minor: true, chords: [0, 0, 5, 7], voice: "musicbox", bass: "pizzicato", drums: "heartbeat", swing: 0,
+    lead: [[3, R, 5, R, 4, R, 3, R], [6, R, 5, R, 4, R, R, R], [3, 4, 5, R, 4, R, 3, R], [4, R, 5, R, 6, R, R, R]],
+  },
   // The night that does not end: low, minor, driving, with a fiddle that will not let up.
-  boss: { root: 130.8, bpm: 148, minor: true, chords: [0, 0, 8, 7], voice: "fiddle", bass: "drive", drums: "four", swing: 0, lead: [[1, R, 1, 3, 4, R, 3, R], [1, R, 1, 3, 5, R, 4, R], [6, R, 5, R, 4, 3, 4, R], [3, R, 1, R, 0, R, R, R]] },
+  boss: {
+    root: 130.8, bpm: 148, minor: true, chords: [0, 0, 8, 7], voice: "fiddle", bass: "drive", drums: "four", swing: 0,
+    lead: [[1, R, 1, 3, 4, R, 3, R], [1, R, 1, 3, 5, R, 4, R], [6, R, 5, R, 4, 3, 4, R], [3, R, 1, R, 0, R, R, R]],
+  },
   // The menus: unhurried, a music box over a walking bass and brushes, out of the way of the buttons.
-  menu: { root: 196, bpm: 92, minor: false, chords: [0, 5, 7, 0], voice: "musicbox", bass: "walk", drums: "brush", swing: 0.2, lead: [[5, R, R, R, 4, R, 3, R], [4, R, R, R, 5, R, R, R], [6, R, 5, R, 4, R, 5, R], [3, R, R, R, R, R, R, R]] },
+  menu: {
+    root: 196, bpm: 92, minor: false, chords: [0, 5, 7, 0], voice: "musicbox", bass: "walk", drums: "brush", swing: 0.2,
+    lead: [[5, R, R, R, 4, R, 3, R], [4, R, R, R, 5, R, R, R], [6, R, 5, R, 4, R, 5, R], [3, R, R, R, R, R, R, R]],
+  },
 } satisfies Record<string, Tune>;
 const MAJOR = [0, 2, 4, 7, 9, 12, 14, 16];
 const MINOR = [0, 3, 5, 7, 10, 12, 15, 17];

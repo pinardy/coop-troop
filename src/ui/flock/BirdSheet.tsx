@@ -37,7 +37,9 @@ const Extra = ({ of, name, line }: { of: 1 | 2 | "cob" | "power"; name: string; 
   </div>
 );
 
-export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onBoth, onReturn, onTrait, onBack }: { save: Save; bird: FlockId; onTrait(k: FlockId, id: TraitId): void; onHat(): void; onTurn(k: FlockId): void; onBack(): void } & Buying) {
+export function BirdSheet({ save, bird, onHat, onTurn, onBuy, onBoth, onReturn, onTrait, onBack }: {
+  save: Save; bird: FlockId; onTrait(k: FlockId, id: TraitId): void; onHat(): void; onTurn(k: FlockId): void; onBack(): void
+} & Buying) {
   const def = FLOCK[bird];
   const upgraded = save.upgrades.includes(bird);
   const ranks = RANKS[bird];
