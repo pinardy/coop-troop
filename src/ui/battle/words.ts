@@ -1,5 +1,5 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter,
   type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -161,7 +161,8 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.endless) return "The endless night";
   if (level.rush) return "Against the clock";
   if (level.daily) return `Daily yard, ${level.daily}`;
-  return level.special ? "A night off the main road" : `Night ${level.id} of ${LEVELS.length}`;
+  if (level.special) return "A night off the main road";
+  return isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
 }
 
 export function heldHead({ level, hard, own }: About, stars: number): string {

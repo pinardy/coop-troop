@@ -249,6 +249,12 @@ const PICTURES = {
       <circle cx="17.3" cy="18" r="1.7" fill={CUT} />
     </>
   ),
+  /** A snowflake. */
+  winter: (
+    <g {...line(BODY, 2.3)}>
+      {[0, 60, 120].map((a) => <path key={a} transform={`rotate(${a} 12 12)`} d="M12 1.6v20.8M8.8 3.2L12 6.4l3.2-3.2M8.8 20.8l3.2-3.2 3.2 3.2" />)}
+    </g>
+  ),
   /** Two paths that cross, one over the other. */
   cross: (
     <>

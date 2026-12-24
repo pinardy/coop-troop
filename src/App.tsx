@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, type Level } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, type Level } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -32,7 +32,9 @@ import { yardsText } from "./ui/editor/yardcode";
 type Screen =
   /** The settings are open over the title. In a yard it is the pause that opens them. */
   | { at: "title"; settings?: boolean }
-  | { at: "nights" | "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
+  /** `from` is the yard just come away from, if there was one. */
+  | { at: "nights"; from?: number }
+  | { at: "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
   /** `go` is when a link to one was opened, since the same one may be opened twice. */
   | { at: "yards"; code?: string; go?: number }
   | { at: "reply"; code: string }
@@ -121,7 +123,7 @@ export default function App({ first }: { first: Save }) {
   const onward = (): Onward | undefined => {
     if (waiting) return { label: "Carry on", line: nightWords(waiting), go: carryOn };
     const next = reach(save);
-    return held(save) < LEVELS.length ? { label: `Night ${next}`, line: LEVELS[next - 1].name, go: () => toYard(next) } : undefined;
+    return held(save) < ROAD.length ? { label: `Night ${next}`, line: ROAD[next - 1].name, go: () => toYard(next) } : undefined;
   };
   const taught = () => setSave((s) => (s.taught ? s : { ...s, taught: true }));
 
@@ -137,7 +139,7 @@ export default function App({ first }: { first: Save }) {
             keepBetween(next);
             go({ at: "yard", ...next });
           };
-          return <DraftPick key={screen.go} draft={screen.draft} best={save.draft.score} onPick={taken} onExit={() => go({ at: "nights" })} />;
+          return <DraftPick key={screen.go} draft={screen.draft} best={save.draft.score} onPick={taken} onExit={() => go({ at: "nights", from: level })} />;
         }
         // The next of the ten in one long night is waiting, but it is this one.
         const itself = waiting?.between && (level === LONG_ID || level === DRAFT_ID) && waiting.yard.streak === streak;
@@ -162,12 +164,12 @@ export default function App({ first }: { first: Save }) {
               else toYard(level, { streak: streak + 1, corn: corn + RUN_PAY });
             }}
             onAgain={() => toYard(level)}
-            onExit={() => go({ at: level >= BASKET_ID && level !== LONG_ID ? "puzzles" : "nights" })}
+            onExit={() => go(level >= BASKET_ID && level !== LONG_ID ? { at: "puzzles" } : { at: "nights", from: level })}
           />
         );
       }
       case "nights":
-        return <Nights save={save} onPick={toYard} onBack={home} />;
+        return <Nights save={save} from={screen.from} onPick={toYard} onBack={home} />;
       case "puzzles":
         return <Puzzles save={save} onPick={toYard} onYards={() => go({ at: "yards" })} onSand={() => go({ at: "sandbox" })} onBack={home} />;
       case "sandbox":
@@ -243,7 +245,7 @@ export default function App({ first }: { first: Save }) {
                   : needsTeaching(save) ? <FirstPlay fresh={isNew(save)} onTutorial={() => go({ at: "tutorial" })} onNight={() => toYard(1)} />
                   : undefined
               }
-              onPlay={() => (held(save) >= LEVELS.length ? start(nextGoal(save, todayKey()).start) : toYard(reach(save)))}
+              onPlay={() => (held(save) >= ROAD.length ? start(nextGoal(save, todayKey()).start) : toYard(reach(save)))}
               onDaily={() => toYard(DAILY_ID)}
               onOpen={(at) => go({ at })}
               onSettings={() => go({ at: "title", settings: true })}
@@ -279,7 +281,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onDone, onNext, onAga
     const { id } = level;
     const run = at.streak !== undefined;
     // A night on the main road has another after it, a puzzle the next of its kind, and a run always one more, but for the long night's ten.
-    const hasNext = level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < LEVELS.length);
+    const hasNext = level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
     return {
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds,
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.

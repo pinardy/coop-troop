@@ -177,6 +177,12 @@ function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Leve
   const wave = nextWave(g)!;
   const who = whoComes(wave);
   const begun = phase !== "brief";
+  // On a phone the nights are a list that scrolls, which opens where the one picked is.
+  const yards = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = yards.current!, on = list.querySelector<HTMLElement>(".on");
+    if (on) list.scrollTop = on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2;
+  }, []);
   const turn = (n: number) => {
     if (n !== pick && n >= 1 && n <= waves) does({ k: "wave", n });
     again();
@@ -203,7 +209,7 @@ function Choose({ at, source, bare, onBare, onPick }: { at: SandAt; source: Leve
         </div>
         <div className="brief-pick">
           <p className="pick-head">The ground and the raids of</p>
-          <div className="sand-yards">
+          <div className="sand-yards" ref={yards}>
             {SAND_YARDS.map((l) => (
               <button key={l.id} className={`night yard-pick at-${l.time}${l === source ? " on" : ""}`} aria-pressed={l === source} onClick={() => l !== source && onPick(l.id)}>
                 <span>{nightLabel(l) === l.name ? "" : <b>{l.id}</b>}{l.name}{l.endless && ", without end"}</span>

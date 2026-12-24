@@ -116,7 +116,7 @@ export function runs(save: Save, today: string): Run[] {
 }
 
 /**
- * The one thing to offer next. The ten nights come first, then the four off the main road, then stars, puzzles, challenges
+ * The one thing to offer next. The ten nights come first, then winter's five, the four off the main road, stars, puzzles, challenges
  * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */

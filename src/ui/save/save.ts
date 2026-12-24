@@ -1,5 +1,5 @@
 import {
-  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST,
+  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER,
   BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
@@ -8,7 +8,7 @@ import { store, stored } from "./store";
 // What is kept between visits: which nights have been held and how well, and the settings.
 
 /** The nights that go by stars, and the yards that are puzzles. */
-export const STARRED: readonly Level[] = [...LEVELS, ...SPECIALS];
+export const STARRED: readonly Level[] = [...ROAD, ...SPECIALS];
 export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
 
 export interface Save {
@@ -175,7 +175,7 @@ export const writeSave = (save: Save) => store(KEY, JSON.stringify(save));
 /** The last night held, counting up from the first without a gap. */
 export function held(save: Save): number {
   let n = 0;
-  while (n < LEVELS.length && save.stars[n + 1]) n++;
+  while (n < ROAD.length && save.stars[n + 1]) n++;
   return n;
 }
 
@@ -188,13 +188,15 @@ export const isNew = (save: Save) => needsTeaching(save) && !save.met.length;
 export const needsTeaching = (save: Save) => !save.taught && !Object.keys(save.stars).length && !Object.keys(save.together).length;
 
 /** The first night not held yet, which is the one the title offers. Any night may be played, whatever has been held. */
-export const reach = (save: Save) => Math.min(LEVELS.length, held(save) + 1);
+export const reach = (save: Save) => Math.min(ROAD.length, held(save) + 1);
+/** All ten have been held, and nothing yet of the winter that comes after them. */
+export const winterWaits = (save: Save) => LEVELS.every((l) => save.stars[l.id]) && !WINTER.some((l) => save.stars[l.id]);
 
 /** The furthest night held. Nights can be held in any order, so there may be some before it that have not been. */
-export const furthest = (save: Save) => LEVELS.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);
+export const furthest = (save: Save) => ROAD.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);
 
 /** Goldie and Henrietta, and whoever the first `n` nights bring. */
-const joinedBy = (n: number): FlockId[] => ["goldie", "henrietta", ...LEVELS.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];
+const joinedBy = (n: number): FlockId[] => ["goldie", "henrietta", ...ROAD.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];
 
 /**
  * Who has joined so far: Goldie and Henrietta, whoever the nights up to the furthest one held bring, and whoever a night
@@ -206,7 +208,7 @@ export function flockOf(save: Save): FlockId[] {
   return FLOCK_ORDER.filter((k) => out.includes(k));
 }
 
-/** Where a yard comes on the main road: the last of the ten nights that it was made to come after. */
+/** Where a yard comes on the main road: the last of the numbered nights that it was made to come after. */
 function placeOf(level: Level): number {
   // One long night was made for a flock that has held all ten.
   if (level.leg) return LEVELS.length;
@@ -216,7 +218,7 @@ function placeOf(level: Level): number {
   if (level.id === 0) return ENDLESS_AFTER;
   if (level.id === DAILY_ID) return DAILY_AFTER;
   if (STAND_YARDS.some((l) => l.id === level.id)) return STAND_AFTER;
-  return LEVELS.some((l) => l.id === level.id) ? level.id - 1 : 0;
+  return ROAD.some((l) => l.id === level.id) ? level.id - 1 : 0;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
-import { DRAFT_NAME, LEVELS, ROUNDS, clockWords } from "../../game";
+import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD } from "../../game";
 import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
@@ -63,7 +63,7 @@ const sum = (marks: Record<number, number>) => Object.values(marks).reduce((a, b
 export function compare(here: Save, there: Save): Line[] {
   const line = (what: string, of: (s: Save) => number, most?: number): Line => ({ what, here: of(here), there: of(there), of: most });
   return [
-    line("Nights held", held, LEVELS.length),
+    line("Nights held", held, ROAD.length),
     line("Stars", (s) => sum(s.stars), STARRED.length * 3),
     line("Challenges met", (s) => yes(s.feats)),
     line("Held on Hard", (s) => yes(s.hard), STARRED.length),

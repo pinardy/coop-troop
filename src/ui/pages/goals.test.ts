@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { BASKET_ID, DAILY_ID, DEN_YARDS, EGG_YARDS, LEVELS, ROUNDS, RUSH_ID, SPECIALS } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_YARDS, EGG_YARDS, ROUNDS, RUSH_ID } from "../../game";
 import { goalRows, nextGoal, runs } from "./goals";
-import { readSave, type Save } from "../save/save";
+import { STARRED, readSave, type Save } from "../save/save";
 
 const TODAY = "2026-12-23";
-const all = [...LEVELS, ...SPECIALS].map((l) => l.id);
+const all = STARRED.map((l) => l.id);
 const each = <T,>(ids: number[], v: T): Record<number, T> => Object.fromEntries(ids.map((id) => [id, v]));
 const save = (s: Partial<Save> = {}): Save => ({ ...readSave({}), ...s });
 const row = (s: Save, id: string) => goalRows(s).find((r) => r.id === id)!;
@@ -16,7 +16,7 @@ describe("goals", () => {
   it("counts what is done of each kind", () => {
     const s = save({ stars: { 1: 3, 2: 2, 3: 1 }, feats: { 1: true }, hard: { 1: true }, together: { 1: 2 }, puzzles: [201] });
     expect(goalRows(s).map((r) => [r.id, r.have, r.want])).toEqual([
-      ["stars", 6, 42], ["feats", 1, 14], ["hard", 1, 14], ["together", 1, 10], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 148],
+      ["stars", 6, 57], ["feats", 1, 19], ["hard", 1, 19], ["together", 1, 10], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 203],
     ]);
   });
 
@@ -55,6 +55,9 @@ describe("what to do next", () => {
   it("is the first night, then the next one along", () => {
     expect(next(save())).toBe("Hold Night 1");
     expect(next(save({ stars: each([1, 2, 3, 4], 1) }))).toBe("Hold Night 5");
+    // Winter comes straight after the ten, and the four off the main road after that.
+    expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3) }))).toBe("Hold Night 11");
+    expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 1) }))).toBe("Hold Market day");
   });
 
   it("is a night not held before one held badly", () => {
@@ -79,7 +82,7 @@ describe("what to do next", () => {
 
   it("only ever offers what can be started, however far along the save is", () => {
     let s = save();
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 120; i++) {
       const { start } = nextGoal(s, TODAY);
       const id = start.level!;
       if (id === DAILY_ID) return expect(i).toBeGreaterThan(30);

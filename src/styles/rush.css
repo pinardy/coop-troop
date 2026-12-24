@@ -23,9 +23,8 @@
   gap: 1em;
 }
 
-/* What is left of its line by the two beside it. */
+/* It shares what is left of its line with the two beside it. */
 .goal.run.rush {
-  grid-column: span 2;
   padding-inline: 0.5em;
   background: linear-gradient(90deg, #7a4f2e, var(--barn-deep));
 }
