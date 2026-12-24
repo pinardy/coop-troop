@@ -5,6 +5,7 @@ import { LOADOUT } from "../birds/flock";
 import { inBarrow, rolling, wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { dogReady, quarry, sendDog } from "../nights/dog";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
@@ -19,8 +20,8 @@ import { THROWS, groundFor } from "./yard";
 
 const DPS: Partial<Record<FlockId, number>> = { henrietta: 14, pip: 28, clover: 9, ziggy: 14, duke: 26, puddles: 18, dot: 7, maggie: 8 };
 
-/** Whether Dot's light is wanted: there is fog, or there are stoats to be lost against the snow. */
-const wantsLight = (level: Level) => level.terrain?.fog !== undefined || (!!level.cold && !!level.pool.stoat);
+/** Whether Dot's light is wanted: there is fog, or tall corn, or there are stoats to be lost against the snow. */
+const wantsLight = (level: Level) => level.terrain?.fog !== undefined || !!level.terrain?.stalks || (!!level.cold && !!level.pool.stoat);
 
 /** The six cards the stand-in player would take into a night, from the birds it has. */
 export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readonly FlockId[] = [], most = LOADOUT + morePerches(level)): FlockId[] {
@@ -66,6 +67,8 @@ export interface BotOptions {
   leave?: readonly FlockId[];
   /** Use every promoted bird's power as soon as it would do something. */
   powers?: boolean;
+  /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
+  dog?: boolean;
 }
 
 const LANES = Array.from({ length: ROWS }, (_, row) => row);
@@ -152,6 +155,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
 
+  if (opts.dog) dogBot(g, worstFirst(g, power));
+
   // A crowd, or something big and close: Pepper.
   if (can("pepper")) {
     const best = bestBlast(g, 1.4 + modsFor(g, "pepper").reach);
@@ -213,7 +218,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   // Something for the big ones to chew on.
   for (const n of need) {
-    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas"].includes(r.kind));
+    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker"].includes(r.kind));
     if (!heavy || !can("tom") || count("tom", n.row) > 0) continue;
     const col = spot(g, "tom", n.row, 6, 4);
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }
@@ -323,6 +328,15 @@ function crackOne(g: Game) {
   const score = (e: { row: number; col: number }) => power(e.row) + e.col * 6;
   const pick = g.eggs!.reduce((a, b) => (score(b) > score(a) ? b : a));
   crack(g, pick.id);
+}
+
+/** Sends Fern where somebody is being eaten, or is close and there is more of them than the lane can see to. */
+function dogBot(g: Game, need: ReturnType<typeof worstFirst>) {
+  if (!dogReady(g)) return;
+  for (const n of need) {
+    const r = quarry(g, n.row);
+    if (r && (r.eating || r.x < 2 || n.short > 0) && sendDog(g, n.row)) return;
+  }
 }
 
 /** What a barrow might be asked to do by the stand-in player: hold something that throws, and go where the birds that stay put are coping worst. Says whether it did anything. */

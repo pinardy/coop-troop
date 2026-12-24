@@ -4,6 +4,8 @@ import { CLOSE, lantern } from "../core/sight";
 import { ENTRY, makeRaider, spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
 import { ROWS, sec } from "../nights/levels";
+import { hurry } from "./marks";
+import { TUSKER } from "./harvest";
 import { letOut, toughOf } from "./tricks";
 
 // Who comes when it snows: the stoat nobody can pick out, a sledge with three foxes on it, and Boreas, the white wolf.
@@ -62,9 +64,9 @@ export function winterStep(r: Raider) {
   else if (r.shift > 0) r.shift--;
 }
 
-/** How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, and from a howl. */
+/** How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, from a howl, and from being a quick one. */
 export function quickness(g: Game, r: Raider): number {
-  let q = r.keen ? BOREAS.hurry : 1;
+  let q = (r.keen ? BOREAS.hurry : 1) * hurry(r);
   if (r.kind === "sledge" && !r.eating) {
     q *= 1 - ((1 - SLEDGE.from) * r.shift) / sec(SLEDGE.run);
     if (g.level.terrain?.ice?.some(([row, col]) => row === r.row && col === Math.floor(r.x))) q *= SLEDGE.ice;
@@ -95,10 +97,12 @@ export function tumble(g: Game, r: Raider) {
   }
 }
 
-/** Boreas breaks off a howl, if he was in the middle of one. */
+/** Boreas breaks off a howl, if he was in the middle of one. Tusker leaves off pawing the ground in the same way. */
 export function hush(g: Game, r: Raider) {
-  if (r.kind !== "boreas" || r.windup === 0) return;
+  if ((r.kind !== "boreas" && r.kind !== "tusker") || r.windup === 0) return;
   r.windup = 0;
+  // Tusker has only been put off.
+  if (r.kind === "tusker") r.roar = sec(TUSKER.again);
   g.events.push({ type: "hush", row: r.row, x: r.x });
 }
 

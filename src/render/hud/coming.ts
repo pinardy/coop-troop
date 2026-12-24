@@ -1,9 +1,10 @@
-import type { Game, RaiderId } from "../../game/core/types";
+import type { Game, MarkId, RaiderId } from "../../game/core/types";
 import { isBoss } from "../../game/raiders/bosses";
 import { nextWave } from "../../game/core/engine";
 import { whoComes } from "../../game/core/sight";
 import { BARN, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
 import { SIZE, STILL, drawRaider } from "../figures/critters";
+import { drawMark } from "../figures/marks";
 import { BAR_H, type Layout } from "../layout";
 import { text } from "../text";
 import { fillRound, oval } from "../yard/things";
@@ -26,11 +27,11 @@ const PAD = 9;
 /** The middle of each face and how much of the animal round it to show, in the measure it is drawn in. */
 const FACE: Record<RaiderId, [x: number, y: number, r: number]> = {
   fox: [13.5, -15.5, 10.5], bucket: [12.5, -19, 13], weasel: [14.5, -10, 8.5], magpie: [9, -28, 10], hawk: [10, -32, 11],
-  badger: [13, -11.5, 9.5], mole: [14, -8.5, 9.5], wolf: [17, -20, 12.5], coat: [5, -33, 12], rats: [7, -17, 12], rat: [11, -8, 9], hedgehog: [8, -10, 11.5], newt: [15, -10, 9.5], stoat: [14.5, -10.5, 8.5], sledge: [6, -17, 16], reynard: [13.5, -15.5, 10.5], bruin: [15.5, -20, 11.5], boreas: [15.5, -20, 13],
+  badger: [13, -11.5, 9.5], mole: [14, -8.5, 9.5], wolf: [17, -20, 12.5], coat: [5, -33, 12], rats: [7, -17, 12], rat: [11, -8, 9], hedgehog: [8, -10, 11.5], newt: [15, -10, 9.5], stoat: [14.5, -10.5, 8.5], sledge: [6, -17, 16], reynard: [13.5, -15.5, 10.5], bruin: [15.5, -20, 11.5], boreas: [15.5, -20, 13], raccoon: [11.5, -13.6, 9.6], tusker: [15, -17, 13.5],
 };
 
-/** A raider's face in a round frame. */
-export function face(ctx: Ctx, kind: RaiderId, x: number, y: number) {
+/** A raider's face in a round frame, with its badge at the corner if it is a marked one. */
+export function face(ctx: Ctx, kind: RaiderId, x: number, y: number, mark?: MarkId) {
   const { z, nose } = SIZE[kind];
   const [fx, fy, r] = FACE[kind];
   oval(ctx, x, y, R + 2.5, R + 2.5, isBoss(kind) ? BARN : CREAM_DEEP);
@@ -45,6 +46,7 @@ export function face(ctx: Ctx, kind: RaiderId, x: number, y: number) {
   ctx.translate(-(nose - fx) * z, -fy * z);
   drawRaider(ctx, kind, { ...STILL, flying: kind === "hawk" || kind === "magpie" });
   ctx.restore();
+  if (mark) drawMark(ctx, mark, x + 13.5, y - 8.5, 9);
 }
 
 export class Coming {
@@ -58,12 +60,12 @@ export class Coming {
     const wave = g.status === "playing" ? nextWave(g) : null;
     if (!wave) return l.sw;
     const who = whoComes(wave);
-    if (this.picture.stale(`${who.map((w) => `${w.kind}${w.n}`).join(" ")} ${wave.big}`, l, k)) this.paint(who, wave.big, l, k);
+    if (this.picture.stale(`${who.map((w) => `${w.kind}${w.n}${w.mark ?? ""}`).join(" ")} ${wave.big}`, l, k)) this.paint(who, wave.big, l, k);
     this.picture.show(ctx, this.x, this.y);
     return this.left;
   }
 
-  private paint(who: readonly { kind: RaiderId; n: number }[], big: boolean, l: Layout, k: number) {
+  private paint(who: readonly { kind: RaiderId; n: number; mark?: MarkId }[], big: boolean, l: Layout, k: number) {
     const right = l.pause.x + l.pause.w;
     const full = PAD * 2 + WORD + (big ? FLAG : 0) + who.length * PITCH;
     // From the right-hand end of the tray as far as Shoo. Nine kinds at once on a narrow stage are drawn a little smaller.
@@ -91,8 +93,8 @@ export class Coming {
       pen.fill();
       x += FLAG;
     }
-    for (const { kind, n } of who) {
-      face(pen, kind, x + PITCH / 2 - 2, 0);
+    for (const { kind, n, mark } of who) {
+      face(pen, kind, x + PITCH / 2 - 2, 0, mark);
       if (n > 1) {
         const wide = n > 9 ? 12 : 9.5;
         oval(pen, x + PITCH - 9, 11, wide, 9.5, INK);

@@ -255,6 +255,13 @@ const PICTURES = {
       {[0, 60, 120].map((a) => <path key={a} transform={`rotate(${a} 12 12)`} d="M12 1.6v20.8M8.8 3.2L12 6.4l3.2-3.2M8.8 20.8l3.2-3.2 3.2 3.2" />)}
     </g>
   ),
+  /** A sheaf, tied round the middle. */
+  harvest: (
+    <>
+      <path d="M6.4 22.6c3-4.8 3.2-7.6.8-12L2.8 3.6l5.4 2.6L8.8 1 12 5.2 15.2 1l.6 5.2 5.4-2.6-4.4 7c-2.4 4.4-2.2 7.2.8 12z" fill={GOLD} />
+      <path d="M8 14.4h8M12 18.4v3.4" {...line(CUT, 2)} />
+    </>
+  ),
   /** Two paths that cross, one over the other. */
   cross: (
     <>
@@ -280,6 +287,15 @@ const PICTURES = {
       <path d="M9.6 2.2h4.8M12 2.4v3.4M18.4 5.4l1.8 1.8" {...line(SHADE, 2.6)} />
       <circle cx="12" cy="13.6" r="8.6" fill={BODY} />
       <path d="M12 9v4.8l3.4 2.2" {...line(CUT, 2.3)} />
+    </>
+  ),
+  /** A road that winds off over a hill. */
+  way: (
+    <>
+      <path d="M1 22c2-7.5 6.5-11.5 11-11.5S21 14.5 23 22z" fill="#7cc46c" />
+      <path d="M7 22c.4-4.4 8.4-3.6 7.8-6.6-.5-2.4-6.6-1.6-6-4.4.5-2.3 5.4-1.8 6.6-4" {...line(GOLD, 3)} />
+      <path d="M17 1.5v8" {...line(BODY, 1.8)} />
+      <path d="M17 1.8l5 2.1-5 2.1z" fill={RED} />
     </>
   ),
   sound: (

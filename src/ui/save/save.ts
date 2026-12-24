@@ -1,5 +1,5 @@
 import {
-  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId,
+  MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -64,6 +64,8 @@ export interface Save {
   den: number;
   /** The best run with a scratch flock: its score, and how many of the six yards it held. */
   draft: { score: number; yards: number };
+  /** The best run along the winding road: how many of its steps were passed, and the score it was done with, which settles a tie. */
+  way: { steps: number; score: number };
   /** The boss rush: the best time in ticks, or 0 if it has never been won, and the most rounds seen off. */
   rush: { time: number; rounds: number };
   /** Best stars for each night held by two, and the name the other player sees. */
@@ -73,6 +75,8 @@ export interface Save {
   name: string;
   /** Raiders seen so far, for the almanac. */
   met: RaiderId[];
+  /** Marks seen so far, on whoever had them. */
+  marks: MarkId[];
   /** The tutorial has been played, or skipped. */
   taught: boolean;
   /** The barn, and what its corn has built. */
@@ -159,11 +163,13 @@ export function readSave(from?: unknown): Save {
     long: { nights: Math.min(LEVELS.length, count(o.long?.nights)), bales: Math.min(LEVELS.length * ROWS, count(o.long?.bales)) },
     den: count(o.den),
     draft: { score: count(o.draft?.score), yards: Math.min(DRAFT_YARDS, count(o.draft?.yards)) },
+    way: { steps: Math.min(WAY_STEPS, count(o.way?.steps)), score: count(o.way?.score) },
     rush: readRush(o.rush),
     together,
     pairBest: { waves: count(o.pairBest?.waves), ...readRush(o.pairBest) },
     name: typeof o.name === "string" ? o.name.slice(0, NAME_MOST) : "",
     met: Array.isArray(o.met) ? RAIDER_ORDER.filter((k) => (o.met as unknown[]).includes(k)) : [],
+    marks: Array.isArray(o.marks) ? MARK_ORDER.filter((k) => (o.marks as unknown[]).includes(k)) : [],
     taught: o.taught === true,
     barn: readBarn(o.barn, stars),
     farming: o.farming !== false,
@@ -227,6 +233,8 @@ export const needsTeaching = (save: Save) => !save.taught && !Object.keys(save.s
 export const reach = (save: Save) => Math.min(ROAD.length, held(save) + 1);
 /** All ten have been held, and nothing yet of the winter that comes after them. */
 export const winterWaits = (save: Save) => LEVELS.every((l) => save.stars[l.id]) && !WINTER.some((l) => save.stars[l.id]);
+/** The same of the harvest, once the winter has been held as well. */
+export const harvestWaits = (save: Save) => [...LEVELS, ...WINTER].every((l) => save.stars[l.id]) && !HARVEST.some((l) => save.stars[l.id]);
 
 /** The furthest night held. Nights can be held in any order, so there may be some before it that have not been. */
 export const furthest = (save: Save) => ROAD.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);
@@ -387,14 +395,14 @@ export function bestAt(save: Save, { id, daily }: Level): number {
 
 // ---- What a yard leaves behind ----
 
-const metIn = (save: Save, o: Outcome) => [...new Set([...save.met, ...o.met])];
+const metIn = (save: Save, o: Outcome) => ({ met: [...new Set([...save.met, ...o.met])], marks: [...new Set([...save.marks, ...(o.marks ?? [])])] });
 
 /** Whichever yard it was, and however it went: who was met, and the cards that were taken. */
-export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, met: metIn(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
+export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, ...metIn(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
 
 /** A night played by two, held or not. */
 export function afterPair(before: Save, id: number, o: Outcome): Save {
-  const save = { ...before, met: metIn(before, o) };
+  const save = { ...before, ...metIn(before, o) };
   const best = save.pairBest;
   if (id === 0) return { ...save, pairBest: { ...best, waves: Math.max(best.waves, o.waves) } };
   if (id === RUSH_ID) return { ...save, pairBest: { ...best, ...afterRush(best, o) } };
@@ -418,11 +426,16 @@ const afterBarn = (save: Save, level: Level, o: Outcome): Save =>
 
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
-  const { id, daily, draft } = level;
+  const { id, daily, draft, way } = level;
   const save = afterBarn(afterHandicaps(afterAny(STARRED.some((l) => l.id === id) ? { ...before, diff: diffOf(o) } : before, o), id, o), level, o);
   const now = run + (o.won ? 1 : 0);
   // A scratch flock scores for the yard it is lost in too.
   if (draft) return draft.score + o.score > save.draft.score ? { ...save, draft: { score: draft.score + o.score, yards: now } } : save;
+  // And so does the winding road, by how far along it that was.
+  if (way) {
+    const steps = way.path.length - (o.won ? 0 : 1), score = way.score + o.score;
+    return wayBeats(steps, score, save.way) ? { ...save, way: { steps, score } } : save;
+  }
   if (id === BASKET_ID) return { ...save, basket: Math.max(save.basket, now) };
   if (id === DEN_ID) return { ...save, den: Math.max(save.den, now) };
   if (id === LONG_ID) {
@@ -438,6 +451,9 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
   const { [id]: _, ...owed } = save.owed;
   return { ...save, owed, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
 }
+
+/** Whether a run along the winding road is better than the best there has been: further, or as far for a higher score. */
+export const wayBeats = (steps: number, score: number, best: Save["way"] = { steps: 0, score: 0 }) => steps > best.steps || (steps === best.steps && score > best.score);
 
 function afterRush(best: Save["rush"], { won, time = 0, rounds = 0 }: Outcome): Save["rush"] {
   return { time: won && time && (!best.time || time < best.time) ? time : best.time, rounds: Math.max(best.rounds, rounds) };

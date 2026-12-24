@@ -228,10 +228,12 @@ export class BoonRow {
     const held = boonsHeld(boons);
     if (!held.length) return;
     if (this.picture.stale(boons.join(), l, k)) {
-      this.picture.wipe((held.length * STEP + 4) * k, (SIDE + 4) * k, k);
+      // With two there is the plate for giving corn at the end of the row, so a long one closes up.
+      const step = l.give ? Math.min(STEP, (l.give.x - l.fx - 40) / held.length) : STEP;
+      this.picture.wipe((held.length * step + 12) * k, (SIDE + 4) * k, k);
       const { pen } = this.picture;
       held.forEach(({ id, n }, i) => {
-        pen.setTransform(k, 0, 0, k, (i * STEP + 2) * k, 2 * k);
+        pen.setTransform(k, 0, 0, k, (i * step + 2) * k, 2 * k);
         oval(pen, SIDE / 2, SIDE / 2, SIDE / 2, SIDE / 2, CREAM_DEEP);
         pen.save();
         pen.translate(SIDE * 0.12, SIDE * 0.12);

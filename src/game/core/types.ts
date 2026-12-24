@@ -1,9 +1,13 @@
 import type { Barrow } from "../nights/barrow";
+import type { Dog } from "../nights/dog";
 import type { Farm } from "../nights/farm";
 import type { HandicapId } from "../nights/handicaps";
+import type { Harvest } from "../nights/harvest";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { TwistId } from "../nights/twists";
+import type { JointId, Team } from "../together/team";
+import type { Haul } from "../raiders/harvest";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -47,7 +51,9 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
-export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "reynard" | "bruin" | "boreas";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker";
+/** What can be different about an ordinary raider: see raiders/marks.ts. */
+export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
@@ -164,7 +170,7 @@ export interface Raider {
   slip?: number;
   skid?: boolean;
   slid?: number;
-  /** Crows it has heard. Each moves it less than the last. */
+  /** Crows it has heard, and barks. Each moves it less than the last. */
   heard: number;
   /** A mole still under the grass: nothing thrown can touch it. */
   under: boolean;
@@ -176,6 +182,7 @@ export interface Raider {
    * Bruin: ticks to the next roar and the next change of lane, and how far into a swat he is.
    * Reynard: above 0 until he has called his weasels, ticks to the next crouch, and how far into one he is.
    * Boreas: ticks to the next howl, the health he had when he put his head back, and how far into it he is.
+   * Tusker: ticks to the next charge, ticks left of reeling after the last, and how far into pawing the ground he is; `landAt` is where a charge ends.
    * `shift` is also a hedgehog's ticks to its next round of leaves, a newt's before it starts to mend, a stoat's before
    * it is lost sight of again, and a sledge's before it is going as fast as it can.
    */
@@ -188,6 +195,11 @@ export interface Raider {
   keen?: number;
   /** A fence has turned it into another lane, which works once. */
   turned?: boolean;
+  /** What is different about it, if it is a marked one, and whether that is over: its cushion is off, or it has changed lanes. */
+  mark?: MarkId;
+  spent?: boolean;
+  /** What a raccoon is making off with: see raiders/harvest.ts. */
+  haul?: Haul;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -297,6 +309,8 @@ export interface Put {
   tick: number;
   /** The card she came off, on a night with a belt, and where along it. */
   card?: { id: number; at: number };
+  /** There was tall corn on the square, which stands up again if she is taken back. */
+  corn?: true;
 }
 
 export interface Spawn {
@@ -305,6 +319,7 @@ export interface Spawn {
   kind: RaiderId;
   row: number;
   gold?: boolean;
+  mark?: MarkId;
 }
 
 export interface Wave {
@@ -330,6 +345,8 @@ export interface Terrain {
   ice?: [number, number][];
   /** The pond has frozen over, so it bears any chicken. */
   frozen?: boolean;
+  /** Squares of tall corn, as [row, column]. Throwers cannot see a raider in one until it has been cleared. */
+  stalks?: [number, number][];
 }
 
 /** Something extra to try for on a night, beyond holding it. */
@@ -352,6 +369,51 @@ export interface Draft {
   /** The lanes whose bale is spent. */
   gone: number[];
   /** What the yards so far have scored. */
+  score: number;
+}
+
+/** Something on offer along the winding road, and all that comes with it: a chicken to join, an upgrade for one who has, a boon, bales put back or given up, and corn paid or asked. */
+export interface WayDeal {
+  bird?: FlockId;
+  up?: FlockId;
+  /** The upgrade is the second of her two. */
+  second?: boolean;
+  boon?: BoonId;
+  bales?: number;
+  corn?: number;
+}
+
+/** What can be done on the winding road: go to a place in the next step, hold a yard, take one of the things on offer, or go on from a stop. */
+export type WayMove =
+  | { k: "go"; to: number }
+  | { k: "held"; gone: number[]; corn: number; score: number }
+  | { k: "take"; n: number }
+  | { k: "on" };
+
+/** A run along the winding road, as it stands: see nights/winding.ts. */
+export interface Way {
+  /** What the map and everything on it are worked out from. */
+  seed: number;
+  /** Every move made, in order. The rest of this follows from the two of them. */
+  log: WayMove[];
+  /** The place gone to at each step so far. */
+  path: number[];
+  /** Whether there is a place to pick next, a yard to hold or something to see to where it is, or it is at its end. */
+  at: "road" | "yard" | "stop" | "end";
+  /** What is on offer here, which of those have been taken, and how many more can be. */
+  stock: WayDeal[];
+  took: number[];
+  left: number;
+  /** Who has joined, Goldie and Henrietta among them, those of them with an upgrade, and those whose upgrade is the second. */
+  birds: FlockId[];
+  ups: FlockId[];
+  second: FlockId[];
+  boons: BoonId[];
+  /** The lanes whose bale is spent. */
+  gone: number[];
+  /** Corn in the purse, yards held, and what they have scored. */
+  corn: number;
+  held: number;
   score: number;
 }
 
@@ -388,6 +450,8 @@ export interface Level {
   storm?: { every: number; most: number };
   /** It snows, and cold snaps come: seconds from the end of one to the start of the next, and how long each lasts. */
   cold?: { every: number; lasts: number };
+  /** It is harvest, and dry: seconds between one square catching fire and the next, and how long each burns. */
+  fires?: { every: number; lasts: number };
   /** Who is in the wheelbarrow to begin with, on a yard that has one. */
   rider?: FlockId;
   terrain?: Terrain;
@@ -430,6 +494,8 @@ export interface Level {
   versus?: { keeper: Who };
   /** A yard of a run with a scratch flock, and the run as it came into it: see draft.ts. */
   draft?: Draft;
+  /** A yard on the winding road, and the run as it came into it: see winding.ts. */
+  way?: Way;
   /** For trying things out: corn without end, and nobody comes until they are sent for. See sandbox.ts. */
   sandbox?: true;
   /** One boss after another, against the clock: see rush.ts. */
@@ -454,6 +520,12 @@ export interface Sand {
   last: { kind: RaiderId; row: number; tick: number } | null;
   /** The tick the last wave was over at, or 0. */
   over: number;
+}
+
+/** The marks that have come over the fence tonight, and how many who had one have been seen off. */
+export interface Marks {
+  met: MarkId[];
+  down: number;
 }
 
 /** A card on the belt. `x` is where it is along it: 0 is the front, where it stops, and 1 a card further back. */
@@ -503,6 +575,9 @@ export type GameEvent =
   | { type: "lure"; row: number; x: number; from: number }
   | { type: "power"; row: number; col: number; kind: FlockId }
   | { type: "powerUp"; row: number; col: number }
+  | { type: "give"; who: Who; n: number }
+  | { type: "call"; who: Who; row: number; col: number }
+  | { type: "joint"; joint: JointId; row: number; col: number; with: { row: number; col: number } }
   | { type: "hatch"; row: number; col: number; bird?: FlockId; raider?: RaiderId }
   | { type: "send"; row: number; x: number; kind: RaiderId }
   | { type: "nest"; row: number }
@@ -522,6 +597,24 @@ export type GameEvent =
   | { type: "turn"; row: number; col: number }
   | { type: "turned"; row: number; x: number }
   | { type: "spook"; row: number; x: number }
+  | { type: "dogOff"; row: number }
+  | { type: "bark"; row: number; x: number }
+  | { type: "dogUp"; row: number }
+  | { type: "unpad"; row: number; x: number }
+  | { type: "sneak"; row: number; x: number; from: number }
+  | { type: "bounty"; row: number; x: number }
+  | { type: "rustle"; row: number; x: number }
+  | { type: "cut"; row: number; col: number }
+  | { type: "smoulder"; row: number; col: number }
+  | { type: "alight"; row: number; col: number }
+  | { type: "fireOut"; row: number; col: number; doused: boolean }
+  | { type: "scorch"; row: number; x: number }
+  | { type: "lift"; row: number; col: number }
+  | { type: "letGo"; row: number; col: number }
+  | { type: "madeOff"; row: number; x: number }
+  | { type: "charge"; row: number; x: number }
+  | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
+  | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -585,6 +678,8 @@ export interface Game {
   /** With two playing: whose corn and cards `corn` and `recharge` are just now, and the other's. See pair.ts. */
   who: Who;
   mate: Purse | null;
+  /** Only with two holding the coop together: what they do between them. See team.ts. */
+  team?: Team;
   /** Only on a versus night: see versus.ts. */
   vs?: Versus;
   /** Only in the sandbox: see sandbox.ts. */
@@ -593,6 +688,12 @@ export interface Game {
   rush?: Rush;
   /** Only on a night that has tools: see tools.ts. */
   kit?: Kit;
+  /** Fern, on a night that has her: see dog.ts. */
+  dog?: Dog;
+  /** Only on a night with marked raiders: see raiders/marks.ts. */
+  marks?: Marks;
+  /** Only on a night with tall corn or fires: see harvest.ts. */
+  harvest?: Harvest;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

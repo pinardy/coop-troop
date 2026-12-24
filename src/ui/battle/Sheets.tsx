@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId } from "../../game";
+import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, takesTools, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, teamsUp } from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome, Theirs } from "./Battle";
-import type { FarmHere, Medals } from "../save/save";
+import type { FarmHere, Medals, Save } from "../save/save";
 import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
+import { WayBrief } from "./WayStop";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
 import { LossReport } from "./LossReport";
@@ -19,7 +20,7 @@ import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
 import { ToolChip, ToolNews, ToolPicture, ToolSheet } from "./ToolSheet";
 import { AskWho } from "./WhoDid";
-import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, type About } from "./words";
+import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
 // The sheets that go over the yard before a night, while it is paused, and once it is over.
 
@@ -29,6 +30,8 @@ export interface Before {
   best: number;
   /** The most rounds of a boss rush seen off so far. */
   far?: number;
+  /** The best run along the winding road so far. */
+  way?: Save["way"];
   featDone: boolean;
   /** The medals the night has, if it is one with any. */
   medals?: Medals;
@@ -78,6 +81,12 @@ function ChallengeLine({ word, done, children }: { word?: string; done?: boolean
       <span aria-hidden="true">✦</span> {word}{word && ": "}{children}
     </p>
   );
+}
+
+/** With two: what they did for each other. */
+function TeamLine({ about, game }: { about: About; game: Game }) {
+  const words = teamWords(about, game);
+  return words ? <p className="fine">{words}</p> : null;
 }
 
 /** The buttons under a night that is over. A guest has none, and waits for the host. */
@@ -154,6 +163,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 6 ? 30 : 38} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
+        {level.way && <WayBrief way={level.way} />}
         {level.rush && <RushBrief best={best} far={before.far ?? 0} pair={!!pair} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         <DifficultyLine level={level} hard={hard} />
@@ -212,6 +222,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
             })}
           </div>
           {pair && <p className="fine">You each have your own corn. Whoever picks a cob up, you both get it.</p>}
+          {pair && teamsUp(level) && <p className="fine">Tap {pair.pal}'s corn to give some. Use a power right after theirs for a joint move.</p>}
           {dry && <p className="fine warn">No Puddles: nothing of yours can stand in the flooded lane.</p>}
         </div>
       )}
@@ -251,6 +262,8 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
   onSettings?: () => void;
 }) {
   const label = nightLabel(level);
+  // A whole road is a lot to lose to one tap.
+  const [sure, setSure] = useState(false);
   return (
     <Sheet label="Paused" game={game}>
       <h2>{reunited ? "Both back" : "Paused"}</h2>
@@ -261,7 +274,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, reunit
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">
         <button onClick={onGo} autoFocus><Icon name="play" />Carry on</button>
-        {pair?.me !== 1 && !level.sandbox && <button className="ghost" onClick={onAgain}><Icon name="again" />{streak ? "Start the run again" : "Start again"}</button>}
+        {pair?.me !== 1 && !level.sandbox && <button className="ghost" aria-live="polite" onClick={() => (level.way && !sure ? setSure(true) : onAgain())}><Icon name="again" />{sure ? "Sure? This road is lost" : level.way ? "Set out on another" : streak ? "Start the run again" : "Start again"}</button>}
         {onSettings && <button className="ghost" onClick={onSettings}><Icon name="settings" />Settings</button>}
         <button className="ghost" onClick={onExit}><Icon name="leave" />Leave the yard</button>
       </div>
@@ -301,8 +314,10 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
         <p className="fine">
           {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
           {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
+          {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
         </p>
       )}
+      <TeamLine about={about} game={game} />
       {medals && !medals[played] && <MedalNews of={played} />}
       {level.challenge && (
         <ChallengeLine word={feat ? "Challenge met" : featDone ? "Challenge already met" : "Challenge missed"} done={feat || featDone}>{challengeText(level.challenge)}</ChallengeLine>
@@ -316,7 +331,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
         {streak === undefined && <button className="ghost" onClick={onAgain}><Icon name="again" />Again</button>}
-        {hasNext && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{level.draft ? "Pick one" : puzzle ? "Next yard" : "Next night"}</button>}
+        {hasNext && <button onClick={() => onNext(result.corn)} autoFocus><Icon name="next" />{level.way ? "What it brought" : level.draft ? "Pick one" : puzzle ? "Next yard" : "Next night"}</button>}
       </Ways>
     </Sheet>
   );
@@ -328,20 +343,21 @@ export function Lost({ about, game, result, before, hand, newHats, barn, onAgain
   /** Every card there was to play tonight, between both players if there are two. */
   hand: readonly FlockId[];
 }) {
-  const { eyebrow, head, line } = lostWords(about, result, before.best, before.far);
+  const { eyebrow, head, line } = lostWords(about, result, before.best, before.far, before.way);
   const { daily } = about.level;
   return (
     <Sheet label="Night lost" game={game}>
       <p className="eyebrow">{eyebrow}</p>
       <h2>{head}</h2>
       {line && <p>{line}</p>}
+      <TeamLine about={about} game={game} />
       <LossReport game={game} hand={hand} />
       <BoonList boons={game.boons} />
       {daily && <CopyResult text={shareText(daily, game)} />}
       <HatNews hats={newHats} />
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
-        <button onClick={onAgain} autoFocus><Icon name="again" />{about.streak ? "Start over" : "Try again"}</button>
+        <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>
       </Ways>
     </Sheet>
   );

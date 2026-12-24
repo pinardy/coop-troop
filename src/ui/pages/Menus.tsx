@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WINTER, challengeText, dailyLevel, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level } from "../../game";
+import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROAD, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
@@ -7,13 +7,14 @@ import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { many, nextGoal } from "./goals";
 import { RushTile } from "./RushTile";
-import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, medalsOf, reach, streakOn, toSpend, type Save, winterWaits } from "../save/save";
+import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, held, medalsOf, reach, streakOn, toSpend, type Save, winterWaits, harvestWaits } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
 import "../../styles/nights.css";
 import "../../styles/winter.css";
+import "../../styles/harvest.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -39,6 +40,8 @@ export function Title({ save, carryOn, onPlay, onDaily, onOpen, onFarm, onSettin
   const done = held(save) >= ROAD.length;
   /** The ten are held, and there is something new to be told about. */
   const winter = winterWaits(save);
+  /** And the same once the winter is held. */
+  const harvest = harvestWaits(save);
   return (
     <div className="title">
       <Demo />
@@ -51,12 +54,12 @@ export function Title({ save, carryOn, onPlay, onDaily, onOpen, onFarm, onSettin
         <div className="title-buttons">
           {carryOn ?? (
             <button className="big" onClick={onPlay}>
-              <span><Icon name={done ? "next" : winter ? "winter" : "play"} />{done ? "Next" : winter ? "Winter is here" : held(save) ? "Carry on" : "Play"}</span>
+              <span><Icon name={done ? "next" : winter ? "winter" : harvest ? "harvest" : "play"} />{done ? "Next" : winter ? "Winter is here" : harvest ? "Harvest is here" : held(save) ? "Carry on" : "Play"}</span>
               <small>{done ? nextGoal(save, todayKey()).line : `Night ${next}: ${ROAD[next - 1].name}`}</small>
             </button>
           )}
           <div className="row">
-            <button className="ghost" onClick={() => onOpen("nights")}><Icon name="nights" />Nights{winter && <NewDot />}</button>
+            <button className="ghost" onClick={() => onOpen("nights")}><Icon name="nights" />Nights{winter ? <NewDot /> : harvest && <NewDot of="harvest" />}</button>
             <button className="ghost" onClick={onDaily}><Icon name="daily" />Daily yard{save.daily?.key === todayKey() && save.daily.won ? " ✓" : ""}</button>
             <button className="ghost" onClick={() => onOpen("puzzles")}><Icon name="puzzles" />Puzzles</button>
             <button className="ghost" onClick={() => onOpen("together")}><Icon name="pair" />Two players</button>
@@ -88,8 +91,8 @@ export function Page({ title, icon, back = "Back to the title", onBack, children
   );
 }
 
-/** Beside winter, until a night of it has been held by someone who has held the ten. */
-const NewDot = () => <span className="new-dot">New</span>;
+/** Beside winter, until a night of it has been held by someone who has held the ten, and then beside the harvest. */
+const NewDot = ({ of = "" }: { of?: string }) => <span className={`new-dot ${of}`}>New</span>;
 
 /** Three stars, as many of them lit as there are. */
 export const Stars = ({ n, label = `${n} of 3 stars` }: { n: number; label?: string }) => (
@@ -134,7 +137,7 @@ function Special({ look = "", icon, name, line, best, onPick }: { look?: string;
   );
 }
 
-/** One of the ten nights, or of winter's five, which have room for a line about them. */
+/** One of the ten nights, or of winter's five or the harvest's, which have room for a line about them. */
 function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(id: number): void }) {
   const n = save.stars[level.id] ?? 0;
   return (
@@ -142,7 +145,7 @@ function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(i
       <button className={`night at-${level.time}${n ? " held" : ""}`} onClick={() => onPick(level.id)} aria-label={`${nightLabel(level)}: ${level.name}. ${n ? `Held, ${n} of 3 stars` : "Not held yet"}`}>
         <span className="night-no">{level.id}<Marks save={save} level={level} /></span>
         <span className="night-name">{level.name}</span>
-        {isWinter(level.id) && <span className="night-line">{level.line}</span>}
+        {(isWinter(level.id) || isHarvest(level.id)) && <span className="night-line">{level.line}</span>}
         <span className="night-foot">
           <span>{DAY_WORD[level.time]}</span>
           {n ? <Stars n={n} /> : <span className="unheld">Not held yet</span>}
@@ -154,8 +157,12 @@ function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(i
 
 /** `from` is the yard just come away from, if there was one. */
 export function Nights({ save, from, onPick, onFarm, onBack }: { save: Save; from?: number; onPick(id: number): void; onFarm(): void; onBack(): void }) {
-  // Opens where the next night to hold is, or back where the player was. Whoever has just held the tenth is shown what comes after it.
-  const [tab, setTab] = useState<"ten" | "winter">(() => (from !== undefined && from !== LEVELS.length ? isWinter(from) || from === RUSH_ID : held(save) < ROAD.length && isWinter(reach(save))) ? "winter" : "ten");
+  // Opens where the next night to hold is, or back where the player was. Whoever has just held the last of ten, or of the winter, is shown what comes after it.
+  const [tab, setTab] = useState<"ten" | "winter" | "harvest">(() => {
+    const back = from !== undefined && from !== LEVELS.length && from !== WINTER[WINTER.length - 1].id;
+    const at = back ? from : held(save) < ROAD.length ? reach(save) : 0;
+    return isHarvest(at) ? "harvest" : isWinter(at) || at === RUSH_ID ? "winter" : "ten";
+  });
   const count = (of: (id: number) => unknown) => STARRED.filter((l) => of(l.id)).length;
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
   const today = todayKey();
@@ -170,11 +177,21 @@ export function Nights({ save, from, onPick, onFarm, onBack }: { save: Save; fro
         <div className="row chips nights-tabs">
           <button className={tab === "ten" ? "chip on" : "chip"} aria-pressed={tab === "ten"} onClick={() => setTab("ten")}><Icon name="nights" />Ten nights</button>
           <button className={tab === "winter" ? "chip on" : "chip"} aria-pressed={tab === "winter"} onClick={() => setTab("winter")}><Icon name="winter" />Winter{winterWaits(save) && <NewDot />}</button>
+          <button className={tab === "harvest" ? "chip on" : "chip"} aria-pressed={tab === "harvest"} onClick={() => setTab("harvest")}><Icon name="harvest" />Harvest{harvestWaits(save) && <NewDot of="harvest" />}</button>
         </div>
         <p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · {DIFFICULTIES.map((d) => <span key={d} className="tally-medal" aria-label={`${count((id) => medalsOf(save, id)[d])} held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])}</span>)} · <span title={`Handicaps: the best of every night, out of ${HANDICAP_MOST}`} aria-label={`${handicapTotal(save)} in handicaps`}>{HANDICAP_SIGN} {handicapTotal(save)}</span></p>
       </>
     ),
   } as const;
+  if (tab === "harvest") {
+    return (
+      <Page {...head}>
+        <ol className="nights harvest">
+          {HARVEST.map((level) => <NightCard key={level.id} save={save} level={level} onPick={onPick} />)}
+        </ol>
+      </Page>
+    );
+  }
   if (tab === "winter") {
     return (
       <Page {...head}>
@@ -210,6 +227,10 @@ export function Nights({ save, from, onPick, onFarm, onBack }: { save: Save; fro
         <Special
           look="draft" icon="flock" name={DRAFT_NAME} line="Two hens to start. Pick the rest as you go." onPick={() => onPick(DRAFT_ID)}
           best={save.draft.score > 0 && `Best: ${save.draft.score.toLocaleString()}, ${save.draft.yards} of ${DRAFT_YARDS} yards`}
+        />
+        <Special
+          look="way" icon="way" name={WINDING_NAME} line="Pick your way over a map of yards." onPick={() => onPick(WINDING_ID)}
+          best={save.way.score > 0 && `Best: ${save.way.steps === WAY_STEPS ? "all the way" : `${save.way.steps} of ${WAY_STEPS}`}, ${save.way.score.toLocaleString()}`}
         />
       </div>
     </Page>
@@ -292,6 +313,23 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onWear, onBack }: { sav
                 <div>
                   <h3>{seen ? def.name : "Not yet seen"}</h3>
                   <p className={seen ? "" : "fine"}>{seen ? def.blurb : "Something you have not had in the yard yet."}</p>
+                </div>
+              </li>
+            );
+          })}
+          <li className="marks-head">
+            <h3>Marked raiders</h3>
+            <p>From night 4 on, now and then one of them has a badge and something different about it. Next shows who. See it off for corn.</p>
+          </li>
+          {MARK_ORDER.map((k) => {
+            const def = MARKS[k];
+            const seen = save.marks.includes(k);
+            return (
+              <li key={k} className={seen ? "" : "unmet"}>
+                <Portrait raider={def.on[0]} mark={k} size={76} dim={!seen} />
+                <div>
+                  <h3>{seen ? def.name : "Not yet seen"}</h3>
+                  <p className={seen ? "" : "fine"}>{seen ? `${def.line} ${def.answer}` : "A mark nobody in your yard has had yet."}</p>
                 </div>
               </li>
             );

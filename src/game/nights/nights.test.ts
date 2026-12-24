@@ -172,7 +172,8 @@ describe("the nights off the main road, played by the stand-in player", () => {
       // A belt brings what it likes, and the cards are left on it. Anywhere else they are left out of the hand.
       const hand = c.kind === "without" && !level.belt ? pickLoadout(flock, level, c.birds) : cards;
       const out = Array.from({ length: 12 }, (_, i) => play(i + 1, (g) => {
-        botStep(g, hand, { leave: c.kind === "without" ? c.birds : [], cap: c.kind === "maxBirds" ? c.n - 2 : undefined });
+        // It goes on buying Peppers past its cap, and a bounty or two pays for a third.
+        botStep(g, hand, { leave: c.kind === "without" ? c.birds : [], cap: c.kind === "maxBirds" ? c.n - 3 : undefined });
       }));
       const met = out.filter((g) => challengeMet(g)).length;
       console.log(`${level.name} challenge (${c.kind}): met ${met}/12`);

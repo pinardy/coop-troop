@@ -7,7 +7,7 @@ import { STAND_YARDS, standPlan } from "../puzzles/stand";
 import { RUSH, rushPlan } from "./rush";
 import { twisted } from "./twists";
 
-// Ten nights, each a little worse than the last, five more in the snow, one that does not end, and one a day that is
+// Ten nights, each a little worse than the last, five more in the snow, five at harvest, one that does not end, and one a day that is
 // the same yard for everybody.
 
 /** Ticks in a second, and so many seconds in ticks. */
@@ -114,9 +114,44 @@ export const WINTER: readonly Level[] = [
     boss: "boreas", challenge: { kind: "maxBirds", n: 42 },
   },
 ];
+/** Five more, for whoever has held the winter: tall corn that hides whoever is in it, and fires in the dry. See harvest.ts. No new chicken joins. */
+export const HARVEST: readonly Level[] = [
+  {
+    id: 16, name: "As high as a fox", line: "Nobody has got round to cutting the corn. Now and then a bit of it rustles, and there is no wind.", time: "day",
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 25.5, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.45, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], coat: [0.15, 0.35], newt: [0.15, 0.3] },
+    terrain: { stalks: [[0, 5], [0, 6], [0, 7], [1, 4], [1, 5], [1, 6], [2, 6], [2, 7], [3, 4], [3, 5], [3, 6], [4, 5], [4, 6], [4, 7]] }, challenge: { kind: "early", n: 3 },
+  },
+  {
+    id: 17, name: "Somebody at the bins", line: "Corn on the cob, corn in the bins, and somebody out there with a mask on who likes both.", time: "dusk",
+    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 25, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], magpie: [0.2, 0.1], badger: [0.35, 0.2], mole: [0.25, 0.25], hedgehog: [0.18, 0.35], raccoon: [0.3, 0.1] }, meet: "raccoon",
+    terrain: { stalks: [[0, 5], [0, 6], [1, 7], [2, 5], [2, 6], [3, 7], [4, 5], [4, 6]], mud: [[1, 4], [3, 4]] }, challenge: { kind: "without", birds: ["tom"] },
+  },
+  {
+    id: 18, name: "Dry as a bone", line: "No rain for a month. Something in the stubble has begun to smoke.", time: "day",
+    startCorn: 250, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 36, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], coat: [0.18, 0.3], wolf: [0.06, 0.6] },
+    terrain: { stalks: [[0, 6], [1, 6], [1, 7], [3, 6], [3, 7], [4, 6]] }, fires: { every: 10, lasts: 8 }, challenge: { kind: "without", birds: ["puddles"] },
+  },
+  {
+    id: 19, name: "Smoke or fog", line: "One of them is only weather. It is hard to say which from the henhouse.", time: "dusk",
+    startCorn: 250, sky: 11, lull: 28, gap: 26, waves: 13, from: 1.5, to: 43, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6], raccoon: [0.25, 0.2] },
+    terrain: { fog: 7, mud: [[2, 5]], stalks: [[0, 5], [0, 6], [1, 6], [3, 6], [4, 5], [4, 6]] }, fires: { every: 12, lasts: 8 }, challenge: { kind: "maxBirds", n: 40 },
+  },
+  {
+    id: 20, name: "The last load home", line: "One field left to bring in, and something very big has been sleeping in it.", time: "night",
+    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 14, from: 2, to: 44, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], hedgehog: [0.12, 0.3], wolf: [0.06, 0.6], raccoon: [0.2, 0.15] }, meet: "tusker",
+    terrain: { stalks: [[0, 5], [0, 6], [1, 6], [1, 7], [2, 5], [2, 6], [3, 6], [3, 7], [4, 5], [4, 6]] }, fires: { every: 14, lasts: 8 },
+    boss: "tusker", challenge: { kind: "maxBirds", n: 46 },
+  },
+];
 /** Every night that goes by a number, in order. */
-export const ROAD: readonly Level[] = [...LEVELS, ...WINTER];
+export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST];
 export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
+export const isHarvest = (id: number) => HARVEST.some((l) => l.id === id);
 
 /** The night that does not end: raids grow until something gets through. */
 export const ENDLESS: Level = {
@@ -128,7 +163,7 @@ export const ENDLESS: Level = {
 };
 
 /** The wave each raider first joins the endless night in. */
-const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, reynard: 999, bruin: 999, boreas: 999, rats: 999, rat: 999 };
+const ENDLESS_FROM: Record<RaiderId, number> = { fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999, raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, rats: 999, rat: 999 };
 
 export const DAILY_ID = -1;
 /** The first day a daily yard may have a wheelbarrow in it, so that those before it are as they were. How many do, and where the rail goes. */
@@ -242,7 +277,7 @@ export const levelById = (id: number): Level =>
   id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH].find((l) => l.id === id)!;
 
 /** What a night is called in passing: its number, or its name if it has none. */
-export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
+export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
 
 /** One of the three kinds of yard that are puzzles and not nights. */
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;
@@ -336,9 +371,11 @@ export function makeWave(level: Level, i: number, box: { seed: number }): Wave {
 
 /** Which of the things worked out from a scratch flock's seed a yard's raids are: see draft.ts. */
 export const DRAFT_RAIDS = 1;
+/** And where those of the yards along a winding road begin: see winding.ts. */
+export const WAY_RAIDS = 2048;
 
-/** The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the clock. A last stand is the same every time, and so is each yard of a run with a scratch flock, so that leaving one before it starts is no way to a kinder raid. */
-export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level.daily) : level.stand ? level.id * 7919 : level.draft ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS) : seed);
+/** The seed a night is played from. The daily yard is the same for everyone, so its comes from the date and not from the clock. A last stand is the same every time, and so is each yard of a run with a scratch flock or along the winding road, so that leaving one before it starts is no way to a kinder raid. */
+export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level.daily) : level.stand ? level.id * 7919 : level.draft ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS) : level.way ? fork(level.way.seed, WAY_RAIDS + level.way.path.length * 4 + level.way.path[level.way.path.length - 1]) : seed);
 
 /** The whole night, worked out ahead. The endless night is worked out a wave at a time instead. */
 export function makePlan(level: Level, seed: number): Wave[] {

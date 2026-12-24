@@ -1,12 +1,16 @@
 import type { FlockId, Game, Level, Raider, RaiderId, Rank, Wave } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
-import { ENDLESS, ROAD, ROWS, SPECIALS, isPond, makeWave, nightLabel, sec } from "../nights/levels";
+import { ENDLESS, ROAD, ROWS, SPECIALS, isPond, nightLabel, sec } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
+import { endlessWave } from "../raiders/marks";
+import { haulEnds } from "../raiders/harvest";
 import { newBarrow } from "../nights/barrow";
 import { carrier } from "../nights/golden";
 import { READY, spawn } from "../core/yard";
 import { fork } from "../core/rng";
+import { newDog } from "../nights/dog";
 import { newKit } from "../nights/tools";
+import { newHarvest } from "../nights/harvest";
 import { act } from "../together/pair";
 
 // The sandbox: somewhere to try things out. There is all the corn anybody could want and every card is always
@@ -40,7 +44,7 @@ export function openSand(g: Game) {
 }
 
 /** Wave `n` of the night, from 1. However often it is sent it is the same raid, so that two flocks can be tried against it. */
-const waveOf = (g: Game, n: number): Wave => (g.level.endless ? makeWave(g.level, n - 1, { seed: fork(g.sand!.seed, n) }) : g.plan[n - 1]);
+const waveOf = (g: Game, n: number): Wave => (g.level.endless ? endlessWave(g.level, n - 1, { seed: fork(g.sand!.seed, n) }) : g.plan[n - 1]);
 
 /** Picks the wave that will come when one is next sent for. */
 export function pickWave(g: Game, n: number): boolean {
@@ -107,6 +111,8 @@ export function clearSand(g: Game, all: boolean): boolean {
   if (!s) return false;
   for (const { row, x, kind, flying } of g.raiders) g.events.push({ type: "raiderDown", row, x, kind, flying });
   Object.assign(s, { on: false, inside: nobody(), last: null, over: 0 });
+  // What any of them was making off with stays.
+  for (const r of g.raiders) haulEnds(g, r);
   g.raiders = [];
   g.queue = [];
   g.called = false;
@@ -118,6 +124,8 @@ export function clearSand(g: Game, all: boolean): boolean {
   if (g.level.storm) g.stormClock = sec(g.level.storm.every);
   g.clear = nobody();
   g.barrow = newBarrow(g.level);
+  if (g.dog) g.dog = newDog();
+  if (g.harvest) g.harvest = newHarvest(g.level, g.sand!.seed);
   return true;
 }
 

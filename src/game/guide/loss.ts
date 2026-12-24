@@ -33,6 +33,8 @@ const GOLDIES_BY = 4;
 const PLENTY = 300;
 /** The same in a last stand, where it is enough for one more that throws. */
 const UNSPENT = 100;
+/** This many chickens lost to fires is a good part of a yard. */
+const BURNT = 4;
 
 const named = (kind: RaiderId, a = "A") => (isBoss(kind) ? RAIDERS[kind].name : `${a} ${RAIDERS[kind].name.toLowerCase()}`);
 
@@ -128,6 +130,9 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   const goldies = tally.calls.goldie ?? 0;
   if (!g.belt && has("goldie") && g.wave >= GOLDIES_BY && goldies < FEW_GOLDIES) return `${some(goldies)} ${goldies === 1 ? "Goldie" : "Goldies"} all night. Five or six, early on, pay for everyone else.`;
+  const tall = g.harvest?.stalks.filter(([r]) => r === row).length ?? 0;
+  if (g.harvest && g.harvest.burnt >= BURNT) return `${some(g.harvest.burnt)} chickens were lost to fires. ${has("puddles") ? "Nothing burns on the squares round a Puddles, so stand her in the middle of the rest." : "Shoo whoever is on straw that smokes, and half her corn comes back."}`;
+  if (tall >= 2) return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ${has("dot") ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat." : "Set a chicken down on it to tread it flat."}`;
   if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
@@ -138,6 +143,11 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   if (who === "stoat" && g.level.cold) return has("dot") ? "Nobody can throw at a stoat she cannot see. Dot's lantern shows it up all down her lane." : "Nobody can throw at a stoat she cannot see. A chicken well out in front spots it for the rest of the lane.";
   if (who === "sledge") return `The first chicken in the way stops a sledge dead. ${has("tom") ? "Stand a Tom well out in front, where the rest can throw at it." : "Keep one well out in front, where the rest can throw at it."}`;
+  if (who === "tusker") {
+    if (has("tom")) return "Tusker backs off, paws the ground and charges. A Tom in his lane sends him reeling, and that is when to hit him.";
+    return has("clover") ? "Tusker paws the ground before he charges. With honey on his feet he trips, and that is when to hit him." : "Tusker paws the ground before he charges. A fence or mud in his lane sends him reeling, and that is when to hit him.";
+  }
+  if (who === "raccoon") return `A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. ${has("tom") ? "Stand him in front." : "Two throwers to a lane will get it in time."}`;
   if (who === "newt") return `A great newt mends as soon as it is let alone. ${has("pepper") ? "A Pepper gets it in one, and" : "Any"} two throwers in a lane keep it from it.`;
   if (g.raiders.some((r) => r.kind === "hedgehog" && r.hp > 0)) return `There was a hedgehog about, patching up the rest. ${has("ziggy") ? "Ziggy's quills go through to it." : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next."}`;
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;

@@ -1,9 +1,10 @@
 import type { Game, Level, RaiderId, FlockId, BoonId, ToolId, Who } from "../core/types";
 import { callEarly, collectNear, place, shoo } from "../core/engine";
-import { ENDLESS, ROAD, isWinter } from "../nights/levels";
+import { ENDLESS, ROAD, isHarvest, isWinter } from "../nights/levels";
 import { RUSH } from "../nights/rush";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
+import { sendDog } from "../nights/dog";
 import { takeBoon } from "../nights/boons";
 import { gild } from "../nights/golden";
 import { placeTool, turnFence } from "../nights/tools";
@@ -12,6 +13,7 @@ import { doPower } from "../birds/powers";
 import { crack, send } from "../puzzles/puzzles";
 import { clearSand, letIn, pickWave } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
+import { give } from "./team";
 import { raid, vsMay } from "./versus";
 
 // Everything a player can do to a yard, as plain data, and what it takes for two of them to do it to the same
@@ -33,7 +35,9 @@ export type Act =
   | { k: "crack"; id: number }
   | { k: "send"; raider: RaiderId; row: number; col: number }
   | { k: "wheel"; row: number }
+  | { k: "dog"; row: number }
   | { k: "boon"; id: BoonId }
+  | { k: "give"; n: number }
   | { k: "wave"; n: number }
   | { k: "clear"; all: boolean };
 
@@ -84,7 +88,9 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "crack": return crack(g, a.id);
       case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
+      case "dog": return sendDog(g, a.row);
       case "boon": return takeBoon(g, a.id);
+      case "give": return give(g, a.n);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);
       default: return false;
@@ -98,5 +104,7 @@ export const PAIR_CARDS = 4;
 /** What there is for two to hold together: every night on the road, the boss rush, and the night with no end. */
 export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
 
-/** A night for two: the same raiders, and more of them. In the winter, by when they know each other, more again. The rush has rounds of its own for two, and the endless night grows faster. */
-export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * (isWinter(level.id) ? 2.3 : 1.75) });
+/** A night for two: the same raiders, and more of them. In the winter and at harvest, by when they know each other, more again. The rush has rounds of its own for two, and the endless night grows faster. */
+export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level) });
+/** Tusker is handful enough without as many as that behind him. */
+const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) ? 2.3 : 1.75);

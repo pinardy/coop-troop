@@ -1,0 +1,67 @@
+/* Harvest's five on the Nights page: as tall as winter's, with a cut field, and sheaves standing in it. */
+.nights.harvest .night {
+  position: relative;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.3em;
+  min-height: 14em;
+  height: 100%;
+  padding: 0.7em 0.8em 0.6em;
+  overflow: hidden;
+  --sky: #9fcbe0;
+  --far: #dcc27c;
+  --field: #ecd595;
+  --row: rgba(150, 108, 40, 0.16);
+  background:
+    repeating-linear-gradient(100deg, transparent 0 0.75em, var(--row) 0.75em 0.9em) bottom / 100% 42% no-repeat,
+    radial-gradient(95% 72% at 32% 100%, var(--field) 99.4%, transparent 100%),
+    radial-gradient(80% 78% at 88% 100%, var(--far) 99.4%, transparent 100%),
+    linear-gradient(var(--sky) 60%, var(--field) 60%);
+}
+
+.nights.harvest .night.at-dusk {
+  --sky: #e08a5c;
+  --far: #cf9450;
+  --field: #e9bd73;
+}
+
+/* Dark enough for pale words, since the ones over the sky are. */
+.nights.harvest .night.at-night {
+  --sky: #2b2342;
+  --far: #54424a;
+  --field: #6d5446;
+}
+
+.nights.harvest .night-no {
+  grid-row: auto;
+  align-self: start;
+}
+
+.nights.harvest .night-name {
+  align-self: start;
+  margin-top: 1.5em;
+  font-size: 1.08em;
+}
+
+/* Pale enough to be seen on its own tab, which is straw while it is open. */
+.new-dot.harvest {
+  background: var(--cream);
+}
+
+/* Three tabs are one too many for the head of the page on a small phone, so there they are nearer together and the pictures go. */
+.nights-tabs {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 760px) {
+  .page header:has(.nights-tabs) {
+    gap: 0.45em;
+  }
+
+  .nights-tabs .icon {
+    display: none;
+  }
+
+  .nights-tabs .chip {
+    padding-inline: 0.75em;
+  }
+}

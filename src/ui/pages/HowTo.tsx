@@ -3,12 +3,16 @@ import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } 
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
+import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
+import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { drawTool } from "../../render/yard/tools";
+import { drawDog } from "../../render/yard/dog";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -253,6 +257,11 @@ const MORE: [string, string, Draw][] = [
     drawGoldCob(ctx, 28, 34, 22, 0);
     drawPopcorn(ctx, 68, 64, 19, 0.72, 0);
   }],
+  ["Marked raiders", "A badge means a twist, and corn on it. Tap the raider to ask.", (ctx) => {
+    raider(ctx, "fox", 6, 92, 0.84);
+    drawMark(ctx, "sneaky", 30, 20, 13);
+    drawMark(ctx, "quick", 74, 20, 13);
+  }],
   ["Ice and cold", "Raiders slide a square on ice. A cold snap slows any chicken not beside Ember.", (ctx) => {
     ctx.save();
     ctx.translate(4, 46);
@@ -262,11 +271,22 @@ const MORE: [string, string, Draw][] = [
     hen(ctx, "ember", 42, 88, 0.72);
     drawCold(ctx, 84, 18, true);
   }],
+  ["Tall corn and fire", "Raiders hide in tall corn. Set a chicken on it to tread it flat. Smoke means fire.", (ctx) => {
+    ctx.translate(0, 4);
+    ctx.scale(0.72, 0.9);
+    drawStand(ctx, 40, 68, 96);
+    drawBlaze(ctx, 104, 96);
+  }],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
   ["Tools", "Hold night 3, then take up to two kinds along. Tap a fence to turn it round.", (ctx) => {
     ctx.translate(50, 97);
     ctx.scale(1.08, 1.08);
     drawTool(ctx, "fence");
+  }],
+  ["Fern", "Tap her, then a lane. She barks raiders back a step.", (ctx) => {
+    ctx.translate(50, 96);
+    ctx.scale(1.3, 1.3);
+    drawDog(ctx, { how: "alert", t: 0 });
   }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
@@ -296,6 +316,11 @@ const MORE: [string, string, Draw][] = [
   ["Two players", "Side by side, scan each other's codes. Further apart, send links.", (ctx) => {
     hen(ctx, "rusty", 32, 92, 0.6);
     hen(ctx, "henrietta", 68, 95, 0.6);
+  }],
+  ["Joint moves", "With two: answer a power with a power inside six seconds. Tap their corn to give 25.", (ctx) => {
+    hen(ctx, "tom", 24, 94, 0.42);
+    hen(ctx, "henrietta", 77, 94, 0.52);
+    drawJoint(ctx, 50, 30, 27);
   }],
   ["Leaving", "The night waits on the title, until you start another.", (ctx) => {
     ctx.fillStyle = BARN;
@@ -348,11 +373,13 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Shoo", "Shoo, then her", "", <Key>S</Key>],
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
+  ["Send Fern", "Her, then a lane. Or drag", "", <Key>D</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
   ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],
   ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
+  ["Two players: give corn", "Tap theirs, or hold it", "", <Key>C</Key>],
 ];
 
 const TABS = ["Basics", "More", "Neighbours", "Controls"] as const;

@@ -25,9 +25,9 @@ export interface RaiderPose {
   /** A magpie with something in its beak, and one on its way out (drawn facing the other way). */
   loot?: boolean;
   away?: boolean;
-  /** Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. Boreas: 0 to 1 through putting his head back. */
+  /** Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. Boreas: 0 to 1 through putting his head back. Tusker: 0 to 1 through pawing the ground. A raccoon: anything at all while it tugs. */
   windup?: number;
-  /** Reynard: at full stretch, and which way he is looking while he crouches: up a lane, down one, or straight ahead. */
+  /** Reynard and Tusker: at full stretch. Reynard: which way he is looking while he crouches: up a lane, down one, or straight ahead. */
   dash?: boolean;
   look?: -1 | 0 | 1;
   /** Rats: seen off, so there is only what they had on. A newt: how much of it there is, 0 to 1. A hedgehog: a leaf held out. A sledge has those last two as well: nobody on it, and how much of it is left. */
@@ -36,6 +36,9 @@ export interface RaiderPose {
   leaf?: boolean;
   /** A stoat lost against the snow: only its eyes, its nose and the tip of its tail show. */
   hidden?: boolean;
+  /** A raccoon with its arms full, and Tusker reeling after a charge. */
+  laden?: boolean;
+  reel?: boolean;
 }
 
 /** Standing still, for a picture of one. */
@@ -58,9 +61,11 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   newt: { z: 2.2, nose: 25, top: 18 },
   stoat: { z: 2, nose: 22, top: 17 },
   sledge: { z: 2.15, nose: 29, top: 30 },
+  raccoon: { z: 2.25, nose: 20.5, top: 23 },
   reynard: { z: 3.05, nose: 28, top: 32 },
   bruin: { z: 4.1, nose: 23, top: 30 },
   boreas: { z: 3.95, nose: 28, top: 32 },
+  tusker: { z: 3.9, nose: 29, top: 29 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -1078,8 +1083,184 @@ function boreas(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.restore();
 }
 
+/** A raccoon: a grey coat, a ringed tail and a mask. It leans back to tug, and goes home with its arms full over its head. */
+function raccoon(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride) * 1;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const tug = p.windup ? 0.5 + Math.sin(p.tick * 0.6) * 0.5 : 0;
+  const [coat, dark, pale] = ["#837d7a", "#2f2a2c", "#d9d2c8"];
+  // The tail, fat, with rings all down it.
+  ctx.save();
+  ctx.translate(-10, -9);
+  ctx.rotate(0.42 + run * 0.06);
+  for (let i = 5; i >= 0; i--) oval(ctx, -2.6 - i * 3, 0, 3, 3.9 - Math.abs(i - 2.6) * 0.42, c(i % 2 ? dark : coat));
+  ctx.restore();
+  legs(ctx, p.laden ? [-8, -1] : [-8, 7], -5, 5, p.stride, c(dark), c("#1f1b1d"), 2.8);
+  ctx.save();
+  ctx.translate(-tug * 2.2, run * 0.2);
+  // On its hind legs when its arms are full.
+  if (p.laden) {
+    oval(ctx, -2, -11.6, 7.6, 9, c(coat), 0.16);
+    oval(ctx, 1.4, -9.8, 4.6, 6.6, c(pale), 0.16);
+  } else {
+    oval(ctx, -1.4, -10.2, 12, 7, c(coat));
+    oval(ctx, -4, -13.6, 7.6, 3.4, c("#96908c"));
+    oval(ctx, 1, -6.4, 8.6, 2.8, c(pale));
+  }
+  // Its hands, which are the point of it: up over its head, when there is something to hold up.
+  if (p.laden) {
+    ctx.strokeStyle = c(dark);
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    for (const [x, tx] of [[-5, -8], [3, 6.4]]) {
+      ctx.beginPath();
+      ctx.moveTo(x, -14);
+      ctx.quadraticCurveTo(tx * 1.4, -19, tx, -25.6);
+      ctx.stroke();
+      oval(ctx, tx, -26, 1.9, 1.5, c(dark));
+    }
+  }
+  ctx.save();
+  ctx.translate(lunge * 3 + (p.laden ? -3.6 : 0), lunge * 1.2 - (p.laden ? 4.6 : 0));
+  for (const [x, y] of [[7.6, -19.2], [14, -19.8]]) {
+    oval(ctx, x, y, 2.7, 3, c(dark));
+    oval(ctx, x + 0.2, y + 0.5, 1.5, 1.8, c(pale));
+  }
+  oval(ctx, 11, -13.8, 7.6, 6.2, c(coat));
+  // Pale brows and cheeks, and across them the mask, down to a point behind the jaw.
+  oval(ctx, 12.4, -14.2, 6, 4.8, c("#f4efe6"));
+  ctx.fillStyle = c(dark);
+  ctx.beginPath();
+  ctx.moveTo(18.2, -13.6);
+  ctx.quadraticCurveTo(14, -17.4, 8.6, -15.8);
+  ctx.quadraticCurveTo(5.6, -13.6, 5.2, -9.6);
+  ctx.quadraticCurveTo(10.6, -9.2, 13.2, -11.6);
+  ctx.quadraticCurveTo(15.6, -12.4, 18, -12.2);
+  ctx.closePath();
+  ctx.fill();
+  oval(ctx, 16.4, -11, 3.6, 2.4, c("#f4efe6"));
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 14, -9.4, 19, -9.6, 15, -7.4 + lunge);
+  oval(ctx, 19.2, -12, 1.5, 1.3, INK);
+  oval(ctx, 12.8, -13.8, 1.5, 1.6, c(CREAM));
+  oval(ctx, 13.3, -13.7, 0.8, 1, INK);
+  ctx.restore();
+  if (p.windup) {
+    // And out in front with a hold of something.
+    ctx.strokeStyle = c(dark);
+    ctx.lineWidth = 2.6;
+    for (const dy of [0, 4]) {
+      ctx.beginPath();
+      ctx.moveTo(7, -7.4 + dy * 0.4);
+      ctx.lineTo(19 + tug * 2.2, -8.4 + dy);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** Tusker, the wild boar: all shoulder, with a ridge of bristles down it and his head carried low. He paws the ground with his head down, goes flat out, and sits with his eyes crossed after. */
+function tusker(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride) * 0.9;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const paw = p.windup ?? 0;
+  const down = p.dash ? 1 : Math.min(1, paw * 3);
+  const sway = p.reel ? Math.sin(p.tick * 0.13) : 0;
+  const [hide, deep, brow, bone] = ["#6b5448", "#43332c", "#836a5b", "#f7efdc"];
+  // The hind pair, and the front pair, one of which scrapes while he works himself up.
+  legs(ctx, p.dash ? [-14, 11] : [-10, 8], -7, p.dash ? 8.6 : 7, paw > 0 || p.reel ? 0.9 : p.stride, c(deep), c("#2c211c"), 4);
+  if (paw > 0) {
+    const scrape = (p.tick % 26) / 26;
+    ctx.strokeStyle = c(deep);
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(10, -8);
+    ctx.lineTo(16 - scrape * 12, -1 - Math.sin(scrape * Math.PI) * 1.6);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = c(deep);
+  ctx.lineWidth = 1.7;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-15.4, -16);
+  ctx.quadraticCurveTo(-20, p.dash ? -20 : -14, -20.6, (p.dash ? -21 : -9) - run);
+  ctx.stroke();
+  oval(ctx, -20.8, (p.dash ? -21.6 : -8) - run, 1.8, 2.4, c(deep));
+  ctx.save();
+  ctx.translate(sway * 1.2, run * 0.2 + down * 1.2);
+  oval(ctx, -7, -13.6, 10.4, 7.6, c(hide));
+  oval(ctx, 3.4, -16, 12, 10, c(hide));
+  oval(ctx, -3, -8.6, 12.4, 3.4, c(deep));
+  // Bristles from between his ears to his rump. They stand up when he means it.
+  ctx.fillStyle = c(deep);
+  ctx.beginPath();
+  ctx.moveTo(12, -21);
+  for (let i = 0; i <= 9; i++) {
+    const x = 12 - i * 2.9;
+    const top = -26.4 + (i > 3 ? (i - 3) * 1.15 : 0);
+    ctx.lineTo(x - 1.6, top - 2.4 - down * 1.8 + (i % 2) * 0.8);
+    ctx.lineTo(x - 2.4, top + 2.2);
+  }
+  ctx.quadraticCurveTo(-2, -20, 12, -21);
+  ctx.closePath();
+  ctx.fill();
+  oval(ctx, 1, -18.6, 8.4, 3.6, c(brow), -0.12);
+  ctx.save();
+  ctx.translate(10 + lunge * 3.4, -17);
+  ctx.rotate(0.12 + down * 0.3 + lunge * 0.12 + sway * 0.12);
+  tri(ctx, c(deep), -2.4, -5, -4.6 - down * 2, -13.4 + down * 4, 2.4, -6.4);
+  // A long wedge of a head, with a flat snout on the end of it.
+  ctx.fillStyle = c(hide);
+  ctx.beginPath();
+  ctx.moveTo(-3, -7.6);
+  ctx.quadraticCurveTo(7, -8.4, 16.6, -1.6);
+  ctx.lineTo(16.6, 4.4);
+  ctx.quadraticCurveTo(6, 9.4, -3.6, 7);
+  ctx.closePath();
+  ctx.fill();
+  oval(ctx, 4, 4.8, 7, 2.8, c(deep), -0.06);
+  tri(ctx, c(brow), 0.6, -6, -0.6 - down * 2.4, -14.6 + down * 4, 5, -6);
+  if (lunge > 0.25) tri(ctx, c(BARN_DEEP), 7, 4.4, 15.4, 3.6, 8, 7.6 + lunge * 2);
+  oval(ctx, 16.8, 1.2, 2.6, 4, c("#c28b80"));
+  for (const dy of [-0.6, 2]) oval(ctx, 17.8, dy, 0.8, 0.8, c(BARN_DEEP));
+  // Both tusks, up over his lip.
+  for (const [x, s] of [[13.4, 0.8], [9.8, 1]]) {
+    ctx.fillStyle = c(bone);
+    ctx.beginPath();
+    ctx.moveTo(x - 1.8 * s, 4.8);
+    ctx.quadraticCurveTo(x + 5 * s, 4.4, x + 4.4 * s, -4.4 * s);
+    ctx.quadraticCurveTo(x + 1.6 * s, 0.6, x - 2 * s, 1.6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  if (p.reel) {
+    // Seeing stars.
+    ctx.strokeStyle = c(bone);
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      ctx.moveTo(3.4, -2.8 - 2 * s);
+      ctx.lineTo(7.4, -2.8 + 2 * s);
+    }
+    ctx.stroke();
+  } else {
+    oval(ctx, 5.4, -2.8, 1.7, 1.6, c(down > 0.5 ? "#ee6a3b" : STRAW));
+    oval(ctx, 5.9, -2.7, 0.8, 1.1, INK);
+    ctx.strokeStyle = c(deep);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(2.2, -6);
+    ctx.lineTo(8.2, -4);
+    ctx.stroke();
+  }
+  // His breath, while he gets it back or works himself up.
+  if (paw > 0 && p.tick % 30 < 14) oval(ctx, 22 + (p.tick % 30) * 0.4, 2, 2.4, 1.5, "rgba(255,246,227,0.55)");
+  ctx.restore();
+  ctx.restore();
+}
+
 const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => string) => void> = {
-  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas,
+  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas, raccoon, tusker,
 };
 
 /**

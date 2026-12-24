@@ -1,5 +1,6 @@
-import type { Bird, Game, Raider, Spawn } from "../core/types";
+import type { Bird, Game, Level, Raider, Spawn } from "../core/types";
 import { COLS, HZ, ROWS, sec } from "./levels";
+import { HEADS_UP, headsUp } from "./harvest";
 import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS } from "../core/sight";
 import { isBoss } from "../raiders/bosses";
@@ -41,19 +42,22 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   dolly: "Nothing hurts her for six seconds. Every raider on foot ahead comes over, and trips.",
 };
 
+/** Which of the raiders of wave `n` (from 1) has a golden cob on it, or -1. */
+export function goldAt(level: Level, n: number, spawns: readonly Spawn[]): number {
+  if (n % EVERY !== 0 || level.id === 1 || level.stand) return -1;
+  // From the middle of the wave: neither the first in, before anything is ready, nor a magpie or a raccoon, who would only take it away again.
+  const from = Math.floor(spawns.length / 2);
+  for (let i = 0; i < spawns.length; i++) {
+    const at = (from + i) % spawns.length;
+    if (spawns[at].kind !== "magpie" && spawns[at].kind !== "raccoon" && !isBoss(spawns[at].kind)) return at;
+  }
+  return -1;
+}
+
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
 export function carrier(g: Game, spawns: readonly Spawn[]): Spawn[] {
-  const out = [...spawns];
-  if (g.wave % EVERY !== 0 || g.level.id === 1 || g.level.stand) return out;
-  // From the middle of the wave: neither the first in, before anything is ready, nor a magpie, who would only take it away again.
-  const from = Math.floor(out.length / 2);
-  for (let i = 0; i < out.length; i++) {
-    const at = (from + i) % out.length;
-    if (out[at].kind === "magpie" || isBoss(out[at].kind)) continue;
-    out[at] = { ...out[at], gold: true };
-    break;
-  }
-  return out;
+  const at = goldAt(g.level, g.wave, spawns);
+  return spawns.map((s, i) => (i === at ? { ...s, gold: true } : s));
 }
 
 /** The cob falls where whoever had it was seen off. */
@@ -129,6 +133,7 @@ export function gild(g: Game, row: number, col: number): boolean {
       for (const r of about) wake(g, r, 2.4, 3);
       for (const r of g.raiders) if (r.kind === "magpie") r.fleeing = true;
       g.clear = g.clear.map(() => CLEAR_TICKS * 2);
+      headsUp(g, lanes, HEADS_UP * 2);
       g.events.push({ type: "crow", row, col });
       break;
     case "dot":
@@ -138,6 +143,7 @@ export function gild(g: Game, row: number, col: number): boolean {
       }
       for (const r of g.raiders) if (r.kind === "magpie") r.fleeing = true;
       g.clear = g.clear.map(() => CLEAR_TICKS * 4);
+      headsUp(g, lanes, HEADS_UP * 4);
       g.events.push({ type: "clear", rows: lanes });
       break;
     case "ember":

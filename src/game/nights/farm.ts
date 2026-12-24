@@ -42,7 +42,7 @@ const at = (level: Level, id: PerkId) => level.farm?.[id] ?? 0;
 
 /** Whether the farm counts for anything in a night: only one played alone, as it was made or on Easy. A medal for Hard, points for handicaps and a score all mean what they always have. */
 export const takesFarm = (l: Level) =>
-  !l.hard && !l.handicaps && !l.pair && !l.versus && !l.own && !l.daily && !l.leg && !l.draft && !l.sandbox && !l.eggs && !l.den && !l.stand && !l.rush;
+  !l.hard && !l.handicaps && !l.pair && !l.versus && !l.own && !l.daily && !l.leg && !l.draft && !l.way && !l.sandbox && !l.eggs && !l.den && !l.stand && !l.rush;
 
 /** The same night with what has been built. With nothing built, or on a night it does not count for, it is the night as it was. */
 export function farmed(level: Level, farm: Farm | undefined): Level {

@@ -1,10 +1,13 @@
-import type { Bale, Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, ShotKind, Tool } from "./types";
+import type { Bale, Bird, Corn, FlockId, Game, MarkId, Raider, RaiderId, Shot, ShotKind, Tool } from "./types";
 import { BRUIN, REYNARD } from "../raiders/bosses";
 import { COLS, ROWS, isWater, sec, toughness } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { NEWT } from "../raiders/tricks";
+import { comeMarked, isStubborn, softened } from "../raiders/marks";
+import { isBurning, tread } from "../nights/harvest";
 import { BOREAS, SLEDGE, STOAT, hush } from "../raiders/winter";
+import { TUSKER, charging, startle } from "../raiders/harvest";
 import { next } from "./rng";
 import { cobValue, hpOf } from "./stats";
 
@@ -43,14 +46,15 @@ export const isMud = (g: Game, row: number, col: number) => g.mud.some(([r, c]) 
 export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
 export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
 
-/** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, on the rail and not in a barrow that is standing still, or someone is there already. */
-export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "taken" {
+/** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, in a fire, on the rail and not in a barrow that is standing still, or someone is there already. */
+export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" {
   const { barrow } = g;
   if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
   if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
   if (birdAt(g, row, col) || toolAt(g, row, col)) return "taken";
+  if (g.harvest && kind !== "ember" && isBurning(g, row, col)) return "fire";
   if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";
   return "";
 }
@@ -69,6 +73,8 @@ export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 
     balm: 0, pull: 0, tin: 0,
   };
   g.birds.push(b);
+  // She treads down whatever tall corn was there.
+  if (g.harvest) tread(g, row, col);
   g.tally.placed++;
   cameOut(g, kind);
   spentOn(g, kind, paid);
@@ -105,7 +111,7 @@ export function dropCorn(g: Game, x: number, y: number, restY: number, vx: numbe
 
 /** Ticks before a raider first does whatever it is that `shift` is counting to. */
 const firstShift = (kind: RaiderId) =>
-  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas"].includes(kind) ? 0 : BRUIN.shiftEvery);
+  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker"].includes(kind) ? 0 : BRUIN.shiftEvery);
 
 /** A raider as it comes out of the hedge. */
 export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Raider {
@@ -115,11 +121,11 @@ export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Rai
     slow: 0, thick: 0, knock: 0, gold: false, biteCd: sec(def.biteEvery), eating: false,
     flying: kind === "hawk" || kind === "magpie", landAt: null, hurt: 0, push: 0, daze: 0, heard: 0, stride: next(g) * 6,
     under: kind === "mole", fleeing: false, loot: 0, fled: false,
-    roar: sec(kind === "boreas" ? BOREAS.first : BRUIN.roarEvery * 0.6), shift: firstShift(kind), windup: 0,
+    roar: sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : BRUIN.roarEvery * 0.6), shift: firstShift(kind), windup: 0,
   };
 }
 
-export function spawn(g: Game, kind: RaiderId, row: number, gold = false) {
+export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
   const r = makeRaider(g, kind, row, ENTRY + next(g) * 0.5);
   if (g.level.endless) {
     const tough = toughness(g.wave);
@@ -127,12 +133,16 @@ export function spawn(g: Game, kind: RaiderId, row: number, gold = false) {
     r.armor = Math.round(r.armor * tough);
   }
   r.gold = gold;
+  if (mark) comeMarked(g, r, mark);
   g.raiders.push(r);
 }
 
 /** Hurts a raider. Buckets take it first, unless it goes straight through. `by` is the bird whose doing it is, if it is anyone's. Returns whether the bucket took it. */
 export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer): boolean {
   r.hurt = 8;
+  dmg = softened(g, r, dmg, through);
+  // Everything does more to Tusker while he reels.
+  if (r.kind === "tusker" && r.shift > 0) dmg *= TUSKER.soft;
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
   if (r.kind === "stoat") r.shift = sec(STOAT.seen);
@@ -164,9 +174,12 @@ export function surface(g: Game, r: Raider) {
 
 /** Out of the ground and out of the air, `push` squares back down the lane, and left blinking for `daze` seconds. `give` is how much of that gets through to it. */
 export function wake(g: Game, r: Raider, push: number, daze: number, give = RAIDERS[r.kind].give) {
+  if (isStubborn(r)) return;
+  if (charging(r)) return;
   r.push = Math.max(r.push, push * give);
   r.daze = Math.max(r.daze, sec(daze * give));
   if (r.under) surface(g, r);
   if (r.flying) land(g, r);
   hush(g, r);
+  startle(g, r);
 }

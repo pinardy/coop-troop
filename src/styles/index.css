@@ -421,6 +421,14 @@ button:disabled {
   font-weight: 400;
 }
 
+/* The words over the marks, across the whole of the page. */
+.almanac .marks-head {
+  display: block;
+  grid-column: 1 / -1;
+  padding: 0.5em 0 0;
+  background: none;
+}
+
 .almanac .unmet h3 {
   opacity: 0.7;
   font-weight: 500;

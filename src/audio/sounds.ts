@@ -235,6 +235,19 @@ const SFX = {
     for (let i = 0; i < 5; i++) tone(c, { wave: "sawtooth", from: 96 + i * 9, to: 80 + i * 9, at: i * 0.07, dur: 0.08, gain: 0.09 });
     noise(c, { dur: 0.5, gain: 0.09, filter: 300, sweepTo: 1100, type: "bandpass" });
   },
+  // Two breaths out through a big nose, and a hoof on hard ground.
+  snort: (c) => {
+    for (const at of [0, 0.34]) {
+      noise(c, { at, dur: 0.24, gain: 0.2, filter: 700, sweepTo: 240, type: "bandpass" });
+      tone(c, { wave: "sawtooth", from: 92, to: 58, at, dur: 0.2, gain: 0.08 });
+    }
+    for (const at of [0.2, 0.6, 0.95]) noise(c, { at, dur: 0.12, gain: 0.16, filter: 420, sweepTo: 180 });
+  },
+  // Four feet, all of them heavy, and getting nearer.
+  gallop: (c) => {
+    for (let i = 0; i < 8; i++) tone(c, { from: 96, to: 44, at: i * 0.075 + (i % 2) * 0.02, dur: 0.07, gain: 0.16 + i * 0.022 });
+    noise(c, { dur: 0.6, gain: 0.14, filter: 260, sweepTo: 900, type: "bandpass" });
+  },
   // Runners getting up speed, and the bells on them.
   runners: (c) => {
     noise(c, { dur: 0.45, gain: 0.09, filter: 900, sweepTo: 3200, type: "bandpass" });
@@ -281,6 +294,29 @@ const SFX = {
     tone(c, { wave: "triangle", from: 880, to: 990, dur: 0.1, gain: 0.13 });
     tone(c, { wave: "triangle", from: 1320, to: 1480, at: 0.11, dur: 0.17, gain: 0.13 });
   },
+  // Corn put into somebody's hand: two soft knocks, and thank you.
+  gift: (c) => {
+    [0, 0.07].forEach((at) => noise(c, { at, dur: 0.05, gain: 0.14, filter: 900, type: "bandpass" }));
+    tone(c, { wave: "triangle", from: 784, to: 880, at: 0.1, dur: 0.1, gain: 0.09 });
+    tone(c, { wave: "triangle", from: 1047, to: 1175, at: 0.2, dur: 0.18, gain: 0.09 });
+  },
+  // A friend asking for the other half: a question, going up, and then once more.
+  call: (c) => {
+    [0, 0.24].forEach((at) => {
+      tone(c, { wave: "square", from: 659, to: 698, at, dur: 0.08, gain: 0.055 });
+      tone(c, { wave: "square", from: 880, to: 1047, at: at + 0.09, dur: 0.12, gain: 0.055 });
+    });
+  },
+  // And the two of them at once: the run up a power has, twice over in thirds, and both of them shouting.
+  joint: (c) => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => {
+      for (const third of [1, 1.26]) tone(c, { wave: "square", from: f * third, at: i * 0.055, dur: i === 4 ? 0.4 : 0.08, gain: 0.04 });
+    });
+    bok(c, 0.04, 980, 0.1);
+    bok(c, 0.12, 1240, 0.1);
+    noise(c, { dur: 0.5, gain: 0.12, filter: 400, sweepTo: 4600, type: "bandpass" });
+    tone(c, { from: 130, to: 65, at: 0.26, dur: 0.34, gain: 0.25 });
+  },
   // A rattle in a hot pan: popcorn, come down in the yard.
   kernels: (c) => {
     [0, 0.07, 0.12, 0.2].forEach((at, i) => {
@@ -310,6 +346,39 @@ const SFX = {
   singe: (c) => {
     noise(c, { dur: 0.16, gain: 0.07, filter: 4200, type: "highpass" });
     noise(c, { at: 0.03, dur: 0.05, gain: 0.1, filter: 1600, type: "bandpass" });
+  },
+  // Fern: two barks, deeper than a fox's, and the whistle that sends her.
+  bark: (c) => {
+    for (const [at, f] of [[0, 430], [0.2, 480]]) {
+      tone(c, { wave: "sawtooth", from: f, to: f * 0.45, at, dur: 0.11, gain: 0.11 });
+      tone(c, { from: f * 0.5, to: f * 0.28, at, dur: 0.12, gain: 0.16 });
+      noise(c, { at, dur: 0.09, gain: 0.2, filter: 1100, type: "bandpass" });
+    }
+  },
+  whistle: (c) => {
+    tone(c, { from: 1500, to: 2300, dur: 0.13, gain: 0.07 });
+    tone(c, { from: 2300, to: 1700, at: 0.14, dur: 0.16, gain: 0.07 });
+  },
+  // Somebody pushing through tall corn: dry leaves, twice.
+  rustle: (c) => {
+    noise(c, { dur: 0.13, gain: 0.05, filter: 3400, sweepTo: 5600, type: "bandpass" });
+    noise(c, { at: 0.12, dur: 0.16, gain: 0.04, filter: 4600, sweepTo: 2800, type: "bandpass" });
+  },
+  // And a square of it going down.
+  swish: (c) => noise(c, { dur: 0.22, gain: 0.09, filter: 5200, sweepTo: 1200, type: "bandpass" }),
+  // Something has begun to smoke: a low breath, and three ticks to turn an ear that way.
+  smoke: (c) => {
+    noise(c, { dur: 0.5, gain: 0.07, filter: 500, sweepTo: 1100, type: "bandpass" });
+    for (const at of [0.08, 0.24, 0.4]) noise(c, { at, dur: 0.04, gain: 0.12, filter: 2400, type: "bandpass" });
+  },
+  // It has caught.
+  catch: (c) => {
+    noise(c, { dur: 0.42, gain: 0.15, filter: 420, sweepTo: 1900, type: "bandpass" });
+    for (const at of [0.16, 0.25, 0.37]) noise(c, { at, dur: 0.04, gain: 0.12, filter: 3000, type: "bandpass" });
+  },
+  hiss: (c) => noise(c, { dur: 0.55, gain: 0.1, filter: 6200, sweepTo: 2600, type: "highpass" }),
+  scorch: (c) => {
+    for (const at of [0, 0.07]) noise(c, { at, dur: 0.05, gain: 0.06, filter: 2800, type: "bandpass" });
   },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {

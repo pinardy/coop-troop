@@ -1,10 +1,12 @@
 import type { Game, Kit, Level, Raider, Tool, ToolId } from "../core/types";
 import { isIce } from "./cold";
+import { tread } from "./harvest";
 import { COLS, HZ, ROWS, sec } from "./levels";
 import { THROWS, groundFor, isMud, land, birdAt, toolAt } from "../core/yard";
 import { RAIDERS } from "../raiders/raiders";
 import { hasDifficulty } from "./difficulty";
 import { isBoss } from "../raiders/bosses";
+import { isStubborn } from "../raiders/marks";
 import { spoil } from "../core/undo";
 
 // Tools: things to stand in the yard that are not chickens. A fence turns raiders into the lane beside, a sprinkler
@@ -26,7 +28,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   fence: {
     id: "fence", name: "Fence", cost: 50, hp: 200, role: "Turns raiders",
     tip: "Raiders on foot turn into the lane its board points to.",
-    lines: ["Turns raiders on foot the way its board points.", "Tap it to turn it round. A boss walks through it."],
+    lines: ["Turns raiders on foot the way its board points.", "Tap it to turn it round. A boss goes through it."],
   },
   sprinkler: {
     id: "sprinkler", name: "Sprinkler", cost: 50, hp: 120, role: "Makes mud",
@@ -78,7 +80,7 @@ export function toolsLeft(g: Game, kind: ToolId): number {
 }
 
 /** Why a tool cannot go on a square, or "" when it can. The ground is as it is for a chicken, but that nothing goes on the rail or the water. */
-export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" | "over" | "off" | "mud" | "water" | "rail" | "taken" | "spent" | "corn" {
+export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" | "over" | "off" | "mud" | "water" | "rail" | "fire" | "taken" | "spent" | "corn" {
   if (g.status !== "playing" || !g.kit) return "over";
   if (!Number.isInteger(row) || !Number.isInteger(col)) return "off";
   if (g.barrow?.col === col) return "rail";
@@ -100,11 +102,12 @@ export function placeTool(g: Game, kind: ToolId, row: number, col: number): bool
   if (whyNotTool(g, kind, row, col)) return false;
   const paid = toolPrice(g, kind);
   const { hp } = TOOLS[kind];
+  const corn = tread(g, row, col);
   const t: Tool = { id: g.nextId++, kind, row, col, hp, maxHp: hp, hurt: 0, age: 0, act: 999, paid, way: wayFrom(g, row), ...(g.mate && { by: g.who }) };
   g.corn -= paid;
   g.kit!.out.push(t);
   g.kit!.used[kind]++;
-  g.put[g.who] = { id: t.id, tick: g.tick };
+  g.put[g.who] = { id: t.id, tick: g.tick, ...(corn && { corn }) };
   g.events.push({ type: "tool", row, col, kind });
   return true;
 }
@@ -164,7 +167,7 @@ export function atTool(g: Game, r: Raider, stuck: number): boolean {
   const t = g.kit!.out.find((o) => noseAt(r, o));
   if (!t) return false;
   spoil(g, t.id);
-  if (t.kind === "fence" && !r.turned) {
+  if (t.kind === "fence" && !r.turned && !isStubborn(r)) {
     r.turned = true;
     r.row += t.way;
     t.hp -= t.maxHp / FENCE_TURNS;

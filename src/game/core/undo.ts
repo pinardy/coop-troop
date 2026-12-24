@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, Put } from "./types";
 import { HZ } from "../nights/levels";
 import { forget } from "./doings";
+import { isStalk } from "../nights/harvest";
 import { undoTool } from "../nights/tools";
 import { settle } from "./yard";
 
@@ -12,10 +13,11 @@ export const UNDO_TICKS = 3 * HZ;
 
 /** Stands a bird the player has picked on her square, and remembers her in case she is taken back. */
 export function putDown(g: Game, kind: FlockId, row: number, col: number, paid: number, card?: Put["card"]) {
+  const corn = isStalk(g, row, col);
   const { id } = settle(g, kind, row, col, paid);
   g.tally.calls[kind] = (g.tally.calls[kind] ?? 0) + 1;
   // Pepper is off before anyone could change their mind.
-  g.put[g.who] = kind === "pepper" ? null : { id, tick: g.tick, ...(card && { card }) };
+  g.put[g.who] = kind === "pepper" ? null : { id, tick: g.tick, ...(card && { card }), ...(corn && { corn }) };
 }
 
 /** Too late for this bird: she has been bitten, promoted or given a golden cob, or has done the one big thing she does. */
@@ -34,9 +36,12 @@ export function undoLeft(g: Game): number {
 /** Takes back the last bird this player put down, as if she had never been there. */
 export function undo(g: Game): boolean {
   if (!undoLeft(g)) return false;
-  const { id, card } = g.put[g.who]!;
+  const { id, card, corn } = g.put[g.who]!;
   const b = g.birds.find((o) => o.id === id) as Bird;
   g.put[g.who] = null;
+  // The corn she trod down stands up again, or an acre of it could be had flat for nothing.
+  const on = corn && [...g.birds, ...(g.kit?.out ?? [])].find((o) => o.id === id);
+  if (on) g.harvest?.stalks.push([on.row, on.col]);
   // It may have been a tool.
   if (!b) return undoTool(g, id);
   g.birds.splice(g.birds.indexOf(b), 1);

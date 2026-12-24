@@ -7,8 +7,10 @@ import { THROWS, birdAt, dropCorn, loose, wake } from "../core/yard";
 import { inBarrow, rolling } from "../nights/barrow";
 import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../nights/levels";
 import { isStill } from "../puzzles/stand";
+import { usedPower } from "../together/team";
 import { RAIDERS } from "../raiders/raiders";
 import { isHidden } from "../raiders/winter";
+import { headsUp, lostInCorn } from "../nights/harvest";
 import { SPARKS, burn } from "./ember";
 import { RALLY_TICKS } from "./grow";
 import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
@@ -86,10 +88,10 @@ function marks(g: Game, b: Bird): Raider[] {
     case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < ON_GRASS);
     case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < ON_GRASS);
     // Out of the fog, or he would be throwing at nothing he could see.
-    case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
+    case "duke": return inLanes(g, LANES).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
     case "dolly": return charmed(g, b);
     case "flo": return [];
-    default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r));
+    default: return inLanes(g, b.kind === "pip" ? about(b) : [b.row]).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
   }
 }
 
@@ -179,11 +181,13 @@ export function doPower(g: Game, row: number, col: number): boolean {
       break;
     // Henrietta, Pip and Maggie throw theirs one at a time: see powerStep.
   }
+  usedPower(g, b);
   return true;
 }
 
-/** Takes the fog off some lanes for as long as a crow does. */
+/** Takes the fog off some lanes for as long as a crow does, and shows who is in the tall corn. */
 function lift(g: Game, rows: readonly number[]) {
+  headsUp(g, rows);
   if (fogFrom(g.level) >= NOWHERE) return;
   for (const r of rows) g.clear[r] = Math.max(g.clear[r], CLEAR_TICKS);
   g.events.push({ type: "clear", rows: [...rows] });

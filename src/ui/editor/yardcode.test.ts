@@ -42,8 +42,8 @@ function sound(s: Sketch) {
 describe("a yard somebody made", () => {
   it("knows every bird that yards are dealt and every raider there is", () => {
     expect([...BIRD_BITS].sort()).toEqual([...DEALT].sort());
-    // The raiders of the winter nights are not for the editor, and nor is their boss.
-    expect([...CROWD, ...BOSSES].sort()).toEqual(RAIDER_ORDER.filter((k) => !["stoat", "sledge", "boreas"].includes(k)).sort());
+    // The raiders of the winter and the harvest nights are not for the editor, and nor are their bosses.
+    expect([...CROWD, ...BOSSES].sort()).toEqual(RAIDER_ORDER.filter((k) => !["stoat", "sledge", "boreas", "raccoon", "tusker"].includes(k)).sort());
     expect(BOSSES).toEqual(["reynard", "bruin"]);
   });
 

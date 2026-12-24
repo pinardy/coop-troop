@@ -1,4 +1,4 @@
-import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
 import { STARRED, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
@@ -37,7 +37,7 @@ export interface GoalRow {
 
 /** Something with no end to it, to do better at. */
 export interface Run {
-  id: "basket" | "den" | "endless" | "daily" | "long" | "draft" | "rush";
+  id: "basket" | "den" | "endless" | "daily" | "long" | "draft" | "rush" | "way";
   name: string;
   /** How it stands. */
   line: string;
@@ -95,7 +95,7 @@ export function runs(save: Save, today: string): Run[] {
   const beat = (name: string, n: number, one: string) => (n ? `${name}: beat ${many(n, one)}` : `Try ${name}`);
   const streak = streakOn(save, today);
   const won = save.daily?.key === today && save.daily.won;
-  const { draft, rush } = save;
+  const { draft, rush, way } = save;
   return [
     { id: "daily", name: "Daily yard", line: `${won ? "Held today" : "Not held today"}${streak ? `, ${many(streak, "day")} running` : ""}`, next: won ? "Beat today's score in the daily yard" : "Hold today's daily yard", shut: "", start: { level: DAILY_ID } },
     { id: "endless", name: ENDLESS.name, line: best(save.endless, "wave"), next: beat(ENDLESS.name, save.endless, "wave"), shut: "", start: { level: 0 } },
@@ -112,11 +112,16 @@ export function runs(save: Save, today: string): Run[] {
       line: rush.time ? `Best ${clockWords(rush.time, true)}` : rush.rounds ? `Best ${rush.rounds} of ${ROUNDS.length}` : "Not tried yet",
       next: rush.time ? `${RUSH.name}: beat ${clockWords(rush.time, true)}` : `Win a ${RUSH.name.toLowerCase()}`,
     },
+    {
+      id: "way", name: WINDING_NAME, shut: "", start: { level: WINDING_ID },
+      line: way.steps === WAY_STEPS ? `Best ${way.score.toLocaleString()}` : way.steps ? `Best ${way.steps} of ${WAY_STEPS}` : "Not tried yet",
+      next: way.steps === WAY_STEPS ? `${WINDING_NAME}: beat ${way.score.toLocaleString()}` : `Walk ${WINDING_NAME.toLowerCase()} to its end`,
+    },
   ];
 }
 
 /**
- * The one thing to offer next. The ten nights come first, then winter's five, the four off the main road, stars, puzzles, challenges
+ * The one thing to offer next. The ten nights come first, then winter's five and the harvest's, the four off the main road, stars, puzzles, challenges
  * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */

@@ -1,5 +1,5 @@
 import {
-  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newKit, readTools, takesTools, TOOL_ORDER, type ToolId,
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newHarvest, isHarvestYard, newKit, readTools, newDog, takesDog, readWay, wayYard, wayPlace, newWay, WINDING_ID, WINDING_NAME, WAY_STEPS, type Way, takesTools, TOOL_ORDER, type ToolId, MARK_ORDER, newMarks, takesMarks,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
 import { store, stored } from "./store";
@@ -20,6 +20,8 @@ export interface Yard {
   hard?: boolean;
   /** A run with a scratch flock, as it stands. One that has only just begun has yet to be given this. */
   draft?: Draft;
+  /** A run along the winding road, as it stands. One that has only just been opened has yet to be given this. */
+  way?: Way;
 }
 
 /** What the yard's own screen knows about the night. */
@@ -48,7 +50,10 @@ const RUN_CORN = 250;
 /** The run a yard with a scratch flock is part of. A new one takes its seed from when it was begun. */
 export const draftIn = ({ go, draft }: Yard): Draft => draft ?? newDraft(go & 0x7fffffff);
 
-export function yardFor({ level, go, streak = 0, corn = RUN_CORN, draft }: Yard): Level {
+export const wayIn = ({ go, way }: Yard): Way => way ?? newWay(go & 0x7fffffff);
+
+export function yardFor({ level, go, streak = 0, corn = RUN_CORN, draft, way }: Yard): Level {
+  if (level === WINDING_ID) return wayYard(wayIn({ level, go, way }));
   if (level === DRAFT_ID) return draftYard(draftIn({ level, go, draft }));
   if (level === BASKET_ID) return basketYard(streak);
   if (level === DEN_ID) return denRun(streak, go & 0x7fffffff, corn);
@@ -71,15 +76,17 @@ export function adoptNight(text: unknown) {
 }
 
 export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met, tools }: Going) {
-  const { level, go, streak, corn, bales, draft } = yard;
+  const { level, go, streak, corn, bales, draft, way } = yard;
   // The level is worked out again from its number and its difficulty, and what happened this tick has been seen already.
-  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft }, day: g.level.daily, hard, easy: g.level.easy, handicaps: handicaps?.length ? handicaps : undefined, farm: g.level.farm, loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] } }));
+  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way) }, day: g.level.daily, hard, easy: g.level.easy, handicaps: handicaps?.length ? handicaps : undefined, farm: g.level.farm, loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] } }));
 }
 
-/** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. A scratch flock is kept so too, with what it has picked up. */
-export function keepBetween({ level, go, streak, bales, draft }: Yard) {
-  write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales, draft } }));
+/** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. A scratch flock is kept so too, with what it has picked up, and so is a run along the winding road, wherever on it that is. */
+export function keepBetween({ level, go, streak, bales, draft, way }: Yard) {
+  write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales, draft, way: movesOf(way) } }));
 }
+/** What is written down of a run along the winding road. The rest of it is worked out again from this. */
+const movesOf = (way?: Way) => way && { seed: way.seed, log: way.log };
 
 function write(text: string) {
   memory = store(KEY, text) ? null : text;
@@ -115,6 +122,8 @@ const isBird = among(FLOCK_ORDER);
 const isRaider = among(Object.keys(RAIDERS));
 const isShot = among(["egg", "honey", "quill", "boot", "stone", "clod", "nail"]);
 const isTool = among(TOOL_ORDER);
+/** Most have no mark. */
+const isMark = (k: unknown) => k === undefined || MARK_ORDER.includes(k as never);
 const isBale = among(["ready", "rolling", "gone"]);
 const isRow = (n: unknown) => whole(n, 0, ROWS - 1);
 const onGrass = (x: Loose) => isRow(x.row) && whole(x.col, 0, COLS - 1);
@@ -124,14 +133,14 @@ function fits(x: unknown, level: Level): x is Game {
   const model = newGame(level, 1);
   if (!like(x, model)) return false;
   // Whether there is a belt, eggs or nests goes by the level. A mate is only for two.
-  for (const k of ["belt", "eggs", "nests", "barrow", "mate", "pop", "kit"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
+  for (const k of ["belt", "eggs", "nests", "barrow", "mate", "pop", "kit", "dog", "team", "marks", "harvest"] as const) if (kindOf(x[k]) !== kindOf(model[k])) return false;
   if (!like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
   // One of each, to hold the rest up against.
   const spare = newGame(LEVELS[0], 1);
   settle(spare, "goldie", 0, 0);
   const bird = spare.birds[0];
   const raider = makeRaider(spare, "fox", 0, 9);
-  const spawn = (s: unknown) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && isRow(s.row);
+  const spawn = (s: unknown) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && isRow(s.row) && isMark(s.mark);
   const wave = (w: unknown) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, spawn);
   const lob = (l: unknown) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
   const shot = (s: unknown) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && lob(s.lob);
@@ -139,14 +148,17 @@ function fits(x: unknown, level: Level): x is Game {
   const did = (d: unknown) => like(d, { ...noDoings(), n: 0, spent: 0 });
   /** What only some have, and most are without. */
   const maybe = (o: Loose, ...keys: string[]) => keys.every((k) => o[k] === undefined || (Number.isFinite(o[k]) && (o[k] as number) >= 0));
+  const hen = (b: unknown) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze");
+  /** What a raccoon on its way out has hold of: a chicken, or on a night with tools one of those, and not both. */
+  const haul = (r: Loose) => r.haul === undefined || (isThing(r.haul) && r.fleeing === true && (r.haul.tool === undefined ? hen(r.haul.bird) : r.haul.bird === undefined && !!model.kit && aTool(r.haul.tool)));
   const bale = (b: unknown) => like(b, model.bales[0]) && isBale(b.state);
   const card = (c: unknown) => like(c, { id: 0, kind: "", x: 0 }) && isBird(c.kind);
   const egg = (e: unknown) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
   const square = (m: unknown) => Array.isArray(m) && isRow(m[0]) && whole(m[1], 0, COLS - 1);
   const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
   return ["playing", "won", "lost"].includes(x.status as string)
-    && allOf(x.birds, (b) => like(b, bird) && like(b.did, bird.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze"))
-    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row) && maybe(r, "slip", "slid", "keen"))
+    && allOf(x.birds, hen)
+    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark) && (r.spent === undefined || r.spent === true) && haul(r))
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
@@ -158,6 +170,9 @@ function fits(x: unknown, level: Level): x is Game {
     && allOf(x.mud, square) && (x.wet === null || square(x.wet))
     && allOf(x.clear, Number.isFinite) && (x.clear as unknown[]).length === ROWS
     && (!model.belt || allOf(x.belt, card))
+    && (!model.dog || (like(x.dog, model.dog) && fitsDog(x.dog)))
+    && (!model.marks || (like(x.marks, model.marks) && Array.isArray(x.marks.met) && x.marks.met.every((k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, 1e6)))
+    && (!model.harvest || fitsHarvest(x.harvest, level, square))
     && (!model.kit || fitsKit(x.kit, x.birds as Game["birds"], square))
     // One in the barrow at most, in the lane it is in, and nobody on the rail.
     && (!model.barrow || (like(x.barrow, model.barrow) && fitsRail(x.barrow, model.barrow.col, x.birds as Game["birds"])))
@@ -165,13 +180,27 @@ function fits(x: unknown, level: Level): x is Game {
     && (!model.nests || (allOf(x.nests, (n) => typeof n === "boolean") && (x.nests as unknown[]).length === ROWS));
 }
 
+const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
+const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0;
+
 /** Tools of kinds there are, one to a square and nobody else on it, with a count of how many have been put out. */
 function fitsKit(k: unknown, birds: Game["birds"], square: (m: unknown) => boolean): boolean {
   if (!like(k, newKit())) return false;
-  const model = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
-  if (!allOf(k.out, (t) => like(t, model) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0)) return false;
+  if (!allOf(k.out, aTool)) return false;
   const all = [...birds, ...(k.out as Game["birds"])].map((o) => o.row * COLS + o.col);
   return new Set(all).size === all.length && allOf(k.wet, square) && like(k.used, newKit().used) && Object.values(k.used).every((n) => whole(n, 0, 1e6));
+}
+
+/** Fern somewhere she could be. */
+const fitsDog = (d: Loose) => isRow(d.row) && among(["home", "out", "bark", "back"])(d.doing) && (d.at as number) >= 0 && (d.at as number) <= ROWS - 1
+  && (d.x as number) >= -1 && (d.x as number) <= COLS && whole(d.bark, 0, 1e4) && whole(d.rest, 0, 1e4) && whole(d.runs, 0, 1e6);
+
+/** Tall corn no more than the night began with, and fires that are on the grass and not yet burnt out. */
+function fitsHarvest(h: unknown, level: Level, square: (m: unknown) => boolean): boolean {
+  if (!like(h, newHarvest(level, 1)) || !allOf(h.stalks, square) || !allOf(h.shown, (n) => whole(n, 0, 1e4)) || (h.shown as unknown[]).length !== ROWS) return false;
+  const grew = (level.terrain?.stalks ?? []).map(([r, c]) => r * COLS + c);
+  return (h.stalks as number[][]).every(([r, c]) => grew.includes(r * COLS + c)) && whole(h.seed, -0x80000000, 0x7fffffff) && whole(h.clock, 0, 1e6) && whole(h.burnt, 0, 1e6)
+    && allOf(h.fires, (f) => like(f, { row: 0, col: 0, t: 0 }) && onGrass(f) && whole(f.t, 0, 1e5));
 }
 
 function fitsRail(b: Loose, col: number, birds: Game["birds"]): boolean {
@@ -190,6 +219,12 @@ function sinceKept(g: unknown, level: Level): Loose {
     ...(g.pop === undefined && { pop: newPopcorn(level, Number(g.seed) | 0) }),
     // And from before there were tools, they have all still to be put out.
     ...(g.kit === undefined && takesTools(level) && { kit: newKit() }),
+    // Or from before there was a dog, she is at home and ready.
+    ...(g.dog === undefined && takesDog(level) && { dog: newDog() }),
+    // Nobody who had come by then had a mark, and none of those still to come in a night worked out ahead.
+    ...(g.marks === undefined && takesMarks(level) && { marks: newMarks() }),
+    // Tall corn that was not there yet, on a night that has been given some since, has all still to be trodden down.
+    ...(g.harvest === undefined && isHarvestYard(level) && { harvest: newHarvest(level, Number(g.seed) | 0) }),
     ...(!g.tally.did && {
       birds: g.birds.map((b: object) => ({ ...b, did: noDoings() })),
       tally: { ...g.tally, did: Object.fromEntries(Object.entries(calls).map(([k, n]) => [k, { ...noDoings(), n, spent: 0 }])) },
@@ -197,32 +232,35 @@ function sinceKept(g: unknown, level: Level): Loose {
   };
 }
 
-const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, RUSH_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
+const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, WINDING_ID, RUSH_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
 
 /** Makes a night out of what was kept, or nothing at all if any of it is not as it should be. */
 export function readNight(text: string, today = todayKey()): Night | null {
   try {
     const o = JSON.parse(text) as Loose;
     if (!isThing(o) || o.v !== VERSION || !isThing(o.yard)) return null;
-    const { level: id, go, streak, corn, bales, draft: kept } = o.yard;
+    const { level: id, go, streak, corn, bales, draft: kept, way: moves } = o.yard;
     if (!YARDS.includes(id as number) || !Number.isFinite(go)) return null;
-    const run = id === BASKET_ID || id === DEN_ID || id === LONG_ID || id === DRAFT_ID;
+    const run = id === BASKET_ID || id === DEN_ID || id === LONG_ID || id === DRAFT_ID || id === WINDING_ID;
     if (run ? !whole(streak, 0, id === LONG_ID ? LEVELS.length - 1 : id === DRAFT_ID ? DRAFT_YARDS - 1 : 1e5) : streak !== undefined) return null;
     // A scratch flock is as far along as its yard says. Only the first yard can be without one, and only between two can there be a pick to make.
     const draft = kept === undefined ? undefined : readDraft(kept);
     if (id === DRAFT_ID ? (draft ? draft.held !== streak : draft === null || streak !== 0) : kept !== undefined) return null;
     if (draft && draftPicking(draft) && o.between !== true) return null;
+    // A run along the winding road is always written with its moves, has held as many yards as it says, and is not over. In play, it has come to a yard.
+    const way = moves === undefined ? undefined : readWay(moves);
+    if (id === WINDING_ID ? !way?.path.length || way.held !== streak || way.at === "end" || (way.at !== "yard" && o.between !== true) : moves !== undefined) return null;
     if (corn !== undefined && !Number.isFinite(corn)) return null;
     if (id === LONG_ID ? !whole(bales, 0, (streak as number) * ROWS) : bales !== undefined) return null;
     if (o.between === true) {
-      if ((id !== LONG_ID && id !== DRAFT_ID) || !streak) return null;
-      const yard = { level: id, go, streak, bales, draft } as Yard;
+      if (id !== WINDING_ID && ((id !== LONG_ID && id !== DRAFT_ID) || !streak)) return null;
+      const yard = { level: id, go, streak, bales, draft, way } as Yard;
       return { yard, g: newGame(yardFor(yard), 1), hard: false, loadout: [], met: [], between: true };
     }
     // Yesterday's daily yard is over.
     if (id === DAILY_ID && o.day !== today) return null;
     if (!allOf(o.loadout, isBird) || !Array.isArray(o.met)) return null;
-    const yard = { level: id, go, streak, corn, bales, draft } as Yard;
+    const yard = { level: id, go, streak, corn, bales, draft, way } as Yard;
     const hard = o.hard === true;
     const plain = yardFor(yard);
     // Handicaps the night does not take are dropped, and what is left is done to it again.
@@ -248,6 +286,12 @@ export function nightWords({ yard, g, hard, between }: Night): string {
   if (g.level.draft) {
     const { draft } = g.level;
     return `${DRAFT_NAME}, ${draftPicking(draft) ? `${draft.held} of ${DRAFT_YARDS} held, with one to pick` : `yard ${draft.held + 1}, ${between ? "not begun" : g.wave ? `wave ${g.wave}` : "before the first wave"}`}`;
+  }
+  if (g.level.way) {
+    const { way } = g.level;
+    const { kind, name } = wayPlace(way)!;
+    const where = way.at === "road" ? "with a way to pick" : way.at === "yard" ? `${name}, ${between ? "not begun" : g.wave ? `wave ${g.wave}` : "before the first wave"}` : kind === "trader" ? "at the trader" : kind === "rest" || kind === "meet" ? "stopped by the road" : `${name} held, with something to pick`;
+    return `${WINDING_NAME}, step ${way.path.length} of ${WAY_STEPS}: ${where}`;
   }
   if (g.level.leg) return `One long night, night ${g.level.leg}, ${between ? "not begun" : g.wave ? `wave ${g.wave}` : "before the first wave"}`;
   const n = g.level.handicaps?.length ?? 0;

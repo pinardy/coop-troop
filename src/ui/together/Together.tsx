@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, type FlockId, type Level } from "../../game";
+import { DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, clockWords, levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, type FlockId, type Level } from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
@@ -321,6 +321,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         best={level.rush ? save.pairBest.time : level.endless ? save.pairBest.waves : 0}
         far={save.pairBest.rounds}
         tools={hasTools(save) && !level.versus ? save.tools : undefined}
+        marks={save.marks}
         featDone={false}
         newHats={news.fresh}
         prize={null}
@@ -361,7 +362,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         {!can && <p className="warn">This browser cannot link up with another one.</p>}
         {stage === "choose" && (
           <>
-            <p>Hold a night together, each on your own device: any of the ten, the winter, the boss rush, or the night with no end. You take four chickens each and have your own corn, share your tools, and a good many more raiders come.</p>
+            <p>Hold a night together, each on your own device: any of the ten, the winter, the harvest, the boss rush, or the night with no end. You take four chickens each and have your own corn, share your tools, and a good many more raiders come.</p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
             {!own() && <p className="fine">This looks like a preview of the game. Linking up may be blocked here; it is meant for a copy on its own web address.</p>}
             <label className="name">Your name <input value={save.name} maxLength={NAME_MOST} placeholder="Up to you" onChange={(e) => onName(e.target.value)} /></label>
@@ -411,6 +412,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
                 {nights(LEVELS)}
                 <h3>Winter</h3>
                 {nights(WINTER)}
+                <h3>Harvest</h3>
+                {nights(HARVEST)}
                 <h3>Without stars</h3>
                 <ul className="pair-nights">
                   <li>

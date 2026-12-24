@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASKET_ID, DAILY_ID, DEN_YARDS, EGG_YARDS, ROUNDS, RUSH_ID } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_YARDS, EGG_YARDS, ROUNDS, RUSH_ID, WINDING_ID } from "../../game";
 import { goalRows, nextGoal, runs } from "./goals";
 import { STARRED, readSave, type Save } from "../save/save";
 
@@ -16,7 +16,7 @@ describe("goals", () => {
   it("counts what is done of each kind", () => {
     const s = save({ stars: { 1: 3, 2: 2, 3: 1 }, feats: { 1: true }, hard: { 1: true }, together: { 1: 2 }, puzzles: [201] });
     expect(goalRows(s).map((r) => [r.id, r.have, r.want])).toEqual([
-      ["stars", 6, 57], ["feats", 1, 19], ["hard", 1, 19], ["together", 1, 15], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 203],
+      ["stars", 6, 72], ["feats", 1, 24], ["hard", 1, 24], ["together", 1, 20], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 258],
     ]);
   });
 
@@ -37,11 +37,13 @@ describe("goals", () => {
 
   it("knows how the runs and the daily yard stand", () => {
     const s = { ...puzzled, endless: 12, basket: 1, streak: 4, streakKey: "2026-12-22" };
-    expect(runs(s, TODAY).map((r) => r.line)).toEqual(["Not held today, 4 days running", "Best 12 waves", "Best 1 yard", "Not tried yet", "Not tried yet", "Not tried yet", "Not tried yet"]);
-    expect(runs(s, TODAY).map((r) => r.shut)).toEqual(["", "", "", "", "", "", ""]);
+    expect(runs(s, TODAY).map((r) => r.line)).toEqual(["Not held today, 4 days running", "Best 12 waves", "Best 1 yard", "Not tried yet", "Not tried yet", "Not tried yet", "Not tried yet", "Not tried yet"]);
+    expect(runs(s, TODAY).map((r) => r.shut)).toEqual(["", "", "", "", "", "", "", ""]);
     expect(runs({ ...s, draft: { score: 9420, yards: 6 } }, TODAY)[5]).toMatchObject({ id: "draft", line: "Best 9,420", next: "Scratch flock: beat 9,420" });
     expect(runs({ ...s, rush: { time: 0, rounds: 2 } }, TODAY)[6]).toMatchObject({ id: "rush", line: `Best 2 of ${ROUNDS.length}`, next: "Win a boss rush", start: { level: RUSH_ID } });
     expect(runs({ ...s, rush: { time: 20094, rounds: 4 } }, TODAY)[6]).toMatchObject({ line: "Best 5:34.9", next: "Boss rush: beat 5:34.9" });
+    expect(runs({ ...s, way: { steps: 5, score: 4100 } }, TODAY)[7]).toMatchObject({ id: "way", line: "Best 5 of 8", next: "Walk the winding road to its end", start: { level: WINDING_ID } });
+    expect(runs({ ...s, way: { steps: 8, score: 9100 } }, TODAY)[7]).toMatchObject({ line: "Best 9,100", next: "The winding road: beat 9,100" });
     // A day missed, and it starts again.
     expect(runs(s, "2026-12-25")[0].line).toBe("Not held today");
     expect(runs({ ...s, daily: { key: TODAY, best: 900, won: true }, streak: 5, streakKey: TODAY }, TODAY)[0].line).toBe("Held today, 5 days running");
@@ -55,9 +57,10 @@ describe("what to do next", () => {
   it("is the first night, then the next one along", () => {
     expect(next(save())).toBe("Hold Night 1");
     expect(next(save({ stars: each([1, 2, 3, 4], 1) }))).toBe("Hold Night 5");
-    // Winter comes straight after the ten, and the four off the main road after that.
+    // Winter comes straight after the ten, then the harvest, and the four off the main road after that.
     expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3) }))).toBe("Hold Night 11");
-    expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 1) }))).toBe("Hold Market day");
+    expect(next(save({ stars: each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 1) }))).toBe("Hold Night 16");
+    expect(next(save({ stars: each(Array.from({ length: 20 }, (_, i) => i + 1), 1) }))).toBe("Hold Market day");
   });
 
   it("is a night not held before one held badly", () => {
