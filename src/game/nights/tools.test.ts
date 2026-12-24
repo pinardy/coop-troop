@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   COLS, DEN_YARDS, EGG_YARDS, ENDLESS, FENCE_TURNS, HZ, LEVELS, RAIDER_ORDER, ROWS, SCARE, SPECIALS, SPRAY, STAND_YARDS, TOOLS, TOOL_EACH, TOOL_ORDER, act, atDifficulty, basketYard, birdAt, botStep, dailyLevel,
-  draftYard, isBoss, longNight, newDraft, newGame, pickLoadout, sandboxLevel, step, takesTools, toolAt, toolPrice, toolsLeft, undoLeft, whyNotTool, type Game, type ToolId,
+  draftYard, isBoss, longNight, newDraft, newGame, pickLoadout, sandboxLevel, step, takesTools, toolAt, toolPrice, toolsLeft, undoLeft, whyNotTool, versusLevel, type Game, type ToolId,
 } from "../index";
 import { playOut, put, raider, run, ticks, yard } from "../testkit";
 
@@ -18,7 +18,7 @@ describe("where there are tools", () => {
     for (const l of [...LEVELS, ...SPECIALS]) for (const d of ["easy", "normal", "hard"] as const) expect(takesTools(atDifficulty(l, d)), l.name).toBe(!l.belt);
     expect(takesTools(ENDLESS)).toBe(true);
     expect(takesTools(sandboxLevel(LEVELS[3]))).toBe(true);
-    const none = [dailyLevel("2026-03-04"), ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, basketYard(3), draftYard(newDraft(5)), longNight(2), { ...LEVELS[4], pair: true }, { ...LEVELS[4], own: true }];
+    const none = [dailyLevel("2026-03-04"), ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, basketYard(3), draftYard(newDraft(5)), longNight(2), versusLevel(0), { ...LEVELS[4], own: true }];
     for (const l of none) {
       const g = newGame(l, 1);
       expect(g.kit, l.name).toBeUndefined();

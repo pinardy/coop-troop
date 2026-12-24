@@ -1,4 +1,4 @@
-import type { Bird, BoonId, FlockId, Game, Raider } from "../core/types";
+import type { Bird, BoonId, FlockId, Game, Raider, Who } from "../core/types";
 import type { Mods } from "../core/stats";
 import { HZ, ROWS } from "./levels";
 import { next } from "../core/rng";
@@ -130,7 +130,7 @@ export function boonUseful(g: Game, id: BoonId): boolean {
     case "honey": return uses("clover");
     case "laces": return uses("duke");
     case "yolks": return uses("henrietta", "pip");
-    case "sack": return g.corn < FLUSH;
+    case "sack": return Math.min(g.corn, g.mate?.corn ?? Infinity) < FLUSH;
     case "bale": return spentBale(g) >= 0;
     case "ribbons": return g.tally.used.some((k) => RANKS[k]);
     case "wings": return g.tally.used.some((k) => THROWS[k]);
@@ -152,13 +152,19 @@ export function offerBoons(g: Game): boolean {
   return true;
 }
 
+/** With two playing they pick by turns, the host first, and what is picked is for them both. Alone it is always the player. */
+export const boonPicker = (g: Game): Who => (g.mate && g.offered % (2 * BOON_EVERY) === 0 ? 1 : 0);
+
 /** Takes one of the boons on offer, and lets the yard move again. */
 export function takeBoon(g: Game, id: BoonId): boolean {
-  if (!g.offer?.includes(id)) return false;
+  if (!g.offer?.includes(id) || (g.mate && g.who !== boonPicker(g))) return false;
   g.offer = null;
   g.boons.push(id);
   g.events.push({ type: "boon", boon: id });
-  if (id === "sack") g.corn += SACK;
+  if (id === "sack") {
+    g.corn += SACK;
+    if (g.mate) g.mate.corn += SACK;
+  }
   if (id === "lull") {
     // The wave that was due is put off, though it can still be sent for.
     g.called = false;

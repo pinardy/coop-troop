@@ -41,6 +41,8 @@ export function fingerprint(g: Game): number {
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
     mix(g.drops.length);
+    mix(g.boons.length);
+    for (const t of g.kit?.out ?? []) { mix(t.id); mix(t.hp); mix(t.way); }
     return h;
   });
 }

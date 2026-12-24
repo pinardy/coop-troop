@@ -44,6 +44,8 @@ export const TOOL_ORDER: readonly ToolId[] = ["fence", "sprinkler", "scarecrow"]
 /** How many kinds can be taken into a night, and how many of each there are. */
 export const TOOL_KINDS = 2;
 export const TOOL_EACH = 2;
+/** With two playing each brings this many kinds, and either can put out what the other has brought. There are no more of them than there are for one. */
+export const PAIR_TOOLS = 1;
 /** Raiders a new fence turns before it falls down. One it has turned already is not fooled again, and eats the next like anything else. */
 export const FENCE_TURNS = 8;
 /** Seconds each of them stands there working out the board. */
@@ -56,8 +58,8 @@ export const SCARE = { reach: 2.5, lanes: 1 };
 /** The share of its price that comes back for one that is sent home as good as new. */
 const REFUND = 0.5;
 
-/** The nights with a difficulty have tools, and the endless night and the sandbox, played alone. Not one with a belt, where there is no corn. */
-export const takesTools = (l: Level) => !l.belt && !l.given && !l.pair && !l.own && (hasDifficulty(l) || !!l.sandbox || (!!l.endless && l.id === 0));
+/** The nights with a difficulty have tools, and the endless night and the sandbox. Not one with a belt, where there is no corn, nor a versus night. With two playing they share them: see PAIR_TOOLS. */
+export const takesTools = (l: Level) => !l.belt && !l.given && !l.versus && !l.own && (hasDifficulty({ ...l, pair: undefined }) || !!l.sandbox || (!!l.endless && l.id === 0));
 
 export const newKit = (): Kit => ({ out: [], used: { fence: 0, sprinkler: 0, scarecrow: 0 }, wet: [], dried: 0 });
 
@@ -98,7 +100,7 @@ export function placeTool(g: Game, kind: ToolId, row: number, col: number): bool
   if (whyNotTool(g, kind, row, col)) return false;
   const paid = toolPrice(g, kind);
   const { hp } = TOOLS[kind];
-  const t: Tool = { id: g.nextId++, kind, row, col, hp, maxHp: hp, hurt: 0, age: 0, act: 999, paid, way: wayFrom(g, row) };
+  const t: Tool = { id: g.nextId++, kind, row, col, hp, maxHp: hp, hurt: 0, age: 0, act: 999, paid, way: wayFrom(g, row), ...(g.mate && { by: g.who }) };
   g.corn -= paid;
   g.kit!.out.push(t);
   g.kit!.used[kind]++;
@@ -126,7 +128,9 @@ export function shooTool(g: Game, row: number, col: number): boolean {
   if (g.status !== "playing" || !t) return false;
   const back = toolRefund(g, t);
   takeAway(g, t);
-  g.corn += back;
+  // To whoever spent it, as for a chicken.
+  if (g.mate && t.by !== g.who) g.mate.corn += back;
+  else g.corn += back;
   g.tally.refund += back;
   g.events.push({ type: "shoo", row, col, back });
   return true;

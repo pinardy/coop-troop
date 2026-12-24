@@ -18,6 +18,11 @@
   opacity: 0.55;
 }
 
+/* The other player's to pick, but there to be read and talked over. */
+.boon-cards.theirs {
+  opacity: 0.8;
+}
+
 .boon {
   position: relative;
   display: flex;

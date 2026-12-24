@@ -205,6 +205,8 @@ export interface Tool {
   /** Ticks since it last did its thing, for the renderer. */
   act: number;
   paid: number;
+  /** With two playing, whose corn it was. */
+  by?: Who;
   /** A fence: the lane it turns raiders into, as so many below its own. */
   way: 1 | -1;
 }

@@ -268,6 +268,8 @@ export function challengeText(c: Challenge): string {
 
 /** The most a raid of the endless night grows to. Past this the yard is only a crowd, and slow to draw, so the raiders get tougher instead. */
 const CROWD = 75;
+/** How much faster an endless night grows with two holding it. */
+const PAIR_GROWTH = 1.6;
 /** How much tougher the raiders of an endless wave are, counting from 1: nothing for the first ten waves, then more and more. */
 export const toughness = (wave: number): number => {
   const past = Math.max(0, wave - 10);
@@ -280,7 +282,7 @@ const through = (level: Level, i: number) => (level.waves > 1 ? i / (level.waves
 /** How big wave `i` (from 0) is, before a big raid's extra. */
 function sizeOf(level: Level, i: number): number {
   // The last part hardly shows for twenty waves. It is there to catch up with a flock that has a dozen boons.
-  if (level.endless) return Math.min(CROWD, level.from + i * 1.4 + i * i * 0.12 + i * i * i * 0.0015);
+  if (level.endless) return Math.min(CROWD, level.from + (i * 1.4 + i * i * 0.12 + i * i * i * 0.0015) * (level.pair ? PAIR_GROWTH : 1));
   return level.from + (level.to - level.from) * Math.pow(through(level, i), 1.15);
 }
 
@@ -342,7 +344,7 @@ export const seedFor = (level: Level, seed: number) => (level.daily ? hash(level
 export function makePlan(level: Level, seed: number): Wave[] {
   if (level.endless) return [];
   if (level.stand) return standPlan(level);
-  if (level.rush) return rushPlan(seedFor(level, seed));
+  if (level.rush) return rushPlan(seedFor(level, seed), level.pair);
   const box = { seed: seedFor(level, seed) ^ 0x51f15e };
   const plan: Wave[] = [];
   for (let i = 0; i < level.waves; i++) plan.push(makeWave(level, i, box));
