@@ -194,6 +194,13 @@ const SFX = {
     [523, 659, 784, 1047].forEach((f, i) => tone(c, { wave: "square", from: f, at: i * 0.12, dur: 0.16, gain: 0.07 }));
     crow(c, 0.5, 587, 0.06);
   },
+  // A star coming down onto the win sheet, each higher than the last. They are above the crow, and in the tune's own key.
+  star1: (c) => star(c, 1319),
+  star2: (c) => star(c, 1568),
+  star3: (c) => {
+    star(c, 2093);
+    tone(c, { from: 1047, dur: 0.6, gain: 0.03 });
+  },
   lose: (c) => {
     [392, 349, 311, 262].forEach((f, i) => tone(c, { wave: "triangle", from: f, at: i * 0.16, dur: 0.2, gain: 0.1 }));
     bok(c, 0.7, 420);
@@ -408,6 +415,13 @@ function bell(c: AudioContext, at: number, gain = 0.2) {
   const partials: [number, number, number][] = [[1, 1, 1.3], [2.76, 0.45, 0.9], [5.4, 0.25, 0.5], [8.93, 0.12, 0.3]];
   for (const [ratio, level, dur] of partials) tone(c, { from: 830 * ratio, at, dur, gain: gain * level });
   noise(c, { at, dur: 0.03, gain: gain * 0.6, filter: 4000, type: "highpass" });
+}
+
+/** Something small and bright set down: a knock, and a note that rings on a little with its octave in it. */
+function star(c: AudioContext, pitch: number) {
+  noise(c, { dur: 0.03, gain: 0.09, filter: 2400, type: "bandpass" });
+  tone(c, { wave: "triangle", from: pitch, dur: 0.34, gain: 0.05 });
+  tone(c, { from: pitch * 2, dur: 0.2, gain: 0.018 });
 }
 
 export function play(name: SfxName) {
