@@ -7,6 +7,7 @@ import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
 import { Battle } from "./ui/battle/Battle";
+import { BriefHereCtx } from "./ui/battle/briefHere";
 import type { Outcome } from "./ui/battle/outcome";
 import { DraftPick } from "./ui/battle/DraftSheet";
 import { WayMap } from "./ui/battle/WayMap";
@@ -323,7 +324,8 @@ export default function App({ first }: { first: Save }) {
       }
     }
   };
-  return <Viewport>{body()}</Viewport>;
+  const here = { met: save.met, lineups: save.lineups, heldWith: save.heldWith, onLineups: (lineups: Save["lineups"]) => change({ lineups }) };
+  return <Viewport><BriefHereCtx.Provider value={here}>{body()}</BriefHereCtx.Provider></Viewport>;
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */

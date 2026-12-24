@@ -1,5 +1,6 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
 import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, farmSteps, WAY_STEPS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
+import { packHeldWith, packLineups } from "./lineups";
 import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
@@ -8,7 +9,7 @@ import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
 const GOES: Record<keyof Save, boolean> = {
   stars: true, feats: true, hard: true, easy: true, owed: true, handicaps: true, together: true, pairBest: true, endless: true, daily: true,
   streak: true, streakKey: true, streakBest: true, hats: true,
-  upgrades: true, second: true, both: true, memory: true, nest: true, loadout: true, tools: true, puzzles: true, basket: true, long: true, den: true,
+  upgrades: true, second: true, both: true, memory: true, nest: true, loadout: true, lineups: true, heldWith: true, tools: true, puzzles: true, basket: true, long: true, den: true,
   draft: true, way: true, rush: true, met: true, marks: true, name: true, taught: true, barn: true, rival: true, showdown: true,
   trick: false, farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
 };
@@ -19,8 +20,11 @@ const MARK = "CT1";
 const empty = (x: unknown) => !x || (typeof x === "object" && Object.keys(x).length === 0);
 /** Two have done nothing yet that is kept there. Most have not, and it need not make the code longer. */
 const unpaired = (k: keyof Save, x: unknown) => k === "pairBest" && !Object.values(x as Save["pairBest"]).some(Boolean);
-/** What is kept as one short word, and is left out if that is empty. */
-const packed = (save: Save, k: keyof Save) => (k === "memory" ? packMemory(save[k]) : k === "nest" ? packNest(save[k]) : k === "rival" ? save[k] && packRival(save[k]) : save[k]);
+/** What is kept as a short word or a few, and is left out if there is nothing in it. */
+const PACKS: { [K in keyof Save]?: (x: Save[K]) => unknown } = {
+  memory: packMemory, nest: packNest, rival: (x) => x && packRival(x), lineups: packLineups, heldWith: packHeldWith,
+};
+const packed = <K extends keyof Save>(save: Save, k: K): unknown => (PACKS[k] ? PACKS[k](save[k]) : save[k]);
 
 export async function codeOf(save: Save): Promise<string> {
   const kept = Object.fromEntries(parts.filter((k) => !empty(packed(save, k)) && !unpaired(k, save[k])).map((k) => [k, packed(save, k)]));

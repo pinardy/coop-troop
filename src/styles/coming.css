@@ -1,0 +1,129 @@
+/* Who is coming, each of them a button, and what there is to say of one where the name of the night was. */
+.brief-head {
+  display: grid;
+  width: 100%;
+}
+
+/* One over another, so that the tallest of them says how high it is, whichever is to be seen. */
+.brief-head > div {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: 0.3em;
+  min-width: 0;
+}
+
+.brief-head > .away {
+  visibility: hidden;
+}
+
+.brief-head .fine {
+  font-size: max(11.5px, 0.82em);
+}
+
+.brief-head .advice {
+  gap: 0.1em;
+  text-align: center;
+}
+
+.brief-head .advice strong {
+  font-size: 1.2em;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--straw);
+}
+
+.brief-head .advice p {
+  font-size: max(11.5px, 0.94em);
+  line-height: 1.25;
+}
+
+/* Where there are no cards to pick the sheet is all one column, and only that scrolls: the way in is always there. */
+.sheet.brief:not(.wide) {
+  overflow: hidden;
+}
+
+.sheet.brief:not(.wide) .brief-main {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
+}
+
+.sheet.brief:not(.wide) .brief-go {
+  flex: none;
+}
+
+/* It fades out at the foot while there is more of it, as the halves of the wide sheet do: see index.css. */
+@supports (animation-timeline: scroll()) {
+  .sheet.brief:not(.wide) .brief-main {
+    mask-image: linear-gradient(to top, transparent, #000 var(--more));
+    animation: more-below linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+.coming.asks {
+  gap: 0;
+}
+
+.coming.asks > span {
+  margin-right: 0.3em;
+}
+
+/* The picture is smaller than a finger, so the button round it is not. */
+.ask {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 42px;
+  padding: 0;
+  border-radius: 0.6em;
+  background: none;
+  box-shadow: none;
+}
+
+.ask:active {
+  box-shadow: none;
+}
+
+.ask .portrait {
+  box-shadow: 0 3px 0 var(--cream-deep);
+}
+
+/* The one that has been asked about stands up out of the row, with a ring round it. */
+.ask.on .portrait {
+  outline: 3px solid var(--straw);
+  box-shadow: 0 3px 0 3px var(--straw-deep);
+}
+
+.ask:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Good against whoever has been asked about: it says so in a word, on a ring as well as a colour. */
+.pick.good {
+  box-shadow: inset 0 0 0 3px var(--leaf);
+}
+
+.pick.good:disabled:not(.on) {
+  opacity: 0.8;
+}
+
+.pick-good {
+  position: absolute;
+  /* Hung by its foot, just inside that of her picture, so that whatever size it is her name is clear of it. */
+  top: calc(0.27em + 38px);
+  left: 50%;
+  transform: translate(-50%, -100%);
+  padding: 0 0.45em 0.05em;
+  border-radius: 999px;
+  font-size: max(11px, 1.1em);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--cream);
+  background: #1f6b52;
+  box-shadow: 0 0 0 1.5px var(--cream);
+}
