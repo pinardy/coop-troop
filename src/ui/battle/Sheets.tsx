@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
-  WEATHER, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
+  WEATHER, AIM_LOST, aimNext, aimSoFar, aimWent, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
@@ -322,6 +322,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
     <Sheet label="Paused" game={game}>
       <h2>{reunited ? "Both back" : "Paused"}</h2>
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", on Hard" : level.easy ? ", on Easy" : ""}</p>
+      {game.aim && <p>{aimSoFar(game)}</p>}
       <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
@@ -393,8 +394,8 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
         {starry && <LandingStars stars={stars} />}
         {line ? <p>{line}</p> : !level.showdown && (
           <p className="fine">
-            {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
-            {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
+            {game.aim ? `${aimWent(game)} ${aimNext(game)}` : stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
+            {!game.aim && stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
             {game.siege && ` The last den was down by wave ${game.wave}.`}
             {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
           </p>
@@ -421,7 +422,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ri
   return (
     <Sheet label="Night lost" game={game}>
       <p className="eyebrow">{eyebrow}</p>
-      <h2>{head}</h2>
+      <h2>{game.aim?.failed ? AIM_LOST[game.aim.kind] : head}</h2>
       {line && <p>{line}</p>}
       <TeamLine about={about} game={game} />
       <LossReport game={game} hand={hand} />

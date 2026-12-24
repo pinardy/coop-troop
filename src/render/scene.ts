@@ -47,6 +47,8 @@ import { drawReach, reachOf, type Reached } from "./yard/reach";
 import { drawBoosted, markPairs } from "./yard/pairs";
 import { boostsOn } from "../game/birds/neighbours";
 import { drawPopcorn } from "./yard/popcorn";
+import { drawAimLane, drawAimUnder, drawCarried } from "./yard/aims";
+import { LampFog } from "./yard/lampfog";
 import { dogInHand, laneAt, markDog, yardDog } from "./yard/dog";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
@@ -165,6 +167,7 @@ export class Stage {
   /** Made the first time it is wanted: the yard in the editor, which is new for every picture, never has one. */
   private made: Hud | null = null;
   private mist = new Mist();
+  private lampFog = new LampFog();
   private hedge = new Hedge();
   /** How cold the yard looks, from 0 to 1. It comes on and goes off over about a second. */
   private chill = 0;
@@ -260,6 +263,7 @@ export class Stage {
 
     if (g.nests) this.line(ctx, l);
     drawWarmth(ctx, g, l, this.clock);
+    if (g.aim) drawAimUnder(ctx, g, l, this.clock);
     if (g.harvest) drawCut(ctx, g, l);
     if (g.harvest) drawEmbers(ctx, g, l, this.clock);
     drawBent(ctx, g, l, this.clock, this.blow);
@@ -304,6 +308,7 @@ export class Stage {
       }
       if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
       if (g.dog && Math.round(g.dog.at) === row) yardDog(ctx, g, l, !!ui.dogging, ui.hud, this.clock);
+      if (g.aim) drawAimLane(ctx, g, l, row, this.clock);
       // Furthest back first, so the one in front is drawn over the one behind.
       const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
       for (const r of here) this.raider(ctx, g, l, r, tick);
@@ -351,7 +356,7 @@ export class Stage {
     const { front, fog } = backdrop;
     ctx.drawImage(front.canvas, front.x, front.y);
     // The fog drifts a little, so it does not look painted on. Whole pixels only, or the browser resamples it every frame.
-    if (fog) this.mist.draw(ctx, l, k, fog, fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
+    if (fog) this.mist.draw(ctx, l, k, this.lampFog.layer(g, l, fog, k), fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
     ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
     drawMoonlight(ctx, l, this.clock, this.moon);
     if (g.siege) drawDens(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
@@ -777,6 +782,7 @@ export class Stage {
       look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r),
     });
     ctx.restore();
+    if (g.aim) drawCarried(ctx, g, l, r, y, tick + r.id * 7);
     if (r.haul) this.haul(ctx, g, r.haul, mid, y - raiderHeight(r.kind) - 4, tick + r.id * 7);
     if (wet && !ducked) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
     if ((r.daze > 0 || isReeling(r)) && !r.under) {

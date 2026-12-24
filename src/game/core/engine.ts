@@ -30,7 +30,7 @@ import { reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
 import { dropBounty, endlessWave, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
-import { aimStep, newAim } from "../nights/aims";
+import { aimLeft, aimStars, aimStep, atAim, goesOff, newAim } from "../nights/aims";
 import { floodStep, newFlood } from "../nights/flood";
 import { gateStep, newGate } from "../nights/gate";
 import { newPedlar, pedlarStep } from "../nights/pedlar";
@@ -632,6 +632,7 @@ function walk(g: Game, r: Raider, stuck: number) {
     if (d < 0.42 && d > -0.35 && !(b.kind === "shelly" && b.armed) && (!meal || b.col > meal.col)) meal = b;
   }
   r.eating = !!meal;
+  if (!meal && g.aim && atAim(g, r)) return;
   if (!meal && g.kit && atTool(g, r, stuck)) return;
   if (!meal) {
     r.windup = 0;
@@ -727,6 +728,7 @@ function raiders(g: Game) {
       if (r.x <= MOLE_UP) surface(g, r);
       continue;
     }
+    if (g.aim && goesOff(g, r, stuck)) continue;
     if (g.kit) trample(g, r);
     if (r.kind === "bruin") bruin(g, r);
     if (r.kind === "hedgehog") hedgehog(g, r);
@@ -882,7 +884,7 @@ export function step(g: Game) {
   if (g.nests) return denStep(g);
   if (g.vs) return versusStep(g);
   if (g.sand) return;
-  if (g.status === "playing" && !g.siege && g.wave >= waveCount(g) && !g.queue.length && !g.raiders.length && !g.eggs?.length) {
+  if (g.status === "playing" && !g.siege && g.wave >= waveCount(g) && !g.queue.length && !g.raiders.length && !g.eggs?.length && !(g.aim && aimLeft(g))) {
     g.status = "won";
     g.events.push({ type: "won" });
   }
@@ -891,9 +893,10 @@ export function step(g: Game) {
 /** Bales that have stood all night. One built back up guards its lane but is not counted, for stars or for the score. */
 export const keptBales = (g: Game) => g.bales.filter((b) => b.state === "ready" && !b.rebuilt).length;
 
-/** Bales kept all night: three stars for all five, two for three or four, one otherwise. One is all there is on Easy. */
+/** Bales kept all night: three stars for all five, two for three or four, one otherwise. One is all there is on Easy. Where there is something else to do, they are for how well that was done. */
 export function stars(g: Game): number {
   if (g.level.easy) return 1;
+  if (g.aim) return aimStars(g.aim);
   const left = keptBales(g);
   return left === ROWS ? 3 : left >= 3 ? 2 : 1;
 }

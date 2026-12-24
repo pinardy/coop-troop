@@ -10,6 +10,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { THROWS } from "../core/numbers";
 import { densLeft } from "../nights/siege";
 import { planOf } from "../raiders/rival";
+import { aimLoss } from "./aims";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
 // doing about it. It goes by what the yard recorded and nothing else.
@@ -70,6 +71,10 @@ export function lossReport(g: Game, hand: readonly FlockId[]): LossReport {
     ];
     return { who: level.den!.pack[0], head: "Nobody left to send.", then: `Eggs still in ${where}.`, facts, advice };
   }
+  if (g.aim?.failed) {
+    const { fact, ...said } = aimLoss(g);
+    return { who: g.raiders.find((r) => r.row === g.lostRow)?.kind ?? "fox", ...said, facts: [fact, { name: "Wave", value: `${g.wave} of ${g.plan.length}` }, lost, downed] };
+  }
   const who = g.lostTo ?? "fox";
   const head = `${named(who)} got through ${laneName(g.lostRow)}.`;
   const then = baleWords(g);
@@ -106,6 +111,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (goldies) return `${goldies === 1 ? "One Goldie was" : `${some(goldies)} Goldies were`} never reached. Each one eaten pays ${GOLDIE_PAYS} corn, so go for those first.`;
     return "Every Goldie paid up. Try the cheaper raiders where a lane will let them through.";
   }
+  if (g.aim?.failed) return aimLoss(g).advice;
   const row = g.lostRow;
   const who = g.lostTo ?? "fox";
   const lane = laneName(row);

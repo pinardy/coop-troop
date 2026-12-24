@@ -1,7 +1,7 @@
 import {
-  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS,
+  BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, EGGS_KEEP, FLOCK_ORDER, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS,
   TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
-  readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
+  readTraits, readTrick, sec, settle, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
 } from "../../game";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
@@ -137,6 +137,25 @@ function fitsHarvest(h: unknown, level: Level): boolean {
 const fitsWeather = (w: unknown, level: Level) => like(w, newWeather(level, 1)) && whole(w.seed, ...SEED) && whole(w.n, 0, LOTS) && whole(w.t, 0, sec(WEATHER_WARNING + SPELL))
   && Math.abs(w.way as number) === 1 && whole(w.wave, 0, level.endless ? LOTS : level.waves) && whole(w.after, 0, 1e4);
 
+/** Each kind by what it counts, none of them more than there are. */
+function fitsAim(a: unknown, model: AimGoes): boolean {
+  if (!like(a, model) || a.kind !== model.kind || (a.failed !== undefined && a.failed !== true)) return false;
+  const upTo = (n: unknown, most: number) => Number.isFinite(n) && (n as number) >= 0 && (n as number) <= most;
+  switch (model.kind) {
+    case "chicks":
+      return isRow(a.post) && whole(a.wait, -1, CHICK_WAITS) && [a.sent, a.home, a.lost].every((n) => whole(n, 0, CHICKS))
+        && allOf(a.out, (c) => like(c, { id: 0, row: 0, x: 0, pluck: 0, caught: 0 }) && whole(c.caught, 0, 2) && whole(c.id, 1, a.sent as number) && isRow(c.row)
+          && upTo((c.x as number) + 1, COLS + 2) && (c.pluck as number) <= CHICK_LASTS)
+        && a.out.length + (a.home as number) + (a.lost as number) === a.sent;
+    case "lantern":
+      return upTo(a.oil, LAMP_FULL) && upTo(a.low, LAMP_FULL) && whole(a.cans, 0, LOTS) && whole(a.hurt, 0, 60);
+    case "basket":
+      return whole(a.seed, ...SEED) && whole(a.come, 0, BASKETS) && whole(a.wait, -1, LOTS) && whole(a.thief, 0, LOTS) && whole(a.home, 0, BASKETS) && whole(a.lost, 0, BASKETS)
+        && (a.at === null || (like(a.at, { row: 0, x: 0, held: true, lain: 0 }) && isRow(a.at.row) && upTo(a.at.x, COLS + 2) && whole(a.at.lain, 0, EGGS_KEEP)))
+        && (a.home as number) + (a.lost as number) + (a.at ? 1 : 0) === a.come;
+  }
+}
+
 const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
 
 /** Somebody out of her square, on her way along the lane she left it in. */
@@ -165,6 +184,7 @@ const SOME = {
   harvest: (x, level) => fitsHarvest(x.harvest, level),
   weather: (x, level) => fitsWeather(x.weather, level),
   siege: (x, level, model) => fitsSiege(x.siege, level, model.siege!),
+  aim: (x, _, model) => fitsAim(x.aim, model.aim!),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

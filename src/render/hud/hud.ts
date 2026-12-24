@@ -17,6 +17,7 @@ import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { dawnWords, sendPrice } from "../../game/together/versus";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { Ahead } from "./ahead";
+import { AimSign } from "./aim";
 import { drawBell } from "./bell";
 import { BeltView } from "./belt";
 import { BoonRow } from "./boons";
@@ -88,6 +89,7 @@ export class Hud {
   private ahead = new Ahead();
   private held = new BoonRow();
   private feat = new Feat();
+  private aim = new AimSign();
   private details = new DetailView();
   readonly team = new TeamView();
   /** How swollen the corn is, from 1 down to 0. */
@@ -169,6 +171,7 @@ export class Hud {
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);
+    if (g.aim) this.aim.draw(ctx, g, l, k);
     this.feat.draw(ctx, g, l, k, !!ui.featDone);
     // The plate with the other's corn stands where the name does, which then goes under the bar.
     byTheBar(ctx, g, nameOf(g, ui, l), l.give ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (l.give ? 22 : -1), "right");

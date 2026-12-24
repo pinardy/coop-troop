@@ -1,5 +1,5 @@
 import {
-  LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
+  aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell,
@@ -163,6 +163,8 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     return `${tip} Tap a square.`;
   }
   const playing = g.status === "playing";
+  const aim = playing && g.aim && !ui.focus && aimHint(g, ui.keys);
+  if (aim) return aim;
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
   if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
   if (playing && !lesson.learnt && lesson.from >= 0 && g.tick - lesson.from < LESSON) return "Tap a chicken to promote her.";
@@ -303,6 +305,7 @@ export function groundNotes(level: Level): string[] {
     notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
+  if (level.aim) notes.push(aimRules(level.aim.kind));
   if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.siege) {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
@@ -356,7 +359,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   // The rest of that story is told on the sheet itself, and a medal says how it was held.
   if (level.showdown) return "";
   if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
-  if (level.easy) return "One star is the most there is on Easy. The rest are for bales, on Normal.";
+  if (level.easy) return `One star is the most there is on Easy. The rest are ${level.aim ? "" : "for bales, "}on Normal.`;
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
   if (level.leg) return `${kept + r.bales} of ${level.leg * ROWS} bales kept${hasNext ? " so far. On to the next, with a clear yard and new cards." : "."}`;
   if (level.draft) {

@@ -3,6 +3,7 @@ import { isBoss } from "../raiders/basics";
 import { NOWHERE, ROWS, fogFrom } from "./grid";
 import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
+import { lampLight } from "../nights/lamp";
 import { CARRY, isMoonlit, windOf } from "../nights/weather";
 import { CLOSE, CLEAR_TICKS } from "./numbers";
 
@@ -24,7 +25,8 @@ export const lantern = (g: Game, row: number) => isMoonlit(g) || g.birds.some((b
 export function fogAt(g: Game, row: number): number {
   const from = fogFrom(g.level);
   if (from >= NOWHERE || g.clear[row] > 0) return NOWHERE;
-  return lantern(g, row) ? NOWHERE : from;
+  if (lantern(g, row)) return NOWHERE;
+  return g.aim?.kind === "lantern" ? lampLight(g.aim, row, from) : from;
 }
 
 /** How far along lane `row` a bird in column `col` can throw at anything, which is not as far against the wind. `lit` is for asking about a lane as if it had a lantern. */

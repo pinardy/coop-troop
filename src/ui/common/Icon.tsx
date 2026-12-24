@@ -274,6 +274,33 @@ const PICTURES = {
     </>
   ),
   /** Two paths that cross, one over the other. */
+  signpost: (
+    <>
+      <path d="M12.4 2.2v19.6" {...line(SHADE, 3)} />
+      <path d="M1.2 8.6l4-4.6h15.4c.8 0 1.4.6 1.4 1.4v6.4c0 .8-.6 1.4-1.4 1.4H5.2z" fill={GOLD} />
+      <path d="M8.6 8.6L13 5.4l4.4 3.2h-1.2V11.8H9.8V8.6z" fill={RED} />
+    </>
+  ),
+  lantern: (
+    <>
+      <path d="M8 6.2a4 4 0 0 1 8 0" {...line(SHADE, 2)} />
+      <path d="M7 7.5h10l1.2 11H5.8z" fill={BODY} />
+      <path d="M12 9.2c2 2.2 3 3.5 3 5a3 3 0 0 1-6 0c0-1.5 1-2.8 3-5z" fill={FOX} />
+      <path d="M12 12.5c.9 1 1.3 1.6 1.3 2.3a1.3 1.3 0 0 1-2.6 0c0-.7.4-1.3 1.3-2.3z" fill={GOLD} />
+      <rect x="6" y="5.6" width="12" height="2.8" rx="1.3" fill={SHADE} />
+      <rect x="4.8" y="17.7" width="14.4" height="3.8" rx="1.6" fill={SHADE} />
+    </>
+  ),
+  eggbasket: (
+    <>
+      <path d="M4.5 11.5a7.5 7.5 0 0 1 15 0" {...line(SHADE, 2.2)} />
+      <ellipse cx="8.2" cy="10.2" rx="2.7" ry="3.4" fill={BODY} />
+      <ellipse cx="15.8" cy="10.2" rx="2.7" ry="3.4" fill={BODY} />
+      <ellipse cx="12" cy="9" rx="2.9" ry="3.7" fill={BODY} />
+      <path d="M2.2 11.8h19.6l-2.6 8.5c-.2.7-.8 1.2-1.5 1.2H6.3c-.7 0-1.3-.5-1.5-1.2z" fill={GOLD} />
+      <path d="M4 15.8h16M9 12.5l.8 8.5M15 12.5l-.8 8.5" {...line(CUT, 1.3)} />
+    </>
+  ),
   cross: (
     <>
       <path d="M1.5 17.5h4c5 0 8-11 13-11h4" {...line(SHADE, 4.6)} />

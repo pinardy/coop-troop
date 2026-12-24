@@ -11,6 +11,7 @@ import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { bountyOf, markedName, sneaksTo } from "../../game/raiders/marks";
 import { SLINK, planOf, slinksTo, type RivalPlan, goesLeft } from "../../game/raiders/rival";
+import { isThief } from "../../game/nights/basket";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
 import { cobValue } from "../../game/core/corn";
@@ -19,7 +20,7 @@ import { TRAITS } from "../../game/birds/traits";
 import { chickIs, chickName } from "../../game/birds/chicks";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
-import { dealWith, type Tip } from "./advice";
+import { dealWith, thiefLines, type Tip } from "./advice";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
 import { hopHeight, raiderHeight, raiderLength } from "../figures/critters";
@@ -245,7 +246,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     if (!r || r.hp <= 0) return null;
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
-    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : r.kind === "slink" ? slyLines(g, r, hand) : dealWith(r, hand);
+    const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : r.kind === "slink" ? slyLines(g, r, hand) : isThief(g, r) ? thiefLines(hand) : dealWith(r, hand);
     if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
     // Where the paths cross, what most wants knowing is where this one will come out.
     const end = endsIn(g.level.terrain, r);

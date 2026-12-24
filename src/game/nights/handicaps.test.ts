@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  CROWD, FLOCK, FLOCK_ORDER, HANDICAPS, HANDICAP_ORDER, LEAN, LEVELS, NO_GOLDIE_SKY, SPECIALS, SWIFT, WEARY, botStep, dailyLevel, handicapMost, handicapPoints, handicapped, ownRules,
-  handicapsFor, hardLevel, levelById, longNight, makePlan, newGame, pickLoadout, readHandicaps, rechargeOf, seesTo, stars, takesHandicaps, type HandicapId, type Level,
+  CROWD, FLOCK, FLOCK_ORDER, HANDICAPS, HANDICAP_ORDER, LEAN, LEVELS, NO_GOLDIE_SKY, SPECIALS, SWIFT, WEARY, botStep, dailyLevel, handicapMost, handicapPoints, handicapped,
+  handicapsFor, hardLevel, levelById, longNight, makePlan, newGame, ownRules, pickLoadout, readHandicaps, rechargeOf, seesTo, stars, takesHandicaps, type HandicapId, type Level,
 } from "../index";
 import { QUIET, playOut, raider, run } from "../testkit";
 
-/** Those with a way of their own to be won take none: see ownRules. */
+// The nights with a rule all their own (105 and on) take none: see ownRules.
 const NIGHTS = [...LEVELS, ...SPECIALS.filter((l) => !ownRules(l))];
 const [MARKET, , BARROW] = SPECIALS;
 const one = (level: Level, id: HandicapId) => handicapped(level, [id]);
@@ -14,6 +14,7 @@ const raiders = (level: Level) => makePlan(level, 77).reduce((n, w) => n + w.spa
 describe("handicaps", () => {
   it("are for the ten nights and the four off the main road, played alone", () => {
     for (const l of NIGHTS) expect(takesHandicaps(l)).toBe(true);
+    for (const l of SPECIALS.filter(ownRules)) expect(takesHandicaps(l)).toBe(false);
     for (const l of [levelById(0), dailyLevel("2027-01-01"), levelById(204), levelById(304), longNight(2), { ...LEVELS[2], pair: true }, { ...LEVELS[2], own: true }]) {
       expect(handicapsFor(l)).toEqual([]);
       expect(handicapped(l, HANDICAP_ORDER)).toBe(l);

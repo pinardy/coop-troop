@@ -13,6 +13,7 @@ import { laneAt, onDog } from "../../render/yard/dog";
 import type { Stage, Ui } from "../../render/scene";
 import { play, unlockAudio } from "../../audio/sounds";
 import { store } from "../save/store";
+import { aimKey, aimTap, type Meant } from "./aims";
 import { DOG_LEARNT, type Lesson } from "./words";
 
 // What taps, drags, the mouse and keys do to a yard.
@@ -432,6 +433,17 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (f.kind === "bale") tell(why === "raider" ? "Not while a raider is standing there." : `Another bale costs ${rebuildPrice(g)} corn.`);
   };
 
+  /** Sees to the signpost, the lantern or the basket, where there is one. Says whether that was what was meant. */
+  const aim = (meant: Meant): boolean => {
+    if (!meant) return false;
+    if ("act" in meant) does(meant.act);
+    else {
+      tell(meant.say);
+      play("guard");
+    }
+    return true;
+  };
+
   // ---- Fingers and the mouse ----
 
   /** Whether this is another finger than the one that is busy. */
@@ -486,6 +498,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   const onYard = (press: Press) => {
     const { g, ui, layout: l } = yard;
     const cell = cellAt(l, press.x, press.y);
+    // Nobody can stand there, so it is no matter what is in hand. Corn that is lying about is picked up with it.
+    if (g.aim && aim(aimTap(g, l, press.x, press.y, Object.values(holding(ui)).some(Boolean)))) return void pickUp(...onGrass(press), 0.62);
     // With the flag in hand, a tap is for that and nothing else.
     if (ui.looking) {
       ui.looking = false;
@@ -734,7 +748,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       // Counted from where it is bound, so two presses are two lanes.
       wheelTo(boundFor(g.barrow) + (k === "arrowup" ? -1 : 1));
       e.preventDefault();
-    } else if (k === " " || k === "e") {
+    } else if (g.aim && aim(aimKey(g, k))) e.preventDefault();
+    else if (k === " " || k === "e") {
       sendEarly();
       e.preventDefault();
     }

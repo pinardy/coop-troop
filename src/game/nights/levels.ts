@@ -164,7 +164,26 @@ export const ENDLESS: Level = {
 };
 
 /** Those of the nights off the main road that are not won by holding the lanes and no more: see aims.ts, gate.ts and siege.ts. */
-const AIM_NIGHTS: readonly Level[] = [];
+const AIM_NIGHTS: readonly Level[] = [
+  {
+    id: 105, name: "The long way home", line: "Six chicks have been out in the hedge all day. Turn the signpost to a clear lane and see them home.", time: "dusk", special: true, after: 5,
+    startCorn: 150, sky: 10, lull: 24, gap: 25, waves: 10, from: 1.5, to: 17, bigEvery: 5,
+    pool: { fox: [1, 0], bucket: [0.3, 0.2], weasel: [0.4, 0.2], hawk: [0.25, 0.3] },
+    aim: { kind: "chicks" }, challenge: { kind: "maxBirds", n: 30 },
+  },
+  {
+    id: 106, name: "Leave the light on", line: "Fog, and a lantern in the middle of the grass. They all want it. Do not let it go out.", time: "night", special: true, after: 9,
+    startCorn: 250, sky: 12, lull: 28, gap: 26, waves: 12, from: 1.5, to: 28, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.3, 0.2], badger: [0.35, 0.3] },
+    terrain: { fog: 5 }, aim: { kind: "lantern" }, challenge: { kind: "maxBirds", n: 31 },
+  },
+  {
+    id: 107, name: "Somebody has the basket", line: "They are getting in round the back. Stop whoever has the eggs, and fetch the basket home.", time: "dusk", special: true, after: 12,
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 26, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.25, 0.3], badger: [0.35, 0.3] },
+    aim: { kind: "basket" }, challenge: { kind: "without", birds: ["pepper"] },
+  },
+];
 const GATE_NIGHTS: readonly Level[] = [];
 const SIEGE_NIGHTS: readonly Level[] = [
   {

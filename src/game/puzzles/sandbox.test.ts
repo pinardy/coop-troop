@@ -20,7 +20,7 @@ function send(g: Game, n: number): string[] {
 }
 
 describe("The sandbox", () => {
-  it("offers all ten nights, winter's five, the harvest's, the endless one, and every special but those with a belt or rules of their own", () => {
+  it("offers all ten nights, winter's five, the harvest's, the endless one, and every special but those with a belt or a rule all their own", () => {
     expect(SAND_YARDS).toEqual([...LEVELS, ...WINTER, ...HARVEST, ...SPECIALS.filter((l) => !l.belt && !ownRules(l)), ENDLESS]);
   });
 
