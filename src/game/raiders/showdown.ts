@@ -1,8 +1,7 @@
-import type { Game, Level, Raider, Wave } from "../core/types";
+import type { Game, Level, Wave } from "../core/types";
 import { fork, next } from "../core/rng";
-import { ROWS, sec } from "../nights/levels";
-import { spawn, surface } from "../core/yard";
-import { GOES, RIVAL_PLANS, SLINK, comeWith, habitsIn, laneFor, readRivalAt, say, type Rival, type RivalPlan, type RivalRecord } from "./rival";
+import { sec } from "../core/grid";
+import { RIVAL_PLANS, comeWith, habitsIn, laneFor, readRivalAt, type Rival, type RivalPlan, type RivalRecord } from "./rival";
 
 // What Slink does on his own night: see nights/showdown.ts for the night itself. Four visits with a trick each, and a
 // last one with all five. For that he is as big as a boss: a bar of his own, too much for a bale, and deaf to a dog.
@@ -72,18 +71,8 @@ export function comeToShowdown(g: Game, row: number) {
   r.grand = 0;
 }
 
-/** What he has left when he is through with trick `n`. */
-const floorOf = (r: Raider, n: number) => (r.maxHp * (RIVAL_PLANS.length - 1 - n)) / RIVAL_PLANS.length;
-
-/** Looked at each tick before anybody is seen off. Once a trick has been beaten out of him he jumps back, whistles for somebody either side of him, and is on to the next. */
-export function grandStep(g: Game) {
-  for (const r of [...g.raiders]) {
-    if (r.grand === undefined || r.grand >= RIVAL_PLANS.length - 1 || r.hp > floorOf(r, r.grand)) continue;
-    r.hp = floorOf(r, r.grand);
-    const { plan } = g.level.showdown![++r.grand];
-    if (r.under) surface(g, r);
-    Object.assign(r, { plan, armor: plan === "bucket" ? SLINK.bucket : 0, roar: GOES[plan], windup: 0, landAt: null, eating: false, daze: 0, push: Math.max(r.push, GRAND.back) });
-    say(g, r, "comes");
-    for (const row of [r.row - 1, r.row + 1]) spawn(g, "weasel", row < 0 || row >= ROWS ? r.row : row);
-  }
+/** He comes out of the hedge. He takes none of the yard's own luck. */
+export function comeSlink(g: Game, row: number) {
+  if (g.level.showdown) comeToShowdown(g, row);
+  else comeWith(g, row);
 }

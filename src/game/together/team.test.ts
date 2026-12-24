@@ -113,7 +113,10 @@ describe("a joint move", () => {
       seen.add(jointOf(a, b));
     }
     expect([...seen].sort()).toEqual(Object.keys(JOINTS).sort());
-    expect([jointOf("clover", "ember"), jointOf("flo", "tom"), jointOf("rusty", "dot"), jointOf("dot", "duke"), jointOf("rusty", "pip"), jointOf("goldie", "goldie")]).toEqual(["toffee", "wall", "chorus", "volley", "wing", "supper"]);
+    expect([
+      jointOf("clover", "ember"), jointOf("flo", "tom"), jointOf("rusty", "dot"), jointOf("dot", "duke"), jointOf("rusty", "pip"),
+      jointOf("goldie", "goldie"),
+    ]).toEqual(["toffee", "wall", "chorus", "volley", "wing", "supper"]);
   });
 
   /** Two chickens one after the other, with whatever raiders are wanted. */
@@ -159,7 +162,9 @@ describe("on two devices", () => {
   /** Both play, promote what they can, use every power there is as it comes, and hand corn about. */
   const busy = (g: Game, who: Who, now: number): Cmd[] => [
     ...bot(g, who, now),
-    ...(now % 30 === who * 15 ? g.birds.filter((b) => b.by === who).slice(0, 12).map((b): Act => (b.rank ? { k: "power", row: b.row, col: b.col } : { k: "promote", row: b.row, col: b.col, rank: 1 })) : []),
+    ...(now % 30 === who * 15
+      ? g.birds.filter((b) => b.by === who).slice(0, 12).map((b): Act => (b.rank ? { k: "power", row: b.row, col: b.col } : { k: "promote", row: b.row, col: b.col, rank: 1 }))
+      : []),
     ...(now % 200 === who * 90 ? [{ k: "give", n: who ? 25 : 50 } as const] : []),
   ];
 

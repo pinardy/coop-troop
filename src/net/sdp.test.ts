@@ -19,7 +19,11 @@ describe("a description made small", () => {
   it("keeps the passwords, the fingerprint and the ways in", () => {
     const { sdp, to } = grow(shrink(chrome("actpass"))!);
     expect(to).toBeNull();
-    for (const s of ["a=ice-ufrag:yBUk\r\n", "a=ice-pwd:o5IMdZu/rPuK8Flzs2J72Gww\r\n", PRINT, "a=setup:actpass", " 24e51e96-0d9f-46a5-908a-6baaa45bedf8.local 40730 typ host", " 203.0.113.77 51820 typ srflx", " 2001:db8:85a3:0:0:8a2e:370:7334 51821 typ srflx"]) expect(sdp).toContain(s);
+    for (const s of [
+      "a=ice-ufrag:yBUk\r\n", "a=ice-pwd:o5IMdZu/rPuK8Flzs2J72Gww\r\n", PRINT, "a=setup:actpass",
+      " 24e51e96-0d9f-46a5-908a-6baaa45bedf8.local 40730 typ host", " 203.0.113.77 51820 typ srflx",
+      " 2001:db8:85a3:0:0:8a2e:370:7334 51821 typ srflx",
+    ]) expect(sdp).toContain(s);
     expect(sdp).not.toContain("tcp ");
     for (const m of sdp.matchAll(/udp (\d+)/g)) expect(Number(m[1])).toBeLessThan(2 ** 31);
   });

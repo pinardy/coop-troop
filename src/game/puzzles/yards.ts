@@ -1,5 +1,5 @@
 import type { FlockId, Level, RaiderId } from "../core/types";
-import { COLS, ROWS } from "../nights/levels";
+import { COLS, ROWS } from "../core/grid";
 import { next } from "../core/rng";
 
 // The puzzle yards themselves: what is in the eggs, and which chickens the foxes have to get past.
@@ -15,13 +15,23 @@ const eggYard = (id: number, name: string, line: string, eggs: NonNullable<Level
 
 export const EGG_YARDS: readonly Level[] = [
   eggYard(201, "A dozen or so", "Crack them all. Some have a chicken in. Some do not.", { from: 6, birds: { henrietta: 7, tom: 2 }, raiders: { fox: 6 }, sure: 4 }),
-  eggYard(202, "Mixed grill", "There is a Pepper in there somewhere, and so are the weasels.", { from: 5, birds: { henrietta: 8, pip: 1, shelly: 2, pepper: 2 }, raiders: { fox: 5, weasel: 2 }, sure: 6 }),
+  eggYard(
+    202, "Mixed grill", "There is a Pepper in there somewhere, and so are the weasels.",
+    { from: 5, birds: { henrietta: 8, pip: 1, shelly: 2, pepper: 2 }, raiders: { fox: 5, weasel: 2 }, sure: 6 }
+  ),
   eggYard(203, "Sticky situation", "Clover, Ziggy and a great many buckets.", { from: 5, birds: { henrietta: 2, ziggy: 7, clover: 2, shelly: 2 }, raiders: { fox: 3, bucket: 4 }, sure: 7 }, "dusk"),
-  eggYard(204, "Bad eggs", "Two badgers got in. Nobody knows how.", { from: 5, birds: { pip: 7, tom: 1, clover: 1, pepper: 2 }, raiders: { fox: 5, bucket: 1, weasel: 1, badger: 2 }, sure: 5 }, "dusk"),
-  eggYard(205, "The whole basket", "Twenty-five eggs, and one of them is a wolf.", { from: 4, birds: { pip: 9, henrietta: 1, duke: 2, pepper: 3 }, raiders: { fox: 6, bucket: 2, hawk: 1, wolf: 1 }, sure: 8 }, "night"),
+  eggYard(
+    204, "Bad eggs", "Two badgers got in. Nobody knows how.",
+    { from: 5, birds: { pip: 7, tom: 1, clover: 1, pepper: 2 }, raiders: { fox: 5, bucket: 1, weasel: 1, badger: 2 }, sure: 5 }, "dusk"
+  ),
+  eggYard(
+    205, "The whole basket", "Twenty-five eggs, and one of them is a wolf.",
+    { from: 4, birds: { pip: 9, henrietta: 1, duke: 2, pepper: 3 }, raiders: { fox: 6, bucket: 2, hawk: 1, wolf: 1 }, sure: 8 }, "night"
+  ),
 ];
 
 export const BASKET_ID = 200;
+export const BASKET_NAME = "The bottomless basket";
 
 /** The basket with no bottom: yard after yard until one is lost. `n` counts from 0. */
 export function basketYard(n: number): Level {
@@ -59,7 +69,7 @@ export function basketYard(n: number): Level {
   left -= pips;
   add(birds, "henrietta", left);
   const time = (["day", "dusk", "night"] as const)[n % 3];
-  return eggYard(BASKET_ID, "The bottomless basket", "One yard after another, until one is lost.", { from: COLS - deep, birds, raiders, sure: 5 }, time);
+  return eggYard(BASKET_ID, BASKET_NAME, "One yard after another, until one is lost.", { from: COLS - deep, birds, raiders, sure: 5 }, time);
 }
 
 // ---- The foxes' turn ----
@@ -78,6 +88,7 @@ export const DEN_YARDS: readonly Level[] = [
 ];
 
 export const DEN_ID = 300;
+export const DEN_NAME = "All night long";
 
 /** Puts a list in any old order. */
 export function shuffle<T>(box: { seed: number }, list: T[]) {
@@ -104,6 +115,6 @@ export function denRun(n: number, seed: number, corn: number): Level {
   while (birds.length < 25) birds.push(".");
   shuffle(box, birds);
   const rows = Array.from({ length: ROWS }, (_, r) => birds.slice(r * 5, r * 5 + 5).join(""));
-  return denYard(DEN_ID, "All night long", "One yard after another. What corn you have left goes with you.", corn, ["fox", "bucket", "weasel", "hawk", "mole", "badger"], rows);
+  return denYard(DEN_ID, DEN_NAME, "One yard after another. What corn you have left goes with you.", corn, ["fox", "bucket", "weasel", "hawk", "mole", "badger"], rows);
 }
 

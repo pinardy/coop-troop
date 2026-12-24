@@ -1,13 +1,11 @@
 import type { Bird, Game, Raider } from "../core/types";
-import { credit } from "../core/doings";
+import { credit, spoil } from "../core/doings";
 import { seesTo } from "../core/sight";
 import { withNeighbours, type Mods } from "../core/stats";
-import { spoil } from "../core/undo";
-import { inBarrow, rolling } from "../nights/barrow";
+import { inBarrow, rolling } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
-import { COLS, HZ, sec } from "../nights/levels";
-import { isBoss } from "../raiders/bosses";
-import { isStubborn } from "../raiders/marks";
+import { COLS, HZ, sec } from "../core/grid";
+import { isBoss, isStubborn } from "../raiders/basics";
 
 // Three who win nothing by themselves and make the others better at it: Flo the nurse, Maggie with her magnet, and
 // Dolly, who has raiders come over to her. What each does on her own is here, and so is what her power and a golden
@@ -67,7 +65,10 @@ export const MAGGIE_REACH = 4.5;
 /** What a bucket takes of what would have bitten her, once it is standing in front of her. */
 export const TIN = 120;
 
-/** Raiders with something to be pulled off them, in her lane and the ones beside it, nearest first. Nobody pulls the armour off a boss, and she cannot get at what is underground or lost in the fog. */
+/**
+ * Raiders with something to be pulled off them, in her lane and the ones beside it, nearest first. Nobody pulls the
+ * armour off a boss, and she cannot get at what is underground or lost in the fog.
+ */
 export const tinned = (g: Game, b: Bird, reach: number) =>
   g.raiders.filter((r) => r.armor > 0 && r.hp > 0 && !r.under && !isBoss(r.kind) && Math.abs(r.row - b.row) <= 1 && r.x > b.col + 0.15 && r.x <= Math.min(b.col + 0.5 + reach, seesTo(g, r.row, b.col)))
     .sort((p, q) => p.x - q.x || p.id - q.id);

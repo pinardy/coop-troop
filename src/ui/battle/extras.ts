@@ -44,7 +44,10 @@ export function partsOf({ tools, trick, chicks, handicaps, sky }: Extras): Part[
   }
   if (handicaps) {
     const points = handicapPoints(handicaps.on);
-    out.push({ id: "handicaps", name: "Handicaps", word: points ? `${HANDICAP_SIGN} ${points}` : handicaps.best ? `None, best ${handicaps.best}` : "None", say: points ? `worth ${points}` : undefined, on: points > 0 });
+    out.push({
+      id: "handicaps", name: "Handicaps", word: points ? `${HANDICAP_SIGN} ${points}` : handicaps.best ? `None, best ${handicaps.best}` : "None",
+      say: points ? `worth ${points}` : undefined, on: points > 0,
+    });
   }
   if (sky) out.push({ id: "weather", name: "Weather", word: sky.on ? skyName(sky.id) : "None", on: sky.on });
   return out;

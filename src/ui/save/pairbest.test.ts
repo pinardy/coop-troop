@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { ENDLESS, ROUNDS, RUSH_ID } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { afterPair, readSave } from "./save";
 import { codeOf, readCode } from "./savecode";
 

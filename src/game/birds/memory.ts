@@ -1,5 +1,6 @@
 import type { Doings, FlockId, Game } from "../core/types";
-import { DAILY_ID, ENDLESS, ROAD, SPECIALS, isPuzzle } from "../nights/levels";
+import { DAILY_ID } from "../nights/daily";
+import { ENDLESS, ROAD, SPECIALS, isPuzzle } from "../nights/levels";
 import { DRAFT_ID, DRAFT_NAME } from "../nights/draft";
 import { RUSH_ID } from "../nights/rush";
 import { SHOWDOWN_ID } from "../nights/showdown";
@@ -147,7 +148,11 @@ export function memoryWords(kind: FlockId, m: Memory | undefined): string[] {
   if (!m?.nights) return [`No nights held with ${him} yet.`];
   const [, one, more, of] = WORK[kind];
   const out = [`${m.nights.toLocaleString("en-GB")} ${m.nights === 1 ? "night" : "nights"} held with ${him}.`];
-  if (m.did) out.push(`${count(m.did)} ${m.did === 1 ? one : more}${m.best && m.best < m.did ? ` in all, ${count(m.best)} of ${of} on ${her} best night` : ""}${m.at === undefined ? "" : m.best < m.did ? `, ${placeName(m.at)}` : ` on ${placeName(m.at)}`}.`);
+  if (m.did) {
+    const best = m.best && m.best < m.did ? ` in all, ${count(m.best)} of ${of} on ${her} best night` : "";
+    const where = m.at === undefined ? "" : m.best < m.did ? `, ${placeName(m.at)}` : ` on ${placeName(m.at)}`;
+    out.push(`${count(m.did)} ${m.did === 1 ? one : more}${best}${where}.`);
+  }
   return out;
 }
 

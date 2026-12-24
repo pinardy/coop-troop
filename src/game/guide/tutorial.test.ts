@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { COLS, HZ, LEVELS, ROWS, SPECIALS } from "../nights/levels";
+import { COLS, HZ, ROWS } from "../core/grid";
+import { LEVELS, SPECIALS } from "../nights/levels";
 import { next } from "../core/rng";
 import { TUTORIAL, askOf, doIt, dropIn, isOver, isReading, lessonOf, newTutorial, paceOfTutorial, pickCardIn, pickUpIn, promoteIn, sendIn, tapCell, tutorialTick, type Tutorial } from "./tutorial";
+import { describe, expect, it } from "vitest";
 
 /** Seconds a player would see go by for one tick, at the pace the yard is going. */
 const beat = (t: Tutorial) => 1 / HZ / (paceOfTutorial(t) || 1);

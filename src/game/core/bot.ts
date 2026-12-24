@@ -2,7 +2,8 @@ import type { Bird, FlockId, Game, Level, Raider } from "./types";
 import { gild, whyNotGild } from "../nights/golden";
 import { crack } from "../puzzles/puzzles";
 import { LOADOUT } from "../birds/flock";
-import { inBarrow, rolling, wheel } from "../nights/barrow";
+import { inBarrow, rolling, groundFor } from "./ground";
+import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
 import { dogReady, quarry, sendDog } from "../nights/dog";
@@ -10,10 +11,10 @@ import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
-import { COLS, HZ, ROWS, isWater } from "../nights/levels";
+import { COLS, HZ, ROWS, isWater } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
-import { THROWS, groundFor } from "./yard";
+import { THROWS } from "./numbers";
 
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
 // use it to check that every night can be held with the birds a player has by then.
@@ -266,12 +267,15 @@ function calls(g: Game, need: ReturnType<typeof worstFirst>, can: (k: FlockId) =
   // Flo behind whoever has been bitten, or beside them, where nobody else is seeing to them.
   if (can("flo")) for (const b of g.birds) {
     if (b.hp > b.maxHp * 0.7 || b.kind === "pepper" || g.birds.some((o) => o.kind === "flo" && Math.abs(o.row - b.row) <= 1 && Math.abs(o.col - b.col) <= 1)) continue;
-    for (const [row, col] of [[b.row, b.col - 1], [b.row - 1, b.col - 1], [b.row + 1, b.col - 1], [b.row - 1, b.col], [b.row + 1, b.col]]) if (free(g, "flo", row, col) && place(g, "flo", row, col)) return true;
+    for (const [row, col] of [
+      [b.row, b.col - 1], [b.row - 1, b.col - 1], [b.row + 1, b.col - 1], [b.row - 1, b.col], [b.row + 1, b.col],
+    ]) if (free(g, "flo", row, col) && place(g, "flo", row, col)) return true;
   }
   // Dolly out in front of the lane that throws hardest, when one next to it is losing.
   if (can("dolly")) for (const n of need) {
     if (n.short <= 0 || !n.rs.length) continue;
-    const to = [n.row - 1, n.row + 1].filter((row) => power(row) >= 28 && power(row) > power(n.row) * 1.5 && !g.birds.some((b) => b.kind === "dolly" && Math.abs(b.row - row) <= 1)).sort((a, b) => power(b) - power(a))[0];
+    const to = [n.row - 1, n.row + 1].filter((row) => power(row) >= 28 && power(row) > power(n.row) * 1.5
+      && !g.birds.some((b) => b.kind === "dolly" && Math.abs(b.row - row) <= 1)).sort((a, b) => power(b) - power(a))[0];
     const col = to === undefined ? -1 : spot(g, "dolly", to, 6, 4);
     if (col >= 0 && n.closest > col + 1 && place(g, "dolly", to, col)) return true;
   }

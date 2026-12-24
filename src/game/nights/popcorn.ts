@@ -1,7 +1,8 @@
 import type { Game, Level } from "../core/types";
 import { between, fork, next } from "../core/rng";
-import { COLS, HZ, ROWS, isPond, seedFor, sec } from "./levels";
-import { isMud } from "../core/yard";
+import { COLS, HZ, ROWS, isPond, sec } from "../core/grid";
+import { seedFor } from "./plan";
+import { isMud } from "../core/ground";
 import { panPays } from "./farm";
 
 // Popcorn. Now and then a red cob comes down in the yard, hot, and a few seconds later it goes off. Whoever taps it

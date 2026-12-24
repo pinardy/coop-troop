@@ -1,7 +1,8 @@
 import type { Game, Raider, RaiderId } from "../core/types";
-import { ENTRY, makeRaider } from "../core/yard";
+import { ENTRY } from "../core/numbers";
+import { makeRaider, HEDGEHOG, NEWT } from "./basics";
 import { follow } from "../nights/crossing";
-import { HZ, sec } from "../nights/levels";
+import { HZ, sec } from "../core/grid";
 import { RAIDERS } from "./raiders";
 
 // Raiders who do something besides walk and bite: the rats who come apart, the hedgehog who sees to the others, and
@@ -12,20 +13,6 @@ const INSIDE: Partial<Record<RaiderId, RaiderId>> = { coat: "rats", rats: "rat" 
 /** How far apart the two of them land, in squares, and seconds before they have their feet under them. */
 const APART = 0.5;
 const TUMBLE = 0.45;
-
-export const HEDGEHOG = {
-  /** Seconds between one round of leaves and the next. */
-  every: 3,
-  /** Health a leaf gives back, and how far off somebody can be to get one, in squares and in lanes. */
-  leaf: 32,
-  reach: 1.6,
-};
-
-export const NEWT = {
-  /** Seconds without a scratch before it starts to mend, and health a second once it has. */
-  rest: 1.3,
-  mend: 55,
-};
 
 /** Whether a newt is mending just now, for the renderer too. */
 export const isMending = (r: Raider) => r.kind === "newt" && r.shift <= 0 && r.hp > 0 && r.hp < r.maxHp;

@@ -27,8 +27,13 @@ export function ReplyTab({ code, onHome }: { code: string; onHome(): void }) {
         ) : state === "passing" ? <h2>Passing the reply on</h2> : (
           <>
             <h2>Go back to your invite</h2>
-            <p>The tab it is in may be asleep, and will find the reply when you go back to it. If nothing happens there, or your game is in another browser or an app of its own, copy the reply and paste it in.</p>
-            <button onClick={() => void navigator.clipboard?.writeText(code).then(() => setCopied(true), () => {})}><Icon name={copied ? "done" : "copy"} />{copied ? "Copied" : "Copy the reply"}</button>
+            <p>
+              The tab it is in may be asleep, and will find the reply when you go back to it. If nothing happens there, or your game is in another
+              browser or an app of its own, copy the reply and paste it in.
+            </p>
+            <button onClick={() => void navigator.clipboard?.writeText(code).then(() => setCopied(true), () => {})}>
+              <Icon name={copied ? "done" : "copy"} />{copied ? "Copied" : "Copy the reply"}
+            </button>
             <textarea className="code" readOnly rows={2} value={code} aria-label="The reply" onFocus={(e) => e.currentTarget.select()} />
             <button className="ghost" onClick={onHome}>I have no invite waiting</button>
           </>

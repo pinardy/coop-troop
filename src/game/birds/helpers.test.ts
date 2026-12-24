@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  BASKET_ID, DEALT, FLOCK_ORDER, HZ, LEVELS, POWERS, SPECIALS, act, birdAt, botStep, dailyLevel, doPower, doingWords, draftOffer, gild, newDraft, newGame, pairLevel, pickLoadout, promote, step, undo, undoLeft, whyNotPower,
-  type Cmd, type FlockId, type Game, type RaiderId, type Upgraded,
+  BASKET_ID, DEALT, FLOCK_ORDER, HZ, LEVELS, POWERS, SPECIALS, act, birdAt, botStep, dailyLevel, doPower, doingWords, draftOffer, gild, newDraft,
+  newGame, pairLevel, pickLoadout, promote, step, undo, undoLeft, whyNotPower, type Cmd, type FlockId, type Game, type RaiderId, type Upgraded,
 } from "../index";
 import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY, TIN } from "./helpers";
 import { Two, botIdeas, put, raider, run, ticks, yard } from "../testkit";

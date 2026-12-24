@@ -3,8 +3,10 @@ import { callEarly, collect, collectNear, newGame, place, step } from "../core/e
 import { FLOCK } from "../birds/flock";
 import { promote, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
-import { HZ } from "../nights/levels";
-import { birdAt, dropCorn, makeRaider } from "../core/yard";
+import { HZ } from "../core/grid";
+import { birdAt } from "../core/ground";
+import { dropCorn } from "../core/corn";
+import { makeRaider } from "../raiders/basics";
 
 // The tutorial: a small yard where everything is sent by a script, and nothing moves while something is being
 // asked for. It runs on the same engine as any night, but the player can only do what a lesson allows, so there
@@ -20,7 +22,10 @@ export const TUTORIAL: Level = {
 export const TUTORIAL_FLOCK: readonly FlockId[] = ["goldie", "henrietta"];
 
 type Part = "corn" | "goldie" | "hen" | "watch" | "choose" | "bale" | "sweep" | "promote" | "send" | "last" | "done";
-const NEXT: Record<Part, Part> = { corn: "goldie", goldie: "hen", hen: "watch", watch: "choose", choose: "bale", bale: "sweep", sweep: "promote", promote: "send", send: "last", last: "done", done: "done" };
+const NEXT: Record<Part, Part> = {
+  corn: "goldie", goldie: "hen", hen: "watch", watch: "choose", choose: "bale", bale: "sweep", sweep: "promote", promote: "send", send: "last",
+  last: "done", done: "done",
+};
 /** Which of the eight lessons each part belongs to, for the row of dots. */
 const LESSON: Record<Part, number> = { corn: 0, goldie: 1, hen: 2, watch: 2, choose: 3, bale: 4, sweep: 5, promote: 6, send: 7, last: 7, done: 8 };
 export const LESSONS = 8;
@@ -183,14 +188,18 @@ export function askOf(t: Tutorial): Ask {
     case "goldie":
       return hand ? { say: "Put her at the back, by the henhouse.", at: [{ k: "cell", row: 2, col: 0 }] } : { say: "Goldie finds more corn. Tap her card.", at: [{ k: "card", kind: "goldie" }] };
     case "hen":
-      return hand ? { say: "Put her in the fox's lane. She covers no other.", at: [{ k: "cell", row: lanes[0], col: 2 }] } : { say: "A fox, after the eggs. Tap Henrietta's card.", at: [{ k: "card", kind: "henrietta" }] };
+      return hand
+        ? { say: "Put her in the fox's lane. She covers no other.", at: [{ k: "cell", row: lanes[0], col: 2 }] }
+        : { say: "A fox, after the eggs. Tap Henrietta's card.", at: [{ k: "card", kind: "henrietta" }] };
     case "watch": return { say: g.drops.length ? "Goldie has found some corn. Pick it up." : "She throws until it goes.", at: corn() };
     case "choose":
       if (g.corn < HEN) return { say: `Two more. Pick up the corn: Henrietta costs ${HEN}.`, at: corn() };
       if (!hand) return { say: "Two foxes, and corn for one Henrietta. Tap her card.", at: [{ k: "card", kind: "henrietta" }] };
       return { say: "Which lane gets her? You choose.", at: [lanes[1], lanes[2]].map((row) => ({ k: "cell", row, col: 2 })) };
     case "bale":
-      return isReading(t) ? { say: "A bale rolls once. After that the lane needs a chicken.", at: [{ k: "bale", row: bare(t) }] } : { say: "Nobody guards this lane. Watch the bale.", at: rolling(t) ? [] : [{ k: "bale", row: bare(t) }] };
+      return isReading(t)
+        ? { say: "A bale rolls once. After that the lane needs a chicken.", at: [{ k: "bale", row: bare(t) }] }
+        : { say: "Nobody guards this lane. Watch the bale.", at: rolling(t) ? [] : [{ k: "bale", row: bare(t) }] };
     case "sweep": {
       const xs = g.drops.map((d) => d.x);
       return { say: "Spare corn. Slide along it to sweep it up.", at: falling(t) || !xs.length ? [] : [{ k: "sweep", from: Math.min(...xs), to: Math.max(...xs), y: 2.6 }] };
@@ -250,7 +259,8 @@ function whyNotThere(t: Tutorial, row: number, col: number): string {
   const { g, lanes, part } = t;
   if (part === "goldie") return col > 1 ? "Nearer the henhouse. She is no fighter." : "";
   if (part === "hen" && row !== lanes[0]) return "She only throws down her own lane. Try the fox's.";
-  if (part === "choose" && !g.raiders.some((r) => r.row === row)) return find(t, "henrietta").some((b) => b.row === row) ? "That lane has one. Pick a lane with a fox." : "No fox there. Pick a lane with one.";
+  if (part === "choose" && !g.raiders.some((r) => r.row === row))
+    return find(t, "henrietta").some((b) => b.row === row) ? "That lane has one. Pick a lane with a fox." : "No fox there. Pick a lane with one.";
   return col > FRONT ? "Further back. She throws a long way." : "";
 }
 

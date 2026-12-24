@@ -11,7 +11,10 @@ describe("extras before a night", () => {
   });
 
   it("say what is on in each", () => {
-    const parts = partsOf({ tools: ["fence", "scarecrow"], trick: { on: "herd", open: ["fetch", "herd"] }, handicaps: { on: ["fog", "goldie"], open: ["fog", "goldie"], best: 9 }, sky: { id: "moon", on: true } });
+    const parts = partsOf({
+      tools: ["fence", "scarecrow"], trick: { on: "herd", open: ["fetch", "herd"] },
+      handicaps: { on: ["fog", "goldie"], open: ["fog", "goldie"], best: 9 }, sky: { id: "moon", on: true },
+    });
     expect(parts.map((p) => p.word)).toEqual(["Fence and scarecrow", "Herd", "✚ 4", "Clear moon"]);
     expect(parts.every((p) => p.on)).toBe(true);
     expect(extrasLabel(parts)).toBe("Extras: Tools, Fence and scarecrow; Fern's trick, Herd; Handicaps, worth 4; Weather, Clear moon");

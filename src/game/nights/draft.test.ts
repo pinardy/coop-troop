@@ -196,7 +196,8 @@ describe("a kept scratch flock", () => {
     const bad: unknown[] = [
       null, 7, [], {}, { ...good, seed: 1.5 }, { ...good, seed: "1" }, { ...good, held: DRAFT_YARDS }, { ...good, held: -1 }, { ...good, picked: good.held + 1 }, { ...good, picked: good.held - 2 },
       { ...good, birds: ["goldie"] }, { ...good, birds: ["goldie", "henrietta", "fox"] }, { ...good, birds: ["goldie", "henrietta", "tom", "tom"] }, { ...good, birds: [...FLOCK_ORDER] },
-      { ...good, birds: ["goldie", "henrietta", "tom", "pip", "duke", "ziggy"] }, { ...good, boons: ["quick", "cobs", "cobs", "feathers"] }, { ...good, boons: ["sack"] }, { ...good, boons: ["nonsense"] }, { ...good, boons: "quick" },
+      { ...good, birds: ["goldie", "henrietta", "tom", "pip", "duke", "ziggy"] }, { ...good, boons: ["quick", "cobs", "cobs", "feathers"] },
+      { ...good, boons: ["sack"] }, { ...good, boons: ["nonsense"] }, { ...good, boons: "quick" },
       { ...good, gone: [5] }, { ...good, gone: [1, 1] }, { ...good, gone: null }, { ...good, score: -1 }, { ...good, score: NaN }, { ...good, score: "9" },
     ];
     for (const x of bad) expect(readDraft(x), JSON.stringify(x)).toBeNull();

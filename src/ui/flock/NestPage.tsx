@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
-  CHICKS_MOST, CHICK_GROWN, CHICK_PART, FLOCK, HATCH_AFTER, NEST_AFTER, TRAITS, bred, canNest, chickIs, chickName, chickPrice, giveAway, his, lay, whyNotLay, type Chick, type FlockId, type Nest, type NestEgg, type Pair,
+  CHICKS_MOST, CHICK_GROWN, CHICK_PART, FLOCK, HATCH_AFTER, NEST_AFTER, TRAITS, bred, canNest, chickIs, chickName, chickPrice, giveAway, his, lay,
+  whyNotLay, type Chick, type FlockId, type Nest, type NestEgg, type Pair,
 } from "../../game";
 import { play } from "../../audio/sounds";
 import { drawEgg, oval } from "../../render/yard/things";
+import { Picture } from "../common/Picture";
 import { useEscape, useSure } from "../common/hooks";
 import { Portrait } from "../common/Portrait";
-import { Page } from "../pages/Menus";
+import { Page } from "../common/Page";
 import { flockOf, type Save } from "../save/save";
 import { healthOf, priceOf } from "./Upgrade";
 import "../../styles/nest.css";
@@ -23,13 +25,7 @@ export function NestDot({ save }: { save: Save }) {
 
 /** The nest from the side, with its egg or without, which glows more the warmer it is. */
 function NestPicture({ warm, size }: { warm: number | null; size: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const sharp = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = canvas.height = Math.round(size * sharp);
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale((size * sharp) / 100, (size * sharp) / 100);
+  const draw = (ctx: CanvasRenderingContext2D) => {
     ctx.lineCap = "round";
     oval(ctx, 50, 90, 42, 7, "rgba(20,8,2,0.25)");
     oval(ctx, 50, 70, 40, 14, "#8a5f1f");
@@ -58,12 +54,13 @@ function NestPicture({ warm, size }: { warm: number | null; size: number }) {
       ctx.lineTo(x + (i % 3 ? 13 : -9), y + 3 + (i % 4));
       ctx.stroke();
     }
-  }, [warm, size]);
-  return <canvas ref={ref} style={{ width: size, height: size }} aria-hidden="true" />;
+  };
+  return <Picture size={size} of={[warm]} draw={draw} />;
 }
 
 /** So many out of so many, in dots. */
-const Dots = ({ n, of, say }: { n: number; of: number; say: string }) => <span className="nest-dots" role="img" aria-label={say}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? "on" : ""} />)}</span>;
+const Dots = ({ n, of, say }: { n: number; of: number; say: string }) =>
+  <span className="nest-dots" role="img" aria-label={say}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? "on" : ""} />)}</span>;
 
 const TraitLines = ({ kind, traits }: { kind: FlockId; traits: Pair }) => <>{traits.map((id) => <p key={id}><strong>{TRAITS[id].name}:</strong> {TRAITS[id].line(kind, false)}</p>)}</>;
 
@@ -83,7 +80,10 @@ export function NestPage({ save, onNest, onBack }: { save: Save; onNest(turn: (s
         </section>
         <section>
           <h3>Your chicks</h3>
-          {!chicks.length && <p className="fine">None yet. A chick starts small and cheap, and is grown once you have held {CHICK_GROWN} nights with her. She takes the place of the grown one of her kind, with two small traits in place of one that grows.</p>}
+          {!chicks.length && <p className="fine">
+            None yet. A chick starts small and cheap, and is grown once you have held {CHICK_GROWN} nights with her. She takes the place of the grown
+            one of her kind, with two small traits in place of one that grows.
+          </p>}
           <ul className="nest-chicks">
             {chicks.map((c) => <ChickRow key={c.kind} save={save} chick={c} onGo={() => onNest((s) => giveAway(s.nest, c.kind))} />)}
           </ul>
@@ -102,7 +102,10 @@ function EggNow({ egg, onAgain }: { egg: NestEgg; onAgain(): void }) {
       <NestPicture warm={warm} size={128} />
       <div>
         <h3>A young {FLOCK[kind].name}, from {FLOCK[kind].name} and {FLOCK[other].name}</h3>
-        <p className="nest-warm"><Dots n={warm} of={HATCH_AFTER} say={`Warmed for ${warm} of ${HATCH_AFTER} nights`} />Hold {left} {warm ? "more " : ""}{left > 1 ? "nights" : "night"} with both called out, and it hatches.</p>
+        <p className="nest-warm">
+          <Dots n={warm} of={HATCH_AFTER} say={`Warmed for ${warm} of ${HATCH_AFTER} nights`} />Hold {left} {warm ? "more " : ""}{left > 1 ? "nights" : "night"} with
+          both called out, and it hatches.
+        </p>
         <TraitLines kind={kind} traits={traits} />
         <button className="ghost" onClick={onAgain}>Another pair</button>
       </div>
@@ -158,10 +161,16 @@ function Offer({ save, kind, other, onLay }: { save: Save; kind: FlockId; other:
     <div className="nest-offer">
       <header>
         <Portrait bird={kind} size={50} grown={0} />
-        <h3>A young {FLOCK[kind].name}<small>{priceOf(kind, save, chickPrice(kind, 0))} corn, {healthOf(kind, save, small)} health</small><small>Grown: {priceOf(kind, save)} corn, {healthOf(kind, save)} health</small></h3>
+        <h3>
+          A young {FLOCK[kind].name}
+          <small>{priceOf(kind, save, chickPrice(kind, 0))} corn, {healthOf(kind, save, small)} health</small>
+          <small>Grown: {priceOf(kind, save)} corn, {healthOf(kind, save)} health</small>
+        </h3>
       </header>
       <TraitLines kind={kind} traits={traits} />
-      {instead && <p className="fine">{instead === "same" ? `They have the same trait, so ${his(kind) ? "he gets another of his" : "she gets another of her"} kind's.` : `${FLOCK[other].name}'s ${TRAITS[others].name.toLowerCase()} would be no use to ${his(kind) ? "him" : "her"}, so this one is instead.`}</p>}
+      {instead && <p className="fine">{instead === "same"
+        ? `They have the same trait, so ${his(kind) ? "he gets another of his" : "she gets another of her"} kind's.`
+        : `${FLOCK[other].name}'s ${TRAITS[others].name.toLowerCase()} would be no use to ${his(kind) ? "him" : "her"}, so this one is instead.`}</p>}
       {why
         ? <p className="nest-why">{why === "kind" ? `You have a chick of ${FLOCK[kind].name}'s kind already.` : `There is only room for ${CHICKS_MOST} chicks.`} One would have to go first.</p>
         : <button onClick={() => (egg && !sure ? setSure(true) : onLay())} aria-live="polite">{sure ? "Sure? The egg there now will go" : "Lay this one"}</button>}
@@ -178,7 +187,9 @@ function ChickRow({ save, chick, onGo }: { save: Save; chick: Chick; onGo(): voi
       <div>
         <h3>{chickName(chick)} <small>{chickIs(kind, age)}</small></h3>
         <p className="fine">
-          {age < CHICK_GROWN ? <><Dots n={age} of={CHICK_GROWN} say={`${age} of ${CHICK_GROWN} nights`} />Grown in {CHICK_GROWN - age} more {CHICK_GROWN - age > 1 ? "nights" : "night"}. </> : "All grown up. "}
+          {age < CHICK_GROWN
+            ? <><Dots n={age} of={CHICK_GROWN} say={`${age} of ${CHICK_GROWN} nights`} />Grown in {CHICK_GROWN - age} more {CHICK_GROWN - age > 1 ? "nights" : "night"}. </>
+            : "All grown up. "}
           {priceOf(kind, save, chickPrice(kind, age))} corn, {healthOf(kind, save, CHICK_PART[age])} health
         </p>
       </div>

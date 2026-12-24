@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BASKET_ID, DAILY_ID, DEN_ID, FLOCK_ORDER, HZ, LEVELS, LONG_ID, SEND_PRICE, STAND_YARDS, act, botStep, callEarly, hardLevel, newGame, pickLoadout, place, send, step, todayKey, type Game } from "../../game";
+import {
+  BASKET_ID, DAILY_ID, DEN_ID, FLOCK_ORDER, HZ, LEVELS, LONG_ID, SEND_PRICE, STAND_YARDS, act, botStep, callEarly, hardLevel, newGame, pickLoadout,
+  place, send, step, todayKey, type Game,
+} from "../../game";
 import { adoptNight, forgetNight, keepBetween, keepNight, nightText, nightWords, readNight, waitingNight, yardFor, type Yard } from "./resume";
 
 /** A browser's storage, which can be told to refuse. */
@@ -325,7 +328,10 @@ describe("one long night, left and gone back to", () => {
     const o = JSON.parse(nightText()!);
     const bent = (more: object) => readNight(JSON.stringify({ ...o, yard: { ...o.yard, ...more } }));
     expect(bent({})).not.toBeNull();
-    for (const more of [{ streak: 0 }, { streak: LEVELS.length }, { streak: 1.5 }, { streak: undefined }, { bales: 21 }, { bales: -1 }, { bales: undefined }, { level: 0 }, { level: 3, streak: undefined, bales: undefined }]) expect(bent(more), JSON.stringify(more)).toBeNull();
+    for (const more of [
+      { streak: 0 }, { streak: LEVELS.length }, { streak: 1.5 }, { streak: undefined }, { bales: 21 }, { bales: -1 }, { bales: undefined },
+      { level: 0 }, { level: 3, streak: undefined, bales: undefined },
+    ]) expect(bent(more), JSON.stringify(more)).toBeNull();
     // Only the long night has a between, and only it counts bales.
     expect(readNight(JSON.stringify({ ...o, between: false }))).toBeNull();
   });

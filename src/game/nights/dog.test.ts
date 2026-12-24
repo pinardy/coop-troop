@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  DOG, ENDLESS, HZ, LEVELS, ROAD, ROWS, RUSH, SPECIALS, USED_TO, act, atDifficulty, botStep, clearSand, dailyLevel, dogReady, fingerprint, isBoss, longNight, newGame, pairLevel, pickLoadout, sandboxLevel, sec, takesDog,
-  versusLevel, newWay, wayYard, whyNotDog, FLOCK_ORDER, RAIDERS, type Game, type Level, type RaiderId,
+  DOG, ENDLESS, HZ, LEVELS, ROAD, ROWS, RUSH, SPECIALS, USED_TO, act, atDifficulty, botStep, clearSand, dailyLevel, dogReady, fingerprint, isBoss,
+  longNight, newGame, pairLevel, pickLoadout, sandboxLevel, sec, takesDog, versusLevel, newWay, wayYard, whyNotDog, FLOCK_ORDER, RAIDERS, type Game,
+  type Level, type RaiderId,
 } from "../index";
 import { PUZZLE_YARDS } from "../../ui/save/save";
 import { Two, playOut, put, raider, ticks, yard as quiet } from "../testkit";

@@ -1,11 +1,14 @@
 import type { Corn, FlockId, Game, Level, Raider, Wave } from "../core/types";
 import { FLOCK, FLOCK_ORDER } from "../birds/flock";
 import { fork, next } from "../core/rng";
-import { COLS, HZ, ROAD, ROWS, isWater, sec, seedFor } from "../nights/levels";
-import { ENTRY, THROWS, dropCorn, isMud, makeRaider, surface } from "../core/yard";
+import { COLS, HZ, ROWS, isWater, sec } from "../core/grid";
+import { ROAD } from "../nights/levels";
+import { seedFor } from "../nights/plan";
+import { ENTRY, THROWS } from "../core/numbers";
+import { dropCorn } from "../core/corn";
+import { isMud } from "../core/ground";
+import { makeRaider, surface, isBoss } from "./basics";
 import { RAIDERS } from "./raiders";
-import { isBoss } from "./bosses";
-import { comeToShowdown } from "./showdown";
 
 // Slink: one fox with a name, a red scarf and a good memory. He comes on some of the numbered nights from the fifth on,
 // played alone, and he has watched the ones before: which chickens are always called, and which lanes are built up. He
@@ -53,6 +56,8 @@ export const SLINK = {
 };
 /** How often he may have a go at what he came to do. */
 export const GOES: Record<RivalPlan, number> = { bucket: 0, edge: 1, spade: 1, sack: SLINK.sack, mask: 2 };
+/** How many goes at tonight's trick he has left. */
+export const goesLeft = (r: Raider) => r.roar;
 
 // ---- When he comes ----
 
@@ -65,7 +70,8 @@ const WAVE = 0x736c77;
 
 /** Whether he may come to a night: one with a number, from the fifth, played alone and with nothing else about it out of the ordinary. Never on top of weather, which is enough to think about. */
 export const takesRival = (l: Level): boolean =>
-  l.id >= FIRST_NIGHT && ROAD.some((o) => o.id === l.id) && !l.weather && !l.belt && !l.storm && !l.leg && !l.draft && !l.way && !l.daily && !l.given && !l.own && !l.pair && !l.versus && !l.sandbox && !l.rush && !l.eggs && !l.den && !l.stand && !l.endless;
+  l.id >= FIRST_NIGHT && ROAD.some((o) => o.id === l.id) && !l.weather && !l.belt && !l.storm && !l.leg && !l.draft && !l.way && !l.daily && !l.given
+    && !l.own && !l.pair && !l.versus && !l.sandbox && !l.rush && !l.eggs && !l.den && !l.stand && !l.endless;
 
 /** The same night with him in it. On one he does not come to he is left off, and the night is as it was. */
 export const rivalled = (level: Level, rival: Rival | undefined): Level => (rival && takesRival(level) ? { ...level, rival } : level);
@@ -184,7 +190,10 @@ export function laneFor(level: Level, record: RivalRecord | null, plan: RivalPla
 
 // ---- In the raid ----
 
-/** The raids of a night with him in one of them: past the middle, never the last, in place of about as much as he is worth. Nobody the night is there to bring gives way, and somebody always comes with him. */
+/**
+ * The raids of a night with him in one of them: past the middle, never the last, in place of about as much as he is
+ * worth. Nobody the night is there to bring gives way, and somebody always comes with him.
+ */
 export function rivalPlan(level: Level, plan: Wave[], seed: number): Wave[] {
   if (!level.rival || plan.length < 4) return plan;
   const box = { seed: fork(seedFor(level, seed), WAVE) };
@@ -209,11 +218,6 @@ export function rivalPlan(level: Level, plan: Wave[], seed: number): Wave[] {
 export const planOf = (g: Game, r?: Raider): RivalPlan => r?.plan ?? g.level.rival?.plan ?? "mask";
 export const say = (g: Game, r: Raider, what: "comes" | "dig" | "beaten" | "bale" | "away") => g.events.push({ type: "slink", what, plan: planOf(g, r), row: r.row, x: r.x });
 
-/** He comes out of the hedge. He takes none of the yard's own luck. */
-export function comeSlink(g: Game, row: number) {
-  if (g.level.showdown) comeToShowdown(g, row);
-  else comeWith(g, row);
-}
 export function comeWith(g: Game, row: number, own?: RivalPlan): Raider {
   const luck = g.seed;
   const r = makeRaider(g, "slink", row, ENTRY + 0.2);

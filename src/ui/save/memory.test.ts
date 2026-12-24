@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  DAILY_ID, ENDLESS, FLOCK_ORDER, GROWN_AFTER, HZ, LEVELS, OFFERS, RUSH_ID, TRAIT_AFTER, act, botStep, memoryWords, newGame, nightWork, packMemory, pairLevel, pickLoadout, readMemory, remember, sandboxLevel, step, takesTraits, traitStage, traitsOf, undo, versusLevel,
-  type FlockId, type Game, type Level, type Memories, type NightWork, type Traits,
+  DAILY_ID, ENDLESS, FLOCK_ORDER, GROWN_AFTER, HZ, LEVELS, OFFERS, RUSH_ID, TRAIT_AFTER, act, botStep, memoryWords, newGame, nightWork, packMemory,
+  pairLevel, pickLoadout, readMemory, remember, sandboxLevel, step, takesTraits, traitStage, traitsOf, undo, versusLevel, type FlockId, type Game,
+  type Level, type Memories, type NightWork, type Traits,
 } from "../../game";
 import { put } from "../../game/testkit";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { toldOf } from "../flock/Traits";
 import { forgetNight, keepNight, nightText, readNight, yardFor } from "./resume";
 import { afterAny, afterNight, afterPair, pickTrait, readSave, traitsWaiting, type Save } from "./save";
@@ -125,7 +126,12 @@ describe("a trait", () => {
 
 describe("a save with memories", () => {
   /** Every chicken, with more behind her than anybody will ever have. */
-  const all = (i: number): Save => readSave({ memory: Object.fromEntries(FLOCK_ORDER.map((k, n) => [k, { nights: 37 + ((n * 53 + i) % 200), did: 123456 + n * 9871, best: 4321 + n * 377, at: [8, 20, 104, 0, -1, -4][n % 6], trait: OFFERS[k][(n + i) % OFFERS[k].length] }])) });
+  const all = (i: number): Save => readSave({
+    memory: Object.fromEntries(FLOCK_ORDER.map((k, n) => [
+      k,
+      { nights: 37 + ((n * 53 + i) % 200), did: 123456 + n * 9871, best: 4321 + n * 377, at: [8, 20, 104, 0, -1, -4][n % 6], trait: OFFERS[k][(n + i) % OFFERS[k].length] },
+    ])),
+  });
   const none = readSave({});
 
   it("is as it was from before there were any", () => {
@@ -136,7 +142,9 @@ describe("a save with memories", () => {
   });
 
   it("makes nothing of what is not one", () => {
-    for (const memory of [null, 7, [], "", { yeti: { nights: 9 } }, { goldie: null }, { goldie: { nights: "9" } }, { goldie: { nights: -3 } }, { goldie: { did: 900 } }]) expect(readSave({ memory }).memory).toEqual({});
+    for (const memory of [
+      null, 7, [], "", { yeti: { nights: 9 } }, { goldie: null }, { goldie: { nights: "9" } }, { goldie: { nights: -3 } }, { goldie: { did: 900 } },
+    ]) expect(readSave({ memory }).memory).toEqual({});
     expect(readMemory({ goldie: { nights: 1e9, did: 50.7, best: 1e12, at: 77, trait: "sport" }, tom: { nights: 4, did: NaN, best: 9, at: 8, trait: "early" } })).toEqual({
       goldie: { nights: 999, did: 50, best: 50 }, tom: { nights: 4, did: 0, best: 0 },
     });
@@ -205,7 +213,10 @@ describe("a kept night with traits", () => {
     const { o } = kept();
     const spoilt = (traits: unknown) => readNight(JSON.stringify({ ...o, g: { ...o.g, traits } }));
     expect(spoilt(traits)).not.toBeNull();
-    for (const no of [7, [1], { goldie: { id: "brave", grown: false } }, { yeti: { id: "steady", grown: false } }, { goldie: { id: "sport", grown: true } }, { goldie: { id: "steady", grown: 5 } }, { goldie: null }]) expect(spoilt(no)).toBeNull();
+    for (const no of [
+      7, [1], { goldie: { id: "brave", grown: false } }, { yeti: { id: "steady", grown: false } }, { goldie: { id: "sport", grown: true } },
+      { goldie: { id: "steady", grown: 5 } }, { goldie: null },
+    ]) expect(spoilt(no)).toBeNull();
     const rush = kept(RUSH_ID).o;
     expect(takesTraits(yardFor({ level: RUSH_ID, go: 1 }))).toBe(false);
     expect(rush.g.traits).toEqual({});

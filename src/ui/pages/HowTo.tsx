@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } from "../../game";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
@@ -16,7 +16,8 @@ import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
 import { Icon } from "../common/Icon";
-import { Page } from "./Menus";
+import { sharpness, usePainted } from "../common/Picture";
+import { Page } from "../common/Page";
 import "../../styles/howto.css";
 
 // How to play, to be taken in at a glance: the whole basic game on one screen, in pictures, and two
@@ -29,25 +30,17 @@ type Draw = (ctx: Ctx, w: number) => void;
 /** A picture that fills its box, drawn again only when the box changes. */
 function Pic({ draw }: { draw: Draw }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const canvas = ref.current!;
-    const paint = () => {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (!w || !h) return;
-      const sharp = Math.min(3, window.devicePixelRatio || 1);
-      canvas.width = Math.round(w * sharp);
-      canvas.height = Math.round(h * sharp);
-      const ctx = canvas.getContext("2d")!;
-      ctx.scale((h * sharp) / 100, (h * sharp) / 100);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      draw(ctx, (w * 100) / h);
-    };
-    paint();
-    const ro = new ResizeObserver(paint);
-    ro.observe(canvas);
-    return () => ro.disconnect();
-  }, [draw]);
+  usePainted(ref, [draw], (canvas, w, h) => {
+    if (!h) return;
+    const sharp = sharpness();
+    canvas.width = Math.round(w * sharp);
+    canvas.height = Math.round(h * sharp);
+    const ctx = canvas.getContext("2d")!;
+    ctx.scale((h * sharp) / 100, (h * sharp) / 100);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    draw(ctx, (w * 100) / h);
+  });
   return <span className="how-pic" aria-hidden="true"><canvas ref={ref} /></span>;
 }
 

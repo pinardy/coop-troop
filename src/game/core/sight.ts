@@ -1,19 +1,17 @@
 import type { Bird, Game, MarkId, RaiderId, Wave } from "./types";
-import { isBoss } from "../raiders/bosses";
-import { HZ, NOWHERE, ROWS, fogFrom } from "../nights/levels";
+import { isBoss } from "../raiders/basics";
+import { NOWHERE, ROWS, fogFrom } from "./grid";
 import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
 import { CARRY, isMoonlit, windOf } from "../nights/weather";
+import { CLOSE, CLEAR_TICKS } from "./numbers";
 
 // What the throwers can see, and what lifts the fog: a crow, for a few seconds, and Dot's lantern
 // for as long as she stands there.
 
 /** The furthest a chicken will throw at a raider. */
 const THROW_TO = 9.45;
-/** Even in fog a bird sees what is nearly on top of her: this far past the middle of her square. */
-export const CLOSE = 1.6;
-/** How long a crow keeps the fog off, in ticks. */
-export const CLEAR_TICKS = 4 * HZ;
+
 /** How far into the fog Rusty can hear a raider, in squares. */
 const EARSHOT = 1.5;
 /** A crow that carries this far into the fog does enough by itself. */

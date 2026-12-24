@@ -1,11 +1,14 @@
 import type { Bird, Game, Level, Raider } from "../core/types";
 import { fork, next } from "../core/rng";
-import { CLOSE, lantern } from "../core/sight";
+import { CLOSE } from "../core/numbers";
+import { lantern } from "../core/sight";
 import { SPRAY } from "./tools";
-import { COLS, HZ, ROWS, isPond, sec, seedFor } from "./levels";
-import { spoil } from "../core/undo";
-import { birdAt, hurt, isMud, toolAt } from "../core/yard";
-import { isBoss } from "../raiders/bosses";
+import { COLS, HZ, ROWS, isPond, sec } from "../core/grid";
+import { seedFor } from "./plan";
+import { spoil } from "../core/doings";
+import { birdAt, isMud, toolAt, SMOULDER, isStalk, tread, fireAt, isBurning } from "../core/ground";
+import { hurt } from "../core/yard";
+import { isBoss } from "../raiders/basics";
 import { isIce } from "./cold";
 import { windOf } from "./weather";
 
@@ -18,8 +21,6 @@ import { windOf } from "./weather";
 //
 // Which squares catch comes out of a box of its own, and never from the yard's own luck.
 
-/** Seconds a square smoulders before it burns: the warning. */
-export const SMOULDER = 5;
 /** What a second of fire takes off a chicken or a tool, and off a raider. A whole fire leaves a Henrietta standing, and two do not. */
 export const SCORCH = 11;
 export const SEAR = 14;
@@ -71,8 +72,6 @@ export const newHarvest = (level: Level, seed: number): Harvest => ({
 /** The square a raider is on, going by the middle of it and not its nose, since that is what a player goes by. */
 export const squareOf = (r: Raider) => Math.floor(r.x + 0.45);
 
-export const isStalk = (g: Game, row: number, col: number): boolean => !!g.harvest?.stalks.some(([r, c]) => r === row && c === col);
-
 /** Whether a raider is wading through tall corn just now. One in the air is over it, one underground is under it, and a boss is taller than it is. */
 export const inCorn = (g: Game, r: Raider): boolean =>
   !!g.harvest?.stalks.length && !r.flying && !r.under && r.kind !== "magpie" && !isBoss(r.kind) && isStalk(g, r.row, squareOf(r));
@@ -86,22 +85,8 @@ export function headsUp(g: Game, rows: readonly number[], lasts = HEADS_UP) {
   if (g.harvest) for (const r of rows) if (r >= 0 && r < ROWS) g.harvest.shown[r] = Math.max(g.harvest.shown[r], sec(lasts));
 }
 
-/** Lays the tall corn flat wherever `where` says. Says whether there was any. */
-export function flatten(g: Game, where: (row: number, col: number) => boolean): boolean {
-  const h = g.harvest;
-  if (!h?.stalks.length) return false;
-  const down = h.stalks.filter(([r, c]) => where(r, c));
-  if (!down.length) return false;
-  h.stalks = h.stalks.filter(([r, c]) => !where(r, c));
-  for (const [row, col] of down) g.events.push({ type: "cut", row, col });
-  return true;
-}
-export const tread = (g: Game, row: number, col: number) => flatten(g, (r, c) => r === row && c === col);
-
 // ---- Fire ----
 
-const fireAt = (g: Game, row: number, col: number): Fire | undefined => g.harvest?.fires.find((f) => f.row === row && f.col === col);
-export const isBurning = (g: Game, row: number, col: number): boolean => (fireAt(g, row, col)?.t ?? -1) >= sec(SMOULDER);
 export const isSmouldering = (g: Game, row: number, col: number): boolean => !!fireAt(g, row, col) && !isBurning(g, row, col);
 
 /** Whether there is water enough about a square that it will not burn: Puddles on it or next to it, or a sprinkler that is, or that reaches it. */

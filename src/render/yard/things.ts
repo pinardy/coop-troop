@@ -116,7 +116,9 @@ export function drawShot(ctx: Ctx, kind: ShotKind, z: number, t: number) {
       // A clod of earth, grit and all: Cluck & Cover's.
       ctx.rotate(t * 0.2);
       oval(ctx, 0, 0, z * 1.1, z * 0.95, "#7a5233");
-      for (const [gx, gy, gr] of [[-0.5, -0.2, 0.34], [0.3, -0.4, 0.3], [0.1, 0.3, 0.4], [-0.3, 0.4, 0.26], [0.6, 0.1, 0.24]]) oval(ctx, gx * z, gy * z, gr * z * 0.6, gr * z * 0.6, gr > 0.3 ? "#5a3b22" : "#96701f");
+      for (const [gx, gy, gr] of [
+        [-0.5, -0.2, 0.34], [0.3, -0.4, 0.3], [0.1, 0.3, 0.4], [-0.3, 0.4, 0.26], [0.6, 0.1, 0.24],
+      ]) oval(ctx, gx * z, gy * z, gr * z * 0.6, gr * z * 0.6, gr > 0.3 ? "#5a3b22" : "#96701f");
       break;
     case "stone":
       // A flat grey pebble, spinning: Cluck & Cover's skimming stone.

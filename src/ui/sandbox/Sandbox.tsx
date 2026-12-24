@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes, markedName, weatherKinds, weathered, WEATHER, type Act, type Game, type Level, traitsOf, } from "../../game";
+import {
+  FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes,
+  markedName, weatherKinds, weathered, WEATHER, traitsOf, type Act, type Game, type Level,
+} from "../../game";
 import { play } from "../../audio/sounds";
 import { Battle, type SandAt, type Swapped } from "../battle/Battle";
 import { groundNotes } from "../battle/words";
@@ -90,7 +93,11 @@ export function Sandbox({ save, settings, onFast, onExit }: {
         show: (at) => (
           <>
             <Strip key={from} at={at} name={nameOf(source)} />
-            {at.choosing && <Choose at={at} source={source} bare={bare} upgraded={upgraded} onBare={better ? () => change({ bare: !bare }) : undefined} onSky={skies.length > 1 ? () => change({ weather: skies[(skies.indexOf(level.weather) + 1) % skies.length] }) : undefined} onPick={(id) => change({ from: id })} />}
+            {at.choosing && <Choose
+              at={at} source={source} bare={bare} upgraded={upgraded} onBare={better ? () => change({ bare: !bare }) : undefined}
+              onSky={skies.length > 1 ? () => change({ weather: skies[(skies.indexOf(level.weather) + 1) % skies.length] }) : undefined}
+              onPick={(id) => change({ from: id })}
+            />}
           </>
         ),
       }}
@@ -181,7 +188,9 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
 }
 
 /** Which night, and which wave of it. */
-function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: { at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onPick(id: number): void }) {
+function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: {
+  at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onPick(id: number): void
+}) {
   const { yard: { g }, hand, phase, onStart, onExit } = at;
   const does = useDoes(at);
   const [, again] = useReducer((n: number) => n + 1, 0);
@@ -233,8 +242,12 @@ function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: { at: San
         </div>
         <div className="row brief-go">
           <button className="ghost" onClick={onExit}><Icon name={begun ? "leave" : "back"} />{begun ? "Leave the yard" : "Back"}</button>
-          {onBare && <button className={bare ? "chip" : "chip on"} aria-pressed={!bare} onClick={onBare}><Icon name="star" />{bare ? "Without" : "With your"} {upgraded ? "upgrades" : "traits"}</button>}
-          {onSky && <button className={g.level.weather ? "chip on" : "chip"} title="With every wave you send" onClick={onSky}>Weather: {g.level.weather ? WEATHER[g.level.weather].name : "none"}</button>}
+          {onBare && <button className={bare ? "chip" : "chip on"} aria-pressed={!bare} onClick={onBare}>
+            <Icon name="star" />{bare ? "Without" : "With your"} {upgraded ? "upgrades" : "traits"}
+          </button>}
+          {onSky && <button
+            className={g.level.weather ? "chip on" : "chip"} title="With every wave you send" onClick={onSky}
+          >Weather: {g.level.weather ? WEATHER[g.level.weather].name : "none"}</button>}
           <button onClick={begun ? () => hand.pause(false) : onStart} autoFocus><Icon name="play" />{begun ? "Carry on" : "Start"}</button>
         </div>
       </div>

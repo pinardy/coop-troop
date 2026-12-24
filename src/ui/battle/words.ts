@@ -1,10 +1,15 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, type MarkId,
-  type FlockId, type Game, type Level, type RaiderId, type Sand, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell, spellComing, spellLeft,
+  LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
+  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
+  ROAD, isWinter, isHarvest, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
+  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, isSpell,
+  spellComing, spellLeft, type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
-import type { Outcome, Own, Pair } from "./Battle";
+import type { Own } from "./Battle";
+import type { Outcome } from "./outcome";
+import type { Pair } from "./usePairing";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
@@ -68,9 +73,16 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const t = ui.pointer && ui.shoosTool;
     if (t) return `Take the ${TOOLS[t.kind].name.toLowerCase()} away${g.sand ? "" : ` for ${toolRefund(g, t)} corn`}.`;
     if (g.sand) return b ? `Send ${FLOCK[b.kind].name} back to the coop.` : "Tap a chicken to send her back to the coop.";
-    return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : (Object.values(g.traits).some((t) => t.id === "sport") || Object.values(g.chicks).some((c) => c.traits.includes("sport"))) ? "at least half" : "half"} her corn.`;
+    if (b) return `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.`;
+    const sport = Object.values(g.traits).some((t) => t.id === "sport") || Object.values(g.chicks).some((c) => c.traits.includes("sport"));
+    return `Tap a chicken to send her back for ${isStill(g) ? "all" : sport ? "at least half" : "half"} her corn.`;
   }
-  if (ui.dogging) return `${ui.dragging ? "Let go in" : "Tap"} a lane. ${g.dog?.trick === "herd" ? "Fern sends the nearest raider out of it." : g.dog?.trick === "guard" ? "Fern barks at the nearest raider in it, or waits there." : "Fern barks at the nearest raider in it."}`;
+  if (ui.dogging) {
+    const trick = g.dog?.trick;
+    return `${ui.dragging ? "Let go in" : "Tap"} a lane. ` + (trick === "herd"
+      ? "Fern sends the nearest raider out of it."
+      : trick === "guard" ? "Fern barks at the nearest raider in it, or waits there." : "Fern barks at the nearest raider in it.");
+  }
   if (ui.wheeling) {
     const b = inBarrow(g);
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";
@@ -184,7 +196,9 @@ function sandWords(g: Game, s: Sand): string {
   if (!s.on && s.over && g.tick - s.over < SUMMED && !isOut(g)) {
     const where = s.inside.flatMap((n, row) => (n ? [`${n} down the ${LANES[row]} lane`] : []));
     const spent = g.bales.filter((b) => b.state !== "ready").length;
-    return `Wave ${g.wave} is over. ${got ? `Got in: ${where.join(", ")}.` : spent ? `Nobody got in, but it took ${spent === 1 ? "a bale" : `${spent} bales`}.` : "Nobody got in, and every bale is standing."}`;
+    return `Wave ${g.wave} is over. ` + (got
+      ? `Got in: ${where.join(", ")}.`
+      : spent ? `Nobody got in, but it took ${spent === 1 ? "a bale" : `${spent} bales`}.` : "Nobody got in, and every bale is standing.");
   }
   if (s.last && g.tick - s.last.tick < SAID) {
     const who = named(s.last.kind);
@@ -225,7 +239,8 @@ export function groundNotes(level: Level): string[] {
   if (t.stalks?.length) notes.push("Tall corn: nobody can throw at a raider in it unless she is close, or has a lantern. Set a chicken down on it to tread it flat.");
   if (level.fires) notes.push(`Fires: a dry square smokes for ${SMOULDER} seconds, then burns whoever is on it, and may light tall corn beside it. Nothing burns near Puddles or a sprinkler.`);
   if (t.mud?.length) notes.push("Mud: no chicken stands in it, and raiders wade.");
-  if (t.cross?.length) notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
+  if (t.cross?.length)
+    notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.weather) notes.push(WEATHER[level.weather].line);
@@ -236,7 +251,7 @@ export function groundNotes(level: Level): string[] {
 /** The small line over a sheet's heading. */
 export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
-  if (level.leg) return `One long night: ${level.leg} of ${LEVELS.length}`;
+  if (level.leg) return `${LONG_NAME}: ${level.leg} of ${LEVELS.length}`;
   if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
   if (level.way) return `${WINDING_NAME}: ${level.way.path.length} of ${WAY_STEPS}`;
   if (level.stand) return "Last stand";
@@ -289,10 +304,13 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (level.way) {
     const score = level.way.score + r.score;
     const left = ROWS - (r.spent?.length ?? 0);
-    return hasNext ? `${left === ROWS ? "Every bale" : `${FEW[left]} of the five bales`} standing, and ${purseGets(level.way, r.purse ?? 0)} corn for your purse.` : `Score ${score.toLocaleString()} over ${level.way.held + 1} yards. ${wayBeats(level.way.path.length, score, before.way) ? "That is your best yet." : "You have walked it for more."}`;
+    return hasNext
+      ? `${left === ROWS ? "Every bale" : `${FEW[left]} of the five bales`} standing, and ${purseGets(level.way, r.purse ?? 0)} corn for your purse.`
+      : `Score ${score.toLocaleString()} over ${level.way.held + 1} yards. ${wayBeats(level.way.path.length, score, before.way) ? "That is your best yet." : "You have walked it for more."}`;
   }
   // The time is on a line of its own.
-  if (level.rush) return !before.best ? "That is the time to beat." : r.time! < before.best ? `Your best yet, by ${clockWords(before.best - r.time!, true)}.` : `Your best is ${clockWords(before.best, true)}.`;
+  if (level.rush)
+    return !before.best ? "That is the time to beat." : r.time! < before.best ? `Your best yet, by ${clockWords(before.best - r.time!, true)}.` : `Your best is ${clockWords(before.best, true)}.`;
   if (level.den) return `${r.corn} corn left${streak !== undefined ? ", and it goes on with you." : " over."}`;
   if (level.eggs) return streak !== undefined ? "The next one is worse." : "All cracked, and nothing got through.";
   if (own && level.hard) return "No bales, and nothing got through.";
@@ -328,7 +346,7 @@ export function lostWords(about: About, r: Outcome, best: number, far = 0, way?:
   if (level.leg) {
     const held = level.leg - 1;
     return {
-      eyebrow: "One long night",
+      eyebrow: LONG_NAME,
       head: held === 0 ? "No nights held" : held === 1 ? "One night held" : `${held} nights held`,
       line: best > held ? `Your best is ${best}.` : held ? "You have never got further." : "It ends at the first one lost, and that was the first.",
     };
@@ -346,10 +364,14 @@ export function lostWords(about: About, r: Outcome, best: number, far = 0, way?:
     const { path, held, score } = level.way;
     const steps = path.length - 1;
     const total = score + r.score;
+    const yards = held === 0 ? "No yards" : held === 1 ? "One yard" : `${held} yards`;
+    const best = wayBeats(steps, total, way)
+      ? "That is your best yet."
+      : `Your best is ${way!.steps === WAY_STEPS ? "all the way" : `${way!.steps} of ${WAY_STEPS}`}, ${way!.score.toLocaleString()}.`;
     return {
       eyebrow: WINDING_NAME,
       head: steps ? `Lost at step ${path.length} of ${WAY_STEPS}` : "Lost at the first gate",
-      line: `${held === 0 ? "No yards" : held === 1 ? "One yard" : `${held} yards`} held, score ${total.toLocaleString()}. ${wayBeats(steps, total, way) ? "That is your best yet." : `Your best is ${way!.steps === WAY_STEPS ? "all the way" : `${way!.steps} of ${WAY_STEPS}`}, ${way!.score.toLocaleString()}.`}`,
+      line: `${yards} held, score ${total.toLocaleString()}. ${best}`,
     };
   }
   if (streak !== undefined) return { eyebrow: eyebrowOf(about), head: `${streak} ${streak === 1 ? "yard" : "yards"} ${level.den ? "robbed" : "cleared"}`, line: beaten(streak) };

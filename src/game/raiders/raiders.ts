@@ -16,7 +16,8 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     hp: 90, armor: 0, speed: 0.5, bite: 9, biteEvery: 0.4, weight: 1.2, give: 1,
   },
   magpie: {
-    id: "magpie", name: "Magpie", blurb: "After corn, not eggs. Takes a piece off the grass, or out of your store if there is none lying about. Knock it down on its way out and it drops what it took.",
+    id: "magpie", name: "Magpie",
+    blurb: "After corn, not eggs. Takes a piece off the grass, or out of your store if there is none lying about. Knock it down on its way out and it drops what it took.",
     hp: 60, armor: 0, speed: 0.55, bite: 0, biteEvery: 1, weight: 1.3, give: 1,
   },
   hawk: {
@@ -28,7 +29,8 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     hp: 800, armor: 0, speed: 0.15, bite: 20, biteEvery: 0.5, weight: 4.5, give: 0.6,
   },
   mole: {
-    id: "mole", name: "Mole", blurb: "Tunnels under the whole yard and comes up two squares from the henhouse, behind your throwers. Rusty's crow brings it up early, and anything that shakes the ground reaches it.",
+    id: "mole", name: "Mole",
+    blurb: "Tunnels under the whole yard and comes up two squares from the henhouse, behind your throwers. Rusty's crow brings it up early, and anything that shakes the ground reaches it.",
     hp: 150, armor: 0, speed: 0.2, bite: 12, biteEvery: 0.5, weight: 2.2, give: 1,
   },
   wolf: {
@@ -36,7 +38,8 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     hp: 2600, armor: 0, speed: 0.13, bite: 45, biteEvery: 0.5, weight: 13, give: 0.4,
   },
   coat: {
-    id: "coat", name: "Coatful of rats", blurb: "Nobody that tall is that shape. See the coat off and two pairs of rats fall out of it, and each pair comes apart into two, quicker every time. A Pepper or a Shelly gets the lot at once.",
+    id: "coat", name: "Coatful of rats",
+    blurb: "Nobody that tall is that shape. See the coat off and two pairs of rats fall out of it, and each pair comes apart into two, quicker every time. A Pepper or a Shelly gets the lot at once.",
     hp: 260, armor: 0, speed: 0.2, bite: 14, biteEvery: 0.5, weight: 3.4, give: 1,
   },
   rats: {
@@ -48,7 +51,8 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     hp: 40, armor: 0, speed: 0.4, bite: 8, biteEvery: 0.4, weight: 0.4, give: 1,
   },
   hedgehog: {
-    id: "hedgehog", name: "Hedgehog", blurb: "Hangs back with a satchel of dock leaves and patches up every raider round it, but never itself. Ziggy's quills go through to it, Duke's boots land on it, and it cannot do a thing while it is dizzy from a crow.",
+    id: "hedgehog", name: "Hedgehog",
+    blurb: "Hangs back with a satchel of dock leaves and patches up every raider round it, but never itself. Ziggy's quills go through to it, Duke's boots land on it, and it cannot do a thing while it is dizzy from a crow.",
     hp: 240, armor: 0, speed: 0.19, bite: 8, biteEvery: 0.5, weight: 2, give: 1,
   },
   newt: {
@@ -56,19 +60,23 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     hp: 480, armor: 0, speed: 0.17, bite: 14, biteEvery: 0.5, weight: 3, give: 0.8,
   },
   stoat: {
-    id: "stoat", name: "Stoat", blurb: "Quick, and in its white coat. Against the snow no chicken can pick it out to throw at until it is close or something has hit it, so look for two eyes, a black tail tip and a line of footprints. One chicken well out in front spots it for her whole lane, and so does Dot's lantern.",
+    id: "stoat", name: "Stoat",
+    blurb: "Quick, and in its white coat. Against the snow no chicken can pick it out to throw at until it is close or something has hit it, so look for two eyes, a black tail tip and a line of footprints. One chicken well out in front spots it for her whole lane, and so does Dot's lantern.",
     hp: 110, armor: 0, speed: 0.42, bite: 10, biteEvery: 0.4, weight: 1.8, give: 1,
   },
   sledge: {
-    id: "sledge", name: "Sledge of foxes", blurb: "Three foxes on one sledge. It takes a while to get going and then nothing on foot can catch it, least of all on ice. The first chicken in the way stops it dead. Break it and three foxes roll off, into the lanes either side as well, all near enough for one Pepper.",
+    id: "sledge", name: "Sledge of foxes",
+    blurb: "Three foxes on one sledge. It takes a while to get going and then nothing on foot can catch it, least of all on ice. The first chicken in the way stops it dead. Break it and three foxes roll off, into the lanes either side as well, all near enough for one Pepper.",
     hp: 320, armor: 0, speed: 0.42, bite: 18, biteEvery: 0.5, weight: 5.2, give: 0.7,
   },
   raccoon: {
-    id: "raccoon", name: "Raccoon", blurb: "Takes the first thing it can lift, be it a chicken or a tool, and carries it off the way it came. It will go a lane out of its way for a tool, and no fence fools it. See it off, or have Rusty crow at it, and it puts down what it has. Tom is too heavy.",
+    id: "raccoon", name: "Raccoon",
+    blurb: "Takes the first thing it can lift, be it a chicken or a tool, and carries it off the way it came. It will go a lane out of its way for a tool, and no fence fools it. See it off, or have Rusty crow at it, and it puts down what it has. Tom is too heavy.",
     hp: 300, armor: 0, speed: 0.38, bite: 10, biteEvery: 0.5, weight: 2.4, give: 1,
   },
   reynard: {
-    id: "reynard", name: "Reynard", blurb: "The oldest fox in the valley. Crouches, then dashes, or slips into the next lane if less is thrown down it. Tom stops a dash, Rusty's crow spoils the crouch, and honey makes the dash a short one. Calls in two weasels at half health.",
+    id: "reynard", name: "Reynard",
+    blurb: "The oldest fox in the valley. Crouches, then dashes, or slips into the next lane if less is thrown down it. Tom stops a dash, Rusty's crow spoils the crouch, and honey makes the dash a short one. Calls in two weasels at half health.",
     hp: 3300, armor: 0, speed: 0.16, bite: 30, biteEvery: 0.5, weight: 0, give: 0.4,
   },
   bruin: {
@@ -76,11 +84,13 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     hp: 8000, armor: 0, speed: 0.09, bite: 999, biteEvery: 1, weight: 0, give: 0.25,
   },
   boreas: {
-    id: "boreas", name: "Boreas", blurb: "The white wolf, and the winter comes with him. Every so often he stops, puts his head back and howls: whoever is near him runs, and more come over the fence. Rusty's crow spoils it, so does a Pepper while his head is going back, and a Tom in front of him cuts it short.",
+    id: "boreas", name: "Boreas",
+    blurb: "The white wolf, and the winter comes with him. Every so often he stops, puts his head back and howls: whoever is near him runs, and more come over the fence. Rusty's crow spoils it, so does a Pepper while his head is going back, and a Tom in front of him cuts it short.",
     hp: 9000, armor: 0, speed: 0.115, bite: 80, biteEvery: 0.5, weight: 0, give: 0.3,
   },
   tusker: {
-    id: "tusker", name: "Tusker", blurb: "The wild boar. He paws the ground, then charges, and the first chicken in his way goes back a square, or under him if there is nowhere to go. Run him into Tom, a fence or mud and he reels, and everything does more to him until he has got over it. Honey trips him up, and Rusty's crow puts him off.",
+    id: "tusker", name: "Tusker",
+    blurb: "The wild boar. He paws the ground, then charges, and the first chicken in his way goes back a square, or under him if there is nowhere to go. Run him into Tom, a fence or mud and he reels, and everything does more to him until he has got over it. Honey trips him up, and Rusty's crow puts him off.",
     hp: 9500, armor: 0, speed: 0.115, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
   },
   slink: {
@@ -89,5 +99,11 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
   },
 };
 
-/** In the order they are met. What falls out of a coat is not here: nobody meets it any other way, and the coat speaks for it. Nor is Slink, who comes when he likes and never the same way for long. */
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "raccoon", "reynard", "bruin", "boreas", "tusker"];
+/**
+ * In the order they are met. What falls out of a coat is not here: nobody meets it any other way, and the coat speaks
+ * for it. Nor is Slink, who comes when he likes and never the same way for long.
+ */
+export const RAIDER_ORDER: readonly RaiderId[] = [
+  "fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "raccoon", "reynard", "bruin",
+  "boreas", "tusker",
+];

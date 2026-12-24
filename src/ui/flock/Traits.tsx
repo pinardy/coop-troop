@@ -36,7 +36,9 @@ export function TraitRow({ save, bird, onTrait }: { save: Save; bird: FlockId; o
   const { name } = FLOCK[bird];
   return (
     <div className="traits" role="group" aria-label={`${name}'s trait`}>
-      <h3>{m!.trait ? `${name}'s trait. Change it whenever you like` : `${name} has a trait to pick. You can always change it`}{stage < 2 && m!.trait && `. It grows a little at ${GROWN_AFTER} nights`}</h3>
+      <h3>
+        {m!.trait ? `${name}'s trait. Change it whenever you like` : `${name} has a trait to pick. You can always change it`}{stage < 2 && m!.trait && `. It grows a little at ${GROWN_AFTER} nights`}
+      </h3>
       {OFFERS[bird].map((id) => {
         const on = m!.trait === id;
         return (

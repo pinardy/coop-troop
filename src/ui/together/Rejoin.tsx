@@ -61,7 +61,9 @@ export function Rejoin({ pal, me, at, code, busy, waiting, error, begun, onInvit
             <>
               <p>
                 {begun ? "The night is kept just as it was. " : ""}
-                {me === 0 ? `Make a new invite, and once ${pal} has opened it you both carry on from here. It does not matter if ${pal} closed the page.` : `When ${pal} makes a new invite, scan it or paste it here, and you both carry on. If ${pal} closed the page, invite them yourself.`}
+                {me === 0
+                  ? `Make a new invite, and once ${pal} has opened it you both carry on from here. It does not matter if ${pal} closed the page.`
+                  : `When ${pal} makes a new invite, scan it or paste it here, and you both carry on. If ${pal} closed the page, invite them yourself.`}
               </p>
               {me === 0 && <button onClick={onInvite} disabled={busy} autoFocus>{!busy && <Icon name="invite" />}{busy ? "One moment" : "Make a new invite"}</button>}
               <PasteBox label={me === 0 ? `Or paste an invite from ${pal}` : "Paste the invite here"} go="Join" busy={busy} onGo={onJoin} />

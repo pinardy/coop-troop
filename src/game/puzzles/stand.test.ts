@@ -27,7 +27,10 @@ const ANSWERS: Record<number, Lay> = {
   402: [["henrietta", 0, 1], ["puddles", 1, 1], ["puddles", 1, 2], ["puddles", 2, 3], ["puddles", 3, 0], ["puddles", 3, 3], ["henrietta", 4, 3]],
   403: [["ziggy", 0, 0], ["henrietta", 1, 1], ["tom", 1, 2], ["henrietta", 2, 1], ["ziggy", 3, 2], ["pip", 4, 2]],
   404: [["rusty", 1, 4], ["rusty", 3, 4], ["henrietta", 0, 0], ["henrietta", 1, 0], ["henrietta", 2, 0], ["henrietta", 2, 1], ["henrietta", 3, 0], ["henrietta", 4, 0]],
-  405: [["dot", 0, 3], ["dot", 1, 3], ["dot", 2, 3], ["dot", 3, 3], ["dot", 4, 3], ["henrietta", 0, 0], ["henrietta", 0, 1], ["henrietta", 1, 0], ["henrietta", 2, 0], ["henrietta", 2, 1], ["henrietta", 2, 2], ["henrietta", 3, 0], ["henrietta", 4, 0]],
+  405: [
+    ["dot", 0, 3], ["dot", 1, 3], ["dot", 2, 3], ["dot", 3, 3], ["dot", 4, 3], ["henrietta", 0, 0], ["henrietta", 0, 1], ["henrietta", 1, 0],
+    ["henrietta", 2, 0], ["henrietta", 2, 1], ["henrietta", 2, 2], ["henrietta", 3, 0], ["henrietta", 4, 0],
+  ],
   406: [["tom", 0, 5], ["tom", 1, 5], ["tom", 2, 5], ["tom", 3, 5], ["tom", 4, 5], ["pip", 0, 0], ["pip", 1, 0], ["pip", 2, 0], ["pip", 3, 0], ["pip", 4, 0], ["henrietta", 2, 1], ["henrietta", 0, 1]],
 };
 

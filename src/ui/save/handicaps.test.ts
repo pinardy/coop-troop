@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAILY_ID, FLOCK_ORDER, HANDICAP_ORDER, HZ, ROAD, SPECIALS, botStep, handicapped, hardLevel, levelById, newGame, pickLoadout, step, type Game, type HandicapId, type Level } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { goalRows } from "../pages/goals";
 import { forgetNight, keepNight, nightText, nightWords, readNight, type Yard } from "./resume";
 import { HANDICAP_MOST, afterNight, earned, handicapTotal, readSave, type Save } from "./save";
@@ -105,7 +105,10 @@ describe("a night with handicaps gone back to", () => {
       step(g);
     }
   };
-  const SETS: [number, boolean, HandicapId[]][] = [[3, false, ["swift"]], [8, false, ["fog", "goldie", "lean"]], [5, true, ["crowd", "weary"]], [101, false, ["weary", "fog"]], [103, false, [...HANDICAP_ORDER]], [10, false, [...HANDICAP_ORDER]]];
+  const SETS: [number, boolean, HandicapId[]][] = [
+    [3, false, ["swift"]], [8, false, ["fog", "goldie", "lean"]], [5, true, ["crowd", "weary"]], [101, false, ["weary", "fog"]],
+    [103, false, [...HANDICAP_ORDER]], [10, false, [...HANDICAP_ORDER]],
+  ];
 
   for (const [id, hard, ids] of SETS) {
     it(`plays out as it would have: night ${id} with ${ids.join(", ")}${hard ? ", on Hard" : ""}`, () => {

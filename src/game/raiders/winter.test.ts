@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOREAS, DAILY_ID, DEN_YARDS, EGG_YARDS, ENDLESS, ENTRY, FLOCK_ORDER, HZ, LEVELS, RAIDERS, RAIDER_ORDER, SLEDGE, SPECIALS, STAND_YARDS, STOAT, VS_PACK, botStep, dailyLevel, doPower, fingerprint, hurt, isBoss, isHidden, lossAdvice, makeWave, newGame, pickLoadout, promote, step,
-  type Game, type GameEvent, type Level, type Raider, type RaiderId,
+  BOREAS, DAILY_ID, DEN_YARDS, EGG_YARDS, ENDLESS, ENTRY, FLOCK_ORDER, HZ, LEVELS, RAIDERS, RAIDER_ORDER, SLEDGE, SPECIALS, STAND_YARDS, STOAT,
+  VS_PACK, botStep, dailyLevel, doPower, fingerprint, hurt, isBoss, isHidden, lossAdvice, makeWave, newGame, pickLoadout, promote, step, type Game,
+  type GameEvent, type Level, type Raider, type RaiderId,
 } from "../index";
 import { playOut, put, raider, run, ticks, yard } from "../testkit";
 
@@ -240,7 +241,10 @@ describe("Boreas", () => {
   });
 
   it("can be held off by the stand-in player about as often as Bruin, but not without an answer to the howl", () => {
-    const night = (boss: RaiderId): Level => ({ ...LEVELS[9], ...COLD, to: 30, boss, terrain: undefined, pool: { fox: [1, 0], bucket: [0.5, 0.1], weasel: [0.4, 0.1], badger: [0.4, 0.2], stoat: [0.1, 0.3] } });
+    const night = (boss: RaiderId): Level => ({
+      ...LEVELS[9], ...COLD, to: 30, boss, terrain: undefined,
+      pool: { fox: [1, 0], bucket: [0.5, 0.1], weasel: [0.4, 0.1], badger: [0.4, 0.2], stoat: [0.1, 0.3] },
+    });
     const held = (level: Level, ban: ("rusty" | "tom")[] = []) => {
       const cards = pickLoadout(FLOCK_ORDER, level, ban);
       return [1, 2, 3, 4, 5, 6].filter((n) => playOut(newGame(level, n * 7919), (g) => botStep(g, cards)).status === "won").length;

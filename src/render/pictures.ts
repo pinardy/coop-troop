@@ -14,6 +14,19 @@ export interface Room {
   down: number;
 }
 
+/** What a picture is of. */
+export interface Subject {
+  /** All there is to say of how it looks. Two with the same key are the same strip of pictures. */
+  key: string;
+  room: Room;
+  /** How big it is drawn, where that is not one to one. */
+  size?: number;
+  /** Which picture along the strip, of how many, for something that is seen in more ways than one. */
+  at?: number;
+  many?: number;
+  draw(pen: Ctx): void;
+}
+
 /** A bird, with any hat there is. */
 const BIRD_ROOM: Room = { left: 66, right: 66, up: 146, down: 14 };
 /** No more than this many pixels are kept, which is 24 MB. Past that, things are drawn as if there were no pictures. */
@@ -51,11 +64,11 @@ export class Pictures {
    */
   bird(ctx: Ctx, look: string, pose: Pose, size: number, x: number, y: number, draw: (pen: Ctx) => void): boolean {
     const at = restOf(pose);
-    return at >= 0 && this.show(ctx, look, BREATHS, at, BIRD_ROOM, size, x, y, draw);
+    return at >= 0 && this.show(ctx, x, y, { key: look, room: BIRD_ROOM, size, at, many: BREATHS, draw });
   }
 
-  /** Copies the picture that is number `at` of the `many` along a strip, with its origin at a place in pixels, drawing it first if need be. */
-  show(ctx: Ctx, key: string, many: number, at: number, room: Room, size: number, x: number, y: number, draw: (pen: Ctx) => void): boolean {
+  /** Copies the picture of something, with its origin at a place in pixels, drawing it first if need be. False if there is no room for it. */
+  show(ctx: Ctx, x: number, y: number, { key, room, size = 1, at = 0, many = 1, draw }: Subject): boolean {
     const k = this.k * size;
     // Whole pixels, so that a copy is as sharp as the drawing.
     const left = Math.ceil(room.left * k), up = Math.ceil(room.up * k);

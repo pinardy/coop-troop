@@ -29,7 +29,9 @@ function Send({ what, code }: { what: "join" | "reply"; code: string }) {
     <>
       <div className="row">
         {shares && <button className={link ? "ghost" : ""} onClick={() => void navigator.share({ text: link ? `${words} ${link}` : code }).catch(() => {})}><Icon name="send" />Send it</button>}
-        <button className="ghost" onClick={() => copy(link || code, "all")}><Icon name={copied === "all" ? "done" : "copy"} />{copied === "all" ? "Copied" : link ? "Copy the link" : `Copy the ${name}`}</button>
+        <button className="ghost" onClick={() => copy(link || code, "all")}>
+          <Icon name={copied === "all" ? "done" : "copy"} />{copied === "all" ? "Copied" : link ? "Copy the link" : `Copy the ${name}`}
+        </button>
         {link && <button className="ghost" onClick={() => copy(code, "code")}>{copied === "code" ? "Copied" : "Copy just the code"}</button>}
       </div>
       <textarea className="code" readOnly rows={link ? 1 : 3} value={link || code} aria-label={`The ${name}`} onFocus={(e) => e.currentTarget.select()} />

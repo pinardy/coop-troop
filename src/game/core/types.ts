@@ -57,7 +57,8 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
-export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
+  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
@@ -187,12 +188,22 @@ export interface Raider {
   loot: number;
   fled: boolean;
   /**
-   * Bruin: ticks to the next roar and the next change of lane, and how far into a swat he is.
-   * Reynard: above 0 until he has called his weasels, ticks to the next crouch, and how far into one he is.
-   * Boreas: ticks to the next howl, the health he had when he put his head back, and how far into it he is.
-   * Tusker: ticks to the next charge, ticks left of reeling after the last, and how far into pawing the ground he is; `landAt` is where a charge ends.
-   * `shift` is also a hedgehog's ticks to its next round of leaves, a newt's before it starts to mend, a stoat's before
-   * it is lost sight of again, and a sledge's before it is going as fast as it can.
+   * Three counts, which each kind of raider has its own use for. Mostly `roar` is ticks to the next time it does what it
+   * is known for, `shift` ticks to some other change in it, and `windup` how far into giving the sign of one it is.
+   *
+   *               roar                              shift                                windup
+   *   Bruin       to the next roar                  to the next change of lane           into a swat
+   *   Reynard     above 0 until his weasels are out to the next crouch                   into that
+   *   Boreas      to the next howl                  his health when he put his head back into the howl
+   *   Tusker      to the next charge                left of reeling after the last       into pawing the ground
+   *   Slink       goes at his trick left                                                 into the next
+   *   Raccoon                                                                            into a tug
+   *   Hedgehog                                      to its next round of leaves
+   *   Newt                                          before it starts to mend
+   *   Stoat                                         before it is lost sight of again
+   *   Sledge                                        before it is at full speed
+   *
+   * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge ends.
    */
   roar: number;
   shift: number;
@@ -732,6 +743,14 @@ export interface Game {
   autoCollect: boolean;
   /** What happened this tick, for the renderer and the sounds. Cleared at the start of each step. */
   events: GameEvent[];
-  /** `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. `did` is what each kind has done between them, how many of her there were and the corn spent on them. `guest` is how many of the calls were the second player's, if there are two. */
-  tally: { placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[]; calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>>; guest?: Partial<Record<FlockId, number>> };
+  /**
+   * `calls` is how many of each were called out, and `eaten` the throwers lost down each lane. `did` is what each kind
+   * has done between them, how many of her there were and the corn spent on them. `guest` is how many of the calls were
+   * the second player's, if there are two.
+   */
+  tally: {
+    placed: number; lost: number; downed: number; corn: number; early: number; promoted: number; refund: number; used: FlockId[];
+    calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>>;
+    guest?: Partial<Record<FlockId, number>>
+  };
 }

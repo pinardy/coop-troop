@@ -1,5 +1,5 @@
 import type { FlockId, Game } from "../core/types";
-import { modsFor, type Mods } from "../core/stats";
+import { type Mods } from "../core/stats";
 import { FLOCK, FLOCK_ORDER } from "./flock";
 import type { Memories, NightWork } from "./memory";
 import { OFFERS, readTraits, type TraitId, type Traits } from "./traits";
@@ -25,7 +25,11 @@ const PRICES: Partial<Record<FlockId, readonly number[]>> = { rusty: [0.6, 0.8, 
 export const chickPrice = (kind: FlockId, size: number) => (PRICES[kind] ?? CHICK_PART)[size];
 /** And how much she does the night after she hatches, which grows by as much each night too. It is a little over what she costs, because she takes up a card and a square as a grown one would. */
 const WORK = 0.65;
-/** But a young Goldie does more, because what she brings is what all the others are bought with and a night that starts slowly stays slow, and a young Rusty less, because one crow in time is worth so much that a cheap one would be better than he will ever be again. */
+/**
+ * But a young Goldie does more, because what she brings is what all the others are bought with and a night that starts
+ * slowly stays slow, and a young Rusty less, because one crow in time is worth so much that a cheap one would be better
+ * than he will ever be again.
+ */
 const WORKS: Partial<Record<FlockId, number>> = { goldie: 0.85, rusty: 0.5 };
 
 export type Pair = readonly [TraitId, TraitId];
@@ -111,15 +115,6 @@ export const withChicks = (traits: Traits, chicks: Chicks): Traits =>
 /** The same night with one more chick in it, to see what she would cost there. */
 export const asIfAlong = (g: Game, c: Chick): Game => ({ ...g, chicks: { ...g.chicks, ...chicksOut([{ ...c, along: true }]) } });
 
-/** Changes who is along while a night has yet to begin. Whoever is standing there already is whichever of the two it now is. */
-export function bringChicks(g: Game, traits: Traits | undefined, from: Chicks) {
-  const chicks = readChicks(from);
-  if (JSON.stringify(chicks) === JSON.stringify(g.chicks)) return;
-  g.chicks = chicks;
-  g.traits = withChicks(traits ?? {}, chicks);
-  for (const b of g.birds) b.hp = b.maxHp = Math.round(FLOCK[b.kind].hp * modsFor(g, b.kind, b).hp);
-}
-
 // ---- Who can have one ----
 
 /** Whether a trait would do anything for a kind of chicken. It need not be one she is offered: that is what there is to be had from the other of the two. */
@@ -144,7 +139,10 @@ export function bred(kind: FlockId, own: TraitId, others: TraitId): { traits: Pa
   return { traits: [own, instead ? OFFERS[kind].find((id) => id !== own)! : others], instead };
 }
 
-/** Why there can be no egg of `kind` from it and `other`, or "" when there can: they are one and the same, one of them has not been through enough, there is a chick of that kind already, or there is no room for another. */
+/**
+ * Why there can be no egg of `kind` from it and `other`, or "" when there can: they are one and the same, one of them
+ * has not been through enough, there is a chick of that kind already, or there is no room for another.
+ */
 export function whyNotLay(nest: Nest, memory: Memories, kind: FlockId, other: FlockId): "" | "same" | "young" | "kind" | "full" {
   if (kind === other) return "same";
   if (!canNest(memory, kind) || !canNest(memory, other)) return "young";
@@ -162,7 +160,10 @@ export const takeAlong = (nest: Nest, kind: FlockId, along: boolean): Nest => ({
 /** The chicks that a night is told of. */
 export const chicksOut = (chicks: readonly Chick[]): Chicks => Object.fromEntries(chicks.filter((c) => c.along).map((c) => [c.kind, { name: c.name, size: c.age, traits: c.traits }]));
 
-/** What a night that is over does for the nest. A chick who was called out grows, and an egg is warmer if both of its parents were. A chick stands in for her own kind there, as she does in the yard. */
+/**
+ * What a night that is over does for the nest. A chick who was called out grows, and an egg is warmer if both of its
+ * parents were. A chick stands in for her own kind there, as she does in the yard.
+ */
 export function nestAfter(nest: Nest, work: NightWork | undefined, memory: Memories): Nest {
   if (!work) return nest;
   const { egg } = nest;
@@ -190,7 +191,8 @@ export function readNest(from: unknown): Nest {
   const chicks: Chick[] = [];
   for (const c of Array.isArray(raw.chicks) ? (raw.chicks as (Partial<Chick> | null)[]) : []) {
     if (!c || !FLOCK_ORDER.includes(c.kind!) || !couldHave(c.kind!, c.traits) || !whole(c.name, CHICK_NAMES.length - 1) || !whole(c.age, CHICK_GROWN)) continue;
-    if (chicks.length < CHICKS_MOST && !chicks.some((o) => o.kind === c.kind || o.name === c.name)) chicks.push({ kind: c.kind!, traits: [c.traits[0], c.traits[1]], name: c.name, age: c.age, along: c.along !== false });
+    if (chicks.length < CHICKS_MOST && !chicks.some((o) => o.kind === c.kind || o.name === c.name))
+      chicks.push({ kind: c.kind!, traits: [c.traits[0], c.traits[1]], name: c.name, age: c.age, along: c.along !== false });
   }
   const e = raw.egg as Partial<NestEgg> | null | undefined;
   const sound = !!e && typeof e === "object" && FLOCK_ORDER.includes(e.kind!) && FLOCK_ORDER.includes(e.other!) && e.kind !== e.other && couldHave(e.kind!, e.traits) && whole(e.warm, HATCH_AFTER - 1);

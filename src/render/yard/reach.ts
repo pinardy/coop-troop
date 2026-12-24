@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, Rank } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/nights/levels";
-import { BOOT_REACH, PEPPER_REACH, RUSTY_REACH, THROWS } from "../../game/core/engine";
+import { COLS, ROWS } from "../../game/core/grid";
+import { BOOT_REACH, THROWS } from "../../game/core/numbers";
+import { PEPPER_REACH, RUSTY_REACH } from "../../game/core/engine";
 import { EMBER_REACH } from "../../game/nights/cold";
 import { DOLLY_REACH, MAGGIE_REACH } from "../../game/birds/helpers";
 import { fogAt, seesTo } from "../../game/core/sight";
@@ -47,7 +48,8 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
     for (const r of [row, row - 1, row + 1]) lane(r, col + 0.1, mid + RUSTY_REACH + reach);
   } else if (kind === "flo") {
     // All round her, and nothing to raiders.
-    for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
+    for (let r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row
+      + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
   } else if (kind === "dolly") {
     // Where they come over from, in the lanes beside, and the square they are after.
     lane(row, col, col + 1);

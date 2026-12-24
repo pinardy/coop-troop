@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FLOCK_ORDER, ROUNDS, RUSH, RUSH_ID, botStep, newGame, pickLoadout, rushTime, step, type Game } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { forgetNight, keepNight, nightText, nightWords, readNight, yardFor } from "./resume";
 import { afterNight, bestAt, flockFor, readSave } from "./save";
 import { beats, codeOf, compare, readCode } from "./savecode";
@@ -46,7 +46,9 @@ describe("what a boss rush leaves in the save", () => {
   });
 
   it("is played with everyone the ten nights bring, whoever has joined", () => {
-    expect(flockFor(readSave({}), RUSH)).toEqual(FLOCK_ORDER.filter((k) => ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "ember"].includes(k)));
+    expect(flockFor(readSave({}), RUSH)).toEqual(FLOCK_ORDER.filter((k) => [
+      "goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "ember",
+    ].includes(k)));
   });
 });
 

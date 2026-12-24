@@ -14,6 +14,10 @@ it.skipIf(!scales.length)("tuning table", { timeout: 600000 }, () => {
     const out = SEEDS.map((s) => playOut(newGame(level, s * 7919, { upgrades: way === "upgraded" ? have : [] }), (g) => botStep(g, cards, { promote: way === "promoting" })));
     const mean = (f: (g: Game) => number) => (out.reduce((n, g) => n + f(g), 0) / SEEDS.length).toFixed(1);
     const held = out.map((g) => (g.status === "won" ? stars(g) : "x")).join("");
-    console.log(`x${scale} night ${base.id} ${way}: stars ${held}, lost ${mean((g) => g.tally.lost)}, placed ${mean((g) => g.tally.placed)}, promoted ${mean((g) => g.tally.promoted)}, corn left ${mean((g) => g.corn)}, wave ${mean((g) => g.wave)}, secs ${mean((g) => g.tick / HZ)}`);
+    console.log([
+      `x${scale} night ${base.id} ${way}: stars ${held}`, `lost ${mean((g) => g.tally.lost)}`, `placed ${mean((g) => g.tally.placed)}`,
+      `promoted ${mean((g) => g.tally.promoted)}`, `corn left ${mean((g) => g.corn)}`, `wave ${mean((g) => g.wave)}`,
+      `secs ${mean((g) => g.tick / HZ)}`,
+    ].join(", "));
   }
 });

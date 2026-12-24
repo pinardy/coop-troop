@@ -1,27 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { BOONS, boonsHeld, boonsPicked, type BoonId } from "../../game";
 import { drawBoon } from "../../render/hud/boons";
+import { Picture } from "../common/Picture";
 import "../../styles/boons.css";
 
 /** How long the cards are deaf for. The sheet comes up unasked, and a tap or a key meant for the yard may already be on its way. */
 const DEAF_MS = 700;
 
 export function BoonPicture({ id, size }: { id: BoonId; size: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const side = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
-    canvas.width = side;
-    canvas.height = side;
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale(side / 100, side / 100);
-    drawBoon(ctx, id);
-  }, [id, size]);
-  return <canvas ref={ref} className="portrait" style={{ width: size, height: size }} aria-hidden="true" />;
+  return <Picture size={size} of={[id]} draw={(ctx) => drawBoon(ctx, id)} />;
 }
 
 /** The choice of three between waves of the endless night. With two playing, `pal` is the other's name, and `theirs` is that it is their turn to pick. */
-export function BoonSheet({ offer, wave, held, pal, theirs = false, onPick }: { offer: readonly BoonId[]; wave: number; held: readonly BoonId[]; pal?: string; theirs?: boolean; onPick(id: BoonId): void }) {
+export function BoonSheet({ offer, wave, held, pal, theirs = false, onPick }: {
+  offer: readonly BoonId[]; wave: number; held: readonly BoonId[]; pal?: string; theirs?: boolean; onPick(id: BoonId): void
+}) {
   const sheet = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   /** Whether the press now under way began once the cards could hear it. */

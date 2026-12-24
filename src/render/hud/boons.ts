@@ -1,6 +1,6 @@
 import { FLOCK } from "../../game/birds/flock";
 import { boonsHeld } from "../../game/nights/boons";
-import { ROWS } from "../../game/nights/levels";
+import { ROWS } from "../../game/core/grid";
 import type { BoonId, FlockId } from "../../game/core/types";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { REST, drawChicken, drawRosette, type Pose } from "../figures/chicken";

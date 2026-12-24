@@ -1,8 +1,9 @@
 import type { FlockId, Game } from "../core/types";
-import { HZ, sec } from "./levels";
+import { HZ, sec } from "../core/grid";
 import { weighted } from "../core/rng";
 import { putDown } from "../core/undo";
-import { THROWS, groundFor } from "../core/yard";
+import { THROWS } from "../core/numbers";
+import { groundFor } from "../core/ground";
 
 // A night when cards come along a belt instead of being bought. The belt is fair on purpose: with no
 // corn to save up, a run of bad cards would be a night lost to nothing the player did.

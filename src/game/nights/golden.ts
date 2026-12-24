@@ -1,20 +1,19 @@
-import type { Bird, Game, Level, Raider, Spawn } from "../core/types";
-import { COLS, HZ, ROWS, sec } from "./levels";
+import type { Bird, Game, Raider, Spawn } from "../core/types";
+import { COLS, HZ, ROWS, sec } from "../core/grid";
 import { HEADS_UP, headsUp } from "./harvest";
 import { RAIDERS } from "../raiders/raiders";
-import { CLEAR_TICKS } from "../core/sight";
-import { isBoss } from "../raiders/bosses";
-import { credit } from "../core/doings";
+import { CLEAR_TICKS, SHELLY_DIG, THROWS } from "../core/numbers";
+import { credit, spoil } from "../core/doings";
 import { BLAZE, BONFIRE, burn } from "../birds/ember";
-import { spoil } from "../core/undo";
 import { charm, matron, pullOff, tinned } from "../birds/helpers";
-import { SHELLY_DIG, THROWS, birdAt, dropCorn, groundFor, hurt, loose, settle, wake } from "../core/yard";
+import { birdAt, groundFor } from "../core/ground";
+import { dropCorn } from "../core/corn";
+import { hurt, loose, settle, wake } from "../core/yard";
+import { goldAt } from "./plan";
 
 // Golden cobs. One raider in every third wave has one on it, and a chicken given one does one big thing,
 // once: her signature shot from Cluck & Cover, or as near as a yard allows.
 
-/** Every this many waves, somebody has one. */
-const EVERY = 3;
 /** How long one lies on the grass, in ticks: longer than corn does. */
 export const GOLD_LIES = 25 * HZ;
 
@@ -41,18 +40,6 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   maggie: "Every bucket in front of her in three lanes, and sixteen big nails down her own.",
   dolly: "Nothing hurts her for six seconds. Every raider on foot ahead comes over, and trips.",
 };
-
-/** Which of the raiders of wave `n` (from 1) has a golden cob on it, or -1. */
-export function goldAt(level: Level, n: number, spawns: readonly Spawn[]): number {
-  if (n % EVERY !== 0 || level.id === 1 || level.stand) return -1;
-  // From the middle of the wave: neither the first in, before anything is ready, nor a magpie or a raccoon, who would only take it away again.
-  const from = Math.floor(spawns.length / 2);
-  for (let i = 0; i < spawns.length; i++) {
-    const at = (from + i) % spawns.length;
-    if (spawns[at].kind !== "magpie" && spawns[at].kind !== "raccoon" && spawns[at].kind !== "slink" && !isBoss(spawns[at].kind)) return at;
-  }
-  return -1;
-}
 
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
 export function carrier(g: Game, spawns: readonly Spawn[]): Spawn[] {

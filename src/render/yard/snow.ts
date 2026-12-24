@@ -1,6 +1,6 @@
 import type { Game } from "../../game/core/types";
 import { EMBER_REACH, isCold, isSnap, snapComing, snapIn, snapLeft } from "../../game/nights/cold";
-import { COLS, ROWS } from "../../game/nights/levels";
+import { COLS, ROWS } from "../../game/core/grid";
 import { CREAM } from "../../palette";
 import { BAR_H, CELL, type Layout } from "../layout";
 import { fontOf, text } from "../text";
@@ -143,7 +143,8 @@ export function paintFrozen(ctx: Ctx, l: Layout, row: number) {
 /** Snow lying about: drifts against the edges, and what has settled on the grass between. */
 export function paintDrifts(ctx: Ctx, l: Layout, terrain: Game["level"]["terrain"]) {
   const rnd = scatter(2024);
-  const icy = (row: number, col: number) => !!terrain && (!!terrain.pond?.includes(row) || !!terrain.ice?.some(([r, c]) => r === row && c === col) || !!terrain.mud?.some(([r, c]) => r === row && c === col));
+  const icy = (row: number, col: number) => !!terrain && (!!terrain.pond?.includes(row) || !!terrain.ice?.some(([r, c]) => r === row && c === col)
+    || !!terrain.mud?.some(([r, c]) => r === row && c === col));
   for (let i = 0; i < 120; i++) {
     const x = l.fx + rnd() * (l.sw - l.fx);
     const y = l.fy + rnd() * ROWS * CELL;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EASY, FLOCK_ORDER, HZ, LEVELS, atDifficulty, botStep, levelById, newGame, pickLoadout, step } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { forgetNight, keepNight, nightText, nightWords, readNight } from "./resume";
 import { afterNight, earned, flockOf, held, medalsOf, readSave, reach, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";

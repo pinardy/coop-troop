@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  COLS, DEN_YARDS, EGG_YARDS, ENDLESS, FENCE_TURNS, HZ, LEVELS, RAIDER_ORDER, ROWS, SCARE, SPECIALS, SPRAY, STAND_YARDS, TOOLS, TOOL_EACH, TOOL_ORDER, act, atDifficulty, basketYard, birdAt, botStep, dailyLevel,
-  draftYard, isBoss, longNight, newDraft, newGame, pickLoadout, sandboxLevel, step, takesTools, toolAt, toolPrice, toolsLeft, undoLeft, whyNotTool, versusLevel, type Game, type ToolId,
+  COLS, DEN_YARDS, EGG_YARDS, ENDLESS, FENCE_TURNS, HZ, LEVELS, RAIDER_ORDER, ROWS, SCARE, SPECIALS, SPRAY, STAND_YARDS, TOOLS, TOOL_EACH, TOOL_ORDER,
+  act, atDifficulty, basketYard, birdAt, botStep, dailyLevel, draftYard, isBoss, longNight, newDraft, newGame, pickLoadout, sandboxLevel, step,
+  takesTools, toolAt, toolPrice, toolsLeft, undoLeft, whyNotTool, versusLevel, type Game, type ToolId,
 } from "../index";
 import { playOut, put, raider, run, ticks, yard } from "../testkit";
 

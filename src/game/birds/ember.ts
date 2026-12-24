@@ -1,9 +1,10 @@
 import type { Bird, Game, Raider } from "../core/types";
 import type { Mods } from "../core/stats";
-import { spoil } from "../core/undo";
-import { THROWS, hurt } from "../core/yard";
+import { spoil } from "../core/doings";
+import { THROWS } from "../core/numbers";
+import { hurt } from "../core/yard";
 import { EMBER_REACH } from "../nights/cold";
-import { COLS, HZ } from "../nights/levels";
+import { COLS, HZ } from "../core/grid";
 
 // Ember, and the brazier she carries. Keeping the others warm is in cold.ts, since it is only asked about when it is
 // cold. What is here is what she does to raiders, on any night: whoever comes up close is singed, once a second.

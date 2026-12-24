@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  CARRY, COLS, ENDLESS, FLOCK_ORDER, GALE, HARVEST, HZ, LEVELS, MOONLIT, NOWHERE, ROAD, ROLL, RUSH, SPECIALS, SPELL, WEATHER_ORDER, WEATHER_WARNING, WINTER, atDifficulty, basketYard, botStep, dailyLevel, denRun, draftYard,
-  farmed, fogAt, fogFrom, handicapped, isHidden, isMoonlit, isSpell, isWarm, layOut, levelById, longNight, lostInCorn, newDraft, newGame, newWay, pairLevel, pickLoadout, quickness, readWeather, sandboxLevel, sec, seesTo, spellComing, spellLeft, step, takesWeather, versusLevel, wayYard, weatherFor,
-  weatherKinds, weathered, windOf, act, type Game, type Level, type WeatherId,
+  CARRY, COLS, ENDLESS, FLOCK_ORDER, GALE, HARVEST, HZ, LEVELS, MOONLIT, NOWHERE, ROAD, ROLL, RUSH, SPECIALS, SPELL, WEATHER_ORDER, WEATHER_WARNING,
+  WINTER, atDifficulty, basketYard, botStep, dailyLevel, denRun, draftYard, farmed, fogAt, fogFrom, handicapped, isHidden, isMoonlit, isSpell, isWarm,
+  layOut, levelById, longNight, lostInCorn, newDraft, newGame, newWay, pairLevel, pickLoadout, quickness, readWeather, sandboxLevel, sec, seesTo,
+  spellComing, spellLeft, step, takesWeather, versusLevel, wayYard, weatherFor, weatherKinds, weathered, windOf, act, type Game, type Level,
+  type WeatherId,
 } from "../index";
 import { PUZZLE_YARDS } from "../../ui/save/save";
 import { QUIET, Two, botIdeas, playOut, put, raider, run, ticks, yard } from "../testkit";
@@ -25,13 +27,17 @@ describe("which nights may have weather", () => {
   it("is some from the fourth on, each with what makes sense there", () => {
     const of = (id: number) => weatherKinds(levelById(id)).join("+");
     expect(ROAD.map((l) => `${l.id}:${of(l.id)}`)).toEqual([
-      "1:", "2:", "3:", "4:wind", "5:wind", "6:wind", "7:wind", "8:moon", "9:moon", "10:moon", "11:wind", "12:wind", "13:wind", "14:moon", "15:moon", "16:", "17:wind+moon", "18:wind", "19:moon", "20:wind+moon",
+      "1:", "2:", "3:", "4:wind", "5:wind", "6:wind", "7:wind", "8:moon", "9:moon", "10:moon", "11:wind", "12:wind", "13:wind", "14:moon", "15:moon",
+      "16:", "17:wind+moon", "18:wind", "19:moon", "20:wind+moon",
     ]);
     expect(weatherKinds(ENDLESS)).toEqual(["wind"]);
   });
 
   it("is none that is dealt, timed, a puzzle, somebody's own or part of a run", () => {
-    const not = [...PUZZLE_YARDS, RUSH, BELT, dailyLevel("2026-05-04"), basketYard(2), denRun(1, 5, 200), longNight(4), draftYard(newDraft(5)), wayYard(newWay(5)), versusLevel(0), { ...LEVELS[5], own: true as const }, { ...LEVELS[5], given: ["goldie" as const] }];
+    const not = [
+      ...PUZZLE_YARDS, RUSH, BELT, dailyLevel("2026-05-04"), basketYard(2), denRun(1, 5, 200), longNight(4), draftYard(newDraft(5)),
+      wayYard(newWay(5)), versusLevel(0), { ...LEVELS[5], own: true as const }, { ...LEVELS[5], given: ["goldie" as const] },
+    ];
     for (const l of not) {
       expect(takesWeather(l), l.name).toBe(false);
       for (const id of WEATHER_ORDER) {

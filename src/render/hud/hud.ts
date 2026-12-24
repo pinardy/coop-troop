@@ -1,7 +1,8 @@
 import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
-import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
-import { isBig } from "../../game/raiders/bosses";
+import { COLS, HZ, ROWS } from "../../game/core/grid";
+import { nightLabel } from "../../game/nights/levels";
+import { isBig } from "../../game/raiders/basics";
 import { RIVAL_PLANS } from "../../game/raiders/rival";
 import { isCold } from "../../game/nights/cold";
 import { upgradesOf } from "../../game/birds/upgrades";
@@ -188,7 +189,10 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
       const price = costOf(g, bird);
       const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
       const poor = g.corn < price;
-      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length, heart: g.chicks[bird] ? 2 : Number(!!g.traits[bird]), def: drawnIn(g, bird) });
+      out.push({
+        i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length,
+        heart: g.chicks[bird] ? 2 : Number(!!g.traits[bird]), def: drawnIn(g, bird),
+      });
     }
   });
   l.tools?.forEach((r, n) => {

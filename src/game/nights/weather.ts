@@ -1,6 +1,8 @@
 import type { Game, Level } from "../core/types";
 import { fork, next } from "../core/rng";
-import { COLS, ENDLESS, HZ, NOWHERE, ROAD, SPECIALS, fogFrom, sec, seedFor } from "./levels";
+import { COLS, HZ, NOWHERE, fogFrom, sec } from "../core/grid";
+import { ENDLESS, ROAD, SPECIALS } from "./levels";
+import { seedFor } from "./plan";
 
 // Weather that turns part way through a night, for one that has been held before. One plain rule for each kind, and
 // each cuts both ways, so that a night with it is about as hard as a night without.

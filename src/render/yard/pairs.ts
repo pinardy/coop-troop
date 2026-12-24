@@ -1,6 +1,6 @@
 import type { FlockId, Game } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/nights/levels";
-import { groundFor } from "../../game/core/engine";
+import { COLS, ROWS } from "../../game/core/grid";
+import { groundFor } from "../../game/core/ground";
 import { givesTo, linksAt } from "../../game/birds/neighbours";
 import { INK, STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";

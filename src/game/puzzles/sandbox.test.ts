@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  ENDLESS, FLOCK_ORDER, HZ, LEVELS, PLENTY, RAIDERS, RAIDER_ORDER, ROWS, SAND_YARDS, SPECIALS, WINTER, HARVEST, act, birdAt, isBoss, isMud, isOut, laidOut, layOut, newGame, nextWave, readLaid, sandWaves, sandboxLevel, step, toughness,
-  type Game, type Level,
+  ENDLESS, FLOCK_ORDER, HZ, LEVELS, PLENTY, RAIDERS, RAIDER_ORDER, ROWS, SAND_YARDS, SPECIALS, WINTER, HARVEST, act, birdAt, isBoss, isMud, isOut,
+  laidOut, layOut, newGame, nextWave, readLaid, sandWaves, sandboxLevel, step, toughness, type Game, type Level,
 } from "../index";
 import { put, raider, ticks } from "../testkit";
 

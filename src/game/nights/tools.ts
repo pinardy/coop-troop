@@ -1,13 +1,12 @@
 import type { Game, Kit, Level, Raider, Tool, ToolId } from "../core/types";
 import { isIce } from "./cold";
-import { tread } from "./harvest";
-import { COLS, HZ, ROWS, sec } from "./levels";
-import { THROWS, groundFor, isMud, land, birdAt, toolAt } from "../core/yard";
+import { tread, groundFor, isMud, birdAt, toolAt } from "../core/ground";
+import { COLS, HZ, ROWS, sec } from "../core/grid";
+import { THROWS } from "../core/numbers";
+import { land, isBig, isStubborn } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
 import { hasDifficulty } from "./difficulty";
-import { isBig } from "../raiders/bosses";
-import { isStubborn } from "../raiders/marks";
-import { spoil } from "../core/undo";
+import { spoil } from "../core/doings";
 
 // Tools: things to stand in the yard that are not chickens. A fence turns raiders into the lane beside, a sprinkler
 // makes mud, and a scarecrow keeps birds off. Each costs corn and takes a square, there are only two of each to a
@@ -60,7 +59,10 @@ export const SCARE = { reach: 2.5, lanes: 1 };
 /** The share of its price that comes back for one that is sent home as good as new. */
 const REFUND = 0.5;
 
-/** The nights with a difficulty have tools, and the endless night and the sandbox. Not one with a belt, where there is no corn, nor a versus night. With two playing they share them: see PAIR_TOOLS. */
+/**
+ * The nights with a difficulty have tools, and the endless night and the sandbox. Not one with a belt, where there is
+ * no corn, nor a versus night. With two playing they share them: see PAIR_TOOLS.
+ */
 export const takesTools = (l: Level) => !l.belt && !l.given && !l.versus && !l.own && (hasDifficulty({ ...l, pair: undefined }) || !!l.sandbox || (!!l.endless && l.id === 0));
 
 export const newKit = (): Kit => ({ out: [], used: { fence: 0, sprinkler: 0, scarecrow: 0 }, wet: [], dried: 0 });

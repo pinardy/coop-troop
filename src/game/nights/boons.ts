@@ -1,9 +1,9 @@
 import type { Bird, BoonId, FlockId, Game, Raider, Who } from "../core/types";
 import type { Mods } from "../core/stats";
-import { HZ, ROWS } from "./levels";
+import { HZ, ROWS } from "../core/grid";
 import { next } from "../core/rng";
-import { READY, THROWS } from "../core/yard";
-import { RANKS } from "../birds/grow";
+import { READY, THROWS } from "../core/numbers";
+import { RANKS } from "../birds/ranks";
 
 // Every few waves of the endless night there is a choice of three boons, each lasting the rest of the run.
 // Most change how a run is played. A few can be taken more than once, so there are always three to offer
@@ -30,12 +30,18 @@ export const BOONS: Record<BoonId, BoonDef> = {
   laces: { name: "Loose laces", line: "Duke's boots jolt a square further." },
   yolks: { name: "Double yolks", line: "Eggs hit half as hard again, but Goldies lay half as often." },
   quick: { name: "Short naps", line: "Every card is ready again a third sooner." },
-  feathers: { name: "Second wind", line: "The first chicken lost each wave gets back up.", again: "One more lost chicken gets back up each wave.", most: 2, sum: (n) => `The first ${n} chickens lost each wave get back up.` },
+  feathers: {
+    name: "Second wind", line: "The first chicken lost each wave gets back up.", again: "One more lost chicken gets back up each wave.", most: 2,
+    sum: (n) => `The first ${n} chickens lost each wave get back up.`,
+  },
   cobs: { name: "Fat cobs", line: "Every cob is worth 10 more corn.", again: "Every cob is worth another 10 corn.", sum: (n) => `Every cob is worth ${n * COB_EXTRA} more corn.` },
   sack: { name: "A full sack", line: "500 corn, now.", again: "Another 500 corn, now.", spent: true },
   lull: { name: "A quiet spell", line: "Half a minute's peace before the next wave.", again: "Another half minute's peace before the next wave.", spent: true },
   bale: { name: "Fresh straw", line: "One spent bale is put back, where the raiders are nearest.", again: "Another spent bale is put back, where the raiders are nearest.", spent: true },
-  ribbons: { name: "Cheap ribbons", line: "Promoting a chicken costs a quarter less.", again: "Promoting a chicken costs another quarter less.", most: 2, sum: () => "Promoting a chicken costs half as much." },
+  ribbons: {
+    name: "Cheap ribbons", line: "Promoting a chicken costs a quarter less.", again: "Promoting a chicken costs another quarter less.", most: 2,
+    sum: () => "Promoting a chicken costs half as much.",
+  },
   wings: { name: "Limber wings", line: "Everyone who throws does it a sixth faster." },
 };
 

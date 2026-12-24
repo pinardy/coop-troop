@@ -1,4 +1,4 @@
-import { COLS } from "../../game/nights/levels";
+import { COLS } from "../../game/core/grid";
 import type { Who } from "../../game/core/types";
 import { BARN, CREAM, INK, STRAW } from "../../palette";
 import { CELL, standX, standY, type Layout, type Rect } from "../layout";

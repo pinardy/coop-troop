@@ -1,10 +1,10 @@
 import type { Game, Level, MarkId, Marks, Raider, RaiderId, Spawn, Wave } from "../core/types";
-import { cobValue } from "../core/stats";
+import { cobValue, dropCorn } from "../core/corn";
 import { fork, next } from "../core/rng";
-import { THROWS, dropCorn } from "../core/yard";
-import { goldAt } from "../nights/golden";
-import { COLS, HZ, ROWS, isWater, makeWave } from "../nights/levels";
-import { isBoss } from "./bosses";
+import { THROWS } from "../core/numbers";
+import { goldAt, makeWave } from "../nights/plan";
+import { COLS, HZ, ROWS, isWater } from "../core/grid";
+import { isBoss } from "./basics";
 import { RAIDERS } from "./raiders";
 
 // Marked raiders: now and then an ordinary raider has something about it, and corn on it for whoever sees it off.
@@ -79,7 +79,8 @@ const FIRST_MET: readonly string[] = ["fox", "bucket", "weasel"];
  * is no corn to be had.
  */
 export const takesMarks = (l: Level): boolean =>
-  !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && !l.draft && !l.rush && !l.showdown && !(l.daily && l.daily < MARKS_FROM) && Object.keys(l.pool).some((k) => !FIRST_MET.includes(k));
+  !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && !l.draft && !l.rush && !l.showdown && !(l.daily && l.daily < MARKS_FROM)
+    && Object.keys(l.pool).some((k) => !FIRST_MET.includes(k));
 
 export const newMarks = (): Marks => ({ met: [], down: 0 });
 
@@ -163,15 +164,13 @@ export function comeMarked(g: Game, r: Raider, mark: MarkId) {
   if (!g.marks.met.includes(mark)) g.marks.met.push(mark);
 }
 
-/** Nothing slows this one, shoves it or turns it. */
-export const isStubborn = (r: Raider) => r.mark === "stubborn";
-
 /** How much faster than others of its kind it goes. */
 export const hurry = (r: Raider) => (r.mark === "quick" && r.slow <= 0 ? HASTY : 1);
 
 /** Whether a rowdy one is near enough to a raider to be egging it on. One that has just been crowed at has other things on its mind. */
 export const isEgged = (g: Game, r: Raider) =>
-  !!g.marks?.met.includes("rowdy") && !isBoss(r.kind) && g.raiders.some((o) => o !== r && o.mark === "rowdy" && o.hp > 0 && o.daze <= 0 && Math.abs(o.row - r.row) <= ROWDY.lanes && Math.abs(o.x - r.x) <= ROWDY.reach);
+  !!g.marks?.met.includes("rowdy") && !isBoss(r.kind)
+    && g.raiders.some((o) => o !== r && o.mark === "rowdy" && o.hp > 0 && o.daze <= 0 && Math.abs(o.row - r.row) <= ROWDY.lanes && Math.abs(o.x - r.x) <= ROWDY.reach);
 
 /** What is left of a blow once a cushion, or being egged on, has had its share. `through` is what goes straight through a bucket, and goes through a cushion too. */
 export const softened = (g: Game, r: Raider, dmg: number, through: boolean) => dmg * (r.mark === "padded" && !r.spent && !through ? PADDED : 1) * (isEgged(g, r) ? ROWDY.takes : 1);

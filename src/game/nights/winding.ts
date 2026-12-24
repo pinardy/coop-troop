@@ -2,7 +2,7 @@ import type { FlockId, Game, Level, RaiderId, Terrain, Way, WayDeal, WayMove } f
 import { DEALT, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { fork, next, weighted } from "../core/rng";
 import { DRAFT_BOONS, DRAFT_START, DRAFT_THROWERS, draftBoonUseful } from "./draft";
-import { ROWS } from "./levels";
+import { ROWS } from "../core/grid";
 
 // The winding road: a run over a small map that forks. At each step the player picks which of the places ahead to go
 // to next: a yard to hold, a hard one that pays better, or somewhere to stop. The flock starts as Goldie and Henrietta
@@ -77,7 +77,10 @@ export function waysOf(map: WayMap): WayPlace[][] {
   return map[0].flatMap(from);
 }
 
-/** What each way has to be before the last yard of all: so many yards, no more than so many of them hard, the trader once or twice, the other two sorts of stop once at most, and forks enough to pick between. */
+/**
+ * What each way has to be before the last yard of all: so many yards, no more than so many of them hard, the trader
+ * once or twice, the other two sorts of stop once at most, and forks enough to pick between.
+ */
 const FIGHTS = [4, 5] as const;
 const HARD_MOST = 2;
 const FORKS = 3;
@@ -91,7 +94,10 @@ const fairSoFar = (n: Count, step: number) =>
   n.yard + n.hard <= FIGHTS[1] && n.yard + n.hard + LAST - 1 - step >= FIGHTS[0] && n.hard <= HARD_MOST && n.trader <= 2 && n.rest < 2 && n.meet < 2
   && (step < LAST - 1 || n.trader > 0);
 
-/** The ways to each place of a step, from those to each place of the one before, or null if any would not be fair: no two stops come one after the other, and those that come to the same thing are counted once. */
+/**
+ * The ways to each place of a step, from those to each place of the one before, or null if any would not be fair: no
+ * two stops come one after the other, and those that come to the same thing are counted once.
+ */
 function walk(map: WayMap, step: number, before: readonly Count[][]): Count[][] | null {
   const out = map[step].map(() => new Map<string, Count>());
   for (const p of map[step - 1]) for (const to of p.to) {
@@ -190,9 +196,13 @@ const STEPS: readonly Step[] = [
   { time: "night", corn: 300, sky: 11, waves: 9, to: 25, bigEvery: 4, kinds: 4 },
 ];
 
-/** Who may come besides foxes, none of them wanting any one chicken to answer it: how often, how far into the night, and the first step they are seen in. Whoever joins the game later is not here, or roads already begun would change. */
+/**
+ * Who may come besides foxes, none of them wanting any one chicken to answer it: how often, how far into the night, and
+ * the first step they are seen in. Whoever joins the game later is not here, or roads already begun would change.
+ */
 const EXTRAS: readonly [RaiderId, number, number, number][] = [
-  ["bucket", 0.4, 0.15, 0], ["weasel", 0.4, 0.15, 0], ["magpie", 0.2, 0.2, 1], ["hawk", 0.35, 0.25, 2], ["badger", 0.3, 0.35, 3], ["coat", 0.25, 0.3, 3], ["hedgehog", 0.22, 0.35, 4], ["newt", 0.22, 0.3, 4],
+  ["bucket", 0.4, 0.15, 0], ["weasel", 0.4, 0.15, 0], ["magpie", 0.2, 0.2, 1], ["hawk", 0.35, 0.25, 2], ["badger", 0.3, 0.35, 3],
+  ["coat", 0.25, 0.3, 3], ["hedgehog", 0.22, 0.35, 4], ["newt", 0.22, 0.3, 4],
 ];
 const LINES: Record<Level["time"], readonly string[]> = {
   day: ["Open grass, and a gap in the hedge.", "Nobody has kept chickens here for years. The foxes remember."],
@@ -259,7 +269,10 @@ export function wayAhead(w: Way): readonly WayPlace[] {
   return here ? here.to.map((n) => map[here.step + 1][n]) : map[0];
 }
 
-export const newWay = (seed: number): Way => ({ seed, log: [], path: [], at: "road", stock: [], took: [], left: 0, birds: [...DRAFT_START], ups: [], second: [], boons: [], gone: [], corn: 0, held: 0, score: 0 });
+export const newWay = (seed: number): Way => ({
+  seed, log: [], path: [], at: "road", stock: [], took: [], left: 0, birds: [...DRAFT_START], ups: [], second: [], boons: [], gone: [], corn: 0,
+  held: 0, score: 0,
+});
 
 /** The yard a run has come to, with its flock. Where it has stopped somewhere else, the last yard stands in, for whoever only wants to know whose run it is. */
 export const wayYard = (w: Way): Level => ({ ...(wayPlace(w)?.level ?? wayMap(w.seed)[LAST][0].level!), given: [...w.birds], way: w });
@@ -341,13 +354,18 @@ function stockAt(w: Way, place: WayPlace): WayDeal[] {
       while (out.length < n) out.push(paid);
       return out;
     }
-    case "trader": return [...priced(bird(), PRICES.bird), ...priced(boon(), PRICES.boon), ...priced(up(), PRICES.up), ...(w.gone.length ? [{ bales: 1, corn: -PRICES.bale }] : priced(boon(), PRICES.boon))];
+    case "trader": return [
+      ...priced(bird(), PRICES.bird), ...priced(boon(), PRICES.boon), ...priced(up(), PRICES.up),
+      ...(w.gone.length ? [{ bales: 1, corn: -PRICES.bale }] : priced(boon(), PRICES.boon)),
+    ];
     case "rest": return [...(w.gone.length ? [{ bales: ROWS }] : []), ...up(), ...(w.gone.length ? [] : up()), paid].slice(0, 2);
     default: {
       const bare = w.gone.length === ROWS;
       const met = [...(room && !bare ? ["stray"] : []), ...(w.gone.length ? ["cart"] : []), ...(ups.length && boons.length && !bare ? ["wise"] : [])];
       const who = draw(met);
-      return who === "stray" ? [...bird().map((d) => ({ ...d, bales: -1 })), paid] : who === "cart" ? [{ bales: 2 }, paid] : who === "wise" ? [...boon().map((d) => ({ ...d, bales: -1 })), ...up()] : [...up(), paid];
+      return who === "stray"
+        ? [...bird().map((d) => ({ ...d, bales: -1 })), paid]
+        : who === "cart" ? [{ bales: 2 }, paid] : who === "wise" ? [...boon().map((d) => ({ ...d, bales: -1 })), ...up()] : [...up(), paid];
     }
   }
 }

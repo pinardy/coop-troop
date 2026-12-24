@@ -1,6 +1,6 @@
 import { DOG, dogReady, hasCob, herdsTo, quarry, restOf, whyNotDog, type Dog, type TrickId } from "../../game/nights/dog";
 import { bendAt } from "../../game/nights/crossing";
-import { COLS, ROWS, isWater } from "../../game/nights/levels";
+import { COLS, ROWS, isWater } from "../../game/core/grid";
 import type { Game } from "../../game/core/types";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";

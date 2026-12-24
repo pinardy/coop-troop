@@ -1,13 +1,13 @@
 import type { Bird, Game, Raider, Tool } from "../core/types";
-import { credit } from "../core/doings";
-import { refundOf } from "../core/engine";
-import { spoil } from "../core/undo";
-import { ENTRY, THROWS, birdAt, groundFor, isMud } from "../core/yard";
+import { credit, spoil } from "../core/doings";
+import { refundOf } from "../core/stats";
+import { ENTRY, THROWS } from "../core/numbers";
+import { birdAt, groundFor, isMud, tread } from "../core/ground";
 import { tinTakes } from "../birds/helpers";
-import { COLS, HZ, ROWS, isWater, sec } from "../nights/levels";
-import { tread } from "../nights/harvest";
+import { COLS, HZ, ROWS, isWater, sec } from "../core/grid";
 import { toolRefund } from "../nights/tools";
 import { RAIDERS } from "./raiders";
+import { TUSKER } from "./basics";
 
 // Who comes at harvest: the raccoon, who takes things, and Tusker, the wild boar, who runs at them.
 // Their health, pace and bite are in raiders.ts with everyone else's.
@@ -21,35 +21,6 @@ export const RACCOON = {
   /** How much of its pace it has with its paws full, and how far past the edge of the grass it is away with it. */
   laden: 0.8,
   away: 0.6,
-};
-
-export const TUSKER = {
-  /** How far down the lane he has to be before he charges, so all of him is out of the hedge to be seen. */
-  out: 8.5,
-  /** Seconds from there to the first time he paws the ground, and from one time to the next, not counting any he spends getting over a charge. */
-  first: 1,
-  every: 8,
-  /** And after a crow has put him off, which only makes him wait. */
-  again: 1.5,
-  /** Ticks he paws the ground before he goes: the warning. */
-  paw: 110,
-  /** Squares a second he charges at, how many he covers, and how many with honey on his feet. */
-  pace: 5.5,
-  run: 4.5,
-  honeyed: 1.6,
-  /** The run-up he wants: with less room than this he backs off up the lane for it first, at so many squares a second. */
-  room: 2,
-  back: 1.1,
-  /** No charge ends nearer the henhouse than this. Nearer than `last` he has no more need of them, and just walks. */
-  floor: 2,
-  last: 3,
-  /** What Tom takes for standing in front of one. */
-  butt: 700,
-  /** Seconds he reels after running into Tom, a fence or mud or being tripped by honey, and seconds he stands blowing after running into anybody else. */
-  reel: 3.5,
-  puff: 2.75,
-  /** How much more everything does to him in that time. */
-  soft: 1.5,
 };
 
 /** What a raccoon has hold of: a chicken or a tool, just as it was when it was picked up. */
@@ -195,9 +166,6 @@ function ahead(g: Game, r: Raider): Stop | null {
   }
   return at;
 }
-
-/** Tusker at full tilt, when he hears nothing and nobody can shove him. */
-export const charging = (r: Raider) => r.kind === "tusker" && r.landAt !== null;
 
 function reel(g: Game, r: Raider, into: "tom" | "fence" | "mud" | "honey") {
   r.shift = sec(TUSKER.reel);

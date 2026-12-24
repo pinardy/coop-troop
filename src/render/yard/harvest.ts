@@ -1,6 +1,7 @@
 import type { Game } from "../../game/core/types";
-import { SMOULDER, inCorn, isStalk, squareOf } from "../../game/nights/harvest";
-import { COLS, ROWS, sec } from "../../game/nights/levels";
+import { SMOULDER, isStalk } from "../../game/core/ground";
+import { inCorn, squareOf } from "../../game/nights/harvest";
+import { COLS, ROWS, sec } from "../../game/core/grid";
 import { BARN, CREAM, STRAW, STRAW_DEEP } from "../../palette";
 import { CELL, type Layout } from "../layout";
 import { lively } from "./snow";
@@ -230,7 +231,10 @@ export function drawEmbers(ctx: Ctx, g: Game, l: Layout, clock: number) {
   }
 }
 
-/** What stands up from a fire in one lane: smoke, with a ring that closes for as long as there is still time, and flames once it has caught. The `front` ones lick over the feet of whoever is on it. */
+/**
+ * What stands up from a fire in one lane: smoke, with a ring that closes for as long as there is still time, and flames
+ * once it has caught. The `front` ones lick over the feet of whoever is on it.
+ */
 export function drawFires(ctx: Ctx, g: Game, l: Layout, row: number, clock: number, front: boolean) {
   for (const f of g.harvest?.fires ?? []) {
     if (f.row !== row) continue;

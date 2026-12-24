@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  EGG_YARDS, DEN_YARDS, ENDLESS, FLOCK, FLOCK_ORDER, HZ, LEVELS, OFFERS, POWERS, ROAD, RUSH, SPECIALS, STAND_YARDS, TRAITS,
-  atDifficulty, basketYard, botStep, dailyLevel, draftYard, doPower, handicapped, hpOf, longNight, newDraft, newGame, newWay, pairLevel, pickLoadout, place, promote, readTraits, rechargeOf, refundOf, sandboxLevel, shoo, takesTraits, undo, versusLevel, wayMove, wayYard,
-  type Bird, type FlockId, type Game, type Traits, type TraitId,
+  EGG_YARDS, DEN_YARDS, ENDLESS, FLOCK, FLOCK_ORDER, HZ, LEVELS, OFFERS, POWERS, ROAD, RUSH, SPECIALS, STAND_YARDS, TRAITS, atDifficulty, basketYard,
+  botStep, dailyLevel, draftYard, doPower, handicapped, hpOf, longNight, newDraft, newGame, newWay, pairLevel, pickLoadout, place, promote,
+  readTraits, rechargeOf, refundOf, sandboxLevel, shoo, takesTraits, undo, versusLevel, wayMove, wayYard, type Bird, type FlockId, type Game,
+  type Traits, type TraitId,
 } from "../index";
 import { QUIET, playOut, put, raider, run, ticks } from "../testkit";
 import { doesWhat } from "../../render/hud/detail";
@@ -136,9 +137,16 @@ describe("each trait", () => {
 describe("where traits count", () => {
   const way = wayMove(newWay(4), { k: "go", to: 0 });
   it("is where the player brings a flock of their own, and is measured against nobody", () => {
-    const yes = [...ROAD, ...SPECIALS, ...ROAD.flatMap((l) => [atDifficulty(l, "easy"), atDifficulty(l, "hard")]), handicapped(LEVELS[7], ["lean"]), longNight(0), longNight(9), ENDLESS, sandboxLevel(LEVELS[3]), sandboxLevel(ENDLESS)];
+    const yes = [
+      ...ROAD, ...SPECIALS, ...ROAD.flatMap((l) => [atDifficulty(l, "easy"), atDifficulty(l, "hard")]), handicapped(LEVELS[7], ["lean"]),
+      longNight(0), longNight(9), ENDLESS, sandboxLevel(LEVELS[3]), sandboxLevel(ENDLESS),
+    ];
     for (const l of yes) expect(takesTraits(l), l.name).toBe(true);
-    const no = [RUSH, dailyLevel("2027-01-05"), ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, basketYard(3), draftYard(newDraft(5)), ...(way.at === "yard" ? [wayYard(way)] : []), versusLevel(0), pairLevel(LEVELS[4]), pairLevel(RUSH), pairLevel(ENDLESS), { ...LEVELS[4], own: true }, { ...ENDLESS, own: true }];
+    const no = [
+      RUSH, dailyLevel("2027-01-05"), ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, basketYard(3), draftYard(newDraft(5)),
+      ...(way.at === "yard" ? [wayYard(way)] : []), versusLevel(0), pairLevel(LEVELS[4]), pairLevel(RUSH), pairLevel(ENDLESS),
+      { ...LEVELS[4], own: true }, { ...ENDLESS, own: true },
+    ];
     for (const l of no) expect(takesTraits(l), l.name).toBe(false);
   });
 
@@ -168,7 +176,9 @@ describe("where traits count", () => {
 
 describe("traits that were kept", () => {
   it("are dropped where they are not hers to have", () => {
-    expect(readTraits({ goldie: { id: "early", grown: true }, tom: { id: "early" }, dot: { id: "brave" }, yeti: { id: "steady" }, pip: 4, duke: null })).toEqual({ tom: { id: "early", grown: false } });
+    expect(readTraits({
+      goldie: { id: "early", grown: true }, tom: { id: "early" }, dot: { id: "brave" }, yeti: { id: "steady" }, pip: 4, duke: null,
+    })).toEqual({ tom: { id: "early", grown: false } });
     for (const no of [null, 7, "steady", undefined, []]) expect(readTraits(no)).toEqual({});
   });
   it("say what they come to in the numbers of the panel, and nothing else changes there", () => {

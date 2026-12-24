@@ -3,7 +3,7 @@ import { FLOCK_ORDER, HZ, botStep, newGame, pickLoadout, step, type Game } from 
 import { forgetNight, keepNight, nightText, readNight, yardFor } from "./resume";
 import { afterAny, readSave } from "./save";
 import { codeOf, readCode } from "./savecode";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 
 beforeEach(() => vi.stubGlobal("localStorage", { getItem: () => null, setItem() { throw new Error("full"); }, removeItem() {} }));
 afterEach(() => {

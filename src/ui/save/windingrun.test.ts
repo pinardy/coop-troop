@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HZ, WAY_STEPS, WINDING_ID, botStep, canTake, newGame, newWay, spentBales, step, wayAhead, wayMove, wayPlace, type Game, type Way } from "../../game";
-import type { Outcome } from "../battle/Battle";
+import type { Outcome } from "../battle/outcome";
 import { forgetNight, keepBetween, keepNight, nightText, nightWords, readNight, waitingNight, wayIn, yardFor, type Yard } from "./resume";
 import { afterNight, readSave } from "./save";
 import { codeOf, compare, readCode } from "./savecode";

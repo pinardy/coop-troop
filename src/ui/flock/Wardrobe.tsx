@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FLOCK, HATS, hatById, hatOn, type FlockId, type HatId } from "../../game";
 import { drawHatAlone, hatBox } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
+import { Picture } from "../common/Picture";
 import { useEscape } from "../common/hooks";
-import { Page } from "../pages/Menus";
+import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
 import { deeds, flockOf, hatsOf, type Save } from "../save/save";
 import { useStage } from "../common/stage";
@@ -14,20 +15,14 @@ import "../../styles/hats.css";
 
 /** One hat by itself. */
 function HatPic({ hat, size }: { hat: HatId; size: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const sharp = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = canvas.height = Math.round(size * sharp);
-    const ctx = canvas.getContext("2d")!;
+  const draw = (ctx: CanvasRenderingContext2D) => {
     const { x, y, w, h } = hatBox(hat);
     // Filling the picture, but no one of them made a giant of.
     const z = Math.min(0.86 / Math.max(w, h), 0.42);
-    ctx.scale(size * sharp, size * sharp);
     ctx.translate(0.5 - (x + w / 2) * z, 0.5 - (y + h / 2) * z);
     drawHatAlone(ctx, hat, z);
-  }, [hat, size]);
-  return <canvas ref={ref} className="hat-pic" style={{ width: size, height: size }} aria-hidden="true" />;
+  };
+  return <Picture size={size} of={[hat]} units={1} className="hat-pic" draw={draw} />;
 }
 
 export function Wardrobe({ save, first, onWear, onBack }: { save: Save; first?: FlockId; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void }) {
@@ -62,7 +57,10 @@ export function Wardrobe({ save, first, onWear, onBack }: { save: Save; first?: 
         <ul className="hat-birds" aria-label="Who is it for?">
           {flock.map((k) => (
             <li key={k}>
-              <button className={k === bird ? "hat-bird on" : "hat-bird"} aria-pressed={k === bird} aria-label={FLOCK[k].name} title={FLOCK[k].name} onClick={() => { play("tap"); setBird(k); setTrying(null); }}>
+              <button
+                className={k === bird ? "hat-bird on" : "hat-bird"} aria-pressed={k === bird} aria-label={FLOCK[k].name} title={FLOCK[k].name}
+                onClick={() => { play("tap"); setBird(k); setTrying(null); }}
+              >
                 <Portrait bird={k} size={44} />
               </button>
             </li>
@@ -118,7 +116,12 @@ export function HatNews({ hats }: { hats: readonly HatId[] }) {
   return (
     <p className="hat-news">
       {hats.map((h) => <HatPic key={h} hat={h} size={30} />)}
-      <span><strong>New {hats.length > 1 ? "hats" : "hat"}: {names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]}.</strong> Try {hats.length > 1 ? "them" : "it"} on in The flock.</span>
+      <span>
+        <strong>
+          New {hats.length > 1 ? "hats" : "hat"}: {names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]}.
+        </strong> Try {hats.length > 1 ? "them" : "it"} on
+        in The flock.
+      </span>
     </p>
   );
 }

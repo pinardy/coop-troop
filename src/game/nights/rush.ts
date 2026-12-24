@@ -1,6 +1,6 @@
 import type { Game, Level, RaiderId, Spawn, Wave } from "../core/types";
 import { between, fork, next } from "../core/rng";
-import { HZ, ROWS, sec } from "./levels";
+import { HZ, ROWS, sec } from "../core/grid";
 
 // Boss rush: the big ones one after another in one yard, against the clock. A round comes as soon as the one before
 // it has been seen off, or after a time whether it has or not. The clock is counted in the yard's own ticks, so a
@@ -28,7 +28,10 @@ export const ROUNDS: readonly Round[] = [
 ];
 
 /** The same for two, who have twice the corn: as many rounds, by the same names, with twice the crowd in each, and at the end all three of the big ones. */
-export const ROUNDS_FOR_TWO: readonly Round[] = ROUNDS.map((r) => ({ ...r, bosses: r.bosses.length > 1 ? [...r.bosses, "boreas"] : r.bosses, crowd: Object.fromEntries(Object.entries(r.crowd).map(([k, n]) => [k, n * 2])) }));
+export const ROUNDS_FOR_TWO: readonly Round[] = ROUNDS.map((r) => ({
+  ...r, bosses: r.bosses.length > 1 ? [...r.bosses, "boreas"] : r.bosses,
+  crowd: Object.fromEntries(Object.entries(r.crowd).map(([k, n]) => [k, n * 2])),
+}));
 
 /** Seconds into a round that the first boss comes, and between one and the next, and over how long the crowd is spread. */
 const FIRST = 3;

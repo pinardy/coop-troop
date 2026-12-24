@@ -1,6 +1,7 @@
 import { FLOCK } from "../../game/birds/flock";
-import { ROWS } from "../../game/nights/levels";
-import { BARROW_REST, boundFor, inBarrow, rolling } from "../../game/nights/barrow";
+import { ROWS } from "../../game/core/grid";
+import { BARROW_REST, boundFor } from "../../game/nights/barrow";
+import { inBarrow, rolling } from "../../game/core/ground";
 import type { Bird, Game } from "../../game/core/types";
 import { BARN, BARN_DEEP, CREAM, INK, STRAW } from "../../palette";
 import { CELL, standX, standY, type Layout } from "../layout";
