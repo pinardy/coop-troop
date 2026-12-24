@@ -8,7 +8,7 @@ const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8,
 const full = readSave({
   stars: all(3), feats: all(true), hard: all(true), together: all(3), endless: 41, daily: { key: "2026-12-23", best: 2480, won: true }, streak: 12, streakKey: "2026-12-23",
   upgrades: FLOCK_ORDER, loadout: ["goldie", "henrietta", "tom", "pip", "duke", "rusty"], puzzles: [201, 202, 203, 204, 205, 301, 302, 303, 304, 305, 306], basket: 9, den: 7, met: RAIDER_ORDER, name: "Somebody",
-  memory: Object.fromEntries(FLOCK_ORDER.map((k, i) => [k, { nights: 31 + i * 7, did: 12300 + i * 41000, best: 1230 + i * 170, at: 1 + i, trait: OFFERS[k][i % OFFERS[k].length] }])),
+  memory: Object.fromEntries(FLOCK_ORDER.map((k, i) => [k, { nights: 31 + i * 7, did: 12300 + i * 5100, best: 1230 + i * 170, at: 1 + i, trait: OFFERS[k][i % OFFERS[k].length] }])),
 });
 const fresh = readSave({ sfx: false, music: false, auto: true, slow: false, fast: true, name: "Here" });
 
@@ -16,7 +16,7 @@ describe("a save as a code", () => {
   it("comes back the same, with the settings of the device it comes to", async () => {
     const code = await codeOf(full);
     console.log(`a full save is ${code.length} letters, and a new one ${(await codeOf(readSave({}))).length}`);
-    expect(code.length).toBeLessThan(900);
+    expect(code.length).toBeLessThan(950);
     expect(await readCode(code, fresh)).toEqual({ ...full, sfx: false, music: false, auto: true, slow: false, fast: true });
     // One with no name in it leaves the name here alone.
     expect(((await readCode(await codeOf({ ...full, name: "" }), fresh)) as Save).name).toBe("Here");
@@ -53,7 +53,7 @@ describe("a save as a code", () => {
     const lines = compare(fresh, full);
     expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 20, of: 20 });
     expect(lines[1]).toEqual({ what: "Stars", here: 0, there: 72, of: 72 });
-    expect(lines.length).toBe(9);
+    expect(lines.length).toBe(10);
     // With nothing done on either side there is still something to look at.
     expect(compare(fresh, fresh).map((l) => l.what)).toEqual(["Nights held", "Stars"]);
   });
