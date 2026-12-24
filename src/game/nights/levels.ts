@@ -143,10 +143,13 @@ export const HARVEST: readonly Level[] = [
     boss: "tusker", challenge: { kind: "maxBirds", n: 46 },
   },
 ];
+/** The five after those. The river comes up. */
+export const SPRING: readonly Level[] = [];
 /** Every night that goes by a number, in order. */
-export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST];
+export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST, ...SPRING];
 export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
 export const isHarvest = (id: number) => HARVEST.some((l) => l.id === id);
+export const isSpring = (id: number) => SPRING.some((l) => l.id === id);
 
 /** The night that does not end: raids grow until something gets through. */
 export const ENDLESS: Level = {
@@ -159,6 +162,11 @@ export const ENDLESS: Level = {
   terrain: { mud: [[1, 4], [3, 4], [2, 6]] },
   endless: true,
 };
+
+/** Those of the nights off the main road that are not won by holding the lanes and no more: see aims.ts, gate.ts and siege.ts. */
+const AIM_NIGHTS: readonly Level[] = [];
+const GATE_NIGHTS: readonly Level[] = [];
+const SIEGE_NIGHTS: readonly Level[] = [];
 
 /** Nights off the main road, each with a rule of its own. */
 export const SPECIALS: readonly Level[] = [
@@ -191,6 +199,7 @@ export const SPECIALS: readonly Level[] = [
     terrain: { cross: [[0, 5], [3, 5]] },
     challenge: { kind: "without", birds: ["pepper", "shelly"] },
   },
+  ...AIM_NIGHTS, ...GATE_NIGHTS, ...SIEGE_NIGHTS,
 ];
 
 /** What a night is called in passing: its number, or its name if it has none. */

@@ -1,5 +1,6 @@
 import type { Level } from "../core/types";
 import { ROAD, SPECIALS } from "./levels";
+import { ownRules } from "../core/grid";
 
 // Handicaps: ways to make a night harder that the player takes on by choice, as many at once as they like. Each is
 // something done to the night before it starts, as Hard is, and each is worth points if the night is held.
@@ -74,7 +75,7 @@ const DONE_IN: readonly HandicapId[] = ["goldie", "lean", "fog", "weary", "swift
 
 /** The ten nights, the five in winter and the four off the main road take handicaps, played alone. Nothing else does, and nor does a night on Easy: points are for making a night harder. */
 export const takesHandicaps = (level: Level) =>
-  [...ROAD, ...SPECIALS].some((l) => l.id === level.id) && !level.pair && !level.own && !level.leg && !level.daily && !level.easy;
+  [...ROAD, ...SPECIALS].some((l) => l.id === level.id) && !level.pair && !level.own && !level.leg && !level.daily && !level.easy && !ownRules(level);
 
 /** The handicaps there are to take on a night. */
 export const handicapsFor = (level: Level): HandicapId[] => (takesHandicaps(level) ? HANDICAP_ORDER.filter((id) => HANDICAPS[id].fits(level)) : []);

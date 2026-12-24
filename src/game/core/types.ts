@@ -1,10 +1,15 @@
+import type { Aim, AimGoes } from "../nights/aims";
 import type { Barrow } from "../nights/barrow";
 import type { Dog } from "../nights/dog";
 import type { Farm } from "../nights/farm";
+import type { Flood, FloodRule } from "../nights/flood";
+import type { Gate, GateRule } from "../nights/gate";
 import type { HandicapId } from "../nights/handicaps";
 import type { Harvest } from "../nights/harvest";
+import type { Pedlar } from "../nights/pedlar";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
+import type { Siege, SiegeRule } from "../nights/siege";
 import type { TwistId } from "../nights/twists";
 import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
@@ -528,6 +533,16 @@ export interface Level {
   rival?: Rival;
   /** Slink's own night: his tricks in the order he does them. See nights/showdown.ts. */
   showdown?: readonly Rival[];
+  /** There is something to do besides hold the lanes: see aims.ts. */
+  aim?: Aim;
+  /** A sixth lane at the foot of the yard, behind a gate that comes open: see gate.ts. */
+  gate?: GateRule;
+  /** The dens in the hedge can be knocked down, and the night is won by it: see siege.ts. */
+  siege?: SiegeRule;
+  /** Lanes the river comes up into, and goes down out of again: see flood.ts. */
+  flood?: FloodRule;
+  /** The pedlar calls tonight: see pedlar.ts. */
+  pedlar?: true;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -732,6 +747,16 @@ export interface Game {
   weather?: Weather;
   /** Only on a night Slink comes to: whether he has yet, and what came of it. See raiders/rival.ts. */
   rival?: RivalGoes;
+  /** Only on a night with something else to do: see aims.ts. */
+  aim?: AimGoes;
+  /** Only on a night with a gate: see gate.ts. */
+  gate?: Gate;
+  /** Only on a night with dens to knock down: see siege.ts. */
+  siege?: Siege;
+  /** Only on a night the river comes up: see flood.ts. */
+  flood?: Flood;
+  /** Only on a night the pedlar calls: see pedlar.ts. */
+  pedlar?: Pedlar;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

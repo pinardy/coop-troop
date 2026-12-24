@@ -30,6 +30,11 @@ import { reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
 import { dropBounty, endlessWave, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
+import { aimStep, newAim } from "../nights/aims";
+import { floodStep, newFlood } from "../nights/flood";
+import { gateStep, newGate } from "../nights/gate";
+import { newPedlar, pedlarStep } from "../nights/pedlar";
+import { newSiege, siegeStep } from "../nights/siege";
 import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
@@ -134,6 +139,11 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (isHarvestYard(level)) g.harvest = newHarvest(level, seed);
   if (level.weather) g.weather = newWeather(level, seed);
   if (level.rival || level.showdown) g.rival = "due";
+  if (level.aim) g.aim = newAim(level, seed);
+  if (level.gate) g.gate = newGate(level);
+  if (level.siege) g.siege = newSiege(level);
+  if (level.flood) g.flood = newFlood(level, seed);
+  if (level.pedlar) g.pedlar = newPedlar(level, seed);
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -831,6 +841,8 @@ export function step(g: Game) {
   }
   // A last stand waits to be set out. The flock settles in, and nothing else happens.
   if (isStill(g)) return birds(g);
+  if (g.pedlar) pedlarStep(g);
+  if (g.gate) gateStep(g);
   waves(g);
   if (g.offer) return;
   sky(g);
@@ -842,6 +854,7 @@ export function step(g: Game) {
   // Nor does anything catch fire there before a raid is on.
   if (g.harvest && (!g.sand || isOut(g))) harvestStep(g);
   if (g.weather) weatherStep(g);
+  if (g.flood) floodStep(g);
   sightStep(g);
   if (g.barrow) barrowStep(g);
   if (g.dog) dogStep(g);
@@ -853,6 +866,8 @@ export function step(g: Game) {
   sweep(g);
   if (g.kit) toolStep(g);
   if (g.team) teamStep(g.team);
+  if (g.aim) aimStep(g);
+  if (g.siege) siegeStep(g);
   if (g.nests) return denStep(g);
   if (g.vs) return versusStep(g);
   if (g.sand) return;

@@ -1,7 +1,7 @@
 import type { FlockId, Game, Level, Raider, RaiderId, Rank, Wave } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { ENDLESS, ROAD, SPECIALS, nightLabel } from "../nights/levels";
-import { ROWS, isPond, sec } from "../core/grid";
+import { ROWS, isPond, ownRules, sec } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
 import { endlessWave } from "../raiders/marks";
 import { haulEnds } from "../raiders/harvest";
@@ -26,7 +26,7 @@ export const PLENTY = 99999;
 const DEEPEST = 99;
 
 /** The nights whose ground and raids can be tried. Not those with a belt, where there are no cards to call. */
-export const SAND_YARDS: readonly Level[] = [...ROAD, ...SPECIALS.filter((l) => !l.belt), ENDLESS];
+export const SAND_YARDS: readonly Level[] = [...ROAD, ...SPECIALS.filter((l) => !l.belt && !ownRules(l)), ENDLESS];
 
 export const sandboxLevel = (from: Level): Level => ({
   ...from, id: SANDBOX_ID, sandbox: true, name: `Sandbox: ${nightLabel(from)}`, line: "All the corn there is, the whole flock, and nothing at stake.",

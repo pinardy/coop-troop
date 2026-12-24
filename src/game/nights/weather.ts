@@ -1,6 +1,6 @@
 import type { Game, Level } from "../core/types";
 import { fork, next } from "../core/rng";
-import { COLS, HZ, NOWHERE, fogFrom, sec } from "../core/grid";
+import { COLS, HZ, NOWHERE, fogFrom, ownRules, sec } from "../core/grid";
 import { ENDLESS, ROAD, SPECIALS } from "./levels";
 import { seedFor } from "./plan";
 
@@ -73,7 +73,7 @@ const hides = (l: Level) => fogFrom(l) < NOWHERE || !!l.terrain?.stalks?.length 
  * nor in a yard that is dealt, timed, somebody's own, part of a run or a puzzle, nor in the rain.
  */
 export function weatherKinds(l: Level): WeatherId[] {
-  if (l.belt || l.storm || l.leg || l.draft || l.way || l.daily || l.given || l.own || l.versus || l.rush || l.eggs || l.den || l.stand) return [];
+  if (l.belt || l.storm || l.leg || l.draft || l.way || l.daily || l.given || l.own || l.versus || l.rush || l.eggs || l.den || l.stand || ownRules(l)) return [];
   if (!l.sandbox && !((ROAD.some((o) => o.id === l.id) && l.id > 3 && l.id !== STILL_AIR) || SPECIALS.some((o) => o.id === l.id) || (l.endless && l.id === ENDLESS.id))) return [];
   return WEATHER_ORDER.filter((id) => (id === "wind" ? fogFrom(l) >= NOWHERE : l.time !== "day" && hides(l)));
 }

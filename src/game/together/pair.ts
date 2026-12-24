@@ -1,6 +1,6 @@
 import type { Game, Level, RaiderId, FlockId, BoonId, ToolId, Who } from "../core/types";
 import { callEarly, collectNear, place, shoo } from "../core/engine";
-import { ENDLESS, ROAD, isHarvest, isWinter } from "../nights/levels";
+import { ENDLESS, ROAD, isHarvest, isSpring, isWinter } from "../nights/levels";
 import { RUSH } from "../nights/rush";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
@@ -110,7 +110,7 @@ export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
  */
 export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level) });
 /** Tusker is handful enough without as many as that behind him. */
-const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) ? 2.3 : 1.75);
+const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) ? 2.3 : 1.75);
 
 /** Stands a flock in a new yard, as far as the ground there allows. */
 export function layOut(g: Game, flock: readonly Laid[]) {
