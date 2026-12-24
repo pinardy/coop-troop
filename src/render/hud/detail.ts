@@ -22,7 +22,7 @@ import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { dealWith, type Tip } from "./advice";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
-import { raiderHeight, raiderLength } from "../figures/critters";
+import { hopHeight, raiderHeight, raiderLength } from "../figures/critters";
 import { BAR_H, CELL, inRect, standY, type Layout } from "../layout";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
@@ -164,7 +164,7 @@ const paceWord = (kind: RaiderId) => (RAIDERS[kind].speed >= 0.4 ? "Quick" : RAI
 // ---- What was tapped ----
 
 /** How far off the grass something in the air is drawn. */
-const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : 0);
+const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : hopHeight(r));
 /** Half of the least there is to hit, for a thumb: about forty pixels on the smallest phone. */
 const THUMB = 35;
 
@@ -267,7 +267,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     const def = RAIDERS[raider];
     const facts = [`Health ${def.hp}`, ...(def.armor ? [`Bucket ${def.armor}`] : [])];
     // In the sandbox the player is on both sides of it, and wants to know what to do about them.
-    const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
+    const lines = g.sand ? dealWith({ kind: raider, under: raider === "mole", flying: raider === "hawk", fleeing: false, loot: 0, windup: 0, shift: 0 }, ui.flock) : [ERRAND[raider] ?? ""];
     return { ...blank, key: `send ${raider}`, w: 380, title: def.name, side: paceWord(raider), price: g.sand ? null : sendPrice(g, raider) ?? null, facts, lines };
   }
   if (tool) {

@@ -2,7 +2,7 @@ import type { Bird, FlockId, Game, Level, Raider } from "./types";
 import { gild, whyNotGild } from "../nights/golden";
 import { crack } from "../puzzles/puzzles";
 import { LOADOUT } from "../birds/flock";
-import { inBarrow, rolling, groundFor } from "./ground";
+import { birdAt, inBarrow, rolling, groundFor } from "./ground";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
@@ -13,7 +13,8 @@ import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
 import { COLS, HZ, ROWS, isWater } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
-import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
+import { callEarly, canCallEarly, collect, place, shoo, waveGap } from "./engine";
+import { STILTS } from "../raiders/basics";
 import { THROWS } from "./numbers";
 
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
@@ -35,7 +36,7 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   // Shelly is the cheap answer to a mole, until there is something better to spend a card on.
   else order.push(level.pool.mole ? "shelly" : "puddles");
   order.push("pepper");
-  if (level.pool.mole || level.pool.hawk || level.boss === "boreas") order.push("rusty");
+  if (level.pool.mole || level.pool.hawk || level.boss === "boreas" || level.boss === "stilts") order.push("rusty");
   if (wantsLight(level)) order.push("dot");
   if (isCold(level)) order.push("ember");
   order.push("tom");
@@ -158,6 +159,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   if (opts.dog) dogBot(g, worstFirst(g, power));
 
+  for (const r of g.raiders) if (r.wade) dodge(g, r);
+
   // A crowd, or something big and close: Pepper.
   if (can("pepper")) {
     const best = bestBlast(g, 1.4 + modsFor(g, "pepper").reach);
@@ -209,7 +212,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
 
   const covered = need.filter((n) => power(n.row) > 0).length;
-  if ((g.level.pool.hawk || g.level.boss === "boreas") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
+  if ((g.level.pool.hawk || g.level.boss === "boreas" || g.level.boss === "stilts") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
 
   // On a cold night a fire where it would do most, once there are enough to sit round it.
   if (isCold(g.level) && can("ember") && calm && covered >= 4) {
@@ -219,7 +222,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   // Something for the big ones to chew on.
   for (const n of need) {
-    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker"].includes(r.kind));
+    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker", "toad", "stilts"].includes(r.kind));
     if (!heavy || !can("tom") || count("tom", n.row) > 0) continue;
     const col = spot(g, "tom", n.row, 6, 4);
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }
@@ -260,6 +263,14 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     place(g, k, row, col);
     return;
   }
+}
+
+/** Whoever Stilts is about to stab goes home first, if she would not live through it, and the beak is stuck. */
+function dodge(g: Game, r: Raider) {
+  const { does, row, col } = r.wade!;
+  if (does !== "stab" || r.windup < STILTS.stab / 2) return;
+  const b = birdAt(g, row, col);
+  if (b && b.hp <= STILTS.peck && !b.proof) shoo(g, row, col);
 }
 
 /** Flo and Dolly, who are only any use next to somebody. Says whether it called either out. */

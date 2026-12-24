@@ -16,6 +16,7 @@ import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
 import type { Haul } from "../raiders/harvest";
+import type { Wade } from "../raiders/basics";
 import type { Rival, RivalGoes, RivalPlan } from "../raiders/rival";
 
 // What the yard is made of. Nothing here touches the DOM.
@@ -63,7 +64,7 @@ export interface ChickenDef {
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
-  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink";
+  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
@@ -207,8 +208,12 @@ export interface Raider {
    *   Newt                                          before it starts to mend
    *   Stoat                                         before it is lost sight of again
    *   Sledge                                        before it is at full speed
+   *   Otter       1 in water, 2 with its head under before it can put its head under again   into looking at the next lane
+   *   Toad        where its last hop was from       of sitting before its next hop       into a crouch
+   *   Stilts      to the next stab                  left of getting her beak out         into whatever `wade` says
    *
-   * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge ends.
+   * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge
+   * ends, and a toad's where a hop does.
    */
   roar: number;
   shift: number;
@@ -227,6 +232,10 @@ export interface Raider {
   grand?: number;
   /** What a raccoon is making off with: see raiders/harvest.ts. */
   haul?: Haul;
+  /** A toad has gone over a chicken, which it does only once. */
+  leapt?: true;
+  /** What Stilts is up to: see raiders/spring.ts. */
+  wade?: Wade;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -658,6 +667,12 @@ export type GameEvent =
   | { type: "charge"; row: number; x: number }
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
   | { type: "shove"; row: number; col: number; back: boolean }
+  | { type: "splash"; row: number; x: number }
+  | { type: "hop"; row: number; x: number; big: boolean }
+  | { type: "plop"; row: number; x: number }
+  | { type: "stab"; row: number; col: number; into: "bird" | "tom" | "tool" | "ground" }
+  | { type: "wingbeat"; row: number; x: number; from: number }
+  | { type: "riverCall"; row: number; x: number }
   | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
   | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; plan: RivalPlan; row: number; x: number }
   | { type: "won" }

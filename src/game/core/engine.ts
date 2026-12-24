@@ -25,7 +25,7 @@ import { startWay } from "../nights/winding";
 import { follow } from "../nights/crossing";
 import { newRush, rushStep } from "../nights/rush";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
-import { BRUIN, isBig, isStubborn, land, surface } from "../raiders/basics";
+import { BRUIN, isBig, isHopping, isStubborn, land, surface } from "../raiders/basics";
 import { reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
 import { dropBounty, endlessWave, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
@@ -38,6 +38,7 @@ import { newSiege, siegeStep } from "../nights/siege";
 import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
+import { otter, springStep, stilts, toad } from "../raiders/spring";
 import { grandStep } from "../raiders/grand";
 import { showdownPlan } from "../raiders/showdown";
 import { gust, newWeather, rolls, weatherStep } from "../nights/weather";
@@ -422,7 +423,7 @@ function birds(g: Game) {
           b.armed = true;
           g.events.push({ type: "armed", row: b.row, col: b.col });
         }
-        if (b.armed && g.raiders.some((r) => r.row === b.row && !r.flying && !r.under && r.x - mid < 0.5 && r.x - mid > -0.6)) {
+        if (b.armed && g.raiders.some((r) => r.row === b.row && !r.flying && !r.under && !isHopping(r) && r.x - mid < 0.5 && r.x - mid > -0.6)) {
           g.birds.splice(g.birds.indexOf(b), 1);
           blast(g, b.row, mid + 0.2, 1 + mods.reach, 0, BLAST * mods.dmg, 1, b);
         }
@@ -460,7 +461,7 @@ function birds(g: Game) {
 function thud(g: Game, s: Shot) {
   const by = throwerOf(s);
   for (const r of g.raiders) {
-    if (r.kind === "magpie") continue;
+    if (r.kind === "magpie" || isHopping(r)) continue;
     const dx = Math.abs(r.x + 0.15 - s.x);
     if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) unpad(g, r);
     if (r.row === s.row && dx <= 0.6) hurt(g, r, s.dmg, false, by);
@@ -523,7 +524,7 @@ function shots(g: Game) {
     // The nearest raider the shot has reached, and not already gone through.
     let struck: Raider | null = null;
     for (const r of g.raiders) {
-      if (r.row !== s.row || r.hp <= 0 || r.under || s.hit.includes(r.id)) continue;
+      if (r.row !== s.row || r.hp <= 0 || r.under || isHopping(r) || s.hit.includes(r.id)) continue;
       if (s.x >= r.x - 0.05 && s.x <= r.x + 0.75 && (!struck || r.x < struck.x)) struck = r;
     }
     if (!struck) return true;
@@ -622,7 +623,8 @@ function walk(g: Game, r: Raider, stuck: number) {
   const def = RAIDERS[r.kind];
   let meal: Bird | null = null;
   for (const b of g.birds) {
-    if (b.row !== r.row) continue;
+    // Stilts has her in between her legs, and goes on.
+    if (b.row !== r.row || r.wade?.over.includes(b.id)) continue;
     // Its nose has to be at her cell.
     const d = r.x - (b.col + 0.5);
     // A dug-in Shelly is not there to be eaten: she goes off instead.
@@ -693,6 +695,7 @@ function raiders(g: Game) {
     if (isStubborn(r)) r.slow = r.thick = 0;
     winterStep(r);
     comeRound(r);
+    springStep(g, r);
     const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
@@ -731,6 +734,13 @@ function raiders(g: Game) {
     if (r.kind === "boreas" && boreas(g, r)) continue;
     if (r.kind === "tusker" && tusker(g, r, stuck)) continue;
     if (r.kind === "raccoon" && raccoon(g, r, stuck)) continue;
+    if (r.kind === "otter" && otter(g, r)) continue;
+    if (r.kind === "stilts" && stilts(g, r)) continue;
+    if (r.kind === "toad" && toad(g, r, stuck)) {
+      // Its hops take it all the way in.
+      arrive(g, r);
+      continue;
+    }
     if (r.flying) fly(g, r, stuck);
     else walk(g, r, stuck);
     arrive(g, r);

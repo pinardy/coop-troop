@@ -1,7 +1,10 @@
-import type { RaiderId } from "../../game/core/types";
+import type { Raider, RaiderId } from "../../game/core/types";
+import { hopOf, isHopping } from "../../game/raiders/basics";
 import type { RivalPlan } from "../../game/raiders/rival";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { mixHex } from "./chicken";
+import { legs, tri } from "./limbs";
+import { otter, stilts, toad } from "./spring";
 import { oval } from "../yard/things";
 
 // The raiders. The fox and the hawk are Cluck & Cover's, drawn larger and given a walk and a
@@ -48,6 +51,15 @@ export interface RaiderPose {
   reel?: boolean;
   /** What Slink has brought along. With his bucket, `bucket` is what is left of it, and with his sack, `loot` is whether there is anything in it. */
   gear?: RivalPlan;
+  /** An otter in water, and one with its head under it. */
+  swim?: boolean;
+  ducked?: boolean;
+  /** A toad in the air: how far through its hop it is, from 0 to 1. */
+  hop?: number;
+  /** Stilts: what `windup` is into, how far in front of her toes the square she stabs at is, and how much of her neck is out, from 0 to 1. */
+  does?: "stab" | "fly" | "call";
+  far?: number;
+  out?: number;
   /** One of Slink's gang, with his scarf on. Foxes and weasels have one. */
   scarf?: boolean;
 }
@@ -78,6 +90,9 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   boreas: { z: 3.95, nose: 28, top: 32 },
   tusker: { z: 3.9, nose: 29, top: 29 },
   slink: { z: 2.5, nose: 25, top: 31 },
+  otter: { z: 2.1, nose: 25, top: 19 },
+  toad: { z: 2.35, nose: 16, top: 20 },
+  stilts: { z: 3.8, nose: 24, top: 42 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -85,39 +100,15 @@ export const raiderHeight = (kind: RaiderId) => SIZE[kind].z * SIZE[kind].top;
 /** How far its body reaches back from its nose. */
 export const raiderLength = (kind: RaiderId) => SIZE[kind].z * SIZE[kind].nose * 2;
 
+/** How far off the grass a toad is, which is higher when it has something to clear. */
+export const hopHeight = (r: Raider) => (isHopping(r) ? Math.sin(hopOf(r) * Math.PI) * (r.roar - r.landAt! > 1 ? 104 : 42) : 0);
+
 const flashed = new Map<string, string>();
 const white = (hex: string) => {
   let c = flashed.get(hex);
   if (!c) flashed.set(hex, (c = mixHex(hex, "#ffffff", 0.7)));
   return c;
 };
-
-function tri(ctx: Ctx, fill: string, ax: number, ay: number, bx: number, by: number, cx: number, cy: number) {
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.lineTo(bx, by);
-  ctx.lineTo(cx, cy);
-  ctx.closePath();
-  ctx.fill();
-}
-
-/** Four stick legs: the far pair darker, each pair stepping against the other. */
-function legs(ctx: Ctx, xs: [number, number], top: number, len: number, stride: number, near: string, far: string, width: number) {
-  ctx.lineCap = "round";
-  ctx.lineWidth = width;
-  for (const [color, dx, ph] of [[far, 2.2, Math.PI], [near, 0, 0]] as const) {
-    ctx.strokeStyle = color;
-    ctx.beginPath();
-    xs.forEach((lx, i) => {
-      const swing = Math.sin(stride + ph + i * Math.PI) * len * 0.5;
-      const lift = Math.max(0, Math.cos(stride + ph + i * Math.PI)) * len * 0.22;
-      ctx.moveTo(lx + dx, top);
-      ctx.lineTo(lx + dx + swing, -lift);
-    });
-    ctx.stroke();
-  }
-}
 
 function fox(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   const run = Math.sin(p.stride) * 1.2;
@@ -1441,7 +1432,7 @@ function burrow(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
 }
 
 const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => string) => void> = {
-  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas, raccoon, tusker, slink,
+  fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas, raccoon, tusker, slink, otter, toad, stilts,
 };
 
 /**

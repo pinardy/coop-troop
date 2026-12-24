@@ -8,6 +8,7 @@ import { HZ } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
+import { inWater } from "../game/raiders/spring";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import type { Cue } from "./cues";
@@ -43,13 +44,14 @@ export interface Pail {
 /** How far in front of a Maggie the bucket she has pulled off stands. */
 export const PAIL = 40;
 export const SOIL = "#7a5233";
+export const WATER = "#a9dcef";
 const GOLD = "#ffd24a";
 /** What is said of Slink as he comes. */
 const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round by the edge", spade: "with a spade", sack: "with a sack", mask: "in a mask" };
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
-  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff",
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall",
 ]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
@@ -493,6 +495,42 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.dust(x + 20, y, CREAM_DEEP, 8);
     jolt(6);
     return "wallop";
+  },
+  splash: (_, { P, x, y }) => {
+    P.drops(x + 40, y - 14, WATER, 14);
+    P.ring(x + 40, y - 6, 52, "#e6f5fb", 0, 22);
+    return "splash";
+  },
+  hop: (_, { P, x, y }) => {
+    P.dust(x + 40, y, CREAM_DEEP, 4);
+  },
+  plop: (e, { g, P, x, y }) => {
+    if (inWater(g, e.row)) P.drops(x + 40, y - 14, WATER, 10);
+    else P.dust(x + 40, y, CREAM_DEEP, 5);
+    return inWater(g, e.row) ? "splash" : "land";
+  },
+  stab: (e, { P, x, y, jolt }) => {
+    P.spark(x, y - 30, 14);
+    if (e.into === "bird") jolt(5);
+    if (e.into === "bird" || e.into === "tool") return "wallop";
+    P.stars(x, y - 40, STRAW, 10);
+    P.shards(x, y - 8, [SOIL, "#5a3b22"], 8, 4);
+    P.word(x, y - 104, e.into === "tom" ? "Clonk!" : "Missed! Stuck!", STRAW, 26);
+    jolt(6);
+    return e.into === "tom" ? ["clank", "dizzy"] : ["thump", "dizzy"];
+  },
+  wingbeat: (e, { l, P, x, y, jolt }) => {
+    P.dust(x + 60, standY(l, e.from), CREAM_DEEP, 12);
+    P.feathers(x + 70, standY(l, e.from) - 60, "#8399a8", 6);
+    P.ring(x + 60, y - 6, 80, CREAM, 0, 22);
+    jolt(5);
+    return ["flap", "gust"];
+  },
+  riverCall: (_, { l, P, x, y, jolt }) => {
+    for (let i = 0; i < 4; i++) P.ring(x + 60, y - 150, 80 + i * 60, i % 2 ? WATER : CREAM, 2, 26 + i * 6);
+    P.word(x + 60, Math.max(l.fy + 40, y - 176), "Up it comes!", WATER, 24);
+    jolt(6);
+    return ["kraak", "splash"];
   },
   slink: (e, { g, P, x, y, say, runs }) => {
     if (e.what === "comes") say(`Slink, ${COMES[e.plan]}!`);

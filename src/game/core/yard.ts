@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
-import { NEWT, STOAT, TUSKER, charging, hush, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
+import { NEWT, OTTER, STOAT, TOAD, TUSKER, charging, hush, isDucked, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
 import { sec } from "./grid";
 import { toughness } from "../nights/plan";
 import { RAIDERS } from "../raiders/raiders";
@@ -66,11 +66,14 @@ export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?:
 export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer): boolean {
   r.hurt = 8;
   dmg = softened(g, r, dmg, through);
-  // Everything does more to Tusker while he reels.
+  // Most of it goes over an otter with its head under, but not a stone that skims the water.
+  if (isDucked(r) && !through && by?.kind !== "puddles") dmg *= OTTER.under;
+  // Everything does more to Tusker while he reels, and to Stilts with her beak stuck.
   if (isReeling(r)) dmg *= TUSKER.soft;
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
   if (r.kind === "stoat") r.shift = sec(STOAT.seen);
+  if (r.kind === "otter") r.shift = sec(OTTER.gasp);
   if (r.armor > 0 && !through) {
     r.armor -= dmg;
     if (r.armor <= 0) {
@@ -92,6 +95,8 @@ export function wake(g: Game, r: Raider, push: number, daze: number, give = RAID
   r.daze = Math.max(r.daze, sec(daze * give));
   if (r.under) surface(g, r);
   if (r.flying) land(g, r);
+  // A toad comes down where it is, and has to get its breath back.
+  if (r.kind === "toad") Object.assign(r, { landAt: null, windup: 0, shift: sec(TOAD.rest) });
   hush(g, r);
   startle(g, r);
 }

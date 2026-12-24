@@ -1,7 +1,7 @@
 import type { Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, Tool, ToolId } from "../game/core/types";
 import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, ROWS, isWater } from "../game/core/grid";
-import { charging, hasLeaves, isBig, isReeling, windupOf } from "../game/raiders/basics";
+import { STILTS, charging, hasLeaves, hopOf, isBig, isDucked, isHopping, isReeling, isSwimming, windupOf } from "../game/raiders/basics";
 import { scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor, toolAt, inBarrow } from "../game/core/ground";
 import { WET_TICKS } from "../game/nights/storm";
@@ -17,6 +17,7 @@ import { bendOf } from "../game/nights/crossing";
 import { isMending } from "../game/raiders/tricks";
 import { ROWDY, isEgged } from "../game/raiders/marks";
 import { isHidden } from "../game/raiders/winter";
+import { inWater } from "../game/raiders/spring";
 import { lostInCorn } from "../game/nights/harvest";
 import { RACCOON, type Haul } from "../game/raiders/harvest";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
@@ -25,7 +26,7 @@ import { drawnIn } from "./figures/chicks";
 import { wornBy } from "./figures/hats";
 import type { Detail } from "./hud/detail";
 import { SLINK, planOf } from "../game/raiders/rival";
-import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critters";
+import { STILL, drawRaider, hopHeight, raiderHeight, raiderLength } from "./figures/critters";
 import { drawMark } from "./figures/marks";
 import { FOG_DRIFT, type Backdrop } from "./yard/field";
 import { canRebuild, drawBaleTag, drawFocus, markFocus, rosetteInFog, type Focus } from "./hud/focus";
@@ -52,6 +53,7 @@ import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
+import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
 import { text } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval, roundRect } from "./yard/things";
@@ -200,6 +202,8 @@ export class Stage {
     this.hedge.step(g);
     this.chill = Math.max(0, Math.min(1, this.chill + (isSnap(g) ? 0.02 : -0.02)));
     if (g.weather) this.weather(g);
+    // As she comes out of the hedge, and not over the top of the first square she marks.
+    if (g.raiders.some((r) => r.wade && r.x <= STILTS.out)) this.announce("stilts");
     const show: Show = {
       g, l, P: this.particles, gone: this.gone, runs: this.runs, flyers: this.flyers, pails: this.pails,
       say: (words) => this.say(words),
@@ -261,6 +265,7 @@ export class Stage {
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
+    markSpring(ctx, g, l, this.clock);
     if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
     if (ui.focus) markFocus(ctx, l, ui.focus);
     if (ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, false);
@@ -349,6 +354,7 @@ export class Stage {
     if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * drawnIn(g, b.kind).size);
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
+    overHead(ctx, g, l, this.clock);
     if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
     if (ui.focus) drawFocus(ctx, g, l, ui.focus);
@@ -726,7 +732,7 @@ export class Stage {
     this.ys.set(r.id, y);
     const len = raiderLength(r.kind);
     const mid = r.fleeing ? x - len / 2 : x + len / 2;
-    const wet = isWater(g.level, r.row) && !r.flying;
+    const wet = inWater(g, r.row) && !r.flying && !isHopping(r);
     const every = Math.max(1, def.biteEvery * HZ);
     // Reynard stretches out to change lane as well as to dash, and while he is down he looks where he means to go.
     const sly = r.kind === "reynard";
@@ -734,7 +740,10 @@ export class Stage {
     const look = plan && "row" in plan ? (plan.row < r.row ? -1 : 1) : 0;
     const hidden = isHidden(g, r);
     if (r.kind === "stoat" && g.level.cold && !wet) this.prints(ctx, x + len * 0.8, y, r);
-    if (!r.under && !wet) oval(ctx, mid, y + 1, len * 0.4, 7, `rgba(20,8,2,${hidden ? 0.07 : 0.22})`);
+    const up = hopHeight(r);
+    const ducked = isDucked(r);
+    if (isSwimming(r)) drawWake(ctx, x, y, len, tick + r.id * 7, ducked);
+    if (!r.under && !wet) oval(ctx, mid, y + 1, len * (0.4 - up * 0.0012), 7 - up * 0.03, `rgba(20,8,2,${hidden ? 0.07 : 0.22})`);
     if (r.keen) this.streaks(ctx, x + len + 6, y - raiderHeight(r.kind) * 0.55, tick + r.id * 7);
     ctx.save();
     if (wet) {
@@ -743,7 +752,7 @@ export class Stage {
       ctx.rect(x - len, y - 300, len * 3, 296);
       ctx.clip();
       ctx.translate(x, y + 9);
-    } else ctx.translate(x, y);
+    } else ctx.translate(x, y - up);
     // In the shade of the corn: there to be seen by whoever is playing, though not by whoever is throwing.
     if (lostInCorn(g, r)) ctx.globalAlpha = 0.62;
     drawRaider(ctx, r.kind, {
@@ -756,24 +765,27 @@ export class Stage {
       tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
       windup: windupOf(r, r.kind === "raccoon" ? RACCOON.tug * HZ : r.kind === "slink" ? SLINK.pause : undefined),
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
-      laden: !!r.haul, reel: isReeling(r),
+      laden: !!r.haul, reel: isReeling(r), swim: isSwimming(r), ducked, hop: isHopping(r) ? hopOf(r) : undefined,
+      ...(r.wade && { does: r.wade.does, far: stabAt(r), out: neckOut(r), dash: Math.abs(want - y) > 8 && !r.windup && !r.daze }),
       look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r),
     });
     ctx.restore();
     if (r.haul) this.haul(ctx, g, r.haul, mid, y - raiderHeight(r.kind) - 4, tick + r.id * 7);
-    if (wet) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
+    if (wet && !ducked) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
     if ((r.daze > 0 || isReeling(r)) && !r.under) {
       // Crowed at: stars round its head.
       for (let i = 0; i < 3; i++) {
         const a = tick * 0.16 + (i * Math.PI * 2) / 3;
-        oval(ctx, x + 22 + Math.cos(a) * 18, y - raiderHeight(r.kind) - 6 + Math.sin(a) * 6, 3.4, 3.4, STRAW);
+        // Round Stilts's, wherever that has got to.
+        const far = r.wade && isReeling(r) ? x - (r.x - r.wade.col - 0.5) * CELL + 40 : x + 22;
+        oval(ctx, far + Math.cos(a) * 18, y - (r.wade && isReeling(r) ? 84 : raiderHeight(r.kind) + 6) + Math.sin(a) * 6, 3.4, 3.4, STRAW);
       }
     }
-    if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
-    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink"].includes(r.kind) && r.hp < r.maxHp && !isBig(r);
+    if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : up) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
+    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink", "toad"].includes(r.kind) && r.hp < r.maxHp && !isBig(r);
     if (r.mark) this.mark(ctx, l, r, mid, y, tick, barred);
     if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);
     // While a newt grows back the bar is going the wrong way. A raccoon's is by its feet, with its arms full over its head.
-    if (barred) drawBar(ctx, mid, r.haul ? y + 8 : y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? "mending" : "theirs");
+    if (barred) drawBar(ctx, mid, r.haul ? y + 8 : y - up - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? "mending" : "theirs");
   }
 }

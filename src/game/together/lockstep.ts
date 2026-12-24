@@ -40,6 +40,7 @@ export function fingerprint(g: Game): number {
     mix(g.gold);
     for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); if (r.haul) mix((r.haul.bird ?? r.haul.tool)!.id); }
+    for (const { wade: w } of g.raiders) if (w) for (const n of [w.row * 9 + w.col, w.wings, ...w.over]) mix(n);
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);

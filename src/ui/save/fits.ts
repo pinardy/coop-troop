@@ -1,5 +1,6 @@
 import {
-  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SPELL, TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
+  BARROW_REST, BOONS, COLS, FLOCK_ORDER, LEVELS, MARK_ORDER, RAIDERS, RIVAL_PLANS, ROWS, SPELL, STILTS,
+  TOOL_ORDER, WEATHER_WARNING, makeRaider, newGame, newHarvest, newKit, newWeather, noDoings, readChicks,
   readTraits, readTrick, sec, settle, takesTraits, withChicks, type Chicks, type FlockId, type Game, type Level, type Traits,
 } from "../../game";
 
@@ -61,9 +62,17 @@ function fitsHaul({ haul, fleeing }: Loose, tools: boolean): boolean {
   return isThing(haul) && fleeing === true && (haul.tool === undefined ? isHen(haul.bird) : haul.bird === undefined && tools && aTool(haul.tool));
 }
 
+/** What Stilts is up to, which she always has and nobody else does, and a toad that has gone over somebody. */
+function fitsWade({ kind, wade, leapt }: Loose): boolean {
+  if (leapt !== undefined && (leapt !== true || kind !== "toad")) return false;
+  if (kind !== "stilts") return wade === undefined;
+  return like(wade, { does: "", row: 0, col: 0, wings: 0, called: true, over: [] }) && among(["stab", "fly", "call"])(wade.does) && isRow(wade.row) && whole(wade.col, 0, COLS)
+    && whole(wade.wings, 0, 1e4) && allOf(wade.over, Number.isInteger) && wade.over.length <= STILTS.over;
+}
+
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
   like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark)
-  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools);
+  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r);
 
 const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
 const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, fitsSpawn(level));

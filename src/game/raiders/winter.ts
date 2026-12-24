@@ -2,7 +2,7 @@ import type { Game, Raider } from "../core/types";
 import { next } from "../core/rng";
 import { CLOSE, ENTRY } from "../core/numbers";
 import { lantern } from "../core/sight";
-import { makeRaider, STOAT, SLEDGE, BOREAS, hush } from "./basics";
+import { makeRaider, OTTER, STOAT, SLEDGE, BOREAS, hush, isDucked, isSwimming } from "./basics";
 import { spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
 import { ROWS, sec } from "../core/grid";
@@ -28,9 +28,13 @@ export function winterStep(r: Raider) {
   else if (r.shift > 0) r.shift--;
 }
 
-/** How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, from a howl, from being a quick one, and from the light of a clear moon. */
+/**
+ * How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, from a howl, from being a quick one, from the light of a clear moon,
+ * and from water, if it is an otter.
+ */
 export function quickness(g: Game, r: Raider): number {
   let q = (r.keen ? BOREAS.hurry : 1) * hurry(r) * (isMoonlit(g) ? MOONLIT : 1);
+  if (isSwimming(r) && !r.eating) q *= isDucked(r) ? OTTER.swim : OTTER.up;
   if (r.kind === "sledge" && !r.eating) {
     q *= 1 - ((1 - SLEDGE.from) * r.shift) / sec(SLEDGE.run);
     if (g.level.terrain?.ice?.some(([row, col]) => row === r.row && col === Math.floor(r.x))) q *= SLEDGE.ice;

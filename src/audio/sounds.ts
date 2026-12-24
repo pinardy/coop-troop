@@ -399,6 +399,21 @@ const SFX = {
   scorch: (c) => {
     for (const at of [0, 0.07]) noise(c, { at, dur: 0.05, gain: 0.06, filter: 2800, type: "bandpass" });
   },
+  // Something going into water, and what it throws up coming down again.
+  splash: (c) => {
+    noise(c, { dur: 0.26, gain: 0.17, filter: 900, sweepTo: 2600, type: "bandpass" });
+    noise(c, { at: 0.12, dur: 0.24, gain: 0.07, filter: 3200, sweepTo: 1300, type: "bandpass" });
+    tone(c, { from: 240, to: 520, at: 0.03, dur: 0.1, gain: 0.06 });
+  },
+  // A toad, about to go.
+  croak: (c) => {
+    for (let i = 0; i < 6; i++) tone(c, { wave: "sawtooth", from: 150 + i * 7, to: 122 + i * 7, at: i * 0.038, dur: 0.035, gain: 0.07 });
+  },
+  // Stilts clearing her throat. It is not a pretty voice.
+  kraak: (c) => {
+    for (let i = 0; i < 8; i++) tone(c, { wave: "sawtooth", from: 330 - i * 14, to: 225 - i * 9, at: i * 0.032, dur: 0.04, gain: 0.085 });
+    noise(c, { dur: 0.3, gain: 0.14, filter: 1300, sweepTo: 700, type: "bandpass" });
+  },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {
     bok(c, 0, 820);

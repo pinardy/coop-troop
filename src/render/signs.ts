@@ -2,11 +2,12 @@ import type { Game, Raider } from "../game/core/types";
 import { bendOf } from "../game/nights/crossing";
 import { rolling } from "../game/core/ground";
 import { charging, gettingUpSpeed } from "../game/raiders/basics";
+import { hopTo, inWater } from "../game/raiders/spring";
 import { isMending } from "../game/raiders/tricks";
 import { isHidden } from "../game/raiders/winter";
 import { CREAM_DEEP, STRAW } from "../palette";
 import type { Cue } from "./cues";
-import { SOIL } from "./effects";
+import { SOIL, WATER } from "./effects";
 import { CELL, standX, standY, type Layout } from "./layout";
 import type { Particles } from "./yard/particles";
 
@@ -47,6 +48,13 @@ export function signs(g: Game, l: Layout, P: Particles, unseen: Set<number>): Cu
     if (r.windup === 1) cues.push("snort");
     if (r.windup > 0 && r.windup % 26 === 13) P.dust(x + 90, y, SOIL, 5);
     if (charging(r) && g.tick % 2 === 0) P.dust(x + 150, y, SOIL, 3);
+  }
+  for (const r of g.raiders) {
+    // Stilts draws her neck back, and a toad draws itself in when there is somebody it means to go over.
+    if (r.wade && r.windup === 1) cues.push("kraak");
+    if (r.kind === "toad" && r.windup === 1 && hopTo(g, r).over === "bird") cues.push("croak");
+    // An otter comes up for air.
+    if (r.kind === "otter" && r.shift === 1 && r.x > 0.5 && inWater(g, r.row)) P.drops(at(r).x + 20, at(r).y - 14, WATER, 4);
   }
   for (const r of g.raiders) if (isMending(r) && (g.tick + r.id * 7) % 16 === 0) {
     const { x, y } = at(r);

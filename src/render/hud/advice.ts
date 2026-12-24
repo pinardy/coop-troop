@@ -66,10 +66,25 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
     ["Honey trips him up. Hit him then.", "clover"], ["Rusty's crow puts him off for a moment.", "rusty"],
     ["Run into a fence or mud, he reels. Hit him then."],
   ],
+  otter: [
+    ["Dives in water, and throws go over it."], ["Puddles's stones skim along and hit it.", "puddles"], ["With honey on it, it cannot dive.", "clover"],
+    ["Near Tom it has to come up.", "tom"], ["Near any chicken it has to come up."],
+  ],
+  toad: [
+    ["Hops over the first chicken. Throws go under it."], ["With honey on its feet it cannot hop.", "clover"], ["It cannot clear Tom.", "tom"],
+    ["Rusty's crow knocks it out of the air.", "rusty"], ["Keep a second thrower well back."],
+  ],
+  stilts: [
+    ["Stops, draws her neck back, and stabs one square."], ["On Tom her beak sticks. Hit her then.", "tom"], ["Rusty's crow spoils it.", "rusty"],
+    ["Shoo whoever is on it, and her beak sticks."],
+  ],
 };
 
+/** What Stilts is getting ready for. */
+const DOING = { stab: "She means the marked square.", fly: "She is off to the next lane.", call: "She is calling the river up." } as const;
+
 /** One or two lines on what to do about a raider, as it is just now, with the cards there are. */
-export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot" | "haul">, hand: readonly FlockId[]): string[] {
+export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot" | "haul" | "leapt" | "wade" | "windup" | "shift">, hand: readonly FlockId[]): string[] {
   if (r.kind === "magpie" && r.fleeing) return [r.loot > 0 ? "It has your corn. Knock it down to get it back." : "On its way home with nothing."];
   if (r.kind === "raccoon" && r.fleeing)
     return r.haul
@@ -80,13 +95,19 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
       : ["On its way home with nothing."];
   if (r.kind === "mole" && !r.under) return ["Up, and behind your throwers.", hand.includes("tom") ? "Tom in the first square holds it up." : "A thrower in the first square can still hit it."];
   if (r.kind === "hawk" && !r.flying) return ["Down on the grass, and no tougher than a fox."];
+  if (r.kind === "toad" && r.leapt && !hand.includes("clover")) return ["It has done its leap, and now has to eat its way through."];
+  if (r.wade && r.shift > 0) return ["Her beak is stuck fast.", "Everything does half as much again to her."];
+  if (r.wade && r.windup > 0) {
+    const crow = hand.includes("rusty") ? "Rusty's crow spoils it." : "A crow would spoil it.";
+    return [DOING[r.wade.does], r.wade.does === "stab" ? "Shoo whoever is on it, and her beak sticks." : crow];
+  }
   const [first, ...rest] = DEAL[r.kind];
   const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1);
   return next ? [first[0], next[0]] : [first[0]];
 }
 
 /** A raider as it sets out, before anything has been done to it. */
-const settingOut = (kind: RaiderId) => ({ kind, under: kind === "mole", flying: kind === "hawk" || kind === "magpie", fleeing: false, loot: 0 });
+const settingOut = (kind: RaiderId) => ({ kind, under: kind === "mole", flying: kind === "hawk" || kind === "magpie", fleeing: false, loot: 0, windup: 0, shift: 0 });
 
 /** Whoever of these is worth having against it, the best of them first. */
 export const goodAgainst = (kind: RaiderId, hand: readonly FlockId[]): FlockId[] =>

@@ -4,6 +4,7 @@ import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/basics";
 import { rebuildPrice } from "../birds/grow";
 import { ROWS, isWater } from "../core/grid";
+import { isFlooded } from "../nights/flood";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS } from "../core/numbers";
@@ -180,6 +181,18 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
       ? "Tusker paws the ground before he charges. With honey on his feet he trips, and that is when to hit him."
       : "Tusker paws the ground before he charges. A fence or mud in his lane sends him reeling, and that is when to hit him.";
   }
+  if (who === "otter" && (isWater(g.level, row) || isFlooded(g, row)))
+    return "An otter in water has its head under, and most of what is thrown goes over it. " + (has("puddles")
+      ? "Puddles's stones skim along and hit it all the same."
+      : has("clover") ? "With honey on it, it cannot dive." : "It comes up near a chicken, so keep one well out in front.");
+  if (who === "toad") {
+    if (has("clover")) return "A toad hops over the first chicken it comes to. With honey on its feet it cannot hop at all.";
+    return "A toad hops over the first chicken it comes to. " + (has("tom") ? "It cannot clear Tom, so stand him in front." : "Keep a second thrower well back.");
+  }
+  if (who === "stilts")
+    return "Stilts draws her neck back before she stabs, and the square she means is marked. " + (has("tom")
+      ? "Leave Tom there, or shoo whoever it is, and her beak sticks. That is when to hit her."
+      : "Shoo whoever is on it, and her beak sticks. That is when to hit her.");
   if (who === "raccoon")
     return "A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. " + (has("tom")
       ? "Stand him in front."
