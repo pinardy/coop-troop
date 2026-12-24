@@ -81,7 +81,7 @@ describe("a kept night with a chick", () => {
     const { g, play } = kept();
     const back = readNight(nightText()!)!.g;
     expect(back.chicks).toEqual(chicks);
-    expect(costOf(back, "goldie")).toBe(40);
+    expect(costOf(back, "goldie")).toBe(35);
     expect(play(back, 60 * HZ)).toEqual(play(g, 60 * HZ));
     back.status = "won";
     expect(nightWork(back)?.chicks).toContain("goldie");

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CHICKS_MOST, CHICK_GROWN, CHICK_PART, CHICK_PRICE, FLOCK, HATCH_AFTER, NEST_AFTER, TRAITS, bred, canNest, chickIs, chickName, giveAway, his, lay, whyNotLay, type Chick, type FlockId, type Nest, type NestEgg, type Pair,
+  CHICKS_MOST, CHICK_GROWN, CHICK_PART, FLOCK, HATCH_AFTER, NEST_AFTER, TRAITS, bred, canNest, chickIs, chickName, chickPrice, giveAway, his, lay, whyNotLay, type Chick, type FlockId, type Nest, type NestEgg, type Pair,
 } from "../../game";
 import { play } from "../../audio/sounds";
 import { drawEgg, oval } from "../../render/yard/things";
@@ -158,7 +158,7 @@ function Offer({ save, kind, other, onLay }: { save: Save; kind: FlockId; other:
     <div className="nest-offer">
       <header>
         <Portrait bird={kind} size={50} grown={0} />
-        <h3>A young {FLOCK[kind].name}<small>{priceOf(kind, save, small)} corn, {healthOf(kind, save, small)} health</small><small>Grown: {priceOf(kind, save)} corn, {healthOf(kind, save)} health</small></h3>
+        <h3>A young {FLOCK[kind].name}<small>{priceOf(kind, save, chickPrice(kind, 0))} corn, {healthOf(kind, save, small)} health</small><small>Grown: {priceOf(kind, save)} corn, {healthOf(kind, save)} health</small></h3>
       </header>
       <TraitLines kind={kind} traits={traits} />
       {instead && <p className="fine">{instead === "same" ? `They have the same trait, so ${his(kind) ? "he gets another of his" : "she gets another of her"} kind's.` : `${FLOCK[other].name}'s ${TRAITS[others].name.toLowerCase()} would be no use to ${his(kind) ? "him" : "her"}, so this one is instead.`}</p>}
@@ -179,7 +179,7 @@ function ChickRow({ save, chick, onGo }: { save: Save; chick: Chick; onGo(): voi
         <h3>{chickName(chick)} <small>{chickIs(kind, age)}</small></h3>
         <p className="fine">
           {age < CHICK_GROWN ? <><Dots n={age} of={CHICK_GROWN} say={`${age} of ${CHICK_GROWN} nights`} />Grown in {CHICK_GROWN - age} more {CHICK_GROWN - age > 1 ? "nights" : "night"}. </> : "All grown up. "}
-          {priceOf(kind, save, CHICK_PRICE[age])} corn, {healthOf(kind, save, CHICK_PART[age])} health
+          {priceOf(kind, save, chickPrice(kind, age))} corn, {healthOf(kind, save, CHICK_PART[age])} health
         </p>
       </div>
       <button className="ghost" onClick={() => (sure ? onGo() : setSure(true))} aria-live="polite">{sure ? `Sure? ${his(kind) ? "He" : "She"} goes to live on another farm` : "Let go"}</button>
