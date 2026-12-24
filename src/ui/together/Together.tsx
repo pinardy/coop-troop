@@ -11,6 +11,7 @@ import { many } from "../pages/goals";
 import { Rejoin } from "./Rejoin";
 import { NAME_MOST, flockFor, flockOf, tricksOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
+import { useNewTraits } from "../flock/Traits";
 import { InvitePanel, PasteBox, ReplyPanel, own } from "./Swap";
 import { Portrait } from "../common/Portrait";
 import { VS_LONG, scoreLine } from "./VersusSheets";
@@ -77,6 +78,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
   const hats = useRef(save.hats);
   hats.current = save.hats;
   const news = useNewHats(save);
+  const traits = useNewTraits(save);
   const can = typeof RTCPeerConnection === "function";
 
   const sit = (as: 0 | 1) => {
@@ -326,6 +328,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
         marks={save.marks}
         featDone={false}
         newHats={news.fresh}
+        newTraits={traits.fresh}
         prize={null}
         hasNext={ROAD.some((l) => l.id === night.id + 1) && ROAD.some((l) => l.id === night.id)}
         onFast={() => {}}
@@ -333,6 +336,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
           // A versus night is between the two of them, and nothing of it is kept. A night held is the keeper's.
           if (level.versus) return setScore(([a, b]) => ((level.versus!.keeper === 0) === o.won ? [a + 1, b] : [a, b + 1]));
           news.before();
+          traits.before();
           onHeld(night.id, o);
         }}
         onNext={() => pick(night.id + 1)}

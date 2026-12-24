@@ -7,12 +7,12 @@ import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
 import { drawJoint } from "../../render/hud/team";
 import { text } from "../../render/text";
-import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
+import { drawBale, drawCorn, drawEgg, drawGoldCob, drawHeart, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { drawTool } from "../../render/yard/tools";
-import { drawDog, drawTrick } from "../../render/yard/dog";
+import { drawDog } from "../../render/yard/dog";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -283,13 +283,16 @@ const MORE: [string, string, Draw][] = [
     ctx.scale(1.08, 1.08);
     drawTool(ctx, "fence");
   }],
-  ["Fern", "Tap her, then a lane. She barks raiders back a step.", (ctx) => {
+  ["Fern", "Tap her, then a lane. She barks raiders back a step. Nights 4, 6 and 8 each teach her a trick.", (ctx) => {
     ctx.translate(50, 96);
     ctx.scale(1.3, 1.3);
     drawDog(ctx, { how: "alert", t: 0 });
   }],
-  ["Her tricks", "Nights 4, 6 and 8 each teach her one. Pick one before a night.", (ctx) => drawTrick(ctx, "herd")],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
+  ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {
+    hen(ctx, "goldie", 40, 95, 0.72, { eye: "happy" });
+    drawHeart(ctx, 78, 24, 17, BARN);
+  }],
   ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
     ctx.fillStyle = "#4a2a1a";
     ctx.beginPath();

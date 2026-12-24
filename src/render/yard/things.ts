@@ -26,6 +26,19 @@ export function drawStar(ctx: Ctx, x: number, y: number, r: number, fill: string
   ctx.fill();
 }
 
+/** A heart, for a chicken with a trait. `r` is half of how wide it is. */
+export function drawHeart(ctx: Ctx, x: number, y: number, r: number, fill: string) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(x, y + r);
+  for (const s of [-1, 1]) {
+    ctx.bezierCurveTo(x + s * r * 1.1, y + r * 0.2, x + s * r * 1.3, y - r * 0.95, x + s * r * 0.5, y - r * 0.85);
+    ctx.quadraticCurveTo(x + s * r * 0.12, y - r * 0.8, x, y - r * 0.4);
+    ctx.lineTo(x, y + r);
+  }
+  ctx.fill();
+}
+
 export function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);

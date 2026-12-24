@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId } from "./game";
+import { BASKET_ID, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROAD, WAY_STEPS, WINDING_ID, draftAfter, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, type WayMove, type Level, type TrickId, type ToolId, traitsOf } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
 import { play, unlockAudio } from "./audio/sounds";
@@ -25,11 +25,12 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, needsTeaching, reach, returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools, pickTrait,
   type Save,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
 import { useNewHats } from "./ui/flock/Wardrobe";
+import { useNewTraits } from "./ui/flock/Traits";
 import { yardsText } from "./ui/editor/yardcode";
 
 type Screen =
@@ -257,6 +258,10 @@ export default function App({ first }: { first: Save }) {
               setSave((s) => returnUpgrade(s, k, second));
               play("tap");
             }}
+            onTrait={(k, id) => {
+              setSave((s) => pickTrait(s, k, id));
+              play("pick");
+            }}
             onWear={(k, hat) => setSave((s) => ({ ...s, hats: { ...s.hats, [k]: hat } }))}
             onBack={home}
           />
@@ -329,7 +334,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
     // A night on the main road has another after it, a puzzle the next of its kind, and a run always one more, but for the long night's ten.
     const hasNext = level.way ? level.way.path.length < WAY_STEPS : level.draft ? level.draft.held + 1 < DRAFT_YARDS : level.leg ? level.leg < LEVELS.length : run || (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
     return {
-      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
+      level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory), money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
@@ -338,12 +343,14 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
   });
   const { money, ...night } = start;
   const hats = useNewHats(save);
+  const traits = useNewTraits(save);
   return (
     <Battle
       {...night}
       flock={flockFor(save, start.level)}
       farm={farmHere(save, start.level)}
       newHats={hats.fresh}
+      newTraits={traits.fresh}
       settings={settings}
       first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
       streak={at.streak}
@@ -360,6 +367,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
       onTrick={onTrick}
       onDone={(o) => {
         hats.before();
+        traits.before();
         onDone(start.level, o);
       }}
       onNext={onNext}

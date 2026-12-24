@@ -6,6 +6,8 @@ export * from "./nights/levels";
 export * from "./core/engine";
 export * from "./core/stats";
 export * from "./birds/upgrades";
+export * from "./birds/traits";
+export * from "./birds/memory";
 export * from "./birds/grow";
 export * from "./birds/powers";
 export * from "./birds/ember";

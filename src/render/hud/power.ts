@@ -39,7 +39,7 @@ export function drawPower(ctx: Ctx, g: Game, l: Layout, b: Bird, clock: number) 
     ctx.fillStyle = "rgba(240,194,79,0.75)";
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + powerUp(b) * Math.PI * 2);
+    ctx.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + powerUp(b, g) * Math.PI * 2);
     ctx.fill();
     return;
   }

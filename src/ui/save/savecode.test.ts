@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLOCK_ORDER, RAIDER_ORDER } from "../../game";
+import { FLOCK_ORDER, OFFERS, RAIDER_ORDER } from "../../game";
 import { readSave, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
@@ -8,6 +8,7 @@ const all = (v: number | boolean) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8,
 const full = readSave({
   stars: all(3), feats: all(true), hard: all(true), together: all(3), endless: 41, daily: { key: "2026-12-23", best: 2480, won: true }, streak: 12, streakKey: "2026-12-23",
   upgrades: FLOCK_ORDER, loadout: ["goldie", "henrietta", "tom", "pip", "duke", "rusty"], puzzles: [201, 202, 203, 204, 205, 301, 302, 303, 304, 305, 306], basket: 9, den: 7, met: RAIDER_ORDER, name: "Somebody",
+  memory: Object.fromEntries(FLOCK_ORDER.map((k, i) => [k, { nights: 31 + i * 7, did: 12300 + i * 41000, best: 1230 + i * 170, at: 1 + i, trait: OFFERS[k][i % OFFERS[k].length] }])),
 });
 const fresh = readSave({ sfx: false, music: false, auto: true, slow: false, fast: true, name: "Here" });
 
@@ -15,7 +16,7 @@ describe("a save as a code", () => {
   it("comes back the same, with the settings of the device it comes to", async () => {
     const code = await codeOf(full);
     console.log(`a full save is ${code.length} letters, and a new one ${(await codeOf(readSave({}))).length}`);
-    expect(code.length).toBeLessThan(750);
+    expect(code.length).toBeLessThan(900);
     expect(await readCode(code, fresh)).toEqual({ ...full, sfx: false, music: false, auto: true, slow: false, fast: true });
     // One with no name in it leaves the name here alone.
     expect(((await readCode(await codeOf({ ...full, name: "" }), fresh)) as Save).name).toBe("Here");

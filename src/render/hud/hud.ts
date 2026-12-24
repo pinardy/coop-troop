@@ -28,7 +28,7 @@ import { drawColdSign } from "../yard/snow";
 import { drawTool } from "../yard/tools";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
-import { drawCorn, drawGoldCob, drawStar, fillRound, oval, roundRect } from "../yard/things";
+import { drawCorn, drawGoldCob, drawHeart, drawStar, fillRound, oval, roundRect } from "../yard/things";
 import { TeamView } from "./team";
 import { Tray } from "./tray";
 
@@ -55,6 +55,8 @@ interface Card {
   picked: boolean;
   /** How many of her two upgrades she has. */
   stars: number;
+  /** She has a trait. */
+  heart?: boolean;
 }
 
 /** The buttons, as pieces of the tray. The cards come after them. */
@@ -129,7 +131,7 @@ export class Hud {
     const moves = (c: Card) => c.picked && !!c.bird;
     for (const c of cards) {
       const hat = c.bird && wornBy(c.bird);
-      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${hat}`;
+      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${c.heart} ${hat}`;
       tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
         cardFace(pen, c, 0);
         if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);
@@ -181,7 +183,7 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
       const price = costOf(g, bird);
       const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
       const poor = g.corn < price;
-      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length });
+      out.push({ i, r, bird, price, poor, grey: poor || wait > 0, wait, picked: bird === ui.selected, stars: upgradesOf(g, bird).length, heart: !!g.traits[bird] });
     }
   });
   l.tools?.forEach((r, n) => {
@@ -239,6 +241,8 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
     fillRound(ctx, x + r.w - 25, y + 3, 22, 22 + (c.stars - 1) * 17, 11, "rgba(43,26,18,0.75)");
     for (let n = 0; n < c.stars; n++) drawStar(ctx, x + r.w - 14, y + 14.5 + n * 17, 8, STRAW);
   }
+  // And a heart in the other for her trait, under the key.
+  if (c.heart) drawHeart(ctx, x + 13, y + (keys ? 32 : 14), 7, BARN);
   if (c.left && c.left !== Infinity) {
     fillRound(ctx, x + r.w - 27, y + 3, 24, 20, 10, "rgba(43,26,18,0.75)");
     text(ctx, `×${c.left}`, x + r.w - 15, y + 18, 15, CREAM, "center", 700, 0);
