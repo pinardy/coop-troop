@@ -1,4 +1,5 @@
 import type { Game, Kit, Level, Raider, Tool, ToolId } from "../core/types";
+import { isIce } from "./cold";
 import { COLS, HZ, ROWS, sec } from "./levels";
 import { THROWS, groundFor, isMud, land, birdAt, toolAt } from "../core/yard";
 import { RAIDERS } from "../raiders/raiders";
