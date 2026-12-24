@@ -330,6 +330,8 @@ export interface Terrain {
   ice?: [number, number][];
   /** The pond has frozen over, so it bears any chicken. */
   frozen?: boolean;
+  /** Squares of tall corn, as [row, column]. Throwers cannot see a raider in one until it has been cleared. */
+  stalks?: [number, number][];
 }
 
 /** Something extra to try for on a night, beyond holding it. */
@@ -388,6 +390,8 @@ export interface Level {
   storm?: { every: number; most: number };
   /** It snows, and cold snaps come: seconds from the end of one to the start of the next, and how long each lasts. */
   cold?: { every: number; lasts: number };
+  /** It is harvest, and dry: seconds between one square catching fire and the next, and how long each burns. */
+  fires?: { every: number; lasts: number };
   /** Who is in the wheelbarrow to begin with, on a yard that has one. */
   rider?: FlockId;
   terrain?: Terrain;
