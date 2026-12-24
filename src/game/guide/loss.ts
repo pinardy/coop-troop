@@ -138,6 +138,11 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   if (who === "stoat" && g.level.cold) return has("dot") ? "Nobody can throw at a stoat she cannot see. Dot's lantern shows it up all down her lane." : "Nobody can throw at a stoat she cannot see. A chicken well out in front spots it for the rest of the lane.";
   if (who === "sledge") return `The first chicken in the way stops a sledge dead. ${has("tom") ? "Stand a Tom well out in front, where the rest can throw at it." : "Keep one well out in front, where the rest can throw at it."}`;
+  if (who === "tusker") {
+    if (has("tom")) return "Tusker backs off, paws the ground and charges. A Tom in his lane sends him reeling, and that is when to hit him.";
+    return has("clover") ? "Tusker paws the ground before he charges. With honey on his feet he trips, and that is when to hit him." : "Tusker paws the ground before he charges. A fence or mud in his lane sends him reeling, and that is when to hit him.";
+  }
+  if (who === "raccoon") return `A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. ${has("tom") ? "Stand him in front." : "Two throwers to a lane will get it in time."}`;
   if (who === "newt") return `A great newt mends as soon as it is let alone. ${has("pepper") ? "A Pepper gets it in one, and" : "Any"} two throwers in a lane keep it from it.`;
   if (g.raiders.some((r) => r.kind === "hedgehog" && r.hp > 0)) return `There was a hedgehog about, patching up the rest. ${has("ziggy") ? "Ziggy's quills go through to it." : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next."}`;
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;

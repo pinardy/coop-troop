@@ -45,11 +45,11 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
 export function carrier(g: Game, spawns: readonly Spawn[]): Spawn[] {
   const out = [...spawns];
   if (g.wave % EVERY !== 0 || g.level.id === 1 || g.level.stand) return out;
-  // From the middle of the wave: neither the first in, before anything is ready, nor a magpie, who would only take it away again.
+  // From the middle of the wave: neither the first in, before anything is ready, nor a magpie or a raccoon, who would only take it away again.
   const from = Math.floor(out.length / 2);
   for (let i = 0; i < out.length; i++) {
     const at = (from + i) % out.length;
-    if (out[at].kind === "magpie" || isBoss(out[at].kind)) continue;
+    if (out[at].kind === "magpie" || out[at].kind === "raccoon" || isBoss(out[at].kind)) continue;
     out[at] = { ...out[at], gold: true };
     break;
   }

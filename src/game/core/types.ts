@@ -4,6 +4,7 @@ import type { HandicapId } from "../nights/handicaps";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { TwistId } from "../nights/twists";
+import type { Haul } from "../raiders/harvest";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -47,7 +48,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember" | "flo" | "maggie" | "dolly";
-export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "reynard" | "bruin" | "boreas";
+export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt" | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail";
 /** What can be picked in the endless night: see boons.ts. */
 export type BoonId = "chilli" | "spade" | "brambles" | "honey" | "laces" | "yolks" | "quick" | "feathers" | "cobs" | "sack" | "lull" | "bale" | "ribbons" | "wings";
@@ -176,6 +177,7 @@ export interface Raider {
    * Bruin: ticks to the next roar and the next change of lane, and how far into a swat he is.
    * Reynard: above 0 until he has called his weasels, ticks to the next crouch, and how far into one he is.
    * Boreas: ticks to the next howl, the health he had when he put his head back, and how far into it he is.
+   * Tusker: ticks to the next charge, ticks left of reeling after the last, and how far into pawing the ground he is; `landAt` is where a charge ends.
    * `shift` is also a hedgehog's ticks to its next round of leaves, a newt's before it starts to mend, a stoat's before
    * it is lost sight of again, and a sledge's before it is going as fast as it can.
    */
@@ -188,6 +190,8 @@ export interface Raider {
   keen?: number;
   /** A fence has turned it into another lane, which works once. */
   turned?: boolean;
+  /** What a raccoon is making off with: see raiders/harvest.ts. */
+  haul?: Haul;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -526,6 +530,12 @@ export type GameEvent =
   | { type: "turn"; row: number; col: number }
   | { type: "turned"; row: number; x: number }
   | { type: "spook"; row: number; x: number }
+  | { type: "lift"; row: number; col: number }
+  | { type: "letGo"; row: number; col: number }
+  | { type: "madeOff"; row: number; x: number }
+  | { type: "charge"; row: number; x: number }
+  | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
+  | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "won" }
   | { type: "lost"; row: number };
 

@@ -115,7 +115,7 @@ const mid = (b: Bird) => b.col + 0.5;
  */
 function comes(g: Game, b: Bird, r: Raider, reach: number, lanes: number): boolean {
   const off = Math.abs(r.row - b.row);
-  if (!off || off > lanes || r.hp <= 0 || r.flying || r.under || r.fled || r.eating || r.push > 0 || r.daze > 0 || r.kind === "magpie" || isBoss(r.kind)) return false;
+  if (!off || off > lanes || r.hp <= 0 || r.flying || r.under || r.fled || r.fleeing || r.eating || r.push > 0 || r.daze > 0 || r.kind === "magpie" || isBoss(r.kind)) return false;
   if (r.x <= mid(b) + PAST || r.x > mid(b) + reach) return false;
   // Where the paths cross on the way to her, going over would only bring it out in another lane.
   for (const row of [r.row, b.row]) {

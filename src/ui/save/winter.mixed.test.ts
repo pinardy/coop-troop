@@ -70,7 +70,7 @@ for (const { id } of WINTER) it(`night ${id} goes on as it was after the page is
 it("holds together with every raider there is coming at once over ice, into fences and to Dolly", () => {
   const level: Level = { ...levelById(14), startCorn: 6000, lull: 9999 };
   const g = newGame(level, 3, { upgrades: FLOCK_ORDER });
-  const kinds: RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "reynard", "bruin", "boreas"];
+  const kinds: RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "reynard", "bruin", "boreas", "raccoon", "tusker"];
   for (let i = 0; i < 150 * HZ && g.status === "playing"; i++) {
     if (i % 90 === 0) spawn(g, kinds[(i / 90) % kinds.length], (i / 90) % ROWS);
     g.bales.forEach((b) => (b.state = "ready"));

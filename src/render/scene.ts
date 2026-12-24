@@ -20,6 +20,7 @@ import { bendAt, bendOf } from "../game/nights/crossing";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG, isMending } from "../game/raiders/tricks";
 import { BOREAS, isHidden } from "../game/raiders/winter";
+import { RACCOON, TUSKER, charging, type Haul } from "../game/raiders/harvest";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
 import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
 import { wornBy } from "./figures/hats";
@@ -106,7 +107,7 @@ const YES = "rgba(255,246,227,0.38)";
 const NO = "rgba(181,57,44,0.38)";
 const SOIL = "#7a5233";
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
-const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure"]);
+const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "charge", "crash", "madeOff"]);
 const GOLD = "#ffd24a";
 
 interface Gone {
@@ -137,7 +138,7 @@ const PAIL = 40;
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe";
+  | "mend" | "clank" | "nail" | "cooee" | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe" | "snort" | "gallop";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -206,6 +207,7 @@ export class Stage {
       cues.push("dirt");
     }
     for (const r of g.raiders) this.winter(g, l, r, cues);
+    for (const r of g.raiders) this.harvest(g, l, r, cues);
     for (const r of g.raiders) if (isMending(r) && (g.tick + r.id * 7) % 16 === 0) P.mending(l.fx + r.x * CELL + 60, standY(l, r.row) + bendOf(g.level.terrain, r) * CELL - 26, 1);
     if (g.barrow && rolling(g) && g.tick % 5 === 0) P.dust(standX(l, g.barrow.col), l.fy + g.barrow.at * CELL + 86, CREAM_DEEP, 2);
     for (const e of g.events) {
@@ -537,6 +539,41 @@ export class Stage {
           P.drops(x + 34, y - 24, "#ff9a4a", 3);
           cues.push("singe");
           break;
+        case "lift":
+          P.dust(x + 20, y, CREAM_DEEP, 6);
+          P.word(x + 20, y - 90, "Stolen!", CREAM, 22);
+          cues.push("squeak", "flap");
+          break;
+        case "letGo":
+          P.dust(x, y, CREAM_DEEP, 8);
+          P.ring(x, y - 20, 40, STRAW, 0, 18);
+          cues.push("land");
+          break;
+        case "madeOff":
+          P.word(Math.min(x - 60, l.fx + 8.4 * CELL), y - 70, "Made off with it!", CREAM, 22);
+          cues.push("dizzy");
+          break;
+        case "charge":
+          P.dust(x + 130, y, SOIL, 12);
+          P.ring(x + 100, y - 40, 60, CREAM_DEEP, 3, 18);
+          this.announce("tusker");
+          cues.push("gallop");
+          break;
+        case "crash":
+          P.ring(x + 10, y - 60, 70, CREAM, 0, 22);
+          P.stars(x + 30, y - 90, STRAW, 12);
+          if (e.into === "mud") P.drops(x, y - 20, "#80593a", 14);
+          if (e.into === "honey") P.drops(x + 30, y - 16, "#f0b840", 12);
+          P.word(x + 60, y - 140, e.into === "honey" ? "Tripped!" : "Crash!", STRAW, 26);
+          this.jolt(e.into === "honey" ? 5 : 9);
+          cues.push("wallop", "dizzy");
+          break;
+        case "shove":
+          P.spark(x, y - 40, 14);
+          P.dust(x + 20, y, CREAM_DEEP, 8);
+          this.jolt(6);
+          cues.push("wallop");
+          break;
         case "won":
           for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
           break;
@@ -565,6 +602,16 @@ export class Stage {
       this.particles.dust(x + 60, y, g.level.cold ? "#f4f9fd" : CREAM_DEEP, 6);
       cues.push("growl");
     }
+  }
+
+  /** And the harvest ones: Tusker starts to paw the ground, throws up earth while he does, and more of it as he runs. */
+  private harvest(g: Game, l: Layout, r: Raider, cues: Cue[]) {
+    if (r.kind !== "tusker" || r.hp <= 0) return;
+    const x = l.fx + r.x * CELL;
+    const y = standY(l, r.row) + bendOf(g.level.terrain, r) * CELL;
+    if (r.windup === 1) cues.push("snort");
+    if (r.windup > 0 && r.windup % 26 === 13) this.particles.dust(x + 90, y, SOIL, 5);
+    if (charging(r) && g.tick % 2 === 0) this.particles.dust(x + 150, y, SOIL, 3);
   }
 
   /** Moves the bits that are only for show. Call once per tick; `running` is whether the yard itself moved. */
@@ -958,6 +1005,20 @@ export class Stage {
     ctx.stroke();
   }
 
+  /** What a raccoon has over its head, kicking if it can. */
+  private haul(ctx: Ctx, g: Game, { bird, tool }: Haul, x: number, y: number, tick: number) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(tick * 0.22) * (bird ? 0.14 : 0.05));
+    ctx.scale(0.62, 0.62);
+    if (tool) drawTool(ctx, tool.kind, { whole: tool.hp / tool.maxHp, way: tool.way });
+    else if (bird) {
+      ctx.scale(BIRD * FLOCK[bird.kind].size, BIRD * FLOCK[bird.kind].size);
+      drawChicken(ctx, FLOCK[bird.kind], idlePose(tick, bird.id), undefined, bird.rank, wornBy(bird.kind, bird.by !== g.who));
+    }
+    ctx.restore();
+  }
+
   private raider(ctx: Ctx, g: Game, l: Layout, r: Raider, tick: number) {
     const def = RAIDERS[r.kind];
     const x = l.fx + r.x * CELL;
@@ -987,18 +1048,20 @@ export class Stage {
     } else ctx.translate(x, y);
     drawRaider(ctx, r.kind, {
       stride: r.stride,
-      bite: r.eating && r.kind !== "bruin" ? 1 - Math.min(1, r.biteCd / every) : -1,
+      bite: r.eating && r.kind !== "bruin" && !(r.kind === "raccoon" && r.windup) ? 1 - Math.min(1, r.biteCd / every) : -1,
       flash: r.hurt > 4, stuck: r.slow > 0 && !r.flying && !wet, flying: r.flying,
       // Late in the endless night a bucket starts out thicker than a whole one, and is drawn whole until it is worn down to that.
       bucket: def.armor ? Math.min(1, r.armor / def.armor) : 0,
       tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
-      windup: r.windup / (sly ? REYNARD.crouch : r.kind === "boreas" ? BOREAS.windup : BRUIN.swat),
-      dash: sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze)),
+      windup: r.windup / (sly ? REYNARD.crouch : r.kind === "boreas" ? BOREAS.windup : r.kind === "tusker" ? TUSKER.paw : r.kind === "raccoon" ? RACCOON.tug * HZ : BRUIN.swat),
+      dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
+      laden: !!r.haul, reel: r.kind === "tusker" && r.shift > 0,
       look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: r.kind === "hedgehog" && r.shift < HZ && !r.daze,
     });
     ctx.restore();
+    if (r.haul) this.haul(ctx, g, r.haul, mid, y - raiderHeight(r.kind) - 4, tick + r.id * 7);
     if (wet) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
-    if (r.daze > 0 && !r.under) {
+    if ((r.daze > 0 || (r.kind === "tusker" && r.shift > 0)) && !r.under) {
       // Crowed at: stars round its head.
       for (let i = 0; i < 3; i++) {
         const a = tick * 0.16 + (i * Math.PI * 2) / 3;
@@ -1006,7 +1069,7 @@ export class Stage {
       }
     }
     if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
-    // While a newt grows back the bar is green, and going the wrong way.
-    if (["badger", "wolf", "coat", "newt", "sledge"].includes(r.kind) && r.hp < r.maxHp) drawBar(ctx, mid, y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
+    // While a newt grows back the bar is green, and going the wrong way. A raccoon's is by its feet, with its arms full over its head.
+    if (["badger", "wolf", "coat", "newt", "sledge", "raccoon"].includes(r.kind) && r.hp < r.maxHp) drawBar(ctx, mid, r.haul ? y + 8 : y - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? LEAF : BARN);
   }
 }

@@ -235,6 +235,19 @@ const SFX = {
     for (let i = 0; i < 5; i++) tone(c, { wave: "sawtooth", from: 96 + i * 9, to: 80 + i * 9, at: i * 0.07, dur: 0.08, gain: 0.09 });
     noise(c, { dur: 0.5, gain: 0.09, filter: 300, sweepTo: 1100, type: "bandpass" });
   },
+  // Two breaths out through a big nose, and a hoof on hard ground.
+  snort: (c) => {
+    for (const at of [0, 0.34]) {
+      noise(c, { at, dur: 0.24, gain: 0.2, filter: 700, sweepTo: 240, type: "bandpass" });
+      tone(c, { wave: "sawtooth", from: 92, to: 58, at, dur: 0.2, gain: 0.08 });
+    }
+    for (const at of [0.2, 0.6, 0.95]) noise(c, { at, dur: 0.12, gain: 0.16, filter: 420, sweepTo: 180 });
+  },
+  // Four feet, all of them heavy, and getting nearer.
+  gallop: (c) => {
+    for (let i = 0; i < 8; i++) tone(c, { from: 96, to: 44, at: i * 0.075 + (i % 2) * 0.02, dur: 0.07, gain: 0.16 + i * 0.022 });
+    noise(c, { dur: 0.6, gain: 0.14, filter: 260, sweepTo: 900, type: "bandpass" });
+  },
   // Runners getting up speed, and the bells on them.
   runners: (c) => {
     noise(c, { dur: 0.45, gain: 0.09, filter: 900, sweepTo: 3200, type: "bandpass" });
