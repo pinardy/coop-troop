@@ -122,6 +122,7 @@ const KNACKS: Partial<Record<FlockId, Knack>> = {
   flo: { pace: 1.5, peck: 8, every: 0.6, line: "Mends whoever is out" },
   maggie: { pace: 1.4, peck: 20, every: 0.5, line: "Minds no bucket" },
   dolly: { pace: 1.1, peck: 10, every: 0.7, line: "Can take some knocks" },
+  fidget: { pace: 2.6, peck: 14, every: 0.4, line: "There and back, fast" },
 };
 export const knackOf = (kind: FlockId): Knack => KNACKS[kind] ?? PLAIN;
 

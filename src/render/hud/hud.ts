@@ -224,16 +224,24 @@ function named(ctx: Ctx, name: string, x: number, y: number, w: number) {
   text(ctx, name, x, y, Math.min(20, (20 * w) / ctx.measureText(name).width), INK, "center", 700, 0);
 }
 
+/** With a whole hedge of raiders on the tray there is no reading a name under each, so they have the room for their pictures. The strip over the grass says who has been picked. */
+const NARROW = 70;
+const nameless = ({ r, raider, price }: Card) => !!raider && !price && r.w < NARROW;
+/** How much of a card is under its picture. */
+const footOf = (c: Card) => (nameless(c) ? 8 : 34);
+
 /** What a card calls a raider whose first word does not say what it is. */
 const SHORT: Partial<Record<RaiderId, string>> = { coat: "Rats", newt: "Newt" };
 
 /** A card without its picture. */
-function cardFace(ctx: Ctx, { r, raider, tool, picked, price, poor }: Card, shake: number) {
+function cardFace(ctx: Ctx, card: Card, shake: number) {
+  const { r, raider, tool, picked, price, poor } = card;
   const x = r.x + shake;
   const y = r.y + (picked ? 6 : 0);
   fillRound(ctx, x, y + 3, r.w, r.h, 11, "rgba(20,8,2,0.35)");
   fillRound(ctx, x, y, r.w, r.h, 11, picked ? STRAW : CREAM_DEEP);
-  fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - 34, 8, CREAM);
+  fillRound(ctx, x + 4, y + 4, r.w - 8, r.h - footOf(card), 8, CREAM);
+  if (nameless(card)) return;
   // Letting one in costs nothing in the sandbox, so there it is who it is that goes under the picture.
   if (raider && !price) return named(ctx, SHORT[raider] ?? RAIDERS[raider].name.split(" ")[0], x + r.w / 2, y + r.h - 9, r.w - 10);
   if (tool && !price) return named(ctx, TOOLS[tool].name, x + r.w / 2, y + r.h - 9, r.w - 10);
@@ -253,7 +261,7 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   const { r, picked } = c;
   const x = r.x + shake;
   const y = r.y + (picked ? 6 : 0);
-  const frame = { x: x + 4, y: y + 4, w: r.w - 8, h: r.h - 34 };
+  const frame = { x: x + 4, y: y + 4, w: r.w - 8, h: r.h - footOf(c) };
   // In the sandbox the cards are not as tall, and nobody should lose her comb over it.
   const z = Math.min(1, frame.h / TALL);
   const size = { chick: SIZE.chick * z, hen: SIZE.hen * z, rooster: SIZE.rooster * z };
