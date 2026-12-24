@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
 import { FLOCK, type FlockId, type HatId, type MarkId, type RaiderId } from "../../game";
 import { drawChicken, hatFit, REST } from "../../render/figures/chicken";
 import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../../render/figures/critters";
 import { drawMark } from "../../render/figures/marks";
 import { wornBy } from "../../render/figures/hats";
+import { Picture } from "./Picture";
 import { useChicksHere } from "../flock/chicksHere";
 
 interface Props {
@@ -23,16 +23,9 @@ interface Props {
 
 /** A picture of a bird or a raider, standing still, on a small canvas of its own. */
 export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = false, hat = bird ? wornBy(bird, pal) : null, grown }: Props) {
-  const ref = useRef<HTMLCanvasElement>(null);
   const { out } = useChicksHere();
   const stage = grown ?? (bird && out[bird]?.size);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const sharp = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = Math.round(size * sharp);
-    canvas.height = Math.round(size * sharp);
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale((size * sharp) / 100, (size * sharp) / 100);
+  const draw = (ctx: CanvasRenderingContext2D) => {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (bird) {
@@ -54,6 +47,6 @@ export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = fal
       ctx.restore();
       if (mark) drawMark(ctx, mark, 76, 24, 17);
     }
-  }, [bird, raider, mark, size, hat, stage]);
-  return <canvas ref={ref} className={dim ? "portrait dim" : "portrait"} style={{ width: size, height: size }} aria-hidden="true" />;
+  };
+  return <Picture size={size} of={[bird, raider, mark, hat, stage]} className={dim ? "portrait dim" : "portrait"} draw={draw} />;
 }

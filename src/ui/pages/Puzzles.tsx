@@ -1,6 +1,6 @@
 import { BASKET_ID, DEN_ID, DEN_YARDS, EGG_YARDS, STAND_YARDS, type Level } from "../../game";
 import { Icon } from "../common/Icon";
-import { Page } from "./Menus";
+import { Page } from "../common/Page";
 import type { Save } from "../save/save";
 import "../../styles/puzzles.css";
 

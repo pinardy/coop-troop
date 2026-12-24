@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import { BARN_LEAST, BARN_MOST, PERKS, PERK_ORDER, nextStep, KEEPSAKES, keepsakes, type Farm, type PerkId } from "../../game";
 import { drawFarm, FARM_H, FARM_W } from "../../render/farmyard";
 import { Icon } from "../common/Icon";
+import { sharpness, usePainted } from "../common/Picture";
 import { canBuild, inBarn, type Save } from "../save/save";
-import { Page } from "./Menus";
+import { Page } from "../common/Page";
 import { Switch } from "./Settings";
 import "../../styles/farm.css";
 
@@ -12,23 +13,14 @@ import "../../styles/farm.css";
 /** The picture, as big as its box lets it be, and painted again when that changes or something is built. */
 function Yard({ farm, beaten, fox }: { farm: Farm; beaten: number; fox: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const canvas = ref.current!;
-    const paint = () => {
-      const w = canvas.clientWidth;
-      if (!w) return;
-      const k = (w * Math.min(3, window.devicePixelRatio || 1)) / FARM_W;
-      canvas.width = Math.round(FARM_W * k);
-      canvas.height = Math.round(FARM_H * k);
-      const ctx = canvas.getContext("2d")!;
-      ctx.scale(k, k);
-      drawFarm(ctx, farm, keepsakes(beaten).map((k) => k.id), fox);
-    };
-    paint();
-    const ro = new ResizeObserver(paint);
-    ro.observe(canvas);
-    return () => ro.disconnect();
-  }, [farm, beaten, fox]);
+  usePainted(ref, [farm, beaten, fox], (canvas, w) => {
+    const k = (w * sharpness()) / FARM_W;
+    canvas.width = Math.round(FARM_W * k);
+    canvas.height = Math.round(FARM_H * k);
+    const ctx = canvas.getContext("2d")!;
+    ctx.scale(k, k);
+    drawFarm(ctx, farm, keepsakes(beaten).map((k) => k.id), fox);
+  });
   const built = [...PERK_ORDER.filter((id) => farm[id]).map((id) => PERKS[id].name.toLowerCase()), ...keepsakes(beaten).map((k) => k.name.toLowerCase()), ...(fox ? ["Slink, with a broom"] : [])];
   return <canvas ref={ref} role="img" aria-label={`The farmyard${built.length ? `, with ${built.join(", ")}` : ", with nothing built yet"}`} />;
 }

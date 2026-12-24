@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   CHICKS_MOST, CHICK_GROWN, CHICK_PART, FLOCK, HATCH_AFTER, NEST_AFTER, TRAITS, bred, canNest, chickIs, chickName, chickPrice, giveAway, his, lay, whyNotLay, type Chick, type FlockId, type Nest, type NestEgg, type Pair,
 } from "../../game";
 import { play } from "../../audio/sounds";
 import { drawEgg, oval } from "../../render/yard/things";
+import { Picture } from "../common/Picture";
 import { useEscape, useSure } from "../common/hooks";
 import { Portrait } from "../common/Portrait";
-import { Page } from "../pages/Menus";
+import { Page } from "../common/Page";
 import { flockOf, type Save } from "../save/save";
 import { healthOf, priceOf } from "./Upgrade";
 import "../../styles/nest.css";
@@ -23,13 +24,7 @@ export function NestDot({ save }: { save: Save }) {
 
 /** The nest from the side, with its egg or without, which glows more the warmer it is. */
 function NestPicture({ warm, size }: { warm: number | null; size: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const sharp = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = canvas.height = Math.round(size * sharp);
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale((size * sharp) / 100, (size * sharp) / 100);
+  const draw = (ctx: CanvasRenderingContext2D) => {
     ctx.lineCap = "round";
     oval(ctx, 50, 90, 42, 7, "rgba(20,8,2,0.25)");
     oval(ctx, 50, 70, 40, 14, "#8a5f1f");
@@ -58,8 +53,8 @@ function NestPicture({ warm, size }: { warm: number | null; size: number }) {
       ctx.lineTo(x + (i % 3 ? 13 : -9), y + 3 + (i % 4));
       ctx.stroke();
     }
-  }, [warm, size]);
-  return <canvas ref={ref} style={{ width: size, height: size }} aria-hidden="true" />;
+  };
+  return <Picture size={size} of={[warm]} draw={draw} />;
 }
 
 /** So many out of so many, in dots. */

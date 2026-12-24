@@ -9,7 +9,7 @@ import { Battle, type Outcome } from "../battle/Battle";
 import { fromAddress } from "../together/handoff";
 import { useEscape, useSize, useSure } from "../common/hooks";
 import { Icon, type IconName } from "../common/Icon";
-import { Page } from "../pages/Menus";
+import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
 import { useNewTraits } from "../flock/Traits";
 import { useNewChicks } from "../flock/Chicks";

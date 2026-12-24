@@ -5,6 +5,7 @@ import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
 import { useEscape } from "../common/hooks";
 import { Icon, type IconName } from "../common/Icon";
+import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
 import { many } from "./goals";
 import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
@@ -112,20 +113,6 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
           <button onClick={onSettings} ref={gear}><Icon name="settings" />Settings</button>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function Page({ title, icon, back = "Back to the title", onBack, children, more, aside }: { title: string; icon?: IconName; back?: string; onBack(): void; children: ReactNode; /** A button to somewhere else, before the aside. */ more?: ReactNode; aside?: ReactNode }) {
-  return (
-    <div className="page">
-      <header>
-        <button className="ghost back" onClick={onBack} aria-label={back}><Icon name="back" /></button>
-        <h2>{icon && <Icon name={icon} />}{title}</h2>
-        {more}
-        {aside}
-      </header>
-      <div className="page-body">{children}</div>
     </div>
   );
 }

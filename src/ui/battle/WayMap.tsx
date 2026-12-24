@@ -7,7 +7,7 @@ import { play } from "../../audio/sounds";
 import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { useStage } from "../common/stage";
-import { Page } from "../pages/Menus";
+import { Page } from "../common/Page";
 import type { Save } from "../save/save";
 import { BoonList } from "./BoonSheet";
 import { balesLeft } from "./DraftSheet";

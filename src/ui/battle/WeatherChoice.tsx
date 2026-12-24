@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
 import { WEATHER, type WeatherId } from "../../game";
 import { drawGust, drawMoon } from "../../render/yard/weather";
+import { Picture } from "../common/Picture";
 import { skyName } from "./extras";
 
 // Weather, as the sheet before a night shows it: a small picture of it, and the choice of having the night with it or without.
@@ -16,21 +16,15 @@ export interface Sky {
 
 /** The weather on a small canvas of its own, over an evening sky, or with no kind given that sky with nothing in it. */
 export function SkyPicture({ id, size = 48 }: { id?: WeatherId; size?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const sharp = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = canvas.height = Math.round(size * sharp);
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale((size * sharp) / 100, (size * sharp) / 100);
+  const draw = (ctx: CanvasRenderingContext2D) => {
     ctx.fillStyle = "#3a4a78";
     ctx.fillRect(0, 0, 100, 100);
     ctx.fillStyle = "#3d6f5c";
     ctx.fillRect(0, 78, 100, 22);
     if (id === "moon") drawMoon(ctx, 52, 40, 25);
     if (id === "wind") drawGust(ctx, 46, 48, 32, 1, "#fff6e3");
-  }, [id, size]);
-  return <canvas ref={ref} className="portrait" style={{ width: size, height: size }} aria-hidden="true" />;
+  };
+  return <Picture size={size} of={[id]} draw={draw} />;
 }
 
 export function WeatherChoice({ id, on, pair, onFlip }: Sky & { pair?: boolean }) {

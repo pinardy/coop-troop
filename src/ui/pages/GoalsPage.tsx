@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { ROAD, isHarvest, isWinter, todayKey } from "../../game";
 import { Icon, type IconName } from "../common/Icon";
-import { Page } from "./Menus";
+import { Page } from "../common/Page";
 import { goalRows, nextGoal, runs, type Goal, type GoalRow, type Run, type Start } from "./goals";
 import type { Save } from "../save/save";
 import "../../styles/goals.css";

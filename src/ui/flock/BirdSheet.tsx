@@ -4,6 +4,7 @@ import { drawRosette } from "../../render/figures/chicken";
 import { drawBolt } from "../../render/hud/power";
 import { drawGoldCob, oval } from "../../render/yard/things";
 import { INK, STRAW } from "../../palette";
+import { Picture } from "../common/Picture";
 import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { flockOf, toSpend, type Save } from "../save/save";
@@ -15,21 +16,15 @@ import "../../styles/birdsheet.css";
 
 /** The small marks the yard uses: the rosettes of the two promotions, red and blue, and the golden cob. */
 export function Badge({ of, size = 34 }: { of: 1 | 2 | "cob" | "power"; size?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const sharp = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = canvas.height = Math.round(size * sharp);
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale((size * sharp) / 40, (size * sharp) / 40);
+  const draw = (ctx: CanvasRenderingContext2D) => {
     if (of === "cob") drawGoldCob(ctx, 20, 20, 13, 0);
     else if (of === "power") {
       oval(ctx, 20, 20, 15, 15, STRAW);
       drawBolt(ctx, 20, 20, 15, INK);
     }
     else drawRosette(ctx, 20, 15, 11.5, of);
-  }, [of, size]);
-  return <canvas ref={ref} className="badge" style={{ width: size, height: size }} aria-hidden="true" />;
+  };
+  return <Picture size={size} of={[of]} units={40} className="badge" draw={draw} />;
 }
 
 const Extra = ({ of, name, line }: { of: 1 | 2 | "cob" | "power"; name: string; line: string }) => (
