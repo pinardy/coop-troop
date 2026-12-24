@@ -57,7 +57,7 @@ export type Detail =
 const SLY: Record<RivalPlan, readonly Tip[]> = {
   bucket: [
     ["What is thrown has to break his bucket first."], ["Ziggy's quills go straight through it.", "ziggy"], ["Maggie pulls it off him.", "maggie"],
-    ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly he walks on to.", "shelly"], ["It wants three throwers in the lane."],
+    ["A Pepper does not notice it.", "pepper"], ["A Shelly in his way does not notice it.", "shelly"], ["It wants three throwers in the lane."],
   ],
   edge: [["He goes over to a lane that throws less, once."], ["Have as many throwers there as here."]],
   spade: [
@@ -91,7 +91,7 @@ function slyLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
 const MARKED: Record<MarkId, readonly Tip[]> = {
   padded: [
     ["What is thrown at it does half as much."], ["Ziggy's quills go through the padding.", "ziggy"], ["One of Duke's boots knocks it off.", "duke"],
-    ["A Pepper does not notice it.", "pepper"], ["Nor does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane will do it."],
+    ["A Pepper does not notice it.", "pepper"], ["A Shelly in its way does not notice it.", "shelly"], ["Two throwers in the lane will do it."],
   ],
   quick: [["Half as fast again as the others."], ["Honey takes all of that off it.", "clover"], ["Tom holds it up.", "tom"], ["Put somebody in its way."]],
   stubborn: [["Nothing slows it, shoves it or turns it."], ["Tom still stops it.", "tom"], ["Pepper still blows it up.", "pepper"], ["One more thrower in the lane will do it."]],

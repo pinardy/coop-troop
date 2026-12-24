@@ -32,7 +32,7 @@ export function useAsking(raiders: readonly RaiderId[], hand: readonly FlockId[]
   const told = raiders.map((kind) => {
     const { name } = RAIDERS[kind];
     // The sheet shows what it looks like, and that is all there is to know until it has been.
-    if (!met.includes(kind)) return { kind, name, good: [], words: "You have yet to meet. Once you have, this says who is good to have along." };
+    if (!met.includes(kind)) return { kind, name, good: [], words: "Not met yet. Once you have, this says who is good to have along." };
     const { lines, good, also } = adviceOn(kind, hand);
     const more = also.map((k) => FLOCK[k].name).join(", ").replace(/, ([^,]*)$/, " and $1");
     return { kind, name, good, words: [...lines, ...(more ? [`Also good: ${more}.`] : [])].join(" ") };

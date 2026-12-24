@@ -36,6 +36,6 @@ describe("The sheet before a night", () => {
     expect(sheet(LEVELS[8], { flock: OTHER.filter((k) => k !== "ziggy") })).not.toContain(quills);
     const unmet = sheet(LEVELS[8], { met: ["fox"] });
     expect(unmet).not.toContain("break the bucket");
-    expect(unmet).toContain("You have yet to meet.");
+    expect(unmet).toContain("Not met yet.");
   });
 });

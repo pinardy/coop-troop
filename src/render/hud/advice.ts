@@ -20,15 +20,15 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
     ["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"],
     ["One of Dot's clods brings it down.", "dot"], ["Keep a second thrower well back."],
   ],
-  badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants three throwers in the lane."]],
+  badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants three throwers in the lane."]],
   mole: [
     ["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"],
     ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["It comes up in the second square."],
   ],
-  wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["So does a Shelly it walks on to.", "shelly"], ["It wants everything you have in the lane."]],
+  wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants everything you have in the lane."]],
   coat: [
     ["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"],
-    ["So does a Shelly it walks on to.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."],
+    ["A Shelly in its way goes off under it.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."],
   ],
   rats: [["Two of them. See it off and there are two rats."], ["Ziggy's quills go through both.", "ziggy"], ["Tom holds them while the eggs land.", "tom"]],
   rat: [["Quick, and two eggs see it off."]],
@@ -39,7 +39,7 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   ],
   newt: [
     ["Mends as soon as it is let alone."], ["Pip's two eggs keep it busy.", "pip"], ["A Pepper gets it in one.", "pepper"],
-    ["So does a Shelly it walks on to.", "shelly"], ["Two throwers in the lane keep it busy."],
+    ["A Shelly in its way goes off under it.", "shelly"], ["Two throwers in the lane keep it busy."],
   ],
   stoat: [
     ["Hard to see on snow until it is close, or hit."], ["Dot's lantern shows it up.", "dot"], ["A Tom out in front spots it for the lane.", "tom"],
@@ -47,7 +47,7 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
   ],
   sledge: [
     ["Quick once it is going. Three foxes fall off it."], ["A Pepper gets it and all three.", "pepper"],
-    ["So does a Shelly it runs on to.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."],
+    ["A Shelly in its way goes off under it.", "shelly"], ["Tom stops it dead.", "tom"], ["Any chicken in its way stops it dead."],
   ],
   raccoon: [["Carries off the first thing it can lift."], ["It cannot lift Tom.", "tom"], ["Rusty's crow makes it drop what it has.", "rusty"], ["See it off and it drops what it has."]],
   reynard: [
