@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, readTrick, takesTrick, teachDog, type TrickId, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId, nightWork, type NightWork, type Traits, weathered, weatherFor, bringChicks, chicksOut, takesTraits, type Chick, rivalFor, rivalNight, rivalled, type RivalNight, type RivalRecord,
+  COLS, acted, actsFor, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, readTrick, takesTrick, teachDog, type TrickId, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId, nightWork, type NightWork, type Traits, weathered, weatherFor, bringChicks, chicksOut, takesTraits, type Chick, rivalFor, rivalNight, rivalled, type RivalNight, type RivalRecord,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -248,8 +248,11 @@ export function Battle({
   /** Whether Slink comes, and how. Not on a night that has weather already. */
   const comes = (sky: unknown) => (rival === undefined || sky ? undefined : rivalFor(plain, rival, Date.now() & 0x7fffffff));
   const [slink, setSlink] = useState(() => (from ? from.g.level.rival : comes(sky)));
+  /** On his own night, the order he does his tricks in. It is the same until he has been beaten. */
+  const order = () => (plain.showdown && !pair ? actsFor(plain, rival ?? null, Date.now() & 0x7fffffff) : undefined);
+  const [acts, setActs] = useState(() => (from ? from.g.level.showdown : order()));
   const made = (diff: Difficulty, handi: readonly HandicapId[], built: Farm | undefined) => farmed(handicapped(atDifficulty(plain, diff), handi), built);
-  const level = useMemo(() => rivalled(weathered(made(diff, handi, built), calm ? undefined : sky), slink), [plain, diff, handi, built, calm, sky, slink]);
+  const level = useMemo(() => acted(rivalled(weathered(made(diff, handi, built), calm ? undefined : sky), slink), acts), [plain, diff, handi, built, calm, sky, slink, acts]);
   // A handicap may keep somebody at home.
   const flock = useMemo(() => joined.filter((k) => !level.barred?.includes(k)), [joined, level]);
   const [run, setRun] = useState(0);
@@ -402,7 +405,7 @@ export function Battle({
       if (g.offer) setPhase("boon");
       for (const { kind } of g.raiders) {
         met.current.add(kind);
-        if (isBoss(kind)) startMusic("boss");
+        if (isBoss(kind) || level.showdown) startMusic("boss");
       }
       if (g.sand && !g.raiders.length) startMusic(TUNE[level.time]);
       hear(stage.consume(g, yard.layout), now);
@@ -656,6 +659,7 @@ export function Battle({
       setSky(next);
       setCalm(false);
       setSlink(comes(next));
+      setActs(order());
     }
     setResult(null);
     setPhase("brief");

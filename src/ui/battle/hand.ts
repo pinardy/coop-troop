@@ -1,5 +1,5 @@
 import {
-  FLOCK, HZ, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, isBoss, RAIDERS,
+  FLOCK, HZ, isBig, POWERS, ROWS, SEND_PRICE, act, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill, promotePrice, rebuildPrice, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, RAIDERS,
   whyNot, whyNotGild, whyNotLet, whyNotPower, whyNotPromote, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId, type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
@@ -299,7 +299,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     const why = whyNotDog(g, row);
     if (!why) does({ k: "dog", row });
     if (why === "nobody") {
-      const boss = g.raiders.find((r) => r.row === row && isBoss(r.kind));
+      const boss = g.raiders.find((r) => r.row === row && isBig(r));
       tell(boss ? `${RAIDERS[boss.kind].name} takes no notice of a dog.` : "Nobody on foot is near enough there for Fern.");
       return play("guard");
     }

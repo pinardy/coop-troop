@@ -10,7 +10,7 @@ import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
 import { WayBrief } from "./WayStop";
 import type { Sky } from "./WeatherChoice";
-import { RivalLine, RivalNews } from "./RivalLine";
+import { RivalLine, RivalNews, ShowdownBrief, ShowdownNews } from "./RivalLine";
 import { CopyResult } from "./CopyResult";
 import { Icon } from "../common/Icon";
 import { LossReport } from "./LossReport";
@@ -184,6 +184,7 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {twist && <p className="twist"><strong>Today: {twist.name}</strong> {twist.line}</p>}
         {coming.length > 1 && <Faces word={level.eggs ? "In the eggs:" : "Coming:"} say="Coming tonight:" raiders={coming} size={coming.length > 5 ? 30 : 38} />}
         <RivalLine rival={level.rival} />
+        {level.showdown && <ShowdownBrief acts={level.showdown} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
         {level.way && <WayBrief way={level.way} />}
@@ -326,12 +327,12 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
       <h2>{heldHead(about, stars)}</h2>
       {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
-      {!level.hard && !puzzle && !own && !level.rush && (
+      {!level.hard && !puzzle && !own && !level.rush && !level.showdown && (
         <p className="stars" aria-label={`${stars} of 3 stars`}>
           {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? "on" : ""}>★</span>)}
         </p>
       )}
-      {line ? <p>{line}</p> : (
+      {line ? <p>{line}</p> : !level.showdown && (
         <p className="fine">
           {stars === 3 ? "Every bale still standing." : "Keep all five bales for three stars."}
           {stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
@@ -351,7 +352,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
-      <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />
+      {level.showdown ? <ShowdownNews first={!!medals && !Object.values(medals).some(Boolean)} /> : <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />}
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
       <Ways about={about} to="pick the next one" onExit={onExit}>
@@ -382,7 +383,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ri
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
-      <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />
+      {!about.level.showdown && <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />}
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
         <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>

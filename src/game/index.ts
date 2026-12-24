@@ -26,6 +26,8 @@ export * from "./raiders/winter";
 export * from "./raiders/marks";
 export * from "./raiders/harvest";
 export * from "./raiders/rival";
+export * from "./raiders/showdown";
+export * from "./nights/showdown";
 export * from "./nights/golden";
 export * from "./puzzles/puzzles";
 export * from "./together/pair";

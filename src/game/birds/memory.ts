@@ -2,6 +2,7 @@ import type { Doings, FlockId, Game } from "../core/types";
 import { DAILY_ID, ENDLESS, ROAD, SPECIALS, isPuzzle } from "../nights/levels";
 import { DRAFT_ID, DRAFT_NAME } from "../nights/draft";
 import { RUSH_ID } from "../nights/rush";
+import { SHOWDOWN_ID } from "../nights/showdown";
 import { WINDING_ID, WINDING_NAME } from "../nights/winding";
 import { FLOCK_ORDER } from "./flock";
 import { OFFERS, his, type TraitId, type Traits } from "./traits";
@@ -43,7 +44,7 @@ export interface NightWork {
 const PUZZLE = -3;
 const OWN = -4;
 /** Every place a best night can have been. A code has it as its place in this list, so more go at the end. */
-const PLACES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 101, 102, 103, 104, 0, -1, -2, 160, 150, PUZZLE, OWN];
+const PLACES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 101, 102, 103, 104, 0, -1, -2, 160, 150, PUZZLE, OWN, SHOWDOWN_ID];
 
 /** What each is for, as the tally has it, and what that is called: one of it, more of it, and whether it is counted or weighed. */
 const DAMAGE = ["dealt", "damage", "damage", "it"] as const;
@@ -134,6 +135,7 @@ function placeName(at: number): string {
     case DRAFT_ID: return DRAFT_NAME;
     case WINDING_ID: return WINDING_NAME;
     case RUSH_ID: return "a boss rush";
+    case SHOWDOWN_ID: return "Slink's own night";
     case OWN: return "a yard from the editor";
     default: return "a puzzle";
   }

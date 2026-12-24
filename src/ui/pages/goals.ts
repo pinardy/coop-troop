@@ -1,5 +1,5 @@
-import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
-import { STARRED, streakOn, type Save } from "../save/save";
+import { BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH, RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, challengeText, clockWords, handicapMost, nightLabel, type Level } from "../../game";
+import { STARRED, showdownWaits, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
 
@@ -121,11 +121,12 @@ export function runs(save: Save, today: string): Run[] {
 }
 
 /**
- * The one thing to offer next. The ten nights come first, then winter's five and the harvest's, the four off the main road, stars, puzzles, challenges
+ * The one thing to offer next. Slink comes before all of it, if he is waiting to settle things. The ten nights come first, then winter's five and the harvest's, the four off the main road, stars, puzzles, challenges
  * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */
 export function nextGoal(save: Save, today: string): { line: string; start: Start } {
+  if (showdownWaits(save)) return { line: `${SHOWDOWN.name}: he wants to settle it`, start: { level: SHOWDOWN_ID } };
   const [stars, feats, hard, , eggs, den] = goalRows(save).map((r) => r.goals.filter((g) => !g.done && !g.shut));
   const goal = stars.find((g) => !g.stars) ?? stars[0] ?? eggs[0] ?? den[0] ?? feats[0] ?? hard[0];
   if (goal) return goal;

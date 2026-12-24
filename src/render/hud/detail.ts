@@ -97,9 +97,11 @@ const SLY: Record<RivalPlan, readonly Tip[]> = {
 };
 /** The same as he is just now, once some of it is behind him. */
 function slyLines(g: Game, r: Raider, hand: readonly FlockId[]): string[] {
-  const plan = planOf(g);
+  const plan = planOf(g, r);
+  const still = r.grand !== undefined;
   if (r.under) return ["Nothing thrown can reach him down there.", ...(hand.includes("rusty") ? ["Rusty's crow brings him up."] : [])];
-  if (r.loot > 0) return [`He has ${r.loot} of your corn in there.`, "Beat him before he is home, and it is yours again."];
+  if (still && plan === "sack") return r.roar > 0 ? ["After corn, and in no hurry to go home with it.", "Pick yours up before he does."] : ["His sack is full. Beat him, and it is all yours again."];
+  if (r.loot > 0 && !still) return [`He has ${r.loot} of your corn in there.`, "Beat him before he is home, and it is yours again."];
   if (plan === "bucket" && r.armor <= 0) return ["His bucket has gone. He is only a fox, if a tough one."];
   if ((plan === "edge" || plan === "mask") && r.roar <= 0) return ["He has changed lanes, and will not again."];
   if (plan === "spade" && r.roar <= 0) return ["He has had his go with the spade."];

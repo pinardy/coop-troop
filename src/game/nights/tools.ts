@@ -5,7 +5,7 @@ import { COLS, HZ, ROWS, sec } from "./levels";
 import { THROWS, groundFor, isMud, land, birdAt, toolAt } from "../core/yard";
 import { RAIDERS } from "../raiders/raiders";
 import { hasDifficulty } from "./difficulty";
-import { isBoss } from "../raiders/bosses";
+import { isBig } from "../raiders/bosses";
 import { isStubborn } from "../raiders/marks";
 import { spoil } from "../core/undo";
 
@@ -155,7 +155,7 @@ const noseAt = (r: Raider, t: Tool) => r.row === t.row && t.hp > 0 && r.x - (t.c
 
 /** A boss treads on whatever tool is in his way, dashing or walking, and does not so much as slow down. */
 export function trample(g: Game, r: Raider) {
-  if (!isBoss(r.kind)) return;
+  if (!isBig(r)) return;
   for (const t of g.kit!.out) if (noseAt(r, t)) t.hp = 0;
 }
 

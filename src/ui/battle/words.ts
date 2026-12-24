@@ -249,11 +249,13 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.rush) return `Against the clock${two}`;
   if (pair) return `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
+  if (level.showdown) return "One last time";
   if (level.special) return "A night off the main road";
   return isHarvest(level.id) ? `Harvest: night ${level.id} of ${ROAD.length}` : isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
 }
 
 export function heldHead({ level, hard, own }: About, stars: number): string {
+  if (level.showdown) return "Slink gives in";
   if (hard || ((own || level.daily) && level.hard)) return "Held with nothing to spare";
   if (level.easy) return "The eggs are safe";
   if (level.leg === LEVELS.length) return "All ten in one long night";
@@ -270,6 +272,8 @@ const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
 export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"] }, hasNext: boolean): string {
+  // The rest of that story is told on the sheet itself, and a medal says how it was held.
+  if (level.showdown) return "";
   if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
   if (level.easy) return "One star is the most there is on Easy. The rest are for bales, on Normal.";
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
@@ -350,6 +354,7 @@ export function lostWords(about: About, r: Outcome, best: number, far = 0, way?:
   }
   if (streak !== undefined) return { eyebrow: eyebrowOf(about), head: `${streak} ${streak === 1 ? "yard" : "yards"} ${level.den ? "robbed" : "cleared"}`, line: beaten(streak) };
   if (isPuzzle(level)) return { eyebrow: eyebrowOf(about), head: level.den ? "Home hungry" : "They got the eggs" };
+  if (level.showdown) return { eyebrow: level.name, head: "Slink has the last laugh", line: "He will do it all in the same order if you try again, so you know what is coming." };
   return {
     eyebrow: nightLabel(level), head: "They got the eggs",
     line: level.daily && `Score ${r.score.toLocaleString()}.${best > r.score ? ` Best today ${best.toLocaleString()}.` : ""}`,
