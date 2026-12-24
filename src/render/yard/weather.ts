@@ -1,5 +1,5 @@
 import type { Game } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/nights/levels";
+import { COLS, ROWS } from "../../game/core/grid";
 import { isSpell, spellComing, spellLeft } from "../../game/nights/weather";
 import { CREAM, STRAW } from "../../palette";
 import { BAR_H, CELL, type Layout } from "../layout";

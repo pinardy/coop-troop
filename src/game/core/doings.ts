@@ -1,7 +1,7 @@
 import type { Bird, Doings, FlockId, Game, Raider, Shot } from "./types";
-import { NOWHERE, fogFrom } from "../nights/levels";
+import { NOWHERE, fogFrom } from "./grid";
 import { isMoonlit } from "../nights/weather";
-import { CLOSE } from "./sight";
+import { CLOSE } from "./numbers";
 
 // Who did what. Every chicken carries a count of the damage she has done and the corn she has brought in, and the
 // tally has the same for each kind, which goes on counting those who have been eaten or sent home. For the few whose
@@ -100,4 +100,10 @@ export function whoWorked(g: Game): Worked[] {
     const did = of === "corn" ? d.earned : d.dealt;
     return { kind, n: d.n, words: doingWords(g, kind, d), of, share: Math.max(damage, corn), perCorn: d.spent > 0 && did >= 0.5 ? did / d.spent : null };
   }).sort((a, b) => b.share - a.share);
+}
+
+/** Too late for this bird: she has been bitten, promoted or given a golden cob, or has done the one big thing she does. */
+export function spoil(g: Game, id: number) {
+  if (g.put[0]?.id === id) g.put[0] = null;
+  if (g.put[1]?.id === id) g.put[1] = null;
 }

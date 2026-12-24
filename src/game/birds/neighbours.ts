@@ -1,9 +1,9 @@
 import type { Bird, FlockId, Game } from "../core/types";
 import type { Mods } from "../core/stats";
 import { FLOCK } from "./flock";
-import { inBarrow, rolling } from "../nights/barrow";
-import { spoil } from "../core/undo";
-import { THROWS, birdAt } from "../core/yard";
+import { inBarrow, rolling, birdAt } from "../core/ground";
+import { spoil } from "../core/doings";
+import { THROWS } from "../core/numbers";
 
 // What chickens do for whoever is standing next to them. Nothing is kept on the birds: it is all worked out from
 // where they stand, every time it is asked, so placing, shooing, eating, promoting and wheeling need do nothing

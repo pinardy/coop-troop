@@ -1,6 +1,6 @@
 import type { Game, Level, RaiderId, Spawn, Wave } from "../core/types";
 import { between, fork, next } from "../core/rng";
-import { HZ, ROWS, sec } from "./levels";
+import { HZ, ROWS, sec } from "../core/grid";
 
 // Boss rush: the big ones one after another in one yard, against the clock. A round comes as soon as the one before
 // it has been seen off, or after a time whether it has or not. The clock is counted in the yard's own ticks, so a

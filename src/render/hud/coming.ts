@@ -1,5 +1,5 @@
 import type { Game, MarkId, RaiderId } from "../../game/core/types";
-import { isBoss } from "../../game/raiders/bosses";
+import { isBoss } from "../../game/raiders/basics";
 import { nextWave } from "../../game/core/engine";
 import { whoComes } from "../../game/core/sight";
 import { BARN, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";

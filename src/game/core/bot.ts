@@ -2,7 +2,8 @@ import type { Bird, FlockId, Game, Level, Raider } from "./types";
 import { gild, whyNotGild } from "../nights/golden";
 import { crack } from "../puzzles/puzzles";
 import { LOADOUT } from "../birds/flock";
-import { inBarrow, rolling, wheel } from "../nights/barrow";
+import { inBarrow, rolling, groundFor } from "./ground";
+import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
 import { dogReady, quarry, sendDog } from "../nights/dog";
@@ -10,10 +11,10 @@ import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
 import { costOf, modsFor, withNeighbours } from "./stats";
-import { COLS, HZ, ROWS, isWater } from "../nights/levels";
+import { COLS, HZ, ROWS, isWater } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { callEarly, canCallEarly, collect, place, waveGap } from "./engine";
-import { THROWS, groundFor } from "./yard";
+import { THROWS } from "./numbers";
 
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
 // use it to check that every night can be held with the birds a player has by then.

@@ -1,5 +1,5 @@
 import type { FlockId, Level, RaiderId } from "../core/types";
-import { COLS, ROWS } from "../nights/levels";
+import { COLS, ROWS } from "../core/grid";
 import { next } from "../core/rng";
 
 // The puzzle yards themselves: what is in the eggs, and which chickens the foxes have to get past.

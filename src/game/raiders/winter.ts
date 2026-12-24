@@ -1,54 +1,17 @@
 import type { Game, Raider } from "../core/types";
 import { next } from "../core/rng";
-import { CLOSE, lantern } from "../core/sight";
-import { ENTRY, makeRaider, spawn } from "../core/yard";
+import { CLOSE, ENTRY } from "../core/numbers";
+import { lantern } from "../core/sight";
+import { makeRaider, STOAT, SLEDGE, BOREAS, hush } from "./basics";
+import { spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
-import { ROWS, sec } from "../nights/levels";
+import { ROWS, sec } from "../core/grid";
 import { MOONLIT, isMoonlit } from "../nights/weather";
 import { hurry } from "./marks";
-import { TUSKER } from "./harvest";
 import { letOut, toughOf } from "./tricks";
 
 // Who comes when it snows: the stoat nobody can pick out, a sledge with three foxes on it, and Boreas, the white wolf.
 // Their health, pace and bite are in raiders.ts with everyone else's.
-
-export const STOAT = {
-  /** From this far along it is seen whoever is about, and for this many seconds after anything has hit it. */
-  shows: 4.5,
-  seen: 4,
-};
-
-export const SLEDGE = {
-  /** Seconds it takes to get going, and the share of its pace it starts with. */
-  run: 3.5,
-  from: 0.35,
-  /** How much faster it goes on ice. */
-  ice: 1.5,
-  /** How far behind the first the others land, in squares, and seconds before any of them has its feet under it. */
-  apart: 0.5,
-  tumble: 0.6,
-};
-
-export const BOREAS = {
-  /** How far down the lane he has to be before he howls, so all of him is out of the hedge to be seen. */
-  out: 8.5,
-  /** Seconds from there to his first howl, and from one to the next, whatever became of it. */
-  first: 1.5,
-  every: 10,
-  /** Ticks he stands with his head going back: the warning. */
-  windup: 100,
-  /** This much taken off him before it is out, and it never is. */
-  spoil: 350,
-  /** A Tom this close in front of him, in squares, cuts it short. */
-  front: 2.5,
-  /** Who hears it, in squares and in lanes, how much faster it makes them, and for how many seconds. */
-  reach: 4,
-  lanes: 2,
-  hurry: 1.6,
-  lasts: 6,
-  /** How many come when he calls. */
-  calls: 2,
-};
 
 /** Whether a stoat is lost against the snow just now. Any chicken it comes near sees it, and then they all do, and so does everybody by the light of a lantern. */
 export function isHidden(g: Game, r: Raider): boolean {
@@ -96,15 +59,6 @@ export function tumble(g: Game, r: Raider) {
     if (!wide) follow(g, o, r.x);
     letOut(g, o);
   }
-}
-
-/** Boreas breaks off a howl, if he was in the middle of one. Tusker leaves off pawing the ground in the same way. */
-export function hush(g: Game, r: Raider) {
-  if ((r.kind !== "boreas" && r.kind !== "tusker") || r.windup === 0) return;
-  r.windup = 0;
-  // Tusker has only been put off.
-  if (r.kind === "tusker") r.roar = sec(TUSKER.again);
-  g.events.push({ type: "hush", row: r.row, x: r.x });
 }
 
 /** Whether there is a Tom right in front of Boreas. */

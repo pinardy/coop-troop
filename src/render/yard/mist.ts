@@ -1,5 +1,5 @@
 import type { Game } from "../../game/core/types";
-import { COLS, HZ, ROWS, fogFrom } from "../../game/nights/levels";
+import { COLS, HZ, ROWS, fogFrom } from "../../game/core/grid";
 import { fogAt } from "../../game/core/sight";
 import type { Layer } from "./field";
 import { CELL, type Layout } from "../layout";

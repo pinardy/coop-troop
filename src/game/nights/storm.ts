@@ -1,7 +1,7 @@
 import type { Game } from "../core/types";
-import { COLS, ROWS, isPond, sec } from "./levels";
+import { COLS, ROWS, isPond, sec } from "../core/grid";
 import { weighted } from "../core/rng";
-import { birdAt, isMud, toolAt } from "../core/yard";
+import { birdAt, isMud, toolAt } from "../core/ground";
 
 // A night when it rains, and the mud spreads a square at a time. A chicken keeps the square she
 // stands on dry, so where to put them is also a question of which ground to save.

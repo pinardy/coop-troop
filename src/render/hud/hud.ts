@@ -1,7 +1,8 @@
 import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
-import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
-import { isBig } from "../../game/raiders/bosses";
+import { COLS, HZ, ROWS } from "../../game/core/grid";
+import { nightLabel } from "../../game/nights/levels";
+import { isBig } from "../../game/raiders/basics";
 import { RIVAL_PLANS } from "../../game/raiders/rival";
 import { isCold } from "../../game/nights/cold";
 import { upgradesOf } from "../../game/birds/upgrades";

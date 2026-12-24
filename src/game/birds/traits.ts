@@ -1,8 +1,8 @@
 import type { Bird, FlockId, Game, Level } from "../core/types";
 import type { Mods } from "../core/stats";
-import { dropCorn } from "../core/yard";
+import { dropCorn } from "../core/corn";
 import { hasDifficulty } from "../nights/difficulty";
-import { HZ } from "../nights/levels";
+import { HZ } from "../core/grid";
 import { FLOCK, FLOCK_ORDER } from "./flock";
 
 // A chicken who has been through enough with the player has a trait: one small thing about her, picked out of the two

@@ -1,8 +1,8 @@
 import type { Bird, Game, GameEvent } from "../../game/core/types";
 import { FLOCK } from "../../game/birds/flock";
 import { whyNotPower } from "../../game/birds/powers";
-import { THROWS } from "../../game/core/yard";
-import { COLS, ROWS } from "../../game/nights/levels";
+import { THROWS } from "../../game/core/numbers";
+import { COLS, ROWS } from "../../game/core/grid";
 import { CALL_TICKS, GIFT, JOINTS, JOINT_REST, answers, callLeft, jointOf, type JointId } from "../../game/together/team";
 import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { BAR_H, CELL, standX, standY, type Layout } from "../layout";

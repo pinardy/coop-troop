@@ -1,17 +1,18 @@
 import type { FlockId, Game, Level, Raider, RaiderId, Rank, Wave } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
-import { ENDLESS, ROAD, ROWS, SPECIALS, isPond, nightLabel, sec } from "../nights/levels";
+import { ENDLESS, ROAD, SPECIALS, nightLabel } from "../nights/levels";
+import { ROWS, isPond, sec } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
 import { endlessWave } from "../raiders/marks";
 import { haulEnds } from "../raiders/harvest";
 import { newBarrow } from "../nights/barrow";
 import { carrier } from "../nights/golden";
-import { READY, spawn } from "../core/yard";
+import { READY } from "../core/numbers";
+import { spawn } from "../core/yard";
 import { fork } from "../core/rng";
 import { newDog } from "../nights/dog";
 import { newKit } from "../nights/tools";
 import { newHarvest } from "../nights/harvest";
-import { act } from "../together/pair";
 
 // The sandbox: somewhere to try things out. There is all the corn anybody could want and every card is always
 // ready. The ground and the raids are those of whichever night the player picks, but nobody comes until they are
@@ -139,19 +140,6 @@ export interface Laid {
 
 /** Who is standing where. A Pepper is as good as gone. */
 export const laidOut = (g: Game): Laid[] => g.birds.filter((b) => b.kind !== "pepper").map(({ kind, row, col, rank }) => ({ kind, row, col, rank }));
-
-/** Stands a flock in a new yard, as far as the ground there allows. */
-export function layOut(g: Game, flock: readonly Laid[]) {
-  for (const { kind, row: was, col, rank } of flock) {
-    // Whoever was in the wheelbarrow goes wherever it is now.
-    const row = g.barrow?.col === col ? g.barrow.row : was;
-    if (act(g, { k: "place", bird: kind, row, col }) && rank) act(g, { k: "promote", row, col, rank });
-    g.corn = PLENTY;
-  }
-  // They were there already, as far as the player is concerned.
-  g.put = [null, null];
-  g.events.length = 0;
-}
 
 /** Makes a flock out of whatever was kept, leaving out anything that is not one of ours. The squares are for the yard to judge. */
 export const readLaid = (x: unknown): Laid[] =>

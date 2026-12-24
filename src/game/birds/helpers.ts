@@ -1,13 +1,11 @@
 import type { Bird, Game, Raider } from "../core/types";
-import { credit } from "../core/doings";
+import { credit, spoil } from "../core/doings";
 import { seesTo } from "../core/sight";
 import { withNeighbours, type Mods } from "../core/stats";
-import { spoil } from "../core/undo";
-import { inBarrow, rolling } from "../nights/barrow";
+import { inBarrow, rolling } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
-import { COLS, HZ, sec } from "../nights/levels";
-import { isBoss } from "../raiders/bosses";
-import { isStubborn } from "../raiders/marks";
+import { COLS, HZ, sec } from "../core/grid";
+import { isBoss, isStubborn } from "../raiders/basics";
 
 // Three who win nothing by themselves and make the others better at it: Flo the nurse, Maggie with her magnet, and
 // Dolly, who has raiders come over to her. What each does on her own is here, and so is what her power and a golden

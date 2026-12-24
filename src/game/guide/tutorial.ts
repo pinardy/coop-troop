@@ -3,8 +3,10 @@ import { callEarly, collect, collectNear, newGame, place, step } from "../core/e
 import { FLOCK } from "../birds/flock";
 import { promote, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
-import { HZ } from "../nights/levels";
-import { birdAt, dropCorn, makeRaider } from "../core/yard";
+import { HZ } from "../core/grid";
+import { birdAt } from "../core/ground";
+import { dropCorn } from "../core/corn";
+import { makeRaider } from "../raiders/basics";
 
 // The tutorial: a small yard where everything is sent by a script, and nothing moves while something is being
 // asked for. It runs on the same engine as any night, but the player can only do what a lesson allows, so there

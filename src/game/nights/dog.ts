@@ -1,11 +1,11 @@
 import type { Game, Level, Raider } from "../core/types";
-import { HZ, ROWS, isWater, sec } from "./levels";
+import { HZ, ROWS, isWater, sec } from "../core/grid";
 import { hasDifficulty } from "./difficulty";
-import { USED_TO } from "../core/engine";
-import { THROWS, dropCorn, wake } from "../core/yard";
-import { isBig } from "../raiders/bosses";
+import { USED_TO, THROWS } from "../core/numbers";
+import { dropCorn } from "../core/corn";
+import { wake } from "../core/yard";
+import { isBig, isStubborn } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
-import { isStubborn } from "../raiders/marks";
 
 // Fern, a sheepdog. She waits between the henhouse and the grass until she is sent down a lane. There she runs up to
 // the nearest raider on foot and barks: it and those close behind it go back about a step, and it is kept standing

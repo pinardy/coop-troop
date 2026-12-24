@@ -1,8 +1,8 @@
 import type { Bird, Game, Level, Raider } from "../core/types";
 import type { Doer } from "../core/doings";
-import { COLS, HZ, isPond } from "./levels";
+import { COLS, HZ, isPond } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
-import { THROWS } from "../core/yard";
+import { THROWS } from "../core/numbers";
 
 // Winter nights: ice on the grass, ponds that have frozen over, and cold snaps. One rule for each, so that a
 // player can learn it by watching it happen once.

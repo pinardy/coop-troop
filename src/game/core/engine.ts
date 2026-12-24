@@ -3,18 +3,21 @@ import { FLOCK_ORDER } from "../birds/flock";
 import { emberStep, quickened } from "../birds/ember";
 import { coldStep, numb, skids, slides, slips, warmedBy } from "../nights/cold";
 import { RAIDERS } from "../raiders/raiders";
-import { COLS, HZ, NOWHERE, ROWS, fogFrom, makePlan, sec, seedFor } from "../nights/levels";
+import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "./grid";
+import { makePlan, seedFor } from "../nights/plan";
 import { between, next } from "./rng";
-import { barrowStep, inBarrow, newBarrow, rolling } from "../nights/barrow";
+import { barrowStep, newBarrow } from "../nights/barrow";
+import { inBarrow, rolling, flatten, birdAt, groundFor, isMud } from "./ground";
 import { beltStep } from "../nights/belt";
 import { dogStep, newDog, takesDog } from "../nights/dog";
 import { popcornStep, newPopcorn } from "../nights/popcorn";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
-import { MEND, MEND_EVERY, RALLY_TICKS, THORNY } from "../birds/grow";
+import { MEND, MEND_EVERY, THORNY } from "../birds/grow";
+import { RALLY_TICKS, BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, THROWS, USED_TO, BOOT_REACH } from "./numbers";
 import { powerStep } from "../birds/powers";
 import { DOLLY_REACH, lure, magnet, nurse, tinTakes } from "../birds/helpers";
-import { earlyRest, emptyPockets, inCompany, readTraits, sportShare, takesTraits, type Traits } from "../birds/traits";
+import { earlyRest, emptyPockets, inCompany, readTraits, takesTraits, type Traits } from "../birds/traits";
 import { readChicks, withChicks, type Chicks } from "../birds/chicks";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
 import { startDraft } from "../nights/draft";
@@ -22,28 +25,30 @@ import { startWay } from "../nights/winding";
 import { follow } from "../nights/crossing";
 import { newRush, rushStep } from "../nights/rush";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
-import { BRUIN, isBig, reynard } from "../raiders/bosses";
+import { BRUIN, isBig, isStubborn, land, surface } from "../raiders/basics";
+import { reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
-import { dropBounty, endlessWave, isStubborn, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
+import { dropBounty, endlessWave, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
-import { flatten, harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
+import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
-import { grandStep, showdownPlan } from "../raiders/showdown";
+import { grandStep } from "../raiders/grand";
+import { showdownPlan } from "../raiders/showdown";
 import { gust, newWeather, rolls, weatherStep } from "../nights/weather";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
-import { biteOn, cobValue, costOf, modsFor, rechargeOf, withNeighbours, type Mods } from "./stats";
+import { biteOn, costOf, modsFor, rechargeOf, withNeighbours, type Mods, refundOf } from "./stats";
+import { cobValue, dropCorn, pay } from "./corn";
 import { stormStep } from "../nights/storm";
 import { atTool, newKit, shooTool, spook, takesTools, toolStep, trample } from "../nights/tools";
 import { newTeam, teamStep, teamsUp } from "../together/team";
-import { credit, litBy, throwerOf, type Doer } from "./doings";
-import { putDown, spoil } from "./undo";
+import { credit, litBy, throwerOf, type Doer, spoil } from "./doings";
+import { putDown } from "./undo";
 import { pitch, versusStep } from "../together/versus";
-import { BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, THROWS, birdAt, dropCorn, groundFor, hurt, isMud, land, loose, pay, settle, spawn, surface, wake } from "./yard";
+import { hurt, loose, settle, spawn, wake } from "./yard";
 
-export * from "./yard";
 
 // The yard, sixty times a second. Everything is measured in cells: a lane is nine cells long,
 // raiders walk in from 9 towards 0, and the coop is behind 0. Nothing here touches the DOM or
@@ -62,8 +67,7 @@ const KNOCK = 0.12;
 const KNOCK_EVERY = 1.3;
 /** What a heavy quill takes off a bucket as it goes through. */
 const BUST = 160;
-/** The share of what was spent on a bird that comes back if she is shooed in good health. */
-const REFUND = 0.5;
+
 /** How much of a skimmed stone's weight is left for the second raider it reaches. */
 const SKIP = 0.6;
 
@@ -75,11 +79,10 @@ export const HONEY_TICKS = sec(5);
 /** How far a crow shoves a raider, in squares, and how long it then stands blinking. */
 const RUSTY_PUSH = 1.35;
 const RUSTY_DAZE = 1.5;
-/** What is left of a crow's shove each time the same raider hears one. Without this two Rustys hold a whole yard still for ever. */
-export const USED_TO = 0.75;
+
 export const RUSTY_REACH = 3.6;
 export const PEPPER_REACH = 1.65;
-export const BOOT_REACH = 1.2;
+
 /** How much of a boot's weight its jolt has. */
 const BOOT_SPLASH = 0.4;
 /** Where a mole comes up, and how fast it goes while it is under. */
@@ -152,13 +155,6 @@ export function place(g: Game, kind: FlockId, row: number, col: number): boolean
   g.recharge[kind] = isStill(g) || g.sand ? 0 : sec(rechargeOf(g, kind) * earlyRest(g, kind));
   putDown(g, kind, row, col, price);
   return true;
-}
-
-/** What comes back for a bird sent to the coop: half of all that was spent on her, less for what has been eaten of her. Nothing for a Pepper, who is already going off, and all of it while a last stand is still being set out. */
-export function refundOf(b: Bird, g: Game): number {
-  if (isStill(g)) return b.paid;
-  if (b.kind === "pepper" || g.sand) return 0;
-  return Math.floor((b.paid * (sportShare(g, b.kind) ?? REFUND) * Math.max(0, b.hp)) / b.maxHp / 5) * 5;
 }
 
 /** Sends a bird back to the coop, and some of the corn with her, to whoever spent it. */

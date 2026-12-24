@@ -1,9 +1,10 @@
 import type { Bird, FlockId, Game, Level, Who } from "../core/types";
 import { credit } from "../core/doings";
-import { CLEAR_TICKS } from "../core/sight";
-import { THROWS, dropCorn, wake } from "../core/yard";
+import { CLEAR_TICKS, THROWS } from "../core/numbers";
+import { dropCorn } from "../core/corn";
+import { wake } from "../core/yard";
 import { burn } from "../birds/ember";
-import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../nights/levels";
+import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
 
 // What only two can do. Either may give the other corn. And when one of them uses a chicken's power, the other has

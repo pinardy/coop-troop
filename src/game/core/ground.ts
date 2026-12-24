@@ -1,0 +1,48 @@
+import type { Game, Bird, Tool, FlockId } from "./types";
+import { ROWS, COLS, isWater, sec } from "./grid";
+import type { Fire } from "../nights/harvest";
+
+// What is standing or lying on a square, and whether there is room there for anyone else.
+
+/** Whether a square is mud just now. In a storm this grows through the night. */
+export const isMud = (g: Game, row: number, col: number) => g.mud.some(([r, c]) => r === row && c === col);
+
+export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
+export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
+
+/** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, in a fire, on the rail and not in a barrow that is standing still, or someone is there already. */
+export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" {
+  const { barrow } = g;
+  if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
+  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
+  if (isMud(g, row, col)) return "mud";
+  if (isWater(g.level, row) && kind !== "puddles") return "water";
+  if (birdAt(g, row, col) || toolAt(g, row, col)) return "taken";
+  if (g.harvest && kind !== "ember" && isBurning(g, row, col)) return "fire";
+  if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";
+  return "";
+}
+
+export const rolling = (g: Game) => !!g.barrow && g.barrow.at !== g.barrow.to;
+/** The chicken in it. Nothing else can stand in that column. */
+export const inBarrow = (g: Game): Bird | undefined => (g.barrow ? g.birds.find((b) => b.col === g.barrow!.col) : undefined);
+
+/** Seconds a square smoulders before it burns: the warning. */
+export const SMOULDER = 5;
+
+export const isStalk = (g: Game, row: number, col: number): boolean => !!g.harvest?.stalks.some(([r, c]) => r === row && c === col);
+
+/** Lays the tall corn flat wherever `where` says. Says whether there was any. */
+export function flatten(g: Game, where: (row: number, col: number) => boolean): boolean {
+  const h = g.harvest;
+  if (!h?.stalks.length) return false;
+  const down = h.stalks.filter(([r, c]) => where(r, c));
+  if (!down.length) return false;
+  h.stalks = h.stalks.filter(([r, c]) => !where(r, c));
+  for (const [row, col] of down) g.events.push({ type: "cut", row, col });
+  return true;
+}
+export const tread = (g: Game, row: number, col: number) => flatten(g, (r, c) => r === row && c === col);
+
+export const fireAt = (g: Game, row: number, col: number): Fire | undefined => g.harvest?.fires.find((f) => f.row === row && f.col === col);
+export const isBurning = (g: Game, row: number, col: number): boolean => (fireAt(g, row, col)?.t ?? -1) >= sec(SMOULDER);

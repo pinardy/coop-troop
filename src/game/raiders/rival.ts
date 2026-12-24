@@ -1,11 +1,14 @@
 import type { Corn, FlockId, Game, Level, Raider, Wave } from "../core/types";
 import { FLOCK, FLOCK_ORDER } from "../birds/flock";
 import { fork, next } from "../core/rng";
-import { COLS, HZ, ROAD, ROWS, isWater, sec, seedFor } from "../nights/levels";
-import { ENTRY, THROWS, dropCorn, isMud, makeRaider, surface } from "../core/yard";
+import { COLS, HZ, ROWS, isWater, sec } from "../core/grid";
+import { ROAD } from "../nights/levels";
+import { seedFor } from "../nights/plan";
+import { ENTRY, THROWS } from "../core/numbers";
+import { dropCorn } from "../core/corn";
+import { isMud } from "../core/ground";
+import { makeRaider, surface, isBoss } from "./basics";
 import { RAIDERS } from "./raiders";
-import { isBoss } from "./bosses";
-import { comeToShowdown } from "./showdown";
 
 // Slink: one fox with a name, a red scarf and a good memory. He comes on some of the numbered nights from the fifth on,
 // played alone, and he has watched the ones before: which chickens are always called, and which lanes are built up. He
@@ -209,11 +212,6 @@ export function rivalPlan(level: Level, plan: Wave[], seed: number): Wave[] {
 export const planOf = (g: Game, r?: Raider): RivalPlan => r?.plan ?? g.level.rival?.plan ?? "mask";
 export const say = (g: Game, r: Raider, what: "comes" | "dig" | "beaten" | "bale" | "away") => g.events.push({ type: "slink", what, plan: planOf(g, r), row: r.row, x: r.x });
 
-/** He comes out of the hedge. He takes none of the yard's own luck. */
-export function comeSlink(g: Game, row: number) {
-  if (g.level.showdown) comeToShowdown(g, row);
-  else comeWith(g, row);
-}
 export function comeWith(g: Game, row: number, own?: RivalPlan): Raider {
   const luck = g.seed;
   const r = makeRaider(g, "slink", row, ENTRY + 0.2);

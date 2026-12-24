@@ -1,5 +1,6 @@
 import type { Doings, FlockId, Game } from "../core/types";
-import { DAILY_ID, ENDLESS, ROAD, SPECIALS, isPuzzle } from "../nights/levels";
+import { DAILY_ID } from "../nights/daily";
+import { ENDLESS, ROAD, SPECIALS, isPuzzle } from "../nights/levels";
 import { DRAFT_ID, DRAFT_NAME } from "../nights/draft";
 import { RUSH_ID } from "../nights/rush";
 import { SHOWDOWN_ID } from "../nights/showdown";

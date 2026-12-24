@@ -1,4 +1,4 @@
-import { COLS, ROWS } from "../game/nights/levels";
+import { COLS, ROWS } from "../game/core/grid";
 
 // Where everything goes. The yard is laid out in units of its own, a hundred to a cell, and
 // scaled to whatever screen it is given: wider screens get more yard either side, taller ones

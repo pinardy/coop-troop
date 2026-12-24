@@ -1,5 +1,5 @@
 import type { Daylight, Terrain } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/nights/levels";
+import { COLS, ROWS } from "../../game/core/grid";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { railOf } from "../../game/nights/barrow";
 import { bendAt } from "../../game/nights/crossing";

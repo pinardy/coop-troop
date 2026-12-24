@@ -2,7 +2,7 @@ import type { FlockId, Game, Level, RaiderId, Terrain, Way, WayDeal, WayMove } f
 import { DEALT, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { fork, next, weighted } from "../core/rng";
 import { DRAFT_BOONS, DRAFT_START, DRAFT_THROWERS, draftBoonUseful } from "./draft";
-import { ROWS } from "./levels";
+import { ROWS } from "../core/grid";
 
 // The winding road: a run over a small map that forks. At each step the player picks which of the places ahead to go
 // to next: a yard to hold, a hard one that pays better, or somewhere to stop. The flock starts as Goldie and Henrietta

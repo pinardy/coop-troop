@@ -1,6 +1,6 @@
 import type { Game } from "../../game/core/types";
 import { EMBER_REACH, isCold, isSnap, snapComing, snapIn, snapLeft } from "../../game/nights/cold";
-import { COLS, ROWS } from "../../game/nights/levels";
+import { COLS, ROWS } from "../../game/core/grid";
 import { CREAM } from "../../palette";
 import { BAR_H, CELL, type Layout } from "../layout";
 import { fontOf, text } from "../text";

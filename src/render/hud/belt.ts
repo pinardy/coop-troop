@@ -1,7 +1,7 @@
 import type { BeltCard, FlockDef, Game } from "../../game/core/types";
 import { BELT_SLIDE } from "../../game/nights/belt";
 import { drawnIn } from "../figures/chicks";
-import { HZ } from "../../game/nights/levels";
+import { HZ } from "../../game/core/grid";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
 import { cardBird, cardKey } from "./card";
 import { wornBy } from "../figures/hats";

@@ -1,9 +1,9 @@
 import type { Bird, BoonId, FlockId, Game, Raider, Who } from "../core/types";
 import type { Mods } from "../core/stats";
-import { HZ, ROWS } from "./levels";
+import { HZ, ROWS } from "../core/grid";
 import { next } from "../core/rng";
-import { READY, THROWS } from "../core/yard";
-import { RANKS } from "../birds/grow";
+import { READY, THROWS } from "../core/numbers";
+import { RANKS } from "../birds/ranks";
 
 // Every few waves of the endless night there is a choice of three boons, each lasting the rest of the run.
 // Most change how a run is played. A few can be taken more than once, so there are always three to offer

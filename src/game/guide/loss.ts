@@ -1,12 +1,12 @@
 import type { FlockId, Game, RaiderId } from "../core/types";
-import { inBarrow } from "../nights/barrow";
+import { inBarrow } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
-import { isBoss } from "../raiders/bosses";
+import { isBoss } from "../raiders/basics";
 import { rebuildPrice } from "../birds/grow";
-import { ROWS, isWater } from "../nights/levels";
+import { ROWS, isWater } from "../core/grid";
 import { GOLDIE_PAYS } from "../puzzles/puzzles";
 import { RAIDERS } from "../raiders/raiders";
-import { THROWS } from "../core/yard";
+import { THROWS } from "../core/numbers";
 import { planOf } from "../raiders/rival";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth

@@ -1,65 +1,20 @@
-import type { Bale, Bird, Corn, FlockId, Game, MarkId, Raider, RaiderId, Shot, ShotKind, Tool } from "./types";
-import { BRUIN, REYNARD } from "../raiders/bosses";
-import { COLS, ROWS, isWater, sec, toughness } from "../nights/levels";
+import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
+import { NEWT, isStubborn, STOAT, hush, TUSKER, charging, makeRaider, land, surface } from "../raiders/basics";
+import { sec } from "./grid";
+import { toughness } from "../nights/plan";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
-import { NEWT } from "../raiders/tricks";
-import { comeMarked, isStubborn, softened } from "../raiders/marks";
-import { isBurning, tread } from "../nights/harvest";
+import { comeMarked, softened } from "../raiders/marks";
+import { tread } from "./ground";
 import { gale } from "../nights/weather";
-import { BOREAS, SLEDGE, STOAT, hush } from "../raiders/winter";
-import { TUSKER, charging, startle } from "../raiders/harvest";
-import { comeSlink } from "../raiders/rival";
+import { startle } from "../raiders/harvest";
+import { comeSlink } from "../raiders/showdown";
 import { next } from "./rng";
-import { cobValue, hpOf } from "./stats";
+import { hpOf } from "./stats";
+import { ENTRY, THROWS } from "./numbers";
 
-// What a yard is asked, and the small things that are done to one, whatever kind of night it is. The engine is
-// built out of these, and so are the rules that only some nights have.
-
-/** Where raiders come in. */
-export const ENTRY = 9.7;
-/** A bale standing where it should. */
-export const READY: Bale = { state: "ready", x: -0.62 };
-
-/** What each thrower throws, how hard, and how often (seconds). */
-export const THROWS: Partial<Record<FlockId, { kind: ShotKind; dmg: number; every: number }>> = {
-  henrietta: { kind: "egg", dmg: 20, every: 1.4 },
-  pip: { kind: "egg", dmg: 20, every: 1.4 },
-  clover: { kind: "honey", dmg: 12, every: 1.5 },
-  ziggy: { kind: "quill", dmg: 18, every: 1.45 },
-  duke: { kind: "boot", dmg: 70, every: 3 },
-  puddles: { kind: "stone", dmg: 20, every: 1.4 },
-  dot: { kind: "clod", dmg: 11, every: 1.6 },
-  maggie: { kind: "nail", dmg: 12, every: 1.5 },
-};
-
-/** Seconds a Shelly takes to dig in. */
-export const SHELLY_DIG = 6;
-/** What a Shelly or a Pepper does to a raider when she goes off. */
-export const BLAST = 900;
-/** Seconds between a Rusty's crows. */
-export const RUSTY_EVERY = 7;
-
-// ---- The ground ----
-
-/** Whether a square is mud just now. In a storm this grows through the night. */
-export const isMud = (g: Game, row: number, col: number) => g.mud.some(([r, c]) => r === row && c === col);
-
-export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
-export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
-
-/** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, in a fire, on the rail and not in a barrow that is standing still, or someone is there already. */
-export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" {
-  const { barrow } = g;
-  if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
-  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
-  if (isMud(g, row, col)) return "mud";
-  if (isWater(g.level, row) && kind !== "puddles") return "water";
-  if (birdAt(g, row, col) || toolAt(g, row, col)) return "taken";
-  if (g.harvest && kind !== "ember" && isBurning(g, row, col)) return "fire";
-  if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";
-  return "";
-}
+// The small things that are done to a yard, whatever kind of night it is: a bird is stood on it, something is thrown, a
+// raider comes in, is hurt or is woken. The engine is built out of these, and so are the rules that only some nights have.
 
 // ---- Birds ----
 
@@ -92,40 +47,7 @@ export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial
   g.events.push({ type: "throw", kind, row, x: b.col + 0.8 });
 }
 
-// ---- Corn ----
-
-/** Corn for everyone who is playing: each gets all of it. */
-export function pay(g: Game, n: number) {
-  // In a versus night it is the keeper's and nobody else's.
-  if (g.vs) return void ((g.who === g.vs.keeper ? g : g.mate!).corn += n);
-  g.corn += n;
-  if (g.mate) g.mate.corn += n;
-}
-
-/** `by` is whoever scratched it up, and gets the credit if it is picked up. */
-export function dropCorn(g: Game, x: number, y: number, restY: number, vx: number, vy: number, by?: Doer): Corn {
-  const d: Corn = { id: g.nextId++, x, y, vx, vy, restY, landed: false, life: sec(11), value: cobValue(g), ...(by && { by: { id: by.id, kind: by.kind } }) };
-  g.drops.push(d);
-  return d;
-}
-
 // ---- Raiders ----
-
-/** Ticks before a raider first does whatever it is that `shift` is counting to. */
-const firstShift = (kind: RaiderId) =>
-  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker"].includes(kind) ? 0 : BRUIN.shiftEvery);
-
-/** A raider as it comes out of the hedge. */
-export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Raider {
-  const def = RAIDERS[kind];
-  return {
-    id: g.nextId++, kind, row, x, hp: def.hp, maxHp: def.hp, armor: def.armor,
-    slow: 0, thick: 0, knock: 0, gold: false, biteCd: sec(def.biteEvery), eating: false,
-    flying: kind === "hawk" || kind === "magpie", landAt: null, hurt: 0, push: 0, daze: 0, heard: 0, stride: next(g) * 6,
-    under: kind === "mole", fleeing: false, loot: 0, fled: false,
-    roar: sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : BRUIN.roarEvery * 0.6), shift: firstShift(kind), windup: 0,
-  };
-}
 
 export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
   if (kind === "slink") return comeSlink(g, row);
@@ -160,19 +82,6 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
   }
   r.hp -= dmg;
   return false;
-}
-
-/** A hawk comes down where it is. */
-export function land(g: Game, r: Raider) {
-  r.flying = false;
-  r.landAt = null;
-  g.events.push({ type: "land", row: r.row, x: r.x });
-}
-
-/** A mole comes up where it is. */
-export function surface(g: Game, r: Raider) {
-  r.under = false;
-  g.events.push({ type: "surface", row: r.row, x: r.x });
 }
 
 /** Out of the ground and out of the air, `push` squares back down the lane, and left blinking for `daze` seconds. `give` is how much of that gets through to it. */

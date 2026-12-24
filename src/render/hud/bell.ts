@@ -1,5 +1,5 @@
 import type { Game } from "../../game/core/types";
-import { COLS } from "../../game/nights/levels";
+import { COLS } from "../../game/core/grid";
 import { bellRings } from "../../game/nights/farm";
 import { BARN, CREAM, INK, STRAW } from "../../palette";
 import { CELL, type Layout } from "../layout";

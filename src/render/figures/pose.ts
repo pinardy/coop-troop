@@ -1,7 +1,8 @@
 import type { Bird } from "../../game/core/types";
 import { FLOCK } from "../../game/birds/flock";
-import { PEPPER_FUSE, SHELLY_DIG } from "../../game/core/engine";
-import { HZ } from "../../game/nights/levels";
+import { PEPPER_FUSE } from "../../game/core/engine";
+import { SHELLY_DIG } from "../../game/core/numbers";
+import { HZ } from "../../game/core/grid";
 import { REST, RIGS, type Pose } from "./chicken";
 
 // There are no sprite sheets. Every frame, what a bird is doing is turned into a pose for

@@ -1,6 +1,7 @@
-import type { Bird, Game, Level, Terrain } from "../core/types";
-import { COLS, ROWS, sec } from "./levels";
-import { THROWS } from "../core/yard";
+import type { Game, Level, Terrain } from "../core/types";
+import { COLS, ROWS, sec } from "../core/grid";
+import { THROWS } from "../core/numbers";
+import { inBarrow } from "../core/ground";
 
 // A rail down one column, and one wheelbarrow on it that holds one chicken. The player sends it to a lane and it
 // rolls there. She does nothing while it rolls, and it rests between one trip and the next, so she can be in any
@@ -39,9 +40,6 @@ export function newBarrow(level: Level): Barrow | null {
   return col < 0 ? null : { col, row, at: row, to: row, want: -1, rest: 0, trips: 0 };
 }
 
-export const rolling = (g: Game) => !!g.barrow && g.barrow.at !== g.barrow.to;
-/** The chicken in it. Nothing else can stand in that column. */
-export const inBarrow = (g: Game): Bird | undefined => (g.barrow ? g.birds.find((b) => b.col === g.barrow!.col) : undefined);
 export const isBarrowAt = (g: Game, row: number, col: number) => !!g.barrow && g.barrow.col === col && g.barrow.row === row;
 /** The lane it will end up in, once it has done as it was last told. */
 export const boundFor = (b: Barrow) => (b.want >= 0 ? b.want : b.to);

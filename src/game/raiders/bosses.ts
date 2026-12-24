@@ -1,38 +1,11 @@
-import type { Game, Raider, RaiderId } from "../core/types";
-import { HZ, ROWS, isWater, sec } from "../nights/levels";
-import { THROWS, isMud, spawn } from "../core/yard";
+import type { Game, Raider } from "../core/types";
+import { HZ, ROWS, isWater, sec } from "../core/grid";
+import { THROWS } from "../core/numbers";
+import { isMud } from "../core/ground";
+import { spawn } from "../core/yard";
+import { REYNARD } from "./basics";
 
 // The big ones, who come with a last wave. Their health, pace and bite are in raiders.ts with everyone else's.
-
-/** Bruin: seconds between roars and between changes of lane, and ticks to wind up a swat. */
-export const BRUIN = { roarEvery: 10, shiftEvery: 16, swat: 60 };
-
-export const REYNARD = {
-  /** How far down the lane he has to be before he tries anything, so all of him is out of the hedge to be seen. */
-  out: 8.3,
-  /** Seconds from there to his first crouch, and from one crouch to the next. */
-  first: 0.5,
-  every: 7,
-  /** Ticks he stays down before he goes: the warning. */
-  crouch: 60,
-  /** Squares a dash covers, how much of that he manages with honey on his feet, and squares a second. */
-  dash: 2.2,
-  honeyed: 0.5,
-  pace: 7,
-  /** No dash ends nearer the henhouse than this, and none shorter than `least` is worth crouching for. */
-  floor: 2.6,
-  least: 0.6,
-  /** He changes lane only from further out than this, so there is time to answer it. */
-  slipFrom: 5,
-  /** Seconds he sees stars for after running into Tom. */
-  bump: 1.5,
-};
-
-/** Too big to flatten: a bale only knocks one back, and it gets a bar of its own. */
-export const isBoss = (kind: RaiderId) => kind === "bruin" || kind === "reynard" || kind === "boreas" || kind === "tusker";
-
-/** A boss, or Slink when he has come to settle it, who is as hard to impress. */
-export const isBig = (r: Raider) => isBoss(r.kind) || r.grand !== undefined;
 
 /** What pulls a dash up: the first chicken ahead, the edge of the mud, or the last squares before the henhouse. */
 function pullUp(g: Game, r: Raider): { x: number; tom: boolean } {

@@ -1,7 +1,7 @@
 import type { Bird, FlockId, Game, Put } from "./types";
-import { HZ } from "../nights/levels";
+import { HZ } from "./grid";
 import { forget } from "./doings";
-import { isStalk } from "../nights/harvest";
+import { isStalk } from "./ground";
 import { undoTool } from "../nights/tools";
 import { settle } from "./yard";
 
@@ -19,12 +19,6 @@ export function putDown(g: Game, kind: FlockId, row: number, col: number, paid: 
   if (g.who) (g.tally.guest ??= {})[kind] = (g.tally.guest[kind] ?? 0) + 1;
   // Pepper is off before anyone could change their mind.
   g.put[g.who] = kind === "pepper" ? null : { id, tick: g.tick, ...(card && { card }), ...(corn && { corn }) };
-}
-
-/** Too late for this bird: she has been bitten, promoted or given a golden cob, or has done the one big thing she does. */
-export function spoil(g: Game, id: number) {
-  if (g.put[0]?.id === id) g.put[0] = null;
-  if (g.put[1]?.id === id) g.put[1] = null;
 }
 
 /** Ticks left to take back the last bird this player put down, or 0 when it is too late or there is none. */

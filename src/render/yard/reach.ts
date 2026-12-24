@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, Rank } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/nights/levels";
-import { BOOT_REACH, PEPPER_REACH, RUSTY_REACH, THROWS } from "../../game/core/engine";
+import { COLS, ROWS } from "../../game/core/grid";
+import { BOOT_REACH, THROWS } from "../../game/core/numbers";
+import { PEPPER_REACH, RUSTY_REACH } from "../../game/core/engine";
 import { EMBER_REACH } from "../../game/nights/cold";
 import { DOLLY_REACH, MAGGIE_REACH } from "../../game/birds/helpers";
 import { fogAt, seesTo } from "../../game/core/sight";

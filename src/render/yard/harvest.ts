@@ -1,6 +1,7 @@
 import type { Game } from "../../game/core/types";
-import { SMOULDER, inCorn, isStalk, squareOf } from "../../game/nights/harvest";
-import { COLS, ROWS, sec } from "../../game/nights/levels";
+import { SMOULDER, isStalk } from "../../game/core/ground";
+import { inCorn, squareOf } from "../../game/nights/harvest";
+import { COLS, ROWS, sec } from "../../game/core/grid";
 import { BARN, CREAM, STRAW, STRAW_DEEP } from "../../palette";
 import { CELL, type Layout } from "../layout";
 import { lively } from "./snow";

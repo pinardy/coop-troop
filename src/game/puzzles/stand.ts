@@ -1,6 +1,6 @@
 import type { FlockId, Game, Level, RaiderId, Spawn, Wave } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
-import { sec } from "../nights/levels";
+import { sec } from "../core/grid";
 
 // Last stand, the third kind of puzzle. There is a pile of corn and no more to come, and nothing moves until the
 // player has set the yard out and said go. Then every raid comes, one after another. Who is coming down which

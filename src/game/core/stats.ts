@@ -1,11 +1,13 @@
 import type { Bird, FlockId, Game } from "./types";
 import { FLOCK } from "../birds/flock";
-import { boonMods, cornBonus } from "../nights/boons";
-import { rankMods } from "../birds/grow";
+import { boonMods } from "../nights/boons";
+import { rankMods } from "../birds/ranks";
 import { upgradeMods } from "../birds/upgrades";
-import { traitMods } from "../birds/traits";
-import { chickMods } from "../birds/chicks";
+import { traitMods, type Traits, sportShare } from "../birds/traits";
+import { chickMods, type Chicks, readChicks, withChicks } from "../birds/chicks";
 import { guardOf, neighbourMods } from "../birds/neighbours";
+import { isStill } from "../puzzles/stand";
+import { REFUND } from "./corn";
 
 // What a bird costs, takes and does tonight: her card's numbers, changed by her upgrade, her trait, her
 // rank and any boons, and by how big she is if it is a chick. The engine, the tray and the stand-in player all ask here, so they can never disagree.
@@ -42,8 +44,6 @@ export const costOf = (g: Game, kind: FlockId) => Math.round((FLOCK[kind].cost *
 /** Seconds before she can be called out again. */
 export const rechargeOf = (g: Game, kind: FlockId) => FLOCK[kind].recharge * modsFor(g, kind).recharge * (g.level.weary ?? 1);
 export const hpOf = (g: Game, kind: FlockId) => Math.round(FLOCK[kind].hp * modsFor(g, kind).hp);
-/** What a cob is worth tonight. */
-export const cobValue = (g: Game) => 25 + cornBonus(g.boons);
 
 /**
  * A bird's numbers with whoever is standing next to her counted in: see neighbours.ts. It means looking round her, so
@@ -56,3 +56,19 @@ export function withNeighbours(g: Game, b: Bird, mods: Mods = modsFor(g, b.kind,
 }
 /** What a bite takes off a bird, with whoever is shielding her counted in. */
 export const biteOn = (g: Game, b: Bird, bite: number) => Math.round(bite * guardOf(g, b, true));
+
+/** Changes who is along while a night has yet to begin. Whoever is standing there already is whichever of the two it now is. */
+export function bringChicks(g: Game, traits: Traits | undefined, from: Chicks) {
+  const chicks = readChicks(from);
+  if (JSON.stringify(chicks) === JSON.stringify(g.chicks)) return;
+  g.chicks = chicks;
+  g.traits = withChicks(traits ?? {}, chicks);
+  for (const b of g.birds) b.hp = b.maxHp = Math.round(FLOCK[b.kind].hp * modsFor(g, b.kind, b).hp);
+}
+
+/** What comes back for a bird sent to the coop: half of all that was spent on her, less for what has been eaten of her. Nothing for a Pepper, who is already going off, and all of it while a last stand is still being set out. */
+export function refundOf(b: Bird, g: Game): number {
+  if (isStill(g)) return b.paid;
+  if (b.kind === "pepper" || g.sand) return 0;
+  return Math.floor((b.paid * (sportShare(g, b.kind) ?? REFUND) * Math.max(0, b.hp)) / b.maxHp / 5) * 5;
+}

@@ -1,5 +1,5 @@
 import type { FlockId, Game } from "../core/types";
-import { modsFor, type Mods } from "../core/stats";
+import { type Mods } from "../core/stats";
 import { FLOCK, FLOCK_ORDER } from "./flock";
 import type { Memories, NightWork } from "./memory";
 import { OFFERS, readTraits, type TraitId, type Traits } from "./traits";
@@ -110,15 +110,6 @@ export const withChicks = (traits: Traits, chicks: Chicks): Traits =>
 
 /** The same night with one more chick in it, to see what she would cost there. */
 export const asIfAlong = (g: Game, c: Chick): Game => ({ ...g, chicks: { ...g.chicks, ...chicksOut([{ ...c, along: true }]) } });
-
-/** Changes who is along while a night has yet to begin. Whoever is standing there already is whichever of the two it now is. */
-export function bringChicks(g: Game, traits: Traits | undefined, from: Chicks) {
-  const chicks = readChicks(from);
-  if (JSON.stringify(chicks) === JSON.stringify(g.chicks)) return;
-  g.chicks = chicks;
-  g.traits = withChicks(traits ?? {}, chicks);
-  for (const b of g.birds) b.hp = b.maxHp = Math.round(FLOCK[b.kind].hp * modsFor(g, b.kind, b).hp);
-}
 
 // ---- Who can have one ----
 

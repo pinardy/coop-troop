@@ -2,7 +2,7 @@ import type { BoonId, Draft, FlockId, Game, Level, RaiderId, Terrain } from "../
 import { DEALT, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { fork, next } from "../core/rng";
 import { BOONS } from "./boons";
-import { ROWS } from "./levels";
+import { ROWS } from "../core/grid";
 
 // Scratch flock: a run of six yards in which the flock is the thing that is built. It starts as Goldie and
 // Henrietta. Every yard held brings a choice of three, each a chicken to join for the rest of the run or a

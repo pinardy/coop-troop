@@ -1,9 +1,10 @@
 import type { Bird, Game } from "../../game/core/types";
-import { birdAt } from "../../game/core/engine";
+import { birdAt } from "../../game/core/ground";
 import { fogAt } from "../../game/core/sight";
 import { doingWords } from "../../game/core/doings";
 import { FLOCK } from "../../game/birds/flock";
-import { RANKS, promotePrice, rebuildPrice, whyNotPromote, whyNotRebuild } from "../../game/birds/grow";
+import { RANKS } from "../../game/birds/ranks";
+import { promotePrice, rebuildPrice, whyNotPromote, whyNotRebuild } from "../../game/birds/grow";
 import { feetY } from "../yard/barrow";
 import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { drawRosette, rosetteOf } from "../figures/chicken";

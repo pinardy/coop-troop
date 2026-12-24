@@ -1,10 +1,10 @@
 import type { Game, Level, MarkId, Marks, Raider, RaiderId, Spawn, Wave } from "../core/types";
-import { cobValue } from "../core/stats";
+import { cobValue, dropCorn } from "../core/corn";
 import { fork, next } from "../core/rng";
-import { THROWS, dropCorn } from "../core/yard";
-import { goldAt } from "../nights/golden";
-import { COLS, HZ, ROWS, isWater, makeWave } from "../nights/levels";
-import { isBoss } from "./bosses";
+import { THROWS } from "../core/numbers";
+import { goldAt, makeWave } from "../nights/plan";
+import { COLS, HZ, ROWS, isWater } from "../core/grid";
+import { isBoss } from "./basics";
 import { RAIDERS } from "./raiders";
 
 // Marked raiders: now and then an ordinary raider has something about it, and corn on it for whoever sees it off.
@@ -162,9 +162,6 @@ export function comeMarked(g: Game, r: Raider, mark: MarkId) {
   g.marks ??= newMarks();
   if (!g.marks.met.includes(mark)) g.marks.met.push(mark);
 }
-
-/** Nothing slows this one, shoves it or turns it. */
-export const isStubborn = (r: Raider) => r.mark === "stubborn";
 
 /** How much faster than others of its kind it goes. */
 export const hurry = (r: Raider) => (r.mark === "quick" && r.slow <= 0 ? HASTY : 1);

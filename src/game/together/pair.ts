@@ -11,7 +11,7 @@ import { placeTool, turnFence } from "../nights/tools";
 import { promote, rebuild } from "../birds/grow";
 import { doPower } from "../birds/powers";
 import { crack, send } from "../puzzles/puzzles";
-import { clearSand, letIn, pickWave } from "../puzzles/sandbox";
+import { clearSand, letIn, pickWave, type Laid, PLENTY } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
 import { give } from "./team";
 import { raid, vsMay } from "./versus";
@@ -108,3 +108,16 @@ export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
 export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level) });
 /** Tusker is handful enough without as many as that behind him. */
 const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) ? 2.3 : 1.75);
+
+/** Stands a flock in a new yard, as far as the ground there allows. */
+export function layOut(g: Game, flock: readonly Laid[]) {
+  for (const { kind, row: was, col, rank } of flock) {
+    // Whoever was in the wheelbarrow goes wherever it is now.
+    const row = g.barrow?.col === col ? g.barrow.row : was;
+    if (act(g, { k: "place", bird: kind, row, col }) && rank) act(g, { k: "promote", row, col, rank });
+    g.corn = PLENTY;
+  }
+  // They were there already, as far as the player is concerned.
+  g.put = [null, null];
+  g.events.length = 0;
+}

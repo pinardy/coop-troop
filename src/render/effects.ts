@@ -1,13 +1,12 @@
 import type { Game, GameEvent, RaiderId } from "../game/core/types";
 import { FLOCK } from "../game/birds/flock";
 import { POWERS } from "../game/birds/powers";
-import { birdAt } from "../game/core/engine";
-import { toolAt } from "../game/core/yard";
+import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
 import { GOLDEN_NAME } from "../game/nights/golden";
-import { HZ } from "../game/nights/levels";
+import { HZ } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
-import { HEDGEHOG } from "../game/raiders/tricks";
+import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";

@@ -1,6 +1,6 @@
 import type { Bird, Game } from "../../game/core/types";
 import { powerOf, powerUp, whyNotPower } from "../../game/birds/powers";
-import { birdAt } from "../../game/core/engine";
+import { birdAt } from "../../game/core/ground";
 import { drawnIn } from "../figures/chicks";
 import { INK, STRAW } from "../../palette";
 import { feetY } from "../yard/barrow";

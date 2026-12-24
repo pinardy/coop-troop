@@ -1,5 +1,5 @@
 import type { Level, RaiderId } from "../../game/core/types";
-import { COLS, ROWS } from "../../game/nights/levels";
+import { COLS, ROWS } from "../../game/core/grid";
 import { laneAhead } from "../../game/puzzles/stand";
 import { CREAM, INK } from "../../palette";
 import { face } from "./coming";
