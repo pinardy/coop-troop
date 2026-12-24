@@ -360,6 +360,14 @@ const PICTURES = {
       <rect x="16" y="7.6" width="4.4" height="11.3" rx="1.2" fill={BODY} />
     </>
   ),
+  farm: (
+    <>
+      <path d="M12 1.6l8.2 5.2 1.6 5.4h-1.3v9.3h-17v-9.3H2.2l1.6-5.4z" fill={RED} />
+      <path d="M2.4 11.8l1.7-5.2L12 1.9l7.9 4.7 1.7 5.2" {...line(BODY, 2)} />
+      <path d="M7.6 21.5v-7.7h8.8v7.7M7.6 13.8l8.8 7.7M16.4 13.8l-8.8 7.7" {...line(BODY, 1.7)} />
+      <circle cx="12" cy="8.8" r="1.8" fill={GOLD} />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PICTURES;

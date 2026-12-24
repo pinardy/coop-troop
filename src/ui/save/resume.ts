@@ -1,6 +1,6 @@
 import {
   BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS,
-  atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey,
+  atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, farmed, morePerches, readDraft, readFarm, settle, todayKey,
   type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
@@ -73,7 +73,7 @@ export function adoptNight(text: unknown) {
 export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met }: Going) {
   const { level, go, streak, corn, bales, draft } = yard;
   // The level is worked out again from its number and its difficulty, and what happened this tick has been seen already.
-  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft }, day: g.level.daily, hard, easy: g.level.easy, handicaps: handicaps?.length ? handicaps : undefined, loadout, met, g: { ...g, level: undefined, events: [] } }));
+  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft }, day: g.level.daily, hard, easy: g.level.easy, handicaps: handicaps?.length ? handicaps : undefined, farm: g.level.farm, loadout, met, g: { ...g, level: undefined, events: [] } }));
 }
 
 /** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. A scratch flock is kept so too, with what it has picked up. */
@@ -203,12 +203,14 @@ export function readNight(text: string, today = todayKey()): Night | null {
     }
     // Yesterday's daily yard is over.
     if (id === DAILY_ID && o.day !== today) return null;
-    if (!allOf(o.loadout, isBird) || (o.loadout as unknown[]).length > LOADOUT || !Array.isArray(o.met)) return null;
+    if (!allOf(o.loadout, isBird) || !Array.isArray(o.met)) return null;
     const yard = { level: id, go, streak, corn, bales, draft } as Yard;
     const hard = o.hard === true;
     const plain = yardFor(yard);
     // Handicaps the night does not take are dropped, and what is left is done to it again.
-    const level = handicapped(atDifficulty(plain, hard ? "hard" : o.easy === true ? "easy" : "normal"), o.handicaps as HandicapId[] | undefined);
+    // The farm is as it was when the night began, whatever has been built or taken back since.
+    const level = farmed(handicapped(atDifficulty(plain, hard ? "hard" : o.easy === true ? "easy" : "normal"), o.handicaps as HandicapId[] | undefined), readFarm(o.farm));
+    if ((o.loadout as unknown[]).length > LOADOUT + morePerches(level)) return null;
     const handicaps = level.handicaps ?? [];
     // A night kept from before a bird had two upgrades to pick from has only firsts, and one from before she could have both has nobody with both.
     const g = { ...(o.g as Loose), second: (o.g as Loose | null)?.second ?? [], both: (o.g as Loose | null)?.both ?? [], level, events: [], ...sinceKept(o.g, level) } as Loose;

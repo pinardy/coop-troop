@@ -2,6 +2,7 @@ import type { Game, Level } from "../core/types";
 import { between, fork, next } from "../core/rng";
 import { COLS, HZ, ROWS, isPond, seedFor, sec } from "./levels";
 import { isMud } from "../core/yard";
+import { panPays } from "./farm";
 
 // Popcorn. Now and then a red cob comes down in the yard, hot, and a few seconds later it goes off. Whoever taps it
 // first has the corn. It is nothing to do with a golden cob, which a raider drops and a chicken is given.
@@ -50,6 +51,6 @@ export function popcornStep(g: Game) {
   const [row, col] = dry[Math.floor(next(box) * dry.length)];
   const restY = row + 0.6;
   // Numbered on its own, backwards, so that nothing else in the yard gets another number than it would have had.
-  g.drops.push({ id: -p.n, x: col + 0.5, y: restY - FROM, vx: 0, vy: FALLS / HZ, restY, landed: false, life: POP_LIES, value: POP_PAYS, pop: true });
+  g.drops.push({ id: -p.n, x: col + 0.5, y: restY - FROM, vx: 0, vy: FALLS / HZ, restY, landed: false, life: POP_LIES, value: POP_PAYS + panPays(g), pop: true });
   p.n++;
 }

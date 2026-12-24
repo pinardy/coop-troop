@@ -69,7 +69,7 @@ function Slider({ name, value, onSet }: { name: string; value: number; onSet(n: 
 }
 
 /** A setting that is on or off. The whole line is the button. */
-function Switch({ name, icon, line, on, onFlip }: { name: string; icon: IconName; line?: string; on: boolean; onFlip(): void }) {
+export function Switch({ name, icon, line, on, onFlip }: { name: string; icon: IconName; line?: string; on: boolean; onFlip(): void }) {
   return (
     <button className="switch" role="switch" aria-checked={on} onClick={onFlip}>
       <Icon name={icon} />

@@ -5,6 +5,7 @@ import { HZ, ROWS } from "../nights/levels";
 import { costOf, modsFor } from "../core/stats";
 import { spentOn } from "../core/doings";
 import { ribbonsOff } from "../nights/boons";
+import { loftOff, ribbonBox } from "../nights/farm";
 import { spoil } from "../core/undo";
 import { READY, birdAt } from "../core/yard";
 import { firstPower } from "./powers";
@@ -78,7 +79,7 @@ export const THORNY = 11;
 export const rankMods = (kind: FlockId, rank: Rank = 1): Partial<Mods> => (rank && RANKS[kind]?.[rank - 1].mods) || {};
 
 /** Two of her, at tonight's price, less whatever ribbons have been marked down by. */
-export const promotePrice = (g: Game, b: Bird) => Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons)) / 5) * 5;
+export const promotePrice = (g: Game, b: Bird) => Math.round((costOf(g, b.kind) * 2 * ribbonsOff(g.boons) * ribbonBox(g)) / 5) * 5;
 
 /** Why a bird cannot be promoted, or "" when she can: there is no corn on a belt night, some are used up in one go, once is all, or it costs too much. */
 export function whyNotPromote(g: Game, b: Bird): "" | "over" | "belt" | "once" | "done" | "corn" {
@@ -113,7 +114,10 @@ const REBUILD = 200;
 const REBUILD_MORE = 100;
 
 /** Each bale built back up makes the next one dearer, in whichever lane it is. The one Easy puts back in a lane is not counted. */
-export const rebuildPrice = (g: Game) => REBUILD + REBUILD_MORE * g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0);
+export function rebuildPrice(g: Game): number {
+  const bought = g.bales.reduce((n, b) => n + Math.max(0, (b.rebuilt ?? 0) - (g.level.easy ? 1 : 0)), 0);
+  return (REBUILD + REBUILD_MORE * bought) * loftOff(g, bought);
+}
 
 /** Why a bale cannot be built back up, or "" when it can. A raider whose nose is past the grass is standing where it goes. */
 export function whyNotRebuild(g: Game, row: number): "" | "over" | "belt" | "standing" | "raider" | "corn" {

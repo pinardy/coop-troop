@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, RAIDERS, RAIDER_ORDER, RANKS, SPECIALS, UPGRADE_COST, challengeText, dailyLevel, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
+import { FarmButton } from "./FarmButton";
 import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { many, nextGoal } from "./goals";
@@ -14,13 +15,14 @@ import "../../styles/nights.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
-export function Title({ save, carryOn, onPlay, onDaily, onOpen, onSettings, under }: {
+export function Title({ save, carryOn, onPlay, onDaily, onOpen, onFarm, onSettings, under }: {
   save: Save;
   /** Stands in for the big button while a night is waiting to be gone back to. */
   carryOn?: ReactNode;
   onPlay(): void;
   onDaily(): void;
   onOpen(page: "nights" | "puzzles" | "together" | "flock" | "goals" | "how"): void;
+  onFarm(): void;
   onSettings(): void;
   /** The settings are over it, so its buttons are out of sight and out of the way of the keyboard. */
   under?: boolean;
@@ -57,6 +59,7 @@ export function Title({ save, carryOn, onPlay, onDaily, onOpen, onSettings, unde
           </div>
           <div className="row quiet">
             <button onClick={() => onOpen("flock")}><Icon name="flock" />The flock{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}</button>
+            <button onClick={onFarm}><Icon name="farm" />The farm</button>
             <button onClick={() => onOpen("goals")}><Icon name="goals" />Goals</button>
             <button onClick={() => onOpen("how")}><Icon name="how" />How to play</button>
             <button onClick={onSettings} ref={gear}><Icon name="settings" />Settings</button>
@@ -67,12 +70,13 @@ export function Title({ save, carryOn, onPlay, onDaily, onOpen, onSettings, unde
   );
 }
 
-export function Page({ title, icon, back = "Back to the title", onBack, children, aside }: { title: string; icon?: IconName; back?: string; onBack(): void; children: ReactNode; aside?: ReactNode }) {
+export function Page({ title, icon, back = "Back to the title", onBack, children, more, aside }: { title: string; icon?: IconName; back?: string; onBack(): void; children: ReactNode; /** A button to somewhere else, before the aside. */ more?: ReactNode; aside?: ReactNode }) {
   return (
     <div className="page">
       <header>
         <button className="ghost back" onClick={onBack} aria-label={back}><Icon name="back" /></button>
         <h2>{icon && <Icon name={icon} />}{title}</h2>
+        {more}
         {aside}
       </header>
       <div className="page-body">{children}</div>
@@ -123,7 +127,7 @@ function Special({ look = "", icon, name, line, best, onPick }: { look?: string;
   );
 }
 
-export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number): void; onBack(): void }) {
+export function Nights({ save, onPick, onFarm, onBack }: { save: Save; onPick(id: number): void; onFarm(): void; onBack(): void }) {
   const count = (of: (id: number) => unknown) => STARRED.filter((l) => of(l.id)).length;
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
   const today = todayKey();
@@ -132,7 +136,7 @@ export function Nights({ save, onPick, onBack }: { save: Save; onPick(id: number
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
   return (
-    <Page title="Nights" icon="nights" onBack={onBack} aside={<p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · {DIFFICULTIES.map((d) => <span key={d} className="tally-medal" aria-label={`${count((id) => medalsOf(save, id)[d])} held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])}</span>)} · <span title={`Handicaps: the best of every night, out of ${HANDICAP_MOST}`} aria-label={`${handicapTotal(save)} in handicaps`}>{HANDICAP_SIGN} {handicapTotal(save)}</span></p>}>
+    <Page title="Nights" icon="nights" onBack={onBack} more={<FarmButton save={save} onOpen={onFarm} />} aside={<p className="tally">★ {total} of {STARRED.length * 3} · ✦ {count((id) => save.feats[id])} · {DIFFICULTIES.map((d) => <span key={d} className="tally-medal" aria-label={`${count((id) => medalsOf(save, id)[d])} held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])}</span>)} · <span title={`Handicaps: the best of every night, out of ${HANDICAP_MOST}`} aria-label={`${handicapTotal(save)} in handicaps`}>{HANDICAP_SIGN} {handicapTotal(save)}</span></p>}>
       <ol className="nights">
         {LEVELS.map((level) => {
           const n = save.stars[level.id] ?? 0;

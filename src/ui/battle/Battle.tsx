@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
   COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame,
-  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game,
+  pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, farmed, intoBarn, morePerches, type Farm, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -20,6 +20,7 @@ import { handFor, type LiveYard, type Phase } from "./hand";
 import { LinkLine } from "../together/Rejoin";
 import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import type { Going, Night } from "../save/resume";
+import type { FarmHere } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
 import { hintFor, pairsUnder } from "./words";
 import "../../styles/resume.css";
@@ -48,6 +49,8 @@ export interface Outcome {
   loadout: FlockId[];
   /** The lanes left with no bale, which a scratch flock goes on without. */
   spent?: number[];
+  /** Corn for the barn. */
+  barn?: number;
 }
 
 /** What a night for two needs to know about the other player. */
@@ -126,6 +129,8 @@ interface Props extends Before {
   spend: number;
   /** The cards taken last time. */
   saved: readonly FlockId[];
+  /** The farm, for anyone playing one of the game's own yards alone. */
+  farm?: FarmHere;
   auto: boolean;
   fast: boolean;
   /** Half speed while there is something in hand. */
@@ -172,7 +177,7 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, auto, fast, slow,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, spend, saved, farm, auto, fast, slow,
   best, featDone, handicapBest, newHats, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
@@ -186,7 +191,10 @@ export function Battle({
   /** The handicaps that are on, where the night takes them. */
   const handicaps = !pair && !own && takesHandicaps(plain);
   const [handi, setHandi] = useState<readonly HandicapId[]>(from?.handicaps ?? []);
-  const level = useMemo(() => handicapped(atDifficulty(plain, diff), handi), [plain, diff, handi]);
+  /** What has been built on the farm, or for a night carried on with, what had been when it began. */
+  const [built, setBuilt] = useState(from ? from.g.level.farm : farm?.farm);
+  const made = (diff: Difficulty, handi: readonly HandicapId[], built: Farm | undefined) => farmed(handicapped(atDifficulty(plain, diff), handi), built);
+  const level = useMemo(() => made(diff, handi, built), [plain, diff, handi, built]);
   // A handicap may keep somebody at home.
   const flock = useMemo(() => joined.filter((k) => !level.barred?.includes(k)), [joined, level]);
   const [run, setRun] = useState(0);
@@ -194,7 +202,8 @@ export function Battle({
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
   const [before, setBefore] = useState<Before>({ best, featDone, medals, handicapBest, prize });
   /** In a versus night the keeper has the yard alone, and takes a full hand. Whoever has the den takes no chickens, and has the pack on the tray. */
-  const most = sand ? flock.length : pair && !level.versus ? PAIR_CARDS : LOADOUT;
+  const mostIn = (level: Level) => (sand ? flock.length : pair && !level.versus ? PAIR_CARDS : LOADOUT + morePerches(level));
+  const most = mostIn(level);
   const pack = level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : letting ? RAIDER_ORDER : undefined);
   const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
@@ -331,7 +340,7 @@ export function Battle({
       const won = g.status === "won";
       const out: Outcome = {
         won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current],
-        feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g),
+        feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g), barn: farm?.fills ? intoBarn(g) : 0,
       };
       // In a versus night one of them has lost it, whichever way it went.
       const glad = pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && out.waves > 0);
@@ -546,8 +555,11 @@ export function Battle({
         handicapBest: Math.max(b.handicapBest ?? 0, result.handicaps ?? 0),
       }));
     }
-    // Somebody may have joined since. Where there is no choosing of cards, she comes along.
-    if (!choosing) setLoadout(firstLoadout(level, flock, saved, most));
+    // Somebody may have joined since. Where there is no choosing of cards, she comes along. And a night carried on with may have been begun with another farm than there is now.
+    const next = made(diff, handi, farm?.farm);
+    const room = mostIn(next);
+    if (!choosing || room !== most) setLoadout(firstLoadout(next, flock, room === most ? saved : loadout, room));
+    setBuilt(farm?.farm);
     setResult(null);
     setPhase("brief");
     setRun((n) => n + 1);
@@ -559,14 +571,15 @@ export function Battle({
   /** Sets the difficulty and the handicaps. The cards are looked at again, since Goldie may be staying in or coming back out. */
   const change = (diff: Difficulty, ids: readonly HandicapId[]) => {
     play("tap");
-    const next = handicapped(atDifficulty(plain, diff), ids);
+    const next = made(diff, ids, built);
+    const room = mostIn(next);
     setDiff(diff);
     // Easy takes none, and they are off for good.
     setHandi(next.handicaps ?? []);
-    if (!level.barred && !next.barred) return;
+    if (!level.barred && !next.barred && room === most) return;
     // Whoever is let back out goes to the front, or with six cards taken already she would be left behind.
     const back = (level.barred ?? []).filter((k) => !next.barred?.includes(k));
-    setLoadout(firstLoadout(next, joined.filter((k) => !next.barred?.includes(k)), [...back, ...loadout], most));
+    setLoadout(firstLoadout(next, joined.filter((k) => !next.barred?.includes(k)), [...back, ...loadout], room));
   };
   const start = () => {
     unlockAudio();
@@ -612,6 +625,7 @@ export function Battle({
           ready={ready}
           waiting={run === 0 ? waiting : undefined}
           handicaps={handicaps && !level.easy ? { on: handi, open: handicapsFor(plain) } : undefined}
+          farm={farm}
           onHandicap={(id) => change(diff, handi.includes(id) ? handi.filter((x) => x !== id) : [...handi, id])}
           onToggle={toggle}
           onDifficulty={(d) => change(d, handi)}
@@ -629,8 +643,8 @@ export function Battle({
       })}
       {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} onPick={pickBoon} />}
       {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
-      {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} spend={spend} hasNext={hasNext} onNext={onNext} />}
-      {phase === "lost" && result && !level.versus && <Lost {...told} result={result} newHats={newHats} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
+      {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} spend={spend} barn={farm?.corn} hasNext={hasNext} onNext={onNext} />}
+      {phase === "lost" && result && !level.versus && <Lost {...told} result={result} newHats={newHats} barn={farm?.corn} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
 
       {pair && !pair.gone && phase !== "won" && phase !== "lost" && (pair.shaky || quiet) && <LinkLine pal={pair.pal} shaky={pair.shaky} onStop={pair.onStop} />}
       {pair?.gone && g.status === "playing" && pair.sheet}

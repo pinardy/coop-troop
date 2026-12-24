@@ -11,6 +11,7 @@ import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
 import { dawnWords, sendPrice } from "../../game/together/versus";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { Ahead } from "./ahead";
+import { drawBell } from "./bell";
 import { BeltView } from "./belt";
 import { BoonRow } from "./boons";
 import { CARD_KEYS, cardBird, cardKey } from "./card";
@@ -139,6 +140,7 @@ export class Hud {
       }
     }
 
+    if (g.level.farm) drawBell(ctx, g, l);
     if (g.gold > 0) goldButton(ctx, l, g.gold, !!ui.gilding, clock);
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
