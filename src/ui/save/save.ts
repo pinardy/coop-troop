@@ -1,5 +1,5 @@
 import {
-  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest, readRival, rivalLearns, type RivalRecord,
+  TRICKS, TRICK_ORDER, readTrick, type TrickId, MARK_ORDER, type MarkId, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, HARVEST, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId, WAY_STEPS, readMemory, remember, giveTrait, traitStage, type Memories, type TraitId, nestAfter, readNest, type Nest, readRival, rivalLearns, type RivalRecord,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -91,6 +91,8 @@ export interface Save {
   farming: boolean;
   /** What Slink knows of the player, and how often he has been beaten. Null until there is anything to know. */
   rival: RivalRecord | null;
+  /** How Slink's own night has been held: 1 for Easy, 2 for Normal and 4 for Hard, added up. */
+  showdown: number;
 }
 
 /** All the corn that has ever gone into the barn, how much of it was there to begin with, and what has been built. What is left is worked out from the rest, so it can never drift. */
@@ -185,6 +187,7 @@ export function readSave(from?: unknown): Save {
     barn: readBarn(o.barn, stars),
     farming: o.farming !== false,
     rival: readRival(o.rival),
+    showdown: Math.min(7, count(o.showdown)),
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
@@ -235,7 +238,13 @@ export function held(save: Save): number {
 
 /** The medals a night has: bronze for Easy, silver for Normal and gold for Hard. Each is for holding it at that difficulty and no other. */
 export type Medals = Record<Difficulty, boolean>;
-export const medalsOf = (save: Save, id: number): Medals => ({ easy: !!save.easy[id], normal: !!save.stars[id] && !save.owed[id], hard: !!save.hard[id] });
+const bitOf = (d: Difficulty) => 1 << DIFFICULTIES.indexOf(d);
+export const medalsOf = (save: Save, id: number): Medals => (id === SHOWDOWN_ID ? (Object.fromEntries(DIFFICULTIES.map((d) => [d, !!(save.showdown & bitOf(d))])) as Medals) : { easy: !!save.easy[id], normal: !!save.stars[id] && !save.owed[id], hard: !!save.hard[id] });
+
+/** How many more times Slink has to be beaten before he wants to settle it. Once he does, that is not taken back. */
+export const showdownIn = (save: Save) => (save.showdown ? 0 : Math.max(0, SHOWDOWN_AFTER - (save.rival?.beaten ?? 0)));
+/** He wants to settle it, and it has not been. */
+export const showdownWaits = (save: Save) => !save.showdown && !showdownIn(save);
 
 /** Someone who has yet to do anything at all, and someone who has still to hold a night: who the tutorial is offered to, and how strongly. */
 export const isNew = (save: Save) => needsTeaching(save) && !save.met.length;
@@ -279,7 +288,7 @@ function placeOf(level: Level): number {
   // One long night was made for a flock that has held all ten.
   if (level.leg) return LEVELS.length;
   // And so was the boss rush, since that is who it takes to stop them.
-  if (level.rush) return LEVELS.length;
+  if (level.rush || level.showdown) return LEVELS.length;
   if (level.special) return level.after ?? 0;
   if (level.id === 0) return ENDLESS_AFTER;
   if (level.id === DAILY_ID) return DAILY_AFTER;
@@ -468,6 +477,7 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
     return o.won && (now > best.nights || (now === best.nights && bales > best.bales)) ? { ...save, long: { nights: now, bales } } : save;
   }
   if (id === RUSH_ID) return { ...save, rush: afterRush(save.rush, o) };
+  if (id === SHOWDOWN_ID) return o.won ? { ...save, showdown: save.showdown | bitOf(diffOf(o)) } : save;
   if (id === 0) return { ...save, endless: Math.max(save.endless, o.waves) };
   if (daily) return afterDaily(save, daily, o);
   if (!o.won) return save;

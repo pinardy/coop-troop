@@ -79,7 +79,7 @@ const FIRST_MET: readonly string[] = ["fox", "bucket", "weasel"];
  * is no corn to be had.
  */
 export const takesMarks = (l: Level): boolean =>
-  !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && !l.draft && !l.rush && !(l.daily && l.daily < MARKS_FROM) && Object.keys(l.pool).some((k) => !FIRST_MET.includes(k));
+  !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && !l.draft && !l.rush && !l.showdown && !(l.daily && l.daily < MARKS_FROM) && Object.keys(l.pool).some((k) => !FIRST_MET.includes(k));
 
 export const newMarks = (): Marks => ({ met: [], down: 0 });
 

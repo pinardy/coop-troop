@@ -5,6 +5,7 @@ import { COLS, HZ, ROAD, ROWS, isWater, sec, seedFor } from "../nights/levels";
 import { ENTRY, THROWS, dropCorn, isMud, makeRaider, surface } from "../core/yard";
 import { RAIDERS } from "./raiders";
 import { isBoss } from "./bosses";
+import { comeToShowdown } from "./showdown";
 
 // Slink: one fox with a name, a red scarf and a good memory. He comes on some of the numbered nights from the fifth on,
 // played alone, and he has watched the ones before: which chickens are always called, and which lanes are built up. He
@@ -51,7 +52,7 @@ export const SLINK = {
   cobs: 3,
 };
 /** How often he may have a go at what he came to do. */
-const GOES: Record<RivalPlan, number> = { bucket: 0, edge: 1, spade: 1, sack: SLINK.sack, mask: 2 };
+export const GOES: Record<RivalPlan, number> = { bucket: 0, edge: 1, spade: 1, sack: SLINK.sack, mask: 2 };
 
 // ---- When he comes ----
 
@@ -117,7 +118,7 @@ const BEATEN_MOST = 999;
 /** What he could learn from a night that is over, held or not. Nothing from one where the cards were dealt, nor where there are two at it or none of it is the player's own. */
 export function rivalNight(g: Game): RivalNight | undefined {
   const { level: l, tally } = g;
-  if (g.vs || g.sand || g.nests || g.mate || l.given || l.belt || l.eggs || l.stand || l.own) return undefined;
+  if (g.vs || g.sand || g.nests || g.mate || l.showdown || l.given || l.belt || l.eggs || l.stand || l.own) return undefined;
   const lanes = Array.from({ length: ROWS }, (_, row) => g.birds.filter((b) => b.row === row && b.kind !== "goldie").length);
   return { birds: { ...tally.calls }, lanes, ...(l.rival && { plan: l.rival.plan, goes: g.rival }) };
 }
@@ -168,14 +169,17 @@ const pick = <T>(box: { seed: number }, from: readonly T[]) => from[Math.floor(n
 function schemes(level: Level, record: RivalRecord | null, box: { seed: number }): Rival {
   const habit = habitsIn(record).find((h) => h.plan !== record!.foiled);
   const plan = habit?.plan ?? "mask";
+  return { plan, row: laneFor(level, record, plan, box), ...(plan === "bucket" && { who: habit!.who }) };
+}
+
+/** The lane he comes in by for a plan: whichever edge has least in it, or straight down the lane with most, where the wall is, or where the eggs will ring loudest. For the other two it is luck. */
+export function laneFor(level: Level, record: RivalRecord | null, plan: RivalPlan, box: { seed: number }): number {
   const dry = Array.from({ length: ROWS }, (_, row) => row).filter((row) => !isWater(level, row));
   const lanes = record?.lanes ?? [];
   const built = (row: number) => lanes[row] ?? 0;
   const luck = pick(box, dry);
-  // By whichever edge has least in it, or straight down the lane with most, where the wall is, or where the eggs will ring loudest.
-  const row = plan === "edge" ? [0, ROWS - 1].reduce((a, b) => (built(b) < built(a) || (built(b) === built(a) && luck > 2) ? b : a))
+  return plan === "edge" ? [0, ROWS - 1].reduce((a, b) => (built(b) < built(a) || (built(b) === built(a) && luck > 2) ? b : a))
     : plan === "spade" || plan === "bucket" ? dry.reduce((a, b) => (built(b) > built(a) ? b : a), luck) : luck;
-  return { plan, row, ...(plan === "bucket" && { who: habit!.who }) };
 }
 
 // ---- In the raid ----
@@ -201,15 +205,21 @@ export function rivalPlan(level: Level, plan: Wave[], seed: number): Wave[] {
   return plan.map((w, i) => (i === at ? { ...w, spawns } : w));
 }
 
-export const planOf = (g: Game): RivalPlan => g.level.rival?.plan ?? "mask";
-const say = (g: Game, r: Raider, what: "comes" | "dig" | "beaten" | "bale" | "away") => g.events.push({ type: "slink", what, row: r.row, x: r.x });
+/** What he is up to. On his own night each time he comes has a plan of its own. */
+export const planOf = (g: Game, r?: Raider): RivalPlan => r?.plan ?? g.level.rival?.plan ?? "mask";
+export const say = (g: Game, r: Raider, what: "comes" | "dig" | "beaten" | "bale" | "away") => g.events.push({ type: "slink", what, plan: planOf(g, r), row: r.row, x: r.x });
 
 /** He comes out of the hedge. He takes none of the yard's own luck. */
 export function comeSlink(g: Game, row: number) {
+  if (g.level.showdown) comeToShowdown(g, row);
+  else comeWith(g, row);
+}
+export function comeWith(g: Game, row: number, own?: RivalPlan): Raider {
   const luck = g.seed;
   const r = makeRaider(g, "slink", row, ENTRY + 0.2);
   g.seed = luck;
-  const plan = planOf(g);
+  if (own) r.plan = own;
+  const plan = planOf(g, r);
   if (plan === "bucket") r.armor = SLINK.bucket;
   // How many goes he has left at what he came to do.
   r.roar = GOES[plan];
@@ -217,6 +227,7 @@ export function comeSlink(g: Game, row: number) {
   g.raiders.push(r);
   g.rival = "out";
   say(g, r, "comes");
+  return r;
 }
 
 const mid = (b: { col: number }) => b.col + 0.5;
@@ -228,7 +239,7 @@ const throwersIn = (g: Game, row: number) => g.birds.filter((b) => b.row === row
  * It is asked by the panel about him as well.
  */
 export function slinksTo(g: Game, r: Raider): number | null {
-  const plan = planOf(g);
+  const plan = planOf(g, r);
   if ((plan !== "edge" && plan !== "mask") || r.roar <= 0) return null;
   const free = (row: number) => row >= 0 && row < ROWS && !isWater(g.level, row) && !isMud(g, row, Math.floor(r.x)) && !g.birds.some((b) => b.row === row && Math.abs(r.x - mid(b)) < 0.9);
   const lanes = [r.row - 1, r.row + 1].filter(free);
@@ -244,12 +255,12 @@ const ahead = (g: Game, r: Raider) => g.birds.filter((b) => b.row === r.row && r
 /** Whether he is where he would do what he came to do. */
 function ready(g: Game, r: Raider): boolean {
   if (r.roar <= 0) return false;
-  if (planOf(g) === "spade") {
+  if (planOf(g, r) === "spade") {
     const b = ahead(g, r);
     // Nobody digs through a pond, nor right under the henhouse.
     return !!b && b.col > 0 && r.x - mid(b) <= SLINK.digAt && !isWater(g.level, r.row);
   }
-  const from = SLINK.hopFrom - (planOf(g) === "mask" ? (GOES.mask - r.roar) * SLINK.apart : 0);
+  const from = SLINK.hopFrom - (planOf(g, r) === "mask" ? (GOES.mask - r.roar) * SLINK.apart : 0);
   return r.x <= from && r.x >= SLINK.hopTo && !r.eating && slinksTo(g, r) !== null;
 }
 
@@ -269,7 +280,7 @@ const laneOf = (d: Corn) => Math.max(0, Math.min(ROWS - 1, Math.floor(d.y)));
 /** His own business, each tick he is free to move. Returns true when it is all he does, and he neither walks nor bites as a fox would. */
 export function slink(g: Game, r: Raider, stuck: number): boolean {
   if (r.hp <= 0 || r.slip) return false;
-  const plan = planOf(g);
+  const plan = planOf(g, r);
   const pace = (RAIDERS.slink.speed * stuck) / HZ;
   if (r.under) {
     // Down his own hole, and up again behind her.
@@ -301,7 +312,7 @@ export function slink(g: Game, r: Raider, stuck: number): boolean {
     }
     return true;
   }
-  if (plan !== "sack") return false;
+  if (plan !== "sack" || r.roar <= 0) return false;
   const cob = smells(g, r);
   if (!cob) return false;
   r.eating = false;
@@ -316,8 +327,8 @@ export function slink(g: Game, r: Raider, stuck: number): boolean {
   if (Math.abs(dx) >= 0.12 || row !== r.row) return true;
   g.drops.splice(g.drops.indexOf(cob), 1);
   r.loot += cob.value;
-  // Once the sack is full he has what he came for.
-  if (--r.roar <= 0) r.fleeing = true;
+  // Once the sack is full he has what he came for, unless he has come to settle it.
+  if (--r.roar <= 0) r.fleeing = r.grand === undefined;
   g.events.push({ type: "steal", row: r.row, x: r.x, fromStore: false });
   return true;
 }

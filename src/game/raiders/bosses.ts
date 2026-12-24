@@ -31,6 +31,9 @@ export const REYNARD = {
 /** Too big to flatten: a bale only knocks one back, and it gets a bar of its own. */
 export const isBoss = (kind: RaiderId) => kind === "bruin" || kind === "reynard" || kind === "boreas" || kind === "tusker";
 
+/** A boss, or Slink when he has come to settle it, who is as hard to impress. */
+export const isBig = (r: Raider) => isBoss(r.kind) || r.grand !== undefined;
+
 /** What pulls a dash up: the first chicken ahead, the edge of the mud, or the last squares before the henhouse. */
 function pullUp(g: Game, r: Raider): { x: number; tom: boolean } {
   let at = { x: REYNARD.floor, tom: false };

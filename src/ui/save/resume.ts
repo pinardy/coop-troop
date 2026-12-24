@@ -1,5 +1,5 @@
 import {
-  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newHarvest, isHarvestYard, newKit, readTools, newDog, readTrick, takesDog, readWay, wayYard, wayPlace, newWay, WINDING_ID, WINDING_NAME, WAY_STEPS, type Way, takesTools, TOOL_ORDER, type ToolId, MARK_ORDER, newMarks, takesMarks, readTraits, takesTraits, readChicks, withChicks, type Chicks, type Traits, newWeather, readWeather, weathered, sec, SPELL, WEATHER_WARNING, readRivalAt, rivalled,
+  BARROW_REST, BASKET_ID, BOONS, COLS, DAILY_ID, DEN_ID, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDERS, RAIDER_ORDER, ROWS, RUSH_ID, SHOWDOWN_ID, RIVAL_PLANS, acted, readActs, DEALT, atDifficulty, basketYard, denRun, draftPicking, draftYard, handicapped, isStill, levelById, longNight, makeRaider, newDraft, newGame, newPopcorn, nightLabel, noDoings, readDraft, settle, todayKey, farmed, morePerches, readFarm, type Draft, type FlockId, type Game, type HandicapId, type Level, type RaiderId, newHarvest, isHarvestYard, newKit, readTools, newDog, readTrick, takesDog, readWay, wayYard, wayPlace, newWay, WINDING_ID, WINDING_NAME, WAY_STEPS, type Way, takesTools, TOOL_ORDER, type ToolId, MARK_ORDER, newMarks, takesMarks, readTraits, takesTraits, readChicks, withChicks, type Chicks, type Traits, newWeather, readWeather, weathered, sec, SPELL, WEATHER_WARNING, readRivalAt, rivalled,
 } from "../../game";
 import { PUZZLE_YARDS, STARRED } from "./save";
 import { store, stored } from "./store";
@@ -78,7 +78,7 @@ export function adoptNight(text: unknown) {
 export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met, tools }: Going) {
   const { level, go, streak, corn, bales, draft, way } = yard;
   // The level is worked out again from its number and its difficulty, and what happened this tick has been seen already.
-  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way) }, day: g.level.daily, hard, easy: g.level.easy, handicaps: handicaps?.length ? handicaps : undefined, farm: g.level.farm, weather: g.level.weather, rival: g.level.rival, loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] } }));
+  write(JSON.stringify({ v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way) }, day: g.level.daily, hard, easy: g.level.easy, handicaps: handicaps?.length ? handicaps : undefined, farm: g.level.farm, weather: g.level.weather, rival: g.level.rival, acts: g.level.showdown, loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] } }));
 }
 
 /** Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing. A scratch flock is kept so too, with what it has picked up, and so is a run along the winding road, wherever on it that is. */
@@ -141,7 +141,10 @@ function fits(x: unknown, level: Level): x is Game {
   const bird = spare.birds[0];
   const raider = makeRaider(spare, "fox", 0, 9);
   /** Slink is only where he is expected. */
-  const slinks = (o: Loose) => o.kind !== "slink" || !!level.rival;
+  const slinks = (o: Loose) => o.kind !== "slink" || !!level.rival || !!level.showdown;
+  /** On his own night he has a trick with him, and in the last raid it is the one he has got to. */
+  const tricky = (r: Loose) => (r.kind !== "slink" || !level.showdown ? r.plan === undefined && r.grand === undefined
+    : RIVAL_PLANS.includes(r.plan as never) && (r.grand === undefined || (whole(r.grand, 0, RIVAL_PLANS.length - 1) && level.showdown[r.grand as number].plan === r.plan)));
   const spawn = (s: unknown) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s) && isRow(s.row) && isMark(s.mark);
   const wave = (w: unknown) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, spawn);
   const lob = (l: unknown) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
@@ -160,7 +163,7 @@ function fits(x: unknown, level: Level): x is Game {
   const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
   return ["playing", "won", "lost"].includes(x.status as string)
     && allOf(x.birds, hen)
-    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && slinks(r) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark) && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && haul(r))
+    && allOf(x.raiders, (r) => like(r, raider) && isRaider(r.kind) && slinks(r) && tricky(r) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark) && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && haul(r))
     && allOf(x.shots, shot) && allOf(x.drops, drop) && allOf(x.bales, bale) && (x.bales as unknown[]).length === ROWS
     && allOf(x.plan, wave) && (x.plan as unknown[]).length === model.plan.length && whole(x.wave, 0, level.endless ? 1e6 : model.plan.length)
     && (!model.rush || (like(x.rush, model.rush) && whole(x.rush.from, 0, x.tick as number) && whole(x.rush.down, 0, x.wave as number)))
@@ -251,7 +254,7 @@ function sinceKept(g: unknown, level: Level): Loose {
   };
 }
 
-const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, WINDING_ID, RUSH_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
+const YARDS = [0, DAILY_ID, BASKET_ID, DEN_ID, LONG_ID, DRAFT_ID, WINDING_ID, RUSH_ID, SHOWDOWN_ID, ...[...STARRED, ...PUZZLE_YARDS].map((l) => l.id)];
 
 /** Makes a night out of what was kept, or nothing at all if any of it is not as it should be. */
 export function readNight(text: string, today = todayKey()): Night | null {
@@ -284,7 +287,7 @@ export function readNight(text: string, today = todayKey()): Night | null {
     const plain = yardFor(yard);
     // Handicaps the night does not take are dropped, and what is left is done to it again.
     // The farm is as it was when the night began, whatever has been built or taken back since.
-    const level = rivalled(weathered(farmed(handicapped(atDifficulty(plain, hard ? "hard" : o.easy === true ? "easy" : "normal"), o.handicaps as HandicapId[] | undefined), readFarm(o.farm)), readWeather(o.weather)), readRivalAt(o.rival));
+    const level = acted(rivalled(weathered(farmed(handicapped(atDifficulty(plain, hard ? "hard" : o.easy === true ? "easy" : "normal"), o.handicaps as HandicapId[] | undefined), readFarm(o.farm)), readWeather(o.weather)), readRivalAt(o.rival)), readActs(o.acts));
     if ((o.loadout as unknown[]).length > LOADOUT + morePerches(level)) return null;
     const handicaps = level.handicaps ?? [];
     // A night kept from before a bird had two upgrades to pick from has only firsts, and one from before she could have both has nobody with both. From before there were traits, nobody has one, and from before there were chicks, everybody is grown.

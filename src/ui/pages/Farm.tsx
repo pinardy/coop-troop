@@ -10,7 +10,7 @@ import "../../styles/farm.css";
 // The farm between nights: a picture of the yard with everything in it that has been built, and beside it what there is to build.
 
 /** The picture, as big as its box lets it be, and painted again when that changes or something is built. */
-function Yard({ farm, beaten }: { farm: Farm; beaten: number }) {
+function Yard({ farm, beaten, fox }: { farm: Farm; beaten: number; fox: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current!;
@@ -22,14 +22,14 @@ function Yard({ farm, beaten }: { farm: Farm; beaten: number }) {
       canvas.height = Math.round(FARM_H * k);
       const ctx = canvas.getContext("2d")!;
       ctx.scale(k, k);
-      drawFarm(ctx, farm, keepsakes(beaten).map((k) => k.id));
+      drawFarm(ctx, farm, keepsakes(beaten).map((k) => k.id), fox);
     };
     paint();
     const ro = new ResizeObserver(paint);
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, [farm, beaten]);
-  const built = [...PERK_ORDER.filter((id) => farm[id]).map((id) => PERKS[id].name.toLowerCase()), ...keepsakes(beaten).map((k) => k.name.toLowerCase())];
+  }, [farm, beaten, fox]);
+  const built = [...PERK_ORDER.filter((id) => farm[id]).map((id) => PERKS[id].name.toLowerCase()), ...keepsakes(beaten).map((k) => k.name.toLowerCase()), ...(fox ? ["Slink, with a broom"] : [])];
   return <canvas ref={ref} role="img" aria-label={`The farmyard${built.length ? `, with ${built.join(", ")}` : ", with nothing built yet"}`} />;
 }
 
@@ -61,7 +61,8 @@ function Perk({ id, save, onBuild, onUnbuild }: { id: PerkId; save: Save; onBuil
 }
 
 /** How often Slink has been beaten, for whoever has beaten him, and when there will be more to show for it. */
-function slinkWords(beaten: number): string {
+function slinkWords(beaten: number, fox: boolean): string {
+  if (fox) return " Slink works here now.";
   const next = KEEPSAKES.find((k) => k.at > beaten);
   return ` Slink has been beaten ${beaten === 1 ? "once" : beaten === 2 ? "twice" : `${beaten} times`}.${next ? ` At ${next.at} he leaves something here.` : ""}`;
 }
@@ -74,11 +75,11 @@ export function FarmPage({ save, onBuild, onUnbuild, onUse, onBack }: { save: Sa
     <Page title="The farm" icon="farm" back="Back" onBack={onBack} aside={<p className="tally" role="status"><Icon name="corn" />{inBarn(save)} in the barn</p>}>
       <div className="farm">
         <div className="farm-side">
-          <Yard farm={farm} beaten={beaten} />
+          <Yard farm={farm} beaten={beaten} fox={save.showdown > 0} />
           <p className="fine">
-            Hold a night, and half the corn left over goes into the barn: {BARN_LEAST} at least, {BARN_MOST} at most. The endless night pays by the wave.{none && gift > 0 && ` The first ${gift} are for the nights you had held already.`} Anything built can be taken back for all it cost.{beaten > 0 && slinkWords(beaten)}
+            Hold a night, and half the corn left over goes into the barn: {BARN_LEAST} at least, {BARN_MOST} at most. The endless night pays by the wave.{none && gift > 0 && ` The first ${gift} are for the nights you had held already.`} Anything built can be taken back for all it cost.{beaten > 0 && slinkWords(beaten, save.showdown > 0)}
           </p>
-          <Switch name="Play with the farm" icon="farm" line="It counts on the nights with stars and the endless night, on Easy and Normal. Not on Hard, with handicaps, or anywhere else." on={save.farming} onFlip={() => onUse(!save.farming)} />
+          <Switch name="Play with the farm" icon="farm" line="It counts on the nights with stars, Slink's own and the endless night, on Easy and Normal. Not on Hard, with handicaps, or anywhere else." on={save.farming} onFlip={() => onUse(!save.farming)} />
         </div>
         <ul className="perks">
           {PERK_ORDER.map((id) => <Perk key={id} id={id} save={save} onBuild={onBuild} onUnbuild={onUnbuild} />)}

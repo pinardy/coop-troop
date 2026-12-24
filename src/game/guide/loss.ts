@@ -142,7 +142,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (has("rusty")) return "Boreas stops before he howls. Rusty's crow in that moment spoils it, so keep his power for it.";
     return has("tom") ? "Boreas stops before he howls. A Tom right in front of him cuts it short, and nobody comes when he calls." : "Boreas stops before he howls. Hit him hard enough while his head goes back and nothing comes of it.";
   }
-  if (who === "slink") switch (planOf(g)) {
+  if (who === "slink") switch (planOf(g, g.raiders.filter((r) => r.kind === "slink").sort((a, b) => a.x - b.x)[0])) {
     case "bucket": return `Slink's bucket takes a lot of eggs. ${has("ziggy") ? "Ziggy's quills go straight through it." : has("maggie") ? "Maggie pulls it off him." : has("pepper") ? "A Pepper does not notice it." : "It wants three throwers in his lane."}`;
     case "edge": return "Slink goes over to a lane that throws less, once. Have as many throwers at the edges as in the middle.";
     case "spade": return `Slink digs under the first chicken he meets, and only once. ${has("tom") ? "A Tom right behind her" : "Somebody right behind her"} is there when he comes up.`;

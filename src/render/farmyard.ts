@@ -4,7 +4,7 @@ import type { KeepsakeId } from "../game/raiders/rival";
 import { FLOCK } from "../game/birds/flock";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { REST, drawChicken, drawRosette } from "./figures/chicken";
-import { ENAMEL, SCARF } from "./figures/critters";
+import { ENAMEL, SCARF, STILL, drawRaider } from "./figures/critters";
 import { drawBale, drawCorn, oval } from "./yard/things";
 
 // The farmyard as the farm's page shows it, with everything in it that has been built. It stands still, so it is
@@ -271,8 +271,21 @@ function vane(ctx: Ctx) {
   line(ctx, SCARF, 2.4, [[x - 6.6, y - 18.6], [x - 2, y - 20.4], [x + 3.4, y - 19.8]]);
 }
 
-/** `kept` is what there is to show for beating Slink. */
-export function drawFarm(ctx: Ctx, farm: Farm, kept: readonly KeepsakeId[] = []) {
+/** Slink, who works here now, with a broom, and in no hurry. */
+function sweeper(ctx: Ctx) {
+  const x = 226, y = 212;
+  oval(ctx, x + 30, y, 30, 4.6, SHADE);
+  line(ctx, WOOD, 2.6, [[x - 1, y - 38], [x - 9, y - 6]]);
+  shape(ctx, STRAW, [[x - 12, y - 8], [x - 6, y - 7], [x - 5, y + 2], [x - 17, y + 1]]);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(0.56, 0.56);
+  drawRaider(ctx, "slink", STILL);
+  ctx.restore();
+}
+
+/** `kept` is what there is to show for beating Slink, and `fox` is whether he has come to stay. */
+export function drawFarm(ctx: Ctx, farm: Farm, kept: readonly KeepsakeId[] = [], fox = false) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   sky(ctx);
@@ -286,6 +299,7 @@ export function drawFarm(ctx: Ctx, farm: Farm, kept: readonly KeepsakeId[] = [])
   if (farm.pan) pan(ctx, farm.pan);
   if (kept.includes("scarf")) scarecrow(ctx);
   if (kept.includes("bucket")) planter(ctx);
+  if (fox) sweeper(ctx);
   perch(ctx, !!farm.perch);
   // Somebody at the trough, wherever that ends.
   bird(ctx, "puddles", 240, 238, 0.4);

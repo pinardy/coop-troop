@@ -2,7 +2,7 @@ import type { Bird, Corn, FlockId, Game, GameEvent, Raider, RaiderId, Shot, Tool
 import { FLOCK } from "../game/birds/flock";
 import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, ROWS, isWater } from "../game/nights/levels";
-import { BRUIN, REYNARD, scheme } from "../game/raiders/bosses";
+import { BRUIN, REYNARD, isBig, scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor } from "../game/core/engine";
 import { toolAt } from "../game/core/yard";
 import { WET_TICKS } from "../game/nights/storm";
@@ -672,10 +672,10 @@ export class Stage {
           cues.push("wallop");
           break;
         case "slink":
-          if (e.what === "comes") this.say(`Slink, ${COMES[planOf(g)]}!`);
+          if (e.what === "comes") this.say(`Slink, ${COMES[e.plan]}!`);
           else if (e.what === "beaten") {
             this.runs.push({ x, y, t: 0 });
-            this.say("Slink is off!");
+            this.say(g.level.showdown && g.wave === g.plan.length ? "Slink has had enough!" : "Slink is off!");
             P.dust(x + 40, y, CREAM_DEEP, 9);
             P.stars(x + 40, y - 40, STRAW, 8);
           } else if (e.what === "away") this.say("Slink got away with it!");
@@ -1221,7 +1221,7 @@ export class Stage {
       flash: r.hurt > 4, stuck: r.slow > 0 && !r.flying && !wet, flying: r.flying,
       // Late in the endless night a bucket starts out thicker than a whole one, and is drawn whole until it is worn down to that.
       bucket: def.armor ? Math.min(1, r.armor / def.armor) : r.kind === "slink" ? r.armor / SLINK.bucket : 0,
-      gear: r.kind === "slink" ? planOf(g) : undefined,
+      gear: r.kind === "slink" ? planOf(g, r) : undefined, scarf: !!g.level.showdown,
       tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
       windup: r.windup / (sly ? REYNARD.crouch : r.kind === "boreas" ? BOREAS.windup : r.kind === "tusker" ? TUSKER.paw : r.kind === "raccoon" ? RACCOON.tug * HZ : r.kind === "slink" ? SLINK.pause : BRUIN.swat),
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
@@ -1239,7 +1239,7 @@ export class Stage {
       }
     }
     if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
-    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink"].includes(r.kind) && r.hp < r.maxHp;
+    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink"].includes(r.kind) && r.hp < r.maxHp && !isBig(r);
     if (r.mark) this.mark(ctx, l, r, mid, y, tick, barred);
     if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);
     // While a newt grows back the bar is green, and going the wrong way. A raccoon's is by its feet, with its arms full over its head.

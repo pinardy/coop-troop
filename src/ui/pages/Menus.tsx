@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, clockWords, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId, type Nest } from "../../game";
+import { BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER, GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST, WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, challengeText, clockWords, dailyLevel, isHarvest, isWinter, nightLabel, todayKey, twistWords, type FlockId, type HatId, type Level, type TraitId, type Nest } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
@@ -8,7 +8,7 @@ import { Icon, type IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { many } from "./goals";
 import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
-import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, streakOn, toSpend, type Save, winterWaits, harvestWaits, traitsWaiting } from "../save/save";
+import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, traitsWaiting } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
@@ -17,6 +17,7 @@ import { TraitDot, TraitMark, TraitWaits } from "../flock/Traits";
 import { NestDot, NestPage } from "../flock/NestPage";
 import "../../styles/nights.css";
 import "../../styles/winter.css";
+import "../../styles/rival.css";
 import "../../styles/harvest.css";
 import "../../styles/rush.css";
 
@@ -162,9 +163,9 @@ function signOf(level: Level): { look: string; icon: IconName; line: string } {
 }
 
 /** One of the special nights. `best` is how it stands. */
-function Special({ look = "", icon, name, line, best, onPick }: { look?: string; icon: IconName; name: ReactNode; line: string; best?: ReactNode; onPick(): void }) {
+function Special({ look = "", icon, name, line, best, shut, onPick }: { look?: string; icon: IconName; name: ReactNode; line: string; best?: ReactNode; shut?: boolean; onPick(): void }) {
   return (
-    <button className={`night night-special ${look}`} onClick={onPick}>
+    <button className={`night night-special ${shut ? "locked" : look}`} disabled={shut} onClick={onPick}>
       <span className="night-no"><Icon name={icon} /></span>
       <span className="night-name">{name}</span>
       <span className="night-foot">
@@ -233,6 +234,7 @@ function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
   const played = save.daily?.key === today ? save.daily : null;
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
+  const left = showdownIn(save);
   return (
     <>
       <h3 className="specials-head">A rule of their own</h3>
@@ -241,6 +243,12 @@ function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
           const name = <><span>{level.name}<Marks save={save} level={level} /></span><Stars n={save.stars[level.id] ?? 0} /></>;
           return <Special key={level.id} {...signOf(level)} name={name} onPick={() => onPick(level.id)} />;
         })}
+        {(save.showdown > 0 || !!save.rival?.beaten) && (
+          <Special
+            look="showdown" icon="raiders" shut={left > 0} name={<span>{SHOWDOWN.name}<MedalRow medals={medalsOf(save, SHOWDOWN_ID)} /></span>}
+            line={left ? `Beat him ${left === 1 ? "once" : left === 2 ? "twice" : `${left} times`} more, and he will want to settle it.` : "All five of his tricks, and everybody he knows."} onPick={() => onPick(SHOWDOWN_ID)}
+          />
+        )}
       </div>
       <h3 className="specials-head">How far can you get?</h3>
       <div className="specials">

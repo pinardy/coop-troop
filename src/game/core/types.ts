@@ -11,7 +11,7 @@ import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
 import type { Haul } from "../raiders/harvest";
-import type { Rival, RivalGoes } from "../raiders/rival";
+import type { Rival, RivalGoes, RivalPlan } from "../raiders/rival";
 
 // What the yard is made of. Nothing here touches the DOM.
 
@@ -206,6 +206,9 @@ export interface Raider {
   /** What is different about it, if it is a marked one, and whether that is over: its cushion is off, or it has changed lanes. */
   mark?: MarkId;
   spent?: boolean;
+  /** Slink on his own night: what he has come with this time, and in the last raid, which of his tricks he is at, from 0. See raiders/showdown.ts. */
+  plan?: RivalPlan;
+  grand?: number;
   /** What a raccoon is making off with: see raiders/harvest.ts. */
   haul?: Haul;
 }
@@ -512,6 +515,8 @@ export interface Level {
   weather?: WeatherId;
   /** Slink is coming tonight: what with, and down which lane. See raiders/rival.ts. */
   rival?: Rival;
+  /** Slink's own night: his tricks in the order he does them. See nights/showdown.ts. */
+  showdown?: readonly Rival[];
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -628,7 +633,7 @@ export type GameEvent =
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
   | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "weather"; id: WeatherId; what: "coming" | "on" | "over"; way: 1 | -1 }
-  | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; row: number; x: number }
+  | { type: "slink"; what: "comes" | "dig" | "beaten" | "bale" | "away"; plan: RivalPlan; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

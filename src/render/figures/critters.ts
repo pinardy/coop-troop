@@ -42,6 +42,8 @@ export interface RaiderPose {
   reel?: boolean;
   /** What Slink has brought along. With his bucket, `bucket` is what is left of it, and with his sack, `loot` is whether there is anything in it. */
   gear?: RivalPlan;
+  /** One of Slink's gang, with his scarf on. Foxes and weasels have one. */
+  scarf?: boolean;
 }
 
 /** Standing still, for a picture of one. */
@@ -120,6 +122,7 @@ function fox(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   oval(ctx, -23, -13 - run * 0.3, 3.5, 3, c(CREAM), -0.35);
   oval(ctx, 0, -9 + run * 0.2, 12, 5.5, c("#e2742f"));
   oval(ctx, 5, -6.6 + run * 0.2, 5.5, 2.6, c("#f0d9b8"));
+  if (p.scarf) neckerchief(ctx, 8.4, -10.6 + run * 0.2, run, c);
   ctx.save();
   ctx.translate(lunge * 3.5, lunge * 1.5 + run * 0.2);
   oval(ctx, 12, -13, 6, 5, c("#e2742f"));
@@ -157,6 +160,18 @@ function fox(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.restore();
 }
 
+/** What Slink has handed out to everybody he knows: his scarf again, a size smaller. */
+function neckerchief(ctx: Ctx, x: number, y: number, sway: number, c: (hex: string) => string) {
+  ctx.strokeStyle = c(SCARF_DARK);
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x - 1.5, y - 1.5);
+  ctx.quadraticCurveTo(x - 6, y - 4.4 - sway, x - 11, y - 2 + sway);
+  ctx.stroke();
+  oval(ctx, x, y, 3.6, 4.6, c(SCARF), 0.5);
+}
+
 function weasel(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   // It bounds rather than walks: the back arches with every stride.
   const arch = Math.sin(p.stride) * 1.6;
@@ -172,6 +187,7 @@ function weasel(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   oval(ctx, -26, -13 + arch * 0.6, 2.2, 2, c("#3f2316"));
   oval(ctx, 0, -7 - Math.abs(arch) * 0.5, 14.5, 4.2, c("#9a6a3c"));
   oval(ctx, 2, -5 - Math.abs(arch) * 0.4, 11, 2, c("#f0dfc0"));
+  if (p.scarf) neckerchief(ctx, 10.6, -8 - Math.abs(arch) * 0.4, arch, c);
   ctx.save();
   ctx.translate(lunge * 3, lunge);
   oval(ctx, 11.8, -13.2, 1.9, 1.9, c("#8a5a34"));

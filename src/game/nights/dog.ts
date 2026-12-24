@@ -3,7 +3,7 @@ import { HZ, ROWS, isWater, sec } from "./levels";
 import { hasDifficulty } from "./difficulty";
 import { USED_TO } from "../core/engine";
 import { THROWS, dropCorn, wake } from "../core/yard";
-import { isBoss } from "../raiders/bosses";
+import { isBig } from "../raiders/bosses";
 import { RAIDERS } from "../raiders/raiders";
 import { isStubborn } from "../raiders/marks";
 
@@ -85,7 +85,7 @@ export const takesDog = (l: Level) =>
 export const newDog = (): Dog => ({ row: 2, at: 2, x: DOG.home, doing: "home", bark: 0, rest: 0, runs: 0 });
 
 /** Whether a raider minds a dog at all: anything on foot but a boss, a stubborn one, or one that is going home already with nothing in its paws. */
-export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && !isBoss(r.kind) && !isStubborn(r) && !(r.fleeing && !r.haul);
+export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && !isBig(r) && !isStubborn(r) && !(r.fleeing && !r.haul);
 
 /** Whoever she would go for in a lane: the nearest who minds her, if it is near enough. She has a nose, so neither fog nor snow hides anyone from her. */
 export function quarry(g: Game, row: number): Raider | null {

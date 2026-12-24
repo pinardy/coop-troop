@@ -22,13 +22,14 @@ import { startWay } from "../nights/winding";
 import { follow } from "../nights/crossing";
 import { newRush, rushStep } from "../nights/rush";
 import { denAte, denStep, layEggs, plantDen } from "../puzzles/puzzles";
-import { BRUIN, isBoss, reynard } from "../raiders/bosses";
+import { BRUIN, isBig, reynard } from "../raiders/bosses";
 import { hedgehog, newt, spill } from "../raiders/tricks";
 import { dropBounty, endlessWave, isStubborn, markPlan, newMarks, sneak, takesMarks, unpad } from "../raiders/marks";
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
 import { flatten, harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
+import { grandStep, showdownPlan } from "../raiders/showdown";
 import { gust, newWeather, rolls, weatherStep } from "../nights/weather";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
@@ -100,7 +101,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge } } : null,
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
     bales: lanes(() => ({ ...READY, state: level.hard || level.den ? "gone" : "ready" })),
-    plan: markPlan(level, rivalPlan(level, makePlan(level, seed), seed), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
+    plan: markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
     second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
@@ -126,7 +127,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (takesMarks(level)) g.marks = newMarks();
   if (isHarvestYard(level)) g.harvest = newHarvest(level, seed);
   if (level.weather) g.weather = newWeather(level, seed);
-  if (level.rival) g.rival = "due";
+  if (level.rival || level.showdown) g.rival = "due";
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -737,10 +738,10 @@ function bales(g: Game) {
     if (g.harvest) flatten(g, (r, c) => r === row && c === Math.floor(b.x));
     for (const r of g.raiders) {
       if (r.row !== row || r.kind === "magpie" || Math.abs(r.x + 0.2 - b.x) >= 0.6) continue;
-      if (!isBoss(r.kind)) r.hp = -FLAT;
+      if (!isBig(r)) r.hp = -FLAT;
       else {
         // Too big to flatten: the bale bursts on it and sends it back up the lane.
-        hurt(g, r, Math.round(RAIDERS[r.kind].hp * BALE_ON_BOSS), true);
+        hurt(g, r, Math.round((r.grand === undefined ? RAIDERS[r.kind].hp : r.maxHp) * BALE_ON_BOSS), true);
         r.push = 3.5;
         b.state = "gone";
         g.events.push({ type: "blast", row, x: r.x, size: 0 });
@@ -791,6 +792,7 @@ function drops(g: Game) {
 }
 
 function sweep(g: Game) {
+  if (g.level.showdown) grandStep(g);
   for (const b of [...g.birds]) {
     if (b.hp > 0 || getsUp(g, b)) continue;
     g.birds.splice(g.birds.indexOf(b), 1);

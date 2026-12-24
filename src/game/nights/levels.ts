@@ -5,6 +5,7 @@ import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
 import { STAND_YARDS, standPlan } from "../puzzles/stand";
 import { RUSH, rushPlan } from "./rush";
+import { SHOWDOWN } from "./showdown";
 import { twisted } from "./twists";
 
 // Ten nights, each a little worse than the last, five more in the snow, five at harvest, one that does not end, and one a day that is
@@ -274,7 +275,7 @@ export const SPECIALS: readonly Level[] = [
 ];
 
 export const levelById = (id: number): Level =>
-  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH].find((l) => l.id === id)!;
+  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH, SHOWDOWN].find((l) => l.id === id)!;
 
 /** What a night is called in passing: its number, or its name if it has none. */
 export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg}` : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);

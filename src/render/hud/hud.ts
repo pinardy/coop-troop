@@ -1,7 +1,8 @@
 import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
-import { isBoss } from "../../game/raiders/bosses";
+import { isBig } from "../../game/raiders/bosses";
+import { RIVAL_PLANS } from "../../game/raiders/rival";
 import { isCold } from "../../game/nights/cold";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { costOf, rechargeOf } from "../../game/core/stats";
@@ -430,7 +431,7 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
-const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", boreas: "#a9c6dc", tusker: "#8d7466" };
+const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink: "#e0402f", boreas: "#a9c6dc", tusker: "#8d7466" };
 /** A name at the end of one of the two bars. Cream would be lost on snow, so in winter it has a plate behind it. */
 function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: "left" | "right") {
   if (isCold(g.level)) {
@@ -443,7 +444,7 @@ function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: 
 
 /** A boss gets a bar of its own, opposite the night's. Where there are more than one of them they share the room. */
 function bossBar(ctx: Ctx, g: Game, l: Layout) {
-  const bosses = g.raiders.filter((r) => isBoss(r.kind));
+  const bosses = g.raiders.filter(isBig);
   const m = l.meter;
   const each = 420 / bosses.length;
   const w = bosses.length > 1 ? each - 92 : 300;
@@ -451,6 +452,8 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
     const x = l.fx + i * each;
     fillRound(ctx, x - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
     fillRound(ctx, x, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, BOSS_BAR[boss.kind] ?? "#7a4f2e");
+    // A notch for each of the tricks Slink has to get through.
+    if (boss.grand !== undefined) for (let n = 1; n < RIVAL_PLANS.length; n++) fillRound(ctx, x + (w * n) / RIVAL_PLANS.length - 1.5, m.y, 3, m.h, 0, "rgba(20,8,2,0.7)");
     byTheBar(ctx, g, RAIDERS[boss.kind].name, x + w + (bosses.length > 1 ? 10 : 16), m.y + m.h - 1, "left");
   });
 }
