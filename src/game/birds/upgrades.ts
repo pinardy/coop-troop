@@ -27,6 +27,7 @@ export const UPGRADES: Record<FlockId, Upgrade> = {
   ziggy: { name: "Sharp quills", line: "Quills hit 30% harder.", mods: { dmg: 1.3 } },
   duke: { name: "A second boot", line: "Lobs a third more often: every 2¼ seconds, not every 3.", mods: { pace: 0.75 } },
   dot: { name: "Cheap candles", line: "Costs 50 corn, not 75.", mods: { cost: 2 / 3 } },
+  ember: { name: "Dry kindling", line: "Singes raiders half as hard again.", mods: { dmg: 1.5 } },
 };
 
 /** The other one each could have instead. */
@@ -43,6 +44,7 @@ export const SECOND: Record<FlockId, Upgrade> = {
   ziggy: { name: "Spare quills", line: "Costs 175 corn, not 225.", mods: { cost: 7 / 9 } },
   duke: { name: "A size twelve", line: "The boot's jolt reaches half a square further.", mods: { reach: 0.5 } },
   dot: { name: "Flint in the clods", line: "Clods hit a third harder.", mods: { dmg: 4 / 3 } },
+  ember: { name: "Coals to spare", line: "Costs 50 corn, not 75.", mods: { cost: 2 / 3 } },
 };
 
 /** Both of a bird's, the first first. */

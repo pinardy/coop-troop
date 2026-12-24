@@ -1,5 +1,5 @@
 import type { Challenge, FlockId, Level, RaiderId, Spawn, Terrain, Wave } from "../core/types";
-import { FLOCK, FLOCK_ORDER, LOADOUT } from "../birds/flock";
+import { DEALT, FLOCK, FLOCK_ORDER, LOADOUT } from "../birds/flock";
 import { RAIDERS } from "../raiders/raiders";
 import { between, fork, next, weighted } from "../core/rng";
 import { DEN_YARDS, EGG_YARDS } from "../puzzles/yards";
@@ -142,7 +142,7 @@ export function dealtLevel(key: string): Level {
   if (terrain.pond) given.push("puddles");
   if (pool.mole) given.push(next(box) < 0.5 ? "rusty" : "shelly");
   const called = given.length;
-  const rest = FLOCK_ORDER.filter((k) => !given.includes(k) && k !== "henrietta" && k !== "pip" && k !== "dot");
+  const rest = DEALT.filter((k) => !given.includes(k) && k !== "henrietta" && k !== "pip" && k !== "dot");
   while (given.length < LOADOUT) given.push(rest.splice(Math.floor(next(box) * rest.length), 1)[0]);
   const to = 11 + Math.floor(next(box) * 3);
   // On half the foggy days Dot takes the place of one of those drawn by lot. This is drawn for last, so nothing else about the yard depends on it.
@@ -206,6 +206,8 @@ export const nightLabel = (level: Level) => (level.leg ? `Long night ${level.leg
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;
 
 export const isPond = (level: Level, row: number) => !!level.terrain?.pond?.includes(row);
+/** A pond that has not frozen over, which only Puddles can stand on. */
+export const isWater = (level: Level, row: number) => isPond(level, row) && !level.terrain!.frozen;
 /** Where fog starts in a lane that has none: past the end of it. */
 export const NOWHERE = 99;
 /** The first column in the fog, or NOWHERE. */

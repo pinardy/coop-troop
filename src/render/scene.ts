@@ -1,10 +1,11 @@
 import type { Bird, Corn, FlockId, Game, GameEvent, Raider, RaiderId, Shot } from "../game/core/types";
 import { FLOCK } from "../game/birds/flock";
 import { RAIDERS } from "../game/raiders/raiders";
-import { COLS, HZ, ROWS, isPond } from "../game/nights/levels";
+import { COLS, HZ, ROWS, isWater } from "../game/nights/levels";
 import { BRUIN, REYNARD, scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor } from "../game/core/engine";
 import { WET_TICKS } from "../game/nights/storm";
+import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
 import { POP_LIES } from "../game/nights/popcorn";
 import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
 import { POWERS } from "../game/birds/powers";
@@ -15,7 +16,7 @@ import { inBarrow, rolling } from "../game/nights/barrow";
 import { bendAt, bendOf } from "../game/nights/crossing";
 import { HEDGEHOG, isMending } from "../game/raiders/tricks";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
-import { drawChicken, flashPalette } from "./figures/chicken";
+import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
 import { wornBy } from "./figures/hats";
 import type { Detail } from "./hud/detail";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critters";
@@ -34,6 +35,7 @@ import { drawBoosted, markPairs } from "./yard/pairs";
 import { boostsOn } from "../game/birds/neighbours";
 import { drawPopcorn } from "./yard/popcorn";
 import { drawRain, drawWet } from "./yard/rain";
+import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { text } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawRipple, drawShot, oval } from "./yard/things";
 
@@ -111,7 +113,7 @@ interface Flyer {
 /** The sounds a tick's events call for, so the caller can play them (or not). */
 export type Cue =
   | "throw" | "egg" | "splat" | "guard" | "peck" | "down" | "pop" | "boom" | "bigBoom" | "thump" | "crow" | "cheep" | "crate" | "land" | "tick" | "wallop"
-  | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves";
+  | "power" | "ready" | "bell3" | "bell" | "flap" | "crack" | "dig" | "dirt" | "dizzy" | "round" | "swingHeavy" | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "wind" | "slide" | "singe";
 
 /** Whether the yard may shake, which is a setting. It is the same for every yard on the page, the one behind the title too. */
 let shakes = true;
@@ -134,6 +136,8 @@ export class Stage {
   /** Made the first time it is wanted: the yard in the editor, which is new for every picture, never has one. */
   private made: Hud | null = null;
   private mist = new Mist();
+  /** How cold the yard looks, from 0 to 1. It comes on and goes off over about a second. */
+  private chill = 0;
   /** The squares the bird in hand would reach, or none. */
   private reached: Reached[] = [];
 
@@ -165,6 +169,8 @@ export class Stage {
     const cues: Cue[] = [];
     const P = this.particles;
     this.mist.step(g);
+    this.chill = Math.max(0, Math.min(1, this.chill + (isSnap(g) ? 0.02 : -0.02)));
+    for (const r of g.raiders) if ((r.slip || r.skid) && g.tick % 4 === 0) P.dust(l.fx + r.x * CELL + 50, standY(l, r.row), "#e6f7ff", 2);
     for (const r of g.raiders) {
       if (r.kind !== "reynard" || r.windup !== 1) continue;
       // Down on his belly: a scuff of earth, to turn an eye that way.
@@ -429,6 +435,20 @@ export class Stage {
         case "leaf":
           P.mending(x + raiderLength(e.kind) / 2, y - raiderHeight(e.kind) * 0.7, 3);
           break;
+        case "slide":
+          P.ring(x + 40, y - 4, 34, "#e6f7ff", e.back ? 4 : -4, 16);
+          cues.push("slide");
+          break;
+        case "snap":
+          if (e.what === "over") this.say("Milder again");
+          else if (e.what === "on") this.say("A cold snap!");
+          cues.push(e.what === "over" ? "ready" : "wind");
+          break;
+        case "singe":
+          P.dust(x + 34, y - 30, "#5b4a45", 2);
+          P.drops(x + 34, y - 24, "#ff9a4a", 3);
+          cues.push("singe");
+          break;
         case "won":
           for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
           break;
@@ -469,6 +489,7 @@ export class Stage {
     ctx.lineJoin = "round";
 
     if (g.nests) this.line(ctx, l);
+    drawWarmth(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
@@ -537,6 +558,10 @@ export class Stage {
 
     for (const d of g.drops) this.drop(ctx, l, d, g.tick);
     if (g.level.storm) drawRain(ctx, l, this.clock);
+    if (isCold(g.level)) {
+      drawChill(ctx, l, this.chill);
+      drawSnow(ctx, l, this.clock, this.chill);
+    }
     this.particles.draw(ctx);
     if (looks?.length) drawLooks(ctx, l, looks, now, true);
     this.ghost(ctx, g, l, ui, hover);
@@ -726,8 +751,10 @@ export class Stage {
     const aboard = g.barrow?.col === b.col;
     const y = aboard ? barrowNow(g, l).y - liftOf(b) : feet;
     const pose = poseOf(b, tick, mood);
+    const cold = mood === "play" && isShivering(g, b);
+    if (cold && lively()) pose.bx += Math.sin(tick * 1.9 + b.id) * 1.3;
     const flash = b.hurt > 4 || (b.kind === "pepper" && tick % 8 < 4);
-    const afloat = isPond(g.level, b.row);
+    const afloat = isWater(g.level, b.row);
     if (afloat) drawPad(ctx, x, y + 2);
     else if (!aboard) oval(ctx, x, y + 2, 30 * size, 8, "rgba(20,8,2,0.22)");
     ctx.save();
@@ -740,9 +767,10 @@ export class Stage {
       ctx.translate(x, y + sink);
     } else ctx.translate(x, y);
     ctx.scale(BIRD * size, BIRD * size);
-    drawChicken(ctx, def, pose, flash ? flashPalette(def) : undefined, b.rank, wornBy(b.kind, b.by !== g.who));
+    drawChicken(ctx, def, pose, flash ? flashPalette(def) : cold ? coldPalette(def) : undefined, b.rank, wornBy(b.kind, b.by !== g.who));
     ctx.restore();
     if (b.proof > 0 || b.fury > 0) this.halo(ctx, x, y - 36 * size, 46 * size, b.proof > 0 ? Math.min(1, b.proof / 60) : 1);
+    if (b.blaze) this.halo(ctx, x, y - 36 * size, 46 * size, Math.min(1, b.blaze / 60));
     if (b.rally > 0) for (let i = 0; i < 2; i++) {
       // Hurried along: two small dashes off her tail.
       const u = ((tick + i * 9) % 18) / 18;
@@ -751,6 +779,7 @@ export class Stage {
     }
     const helped = boostsOn(g, b).length;
     if (helped) drawBoosted(ctx, x - 37, y - 2, helped, tick);
+    if (cold || (mood === "play" && snapComing(g) && feelsCold(b) && !isWarm(g, b.row, b.col))) drawCold(ctx, x + 36, y - 74 * size, cold);
     if (b.kind === "shelly") drawMound(ctx, x, y, b.armed, tick);
     if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, b.hp / b.maxHp > 0.4 ? LEAF : BARN);
   }
@@ -778,7 +807,7 @@ export class Stage {
     this.ys.set(r.id, y);
     const len = raiderLength(r.kind);
     const mid = r.fleeing ? x - len / 2 : x + len / 2;
-    const wet = isPond(g.level, r.row) && !r.flying;
+    const wet = isWater(g.level, r.row) && !r.flying;
     const every = Math.max(1, def.biteEvery * HZ);
     // Reynard stretches out to change lane as well as to dash, and while he is down he looks where he means to go.
     const sly = r.kind === "reynard";

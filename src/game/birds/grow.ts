@@ -65,6 +65,10 @@ export const RANKS: Partial<Record<FlockId, readonly [Promotion, Promotion]>> = 
     { name: "Big boots", line: "Harder boots, wider jolt", mods: { dmg: 1.45, pace: 0.88, hp: 1.5, reach: 0.5 } },
     { name: "Quick lobs", line: "Lobs far more often", mods: { pace: 0.6, hp: 1.5 } },
   ],
+  ember: [
+    { name: "Bigger fire", line: "Warms and singes two squares off", mods: { hp: 1.5, reach: 1 } },
+    { name: "Banked coals", line: "Throwers round her throw sooner", mods: { dmg: 1.25, hp: 1.5 } },
+  ],
 };
 
 /** A mother hen: ticks between one bit of healing and the next, and how much of a bird's full health each is. */

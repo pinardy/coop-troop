@@ -7,6 +7,7 @@ import { ROWS } from "../../game/nights/levels";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { fogAt } from "../../game/core/sight";
+import { SINGE } from "../../game/birds/ember";
 import { cobValue, costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
@@ -85,6 +86,7 @@ const JOB: Record<FlockId, string> = {
   ziggy: "Goes through every raider in the lane, buckets and all.",
   duke: "Jolts everything near where it lands, moles too.",
   dot: "Lights her lane in fog. A clod brings down a hawk.",
+  ember: "Keeps the eight squares round her warm in the cold.",
 };
 const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod" } as const;
 
@@ -100,6 +102,7 @@ export function doesWhat(g: Game, k: FlockId): string {
   if (k === "shelly") return m.pace > 0 ? `Digs in for ${secs(SHELLY_DIG * m.pace)} seconds, then one blast of ${BLAST * m.dmg}.` : `Dug in at once. One blast of ${BLAST * m.dmg}.`;
   if (k === "pepper") return `One blast of ${BLAST * m.dmg}, ${secs(PEPPER_REACH + m.reach)} squares either way.`;
   if (k === "rusty") return `Crows every ${RUSTY_EVERY} seconds, with raiders about.`;
+  if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
   return "Throws nothing.";
 }
 

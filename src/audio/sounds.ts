@@ -246,6 +246,22 @@ const SFX = {
       tone(c, { wave: "triangle", from: f, to: f * 1.12, at: i * 0.045, dur: 0.09, gain: 0.1 });
     });
   },
+  // Wind getting up, for a cold snap.
+  wind: (c) => {
+    noise(c, { dur: 0.95, gain: 0.16, filter: 380, sweepTo: 1500, type: "bandpass" });
+    tone(c, { from: 620, to: 830, dur: 0.5, gain: 0.025 });
+    tone(c, { from: 830, to: 560, at: 0.45, dur: 0.5, gain: 0.025 });
+  },
+  // Feet going out from under somebody on ice.
+  slide: (c) => {
+    noise(c, { dur: 0.26, gain: 0.09, filter: 2600, sweepTo: 5200, type: "bandpass" });
+    tone(c, { wave: "triangle", from: 1250, to: 760, dur: 0.24, gain: 0.035 });
+  },
+  // Fur a little too near the coals.
+  singe: (c) => {
+    noise(c, { dur: 0.16, gain: 0.07, filter: 4200, type: "highpass" });
+    noise(c, { at: 0.03, dur: 0.05, gain: 0.1, filter: 1600, type: "bandpass" });
+  },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {
     bok(c, 0, 820);

@@ -7,6 +7,7 @@ import { drawBolt } from "../../render/hud/power";
 import { text } from "../../render/text";
 import { drawBale, drawCorn, drawEgg, drawGoldCob, drawShot, drawStar, oval, roundRect } from "../../render/yard/things";
 import { drawPopcorn } from "../../render/yard/popcorn";
+import { drawCold, paintIce } from "../../render/yard/snow";
 import { Icon } from "../common/Icon";
 import { Page } from "./Menus";
 import "../../styles/howto.css";
@@ -250,6 +251,15 @@ const MORE: [string, string, Draw][] = [
   ["Two odd cobs", "Golden: a raider drops it. Give it to a chicken. Red: popcorn, so tap it fast for " + POP_PAYS + " corn.", (ctx) => {
     drawGoldCob(ctx, 28, 34, 22, 0);
     drawPopcorn(ctx, 68, 64, 19, 0.72, 0);
+  }],
+  ["Ice and cold", "Raiders slide a square on ice. A cold snap slows any chicken not beside Ember.", (ctx) => {
+    ctx.save();
+    ctx.translate(4, 46);
+    ctx.scale(0.92, 0.5);
+    paintIce(ctx, { fx: 0, fy: 0 }, [[0, 0]]);
+    ctx.restore();
+    hen(ctx, "ember", 42, 88, 0.72);
+    drawCold(ctx, 84, 18, true);
   }],
   ["New bales", "Tap where one stood to buy another. It earns no stars.", (ctx) => drawBale(ctx, 50, 90, 40, 0)],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],

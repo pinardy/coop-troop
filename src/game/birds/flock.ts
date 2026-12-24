@@ -101,10 +101,21 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     colors: { body: "#d6d0c8", belly: "#b9b2a9", wing: "#aaa39a", comb: "#cf5d4f", beak: STRAW, leg: STRAW, tail: "#aaa39a", eye: INK },
     look: { comb: 0.8, wattle: 0.8, tail: "tuft", spots: "#8d867e", lantern: true },
   },
+  ember: {
+    id: "ember", name: "Ember", breed: "hen", role: "Warmth", size: 1,
+    tip: "Ember keeps the squares round her warm, and singes raiders in them.",
+    blurb: "Carries a little brazier wherever she goes. The cold does nothing to her or to any chicken in the eight squares round her, and raiders who come that near are singed.",
+    cost: 75, recharge: 10, hp: 160,
+    colors: { body: "#a8492f", belly: "#87351f", wing: "#6f2b1b", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#4a2018", eye: INK },
+    look: { comb: 0.9, wattle: 0.9, tail: "tuft", brazier: true },
+  },
 };
 
 /** The order they join in, which is the order of the cards. */
-export const FLOCK_ORDER: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot"];
+export const FLOCK_ORDER: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember"];
+
+/** Those a yard may be dealt when it is worked out from a date, a seed or a code. These are the ones there were when the first such yards were made: anyone who has joined since is left out, or yards already played would change. */
+export const DEALT: readonly FlockId[] = ["goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot"];
 
 /** How many cards can be taken into a night. */
 export const LOADOUT = 6;

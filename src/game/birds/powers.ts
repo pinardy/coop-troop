@@ -8,6 +8,7 @@ import { inBarrow, rolling } from "../nights/barrow";
 import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../nights/levels";
 import { isStill } from "../puzzles/stand";
 import { RAIDERS } from "../raiders/raiders";
+import { SPARKS, burn } from "./ember";
 import { RALLY_TICKS } from "./grow";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
@@ -35,6 +36,7 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
   ziggy: { name: "Long quill", line: "One great quill through every raider in the lane.", every: 40 },
   duke: { name: "Boot sale", line: "Three boots, on the three raiders nearest the henhouse.", every: 45 },
   dot: { name: "Dust cloud", line: "Clears the fog from three lanes, and stops or brings down whoever is in them.", every: 40 },
+  ember: { name: "Shower of sparks", line: "Sparks on every raider in her lane and the lanes either side.", every: 45 },
 };
 
 /** The power a bird has now, if she has one. */
@@ -73,7 +75,8 @@ const noPie = (r: Raider) => r.kind !== "magpie";
 function marks(g: Game, b: Bird): Raider[] {
   switch (b.kind) {
     case "tom": return inLanes(g, [b.row]).filter((r) => noPie(r) && r.x > b.col && r.x < b.col + 3);
-    case "clover": return inLanes(g, about(b)).filter(noPie);
+    case "clover":
+    case "ember": return inLanes(g, about(b)).filter(noPie);
     // He is heard under the ground and in the fog, and by magpies too.
     case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < ON_GRASS);
     case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < ON_GRASS);
@@ -149,6 +152,9 @@ export function doPower(g: Game, row: number, col: number): boolean {
         else wake(g, r, 0, DUST);
       }
       lift(g, about(b));
+      break;
+    case "ember":
+      burn(g, b, on, SPARKS);
       break;
     // Henrietta and Pip throw theirs one at a time: see powerStep.
   }

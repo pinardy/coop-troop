@@ -56,6 +56,10 @@ export const PAIRINGS: readonly Pairing[] = [
     name: "Showing off", from: "ziggy", to: ["duke"], where: "beside", mods: { dmg: 1.15 },
     gets: "hits 15% harder", line: "Ziggy and Duke, one above the other, each hit 15% harder.",
   },
+  {
+    name: "Warm honey", from: "ember", to: ["clover"], where: "beside", mods: { pace: 0.85 },
+    gets: "throws 18% faster", line: "A Clover in the square above or below Ember throws 18% faster: warm honey runs.",
+  },
 ];
 
 const suits = (p: Pairing, kind: FlockId) => (p.to === "throwers" ? !!THROWS[kind] : p.to === "others" ? kind !== p.from : p.to.includes(kind));

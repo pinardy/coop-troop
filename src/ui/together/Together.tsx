@@ -383,7 +383,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: { save: Sav
                 {score[0] + score[1] > 0 && <p className="vs-score">{scoreLine(score, 0, pal)}</p>}
                 <p className="fine">
                   The den wins by getting one raider into the henhouse, which takes a lane whose bale has gone. The keeper wins by lasting the night. Nobody is sent for the first {VS_LULL} seconds.
-                  Whoever keeps the coop has the pick of all twelve chickens. No upgrades.
+                  Whoever keeps the coop has the pick of the whole flock. No upgrades.
                 </p>
               </>
             )}

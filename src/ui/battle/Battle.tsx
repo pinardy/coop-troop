@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, isCold, keptBales, makeRaider, moveIn, newGame,
   pickLoadout, place, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, timeToPromote, VS_PACK, vsWinner, wholeYard, whyNotGild, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
@@ -392,8 +392,8 @@ export function Battle({
     const draw = (now: number, phase: Phase) => {
       const l = yard.layout;
       // Mud that has come since the backdrop was painted goes on square by square.
-      if (!backdrop || paintedFor !== l || (level.storm && !soak(backdrop, l, sharp, g.mud, level.time, true))) {
-        backdrop = buildBackdrop(l, level.time, sharp, level.storm ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm);
+      if (!backdrop || paintedFor !== l || (level.storm && !soak(backdrop, l, sharp, g.mud, level.time, true, isCold(level)))) {
+        backdrop = buildBackdrop(l, level.time, sharp, level.storm ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, isCold(level));
         paintedFor = l;
       }
       if (ui.focus && !stillThere(g, ui.focus)) ui.focus = null;

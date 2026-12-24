@@ -1,5 +1,5 @@
 import type { Game, Raider, RaiderId } from "../core/types";
-import { HZ, ROWS, isPond, sec } from "../nights/levels";
+import { HZ, ROWS, isWater, sec } from "../nights/levels";
 import { THROWS, isMud, spawn } from "../core/yard";
 
 // The big ones, who come with a last wave. Their health, pace and bite are in raiders.ts with everyone else's.
@@ -52,7 +52,7 @@ function quieter(g: Game, r: Raider): number | null {
   let best: number | null = null;
   let fewest = throwers(r.row);
   for (const row of [r.row - 1, r.row + 1]) {
-    if (row < 0 || row >= ROWS || isPond(g.level, row) || isMud(g, row, Math.floor(r.x))) continue;
+    if (row < 0 || row >= ROWS || isWater(g.level, row) || isMud(g, row, Math.floor(r.x))) continue;
     if (g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < 0.9)) continue;
     if (throwers(row) < fewest) {
       fewest = throwers(row);
@@ -70,7 +70,7 @@ function quieter(g: Game, r: Raider): number | null {
 export function scheme(g: Game, r: Raider): { row: number } | { to: number } | null {
   const row = quieter(g, r);
   if (row !== null) return { row };
-  if (isPond(g.level, r.row) || isMud(g, r.row, Math.floor(r.x))) return null;
+  if (isWater(g.level, r.row) || isMud(g, r.row, Math.floor(r.x))) return null;
   const at = pullUp(g, r);
   const to = Math.max(at.x, r.x - REYNARD.dash * (r.slow > 0 ? REYNARD.honeyed : 1));
   return r.x - to >= (at.tom ? 0.01 : REYNARD.least) ? { to } : null;

@@ -2,6 +2,7 @@ import type { FlockId, Game, RaiderId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS, nightLabel } from "../../game/nights/levels";
 import { isBoss } from "../../game/raiders/bosses";
+import { isCold } from "../../game/nights/cold";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { costOf, rechargeOf } from "../../game/core/stats";
 import { isStill } from "../../game/puzzles/stand";
@@ -20,6 +21,7 @@ import { DetailView } from "./detail";
 import { wornBy } from "../figures/hats";
 import { BAR_H, CELL, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
+import { drawColdSign } from "../yard/snow";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
 import { drawCorn, drawGoldCob, drawStar, fillRound, oval, roundRect } from "../yard/things";
@@ -143,10 +145,11 @@ export class Hud {
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);
-    text(ctx, nameOf(g, ui), l.meter.x - 14, l.meter.y + l.meter.h - 1, 18, CREAM, "right", 600, 2);
+    byTheBar(ctx, g, nameOf(g, ui), l.meter.x - 14, l.meter.y + l.meter.h - 1, "right");
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    advice(ctx, g, l, ui, still ? l.sw : this.coming.draw(ctx, g, l, k));
+    const from = drawColdSign(ctx, g, l, clock);
+    advice(ctx, g, l, ui, still ? l.sw : this.coming.draw(ctx, g, l, k), from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
   }
 }
@@ -377,6 +380,16 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
+/** A name at the end of one of the two bars. Cream would be lost on snow, so in winter it has a plate behind it. */
+function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: "left" | "right") {
+  if (isCold(g.level)) {
+    ctx.font = fontOf(600, 18);
+    const w = ctx.measureText(name).width;
+    fillRound(ctx, (align === "left" ? x : x - w) - 8, y - 17, w + 16, 22, 11, "rgba(20,8,2,0.6)");
+  }
+  text(ctx, name, x, y, 18, CREAM, align, 600, 2);
+}
+
 /** A boss gets a bar of its own, opposite the night's. */
 function bossBar(ctx: Ctx, g: Game, l: Layout) {
   const boss = g.raiders.find((r) => isBoss(r.kind));
@@ -385,7 +398,7 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
   const w = 300;
   fillRound(ctx, l.fx - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
   fillRound(ctx, l.fx, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, boss.kind === "reynard" ? "#c9582c" : "#7a4f2e");
-  text(ctx, RAIDERS[boss.kind].name, l.fx + w + 16, m.y + m.h - 1, 18, CREAM, "left", 600, 2);
+  byTheBar(ctx, g, RAIDERS[boss.kind].name, l.fx + w + 16, m.y + m.h - 1, "left");
 }
 
 /** What the bar says where there is no night to be part of the way through, or "". */
@@ -436,15 +449,15 @@ function nameOf(g: Game, ui: Ui): string {
   return level.hard && !level.eggs && !level.own && !level.stand && !level.daily ? `${name}, hard` : name;
 }
 
-/** A line of advice, in the strip between the tray and the grass. It keeps to the left of `edge`. */
-function advice(ctx: Ctx, g: Game, l: Layout, ui: Ui, edge: number) {
+/** A line of advice, in the strip between the tray and the grass. It keeps to the left of `edge`, and to the right of `from`. */
+function advice(ctx: Ctx, g: Game, l: Layout, ui: Ui, edge: number, from: number) {
   const wait = lullLeft(g);
   const line = ui.hint || (wait > 0 && wait < 12 ? `Raiders in ${Math.ceil(wait)}` : "");
   if (!line) return;
   const y = Math.min(BAR_H + 30, l.fy - 6);
   ctx.font = fontOf(600, 22);
   const w = ctx.measureText(line).width + 36;
-  const x = Math.max(w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * CELL) / 2));
+  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * CELL) / 2));
   fillRound(ctx, x - w / 2, y - 23, w, 32, 16, "rgba(43,26,18,0.82)");
   text(ctx, line, x, y, 22, CREAM, "center", 600, 0);
 }
