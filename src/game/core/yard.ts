@@ -1,4 +1,4 @@
-import type { Bale, Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, ShotKind } from "./types";
+import type { Bale, Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, ShotKind, Tool } from "./types";
 import { BRUIN, REYNARD } from "../raiders/bosses";
 import { COLS, ROWS, isWater, sec, toughness } from "../nights/levels";
 import { RAIDERS } from "../raiders/raiders";
@@ -40,6 +40,7 @@ export const RUSTY_EVERY = 7;
 export const isMud = (g: Game, row: number, col: number) => g.mud.some(([r, c]) => r === row && c === col);
 
 export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
+export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
 
 /** Why no bird, or not this one, can stand on a square: off the grass, in the mud, in the water, on the rail and not in a barrow that is standing still, or someone is there already. */
 export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "taken" {
@@ -48,7 +49,7 @@ export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" 
   if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return "off";
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
-  if (birdAt(g, row, col)) return "taken";
+  if (birdAt(g, row, col) || toolAt(g, row, col)) return "taken";
   if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";
   return "";
 }

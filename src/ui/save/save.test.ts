@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BASKET_ID, DEN_YARDS, EGG_YARDS, LEVELS, LONG_ID, ROAD, SPECIALS, WINTER, dailyLevel, levelById, longNight, type Level } from "../../game";
 import type { Outcome } from "../battle/Battle";
-import { afterNight, bestAt, dayBefore, deeds, flockFor, flockOf, furthest, hatsOf, held, reach, readSave, streakOn, winterWaits, type Save } from "./save";
+import { afterNight, bestAt, dayBefore, deeds, flockFor, flockOf, furthest, hatsOf, held, reach, readSave, streakOn, winterWaits, type Save, hasTools, opensTools } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
 const road = LEVELS.map((l) => l.id);
@@ -157,5 +157,21 @@ describe("winter in the save", () => {
     expect(deeds(s)).toMatchObject({ stars: 15, feats: 1, hard: 1, roadStars: 0, roadFeats: 0, roadHard: 0, nights: 10 });
     // Whoever had the hats for the ten nights has them still.
     expect(hatsOf(ten)).toEqual(expect.arrayContaining(["topper", "crown", "bucket"]));
+  });
+});
+
+describe("tools in the save", () => {
+  it("are opened by holding the third night, or any after it", () => {
+    const [two, three, seven] = [{ 1: 3, 2: 1 }, { 3: 1 }, { 7: 2 }].map((stars) => readSave({ stars }));
+    expect([two, three, seven].map(hasTools)).toEqual([false, true, true]);
+    expect([2, 3, 6, 101].map((id) => opensTools(two, id))).toEqual([false, true, true, false]);
+    expect(opensTools(three, 3)).toBe(false);
+  });
+
+  it("are the ones taken last time, two kinds at most, and none in a save from before there were any", async () => {
+    expect(readSave({}).tools).toEqual([]);
+    expect(readSave({ tools: ["scarecrow", "gnome", "sprinkler", "fence", "fence"] }).tools).toEqual(["fence", "sprinkler"]);
+    const save = readSave({ stars: { 3: 1 }, tools: ["scarecrow"] });
+    expect(((await readCode(await codeOf(save), readSave({}))) as Save).tools).toEqual(["scarecrow"]);
   });
 });

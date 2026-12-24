@@ -1,7 +1,7 @@
 import type { Game } from "../core/types";
 import { COLS, ROWS, isPond, sec } from "./levels";
 import { weighted } from "../core/rng";
-import { birdAt, isMud } from "../core/yard";
+import { birdAt, isMud, toolAt } from "../core/yard";
 
 // A night when it rains, and the mud spreads a square at a time. A chicken keeps the square she
 // stands on dry, so where to put them is also a question of which ground to save.
@@ -17,7 +17,7 @@ export const KEEP = 2;
 /** Whether the rain could take a square next: beside mud already, with nobody on it, and leaving its lane enough to stand on. */
 export function canSoak(g: Game, row: number, col: number): boolean {
   if (row < 0 || row >= ROWS || col < DRY_COLS || col >= COLS) return false;
-  if (isMud(g, row, col) || isPond(g.level, row) || birdAt(g, row, col) || g.barrow?.col === col) return false;
+  if (isMud(g, row, col) || isPond(g.level, row) || birdAt(g, row, col) || toolAt(g, row, col) || g.barrow?.col === col) return false;
   if (!g.mud.some(([r, c]) => Math.abs(r - row) + Math.abs(c - col) === 1)) return false;
   const [from, to] = MIDDLE;
   if (col > to) return true;

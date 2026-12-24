@@ -1,7 +1,5 @@
 import {
-  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER,
-  BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn,
-  farmCost, nextStep, readFarm, type Farm, type PerkId,
+  BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS, FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD, WINTER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, farmCost, nextStep, readFarm, type Farm, type PerkId, readTools, type ToolId,
 } from "../../game";
 import type { Outcome } from "../battle/Battle";
 import { store, stored } from "./store";
@@ -35,6 +33,8 @@ export interface Save {
   both: FlockId[];
   /** The cards last taken into a night: six, or seven with the farm's perch. */
   loadout: FlockId[];
+  /** The tools last taken into one. */
+  tools: ToolId[];
   sfx: boolean;
   music: boolean;
   /** How loud each is, from 0 to 1, for when it is on. */
@@ -136,6 +136,7 @@ export function readSave(from?: unknown): Save {
     second: Array.isArray(o.second) ? (o.second as FlockId[]) : [],
     both: Array.isArray(o.both) ? (o.both as FlockId[]) : [],
     loadout: Array.isArray(o.loadout) ? FLOCK_ORDER.filter((k) => (o.loadout as unknown[]).includes(k)).slice(0, LOADOUT + 1) : [],
+    tools: readTools(o.tools),
     sfx: o.sfx !== false,
     music: o.music !== false,
     sfxVol: volume(o.sfxVol),
@@ -225,6 +226,12 @@ export const winterWaits = (save: Save) => LEVELS.every((l) => save.stars[l.id])
 
 /** The furthest night held. Nights can be held in any order, so there may be some before it that have not been. */
 export const furthest = (save: Save) => ROAD.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);
+
+/** Tools can be taken into a night once this one, or any after it, has been held. */
+const TOOLS_AFTER = 3;
+export const hasTools = (save: Save) => furthest(save) >= TOOLS_AFTER;
+/** Whether holding a night is what opens them. */
+export const opensTools = (save: Save, id: number) => !hasTools(save) && id >= TOOLS_AFTER && id <= LEVELS.length;
 
 /** Goldie and Henrietta, and whoever the first `n` nights bring. */
 const joinedBy = (n: number): FlockId[] => ["goldie", "henrietta", ...ROAD.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];

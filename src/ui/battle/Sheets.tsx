@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId } from "../../game";
+import { FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeText, costOf, isPuzzle, nightLabel, twistWords, type Difficulty, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId } from "../../game";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import { HandicapChip, HandicapLine, HandicapSheet, HandicapsHeld } from "./HandicapSheet";
 import type { Outcome } from "./Battle";
@@ -17,6 +17,7 @@ import { GuestWaits } from "../together/Rejoin";
 import { shareText } from "./share";
 import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
+import { ToolChip, ToolNews, ToolSheet } from "./ToolSheet";
 import { AskWho } from "./WhoDid";
 import { eyebrowOf, groundNotes, heldHead, heldLine, lostWords, type About } from "./words";
 
@@ -35,6 +36,8 @@ export interface Before {
   handicapBest?: number;
   /** Who joins if this night is held for the first time. */
   prize: FlockId | null;
+  /** Holding this night opens the tools. */
+  newTools?: boolean;
 }
 
 /** What every sheet is told. */
@@ -90,7 +93,7 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
   );
 }
 
-export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, onToggle, onDifficulty, onHandicap, onStart, onExit }: Told & {
+export function Brief({ about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, onToggle, onDifficulty, onHandicap, onTool, onStart, onExit }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
   flock: readonly FlockId[];
   loadout: readonly FlockId[];
@@ -107,6 +110,9 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   /** On a night that takes handicaps: those that are on, and those there are to take. */
   handicaps?: { on: readonly HandicapId[]; open: readonly HandicapId[] };
   farm?: FarmHere;
+  /** The tools that are going along, where there are any to be had. */
+  tools?: readonly ToolId[];
+  onTool?(id: ToolId): void;
   onToggle(k: FlockId): void;
   onDifficulty(d: Difficulty): void;
   onHandicap?(id: HandicapId): void;
@@ -133,7 +139,11 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   /** The handicaps are being chosen, on a sheet of their own. */
   const [weighing, setWeighing] = useState(false);
+  /** And so are the tools. */
+  const [packing, setPacking] = useState(false);
   if (weighing && handicaps && onHandicap) return <HandicapSheet {...handicaps} best={before.handicapBest ?? 0} onToggle={onHandicap} onDone={() => setWeighing(false)} />;
+  if (packing && tools && onTool) return <ToolSheet game={game} on={tools} onToggle={onTool} onDone={() => setPacking(false)} />;
+  const chip = tools && <ToolChip on={tools} onOpen={() => setPacking(true)} />;
   return (
     <Sheet label={level.name} className={picking ? "sheet brief wide" : "sheet brief"}>
       <div className="brief-main">
@@ -170,12 +180,16 @@ export function Brief({ about, game, flock, loadout, most, choosing, before, upg
         {same && (upgraded || farm?.built) && <p className="fine">No upgrades here{farm?.built && ", and nothing from the farm"}: the yard is the same for everyone.</p>}
         {!same && farm && <FarmOff farm={farm} level={level} />}
         {level.daily && best > 0 && <p className="fine">Your best today: {best.toLocaleString()}.</p>}
+        {!picking && chip}
       </div>
       {picking && (
         <div className="brief-pick">
-          <p className="pick-head">
-            {!level.given ? `Take ${pair ? "four" : most > 6 ? "seven" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}` : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
-          </p>
+          <div className="pick-top">
+            <p className="pick-head">
+              {!level.given ? `Take ${pair ? "four" : most > 6 ? "seven" : "six"}: ${loadout.length} of ${Math.min(most, flock.length)}` : own ? "The cards you are dealt" : level.daily ? "Dealt today" : "Yours to call"}
+            </p>
+            {chip}
+          </div>
           <div className="pick-grid">
             {(level.given ?? flock).map((k) => {
               const on = loadout.includes(k);
@@ -270,7 +284,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
 }) {
   const { level, hard, streak, own } = about;
   const { stars, feat } = result;
-  const { prize, featDone, medals } = before;
+  const { prize, newTools, featDone, medals } = before;
   const played: Difficulty = hard ? "hard" : level.easy ? "easy" : "normal";
   const puzzle = isPuzzle(level);
   const line = heldLine(about, result, before, hasNext);
@@ -297,6 +311,7 @@ export function Won({ about, game, result, before, newHats, spend, barn, hasNext
       <HandicapsHeld points={result.handicaps ?? 0} best={before.handicapBest ?? 0} />
       {level.daily && <CopyResult text={shareText(level.daily, game)} />}
       {prize && <Meet bird={prize} title={`${FLOCK[prize].name} joins the flock`}>{FLOCK[prize].blurb}</Meet>}
+      {newTools && <ToolNews />}
       <HatNews hats={newHats} />
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}

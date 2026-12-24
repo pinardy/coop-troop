@@ -1,14 +1,16 @@
-import type { Bird, Corn, FlockId, Game, GameEvent, Raider, RaiderId, Shot } from "../game/core/types";
+import type { Bird, Corn, FlockId, Game, GameEvent, Raider, RaiderId, Shot, Tool, ToolId } from "../game/core/types";
 import { FLOCK } from "../game/birds/flock";
 import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, ROWS, isWater } from "../game/nights/levels";
 import { BRUIN, REYNARD, scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor } from "../game/core/engine";
+import { toolAt } from "../game/core/yard";
 import { WET_TICKS } from "../game/nights/storm";
 import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
 import { POP_LIES } from "../game/nights/popcorn";
 import { GOLDEN_NAME, whyNotGild } from "../game/nights/golden";
 import { POWERS } from "../game/birds/powers";
+import { wayFrom, whyNotTool } from "../game/nights/tools";
 import { LINE } from "../game/puzzles/puzzles";
 import { cannotSend } from "../game/together/versus";
 import { BARN, CREAM, CREAM_DEEP, LEAF, STRAW, STRAW_DEEP } from "../palette";
@@ -38,6 +40,7 @@ import { boostsOn } from "../game/birds/neighbours";
 import { drawPopcorn } from "./yard/popcorn";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
+import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { text } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawRipple, drawShot, oval } from "./yard/things";
 
@@ -72,6 +75,10 @@ export interface Ui {
   /** The foxes' turn: the raiders on the cards, and the one picked. */
   pack?: readonly RaiderId[];
   sending?: RaiderId | null;
+  /** The tools that have been taken along, the one in hand, and the one under the pointer while shooing. */
+  tools?: readonly ToolId[];
+  tool?: ToolId | null;
+  shoosTool?: Tool | null;
   /** The yard is running at half speed, because something is in hand. */
   slow?: boolean;
   /** The wheelbarrow is in hand, waiting for a lane. While it is dragged, `dragging` too. */
@@ -152,7 +159,7 @@ export class Stage {
   }
 
   /** A card says no. */
-  refuse(kind: FlockId | RaiderId) {
+  refuse(kind: FlockId | RaiderId | ToolId) {
     this.hud.refuse(kind);
   }
 
@@ -209,6 +216,11 @@ export class Stage {
           break;
         case "bite": {
           const b = birdAt(g, e.row, Math.floor(e.x));
+          if (!b && toolAt(g, e.row, Math.floor(e.x))) {
+            P.shards(x + 14, y - 34, [SOIL, CREAM_DEEP], 3);
+            cues.push("dirt");
+            break;
+          }
           P.feathers(x + 14, y - 40, b ? FLOCK[b.kind].colors.body : CREAM, 2, 1.6);
           cues.push("peck");
           break;
@@ -282,6 +294,28 @@ export class Stage {
           // Off the way she came: up, and no harm done.
           P.dust(x, y, CREAM_DEEP, 7);
           if (e.back > 0) P.word(x, y - 70, `+${e.back}`, STRAW, 24);
+          cues.push("flap");
+          break;
+        case "tool":
+          P.dust(x, y, CREAM_DEEP, 7);
+          cues.push("land");
+          break;
+        case "toolDown":
+          P.shards(x, y - 34, [SOIL, "#b98552", CREAM_DEEP], 12, 4);
+          P.dust(x, y, CREAM_DEEP, 6);
+          cues.push("crack");
+          break;
+        case "turn":
+          P.ring(x, y - 66, 34, STRAW, 0, 16);
+          cues.push("land");
+          break;
+        case "turned":
+          P.dust(x + 30, y, CREAM_DEEP, 6);
+          P.word(x + 30, y - 62, "This way?", CREAM, 18);
+          cues.push("squeak");
+          break;
+        case "spook":
+          P.feathers(x + 10, y - 60, "#1d1b22", 5, 1.6);
           cues.push("flap");
           break;
         case "goldDrop":
@@ -556,6 +590,7 @@ export class Stage {
         drawEgg(ctx, standX(l, e.col), y, e.sure, t < 40 ? Math.sin(t * 0.5) * 0.1 * (1 - t / 40) : 0);
       }
       this.glow(ctx, g, l, row);
+      if (g.kit) for (const t of g.kit.out) if (t.row === row) standTool(ctx, l, t, tick);
       const cart = g.barrow?.row === row ? barrowNow(g, l) : null;
       if (cart) drawBarrowBack(ctx, cart.x, cart.y);
       if (ui.hud) for (const b of g.birds) if (b.row === row) glowPower(ctx, g, l, b, this.clock);
@@ -682,7 +717,7 @@ export class Stage {
       ctx.fillStyle = `rgba(255,232,150,${hover ? 0.3 : 0.12 + Math.sin(this.clock * 0.1) * 0.04})`;
       ctx.fillRect(l.fx, l.fy + (hover ? hover.row * CELL : 0), COLS * CELL, hover ? CELL : ROWS * CELL);
     }
-    if (ui.selected && !hover) {
+    if ((ui.selected || ui.tool) && !hover) {
       // Nothing pointed at yet (a finger is up): light the whole grid a little, to say "somewhere here".
       ctx.fillStyle = `rgba(255,246,227,${0.07 + Math.sin(this.clock * 0.1) * 0.03})`;
       ctx.fillRect(l.fx, l.fy, COLS * CELL, ROWS * CELL);
@@ -714,7 +749,12 @@ export class Stage {
       if (here && !whyNotGild(g, here)) light("rgba(255,210,74,0.5)");
     } else if (ui.sending) light(cannotSend(g, ui.sending, hover.row, hover.col) ? NO : YES);
     else if (ui.shooing) {
-      if (here) light("rgba(181,57,44,0.4)");
+      if (here || toolAt(g, hover.row, hover.col)) light("rgba(181,57,44,0.4)");
+    } else if (ui.tool) {
+      const free = !whyNotTool(g, ui.tool, hover.row, hover.col);
+      if (free) this.reached = coveredBy(g, ui.tool, hover.row, hover.col);
+      drawReach(ctx, l, this.reached, false);
+      light(free ? YES : NO);
     } else if (ui.selected) {
       const free = !groundFor(g, ui.selected, hover.row, hover.col);
       if (free) this.reached = reachOf(g, ui.selected, hover.row, hover.col);
@@ -770,6 +810,17 @@ export class Stage {
       }
       drawBarrowFront(ctx, x, y, ui.pointer.y * 0.07, 1);
       ctx.restore();
+    }
+    if (ui.tool && ui.pointer) {
+      const fits = hover && !whyNotTool(g, ui.tool, hover.row, hover.col);
+      if (!fits && !ui.dragging) return;
+      ctx.save();
+      ctx.globalAlpha = fits ? 0.7 : 0.85;
+      if (fits) ctx.translate(standX(l, hover.col), standY(l, hover.row));
+      else ctx.translate(ui.pointer.x, ui.pointer.y + 30);
+      drawTool(ctx, ui.tool, { way: fits ? wayFrom(g, hover.row) : 1 });
+      ctx.restore();
+      return;
     }
     if (!ui.selected || !ui.pointer) return;
     const def = FLOCK[ui.selected];

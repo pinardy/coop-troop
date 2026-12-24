@@ -181,3 +181,84 @@ describe("The player's hand", () => {
     });
   });
 });
+
+describe("Tools in the hand", () => {
+  /** The same, with two kinds of tool after the cards. */
+  function packed() {
+    const it = sitDown();
+    const { yard } = it;
+    yard.ui.tools = ["fence", "scarecrow"];
+    yard.layout = makeLayout(844, 390, FLOCK.length, 2);
+    const at = (i: number) => ({ x: yard.layout.tools![i].x + 30, y: yard.layout.tools![i].y + 30 });
+    const tap = (p: { x: number; y: number }) => {
+      it.hand.down(it.touch, p);
+      it.hand.up(it.touch, p);
+    };
+    return { ...it, at, tap };
+  }
+
+  it("go down with a tap and a tap, a drag, or the number after the last card's", () => {
+    const { yard, hand, touch, square, key, at, tap } = packed();
+    tap(at(0));
+    expect(yard.ui.tool).toBe("fence");
+    tap(square(2, 6));
+    expect(yard.ui.tool).toBeFalsy();
+    hand.down(touch, at(1));
+    hand.move(touch, square(1, 3));
+    hand.up(touch, square(1, 3));
+    key("4");
+    expect(yard.ui.tool).toBe("fence");
+    tap(square(3, 6));
+    expect(yard.g.kit!.out.map(({ kind, row, col }) => [kind, row, col])).toEqual([["fence", 2, 6], ["scarecrow", 1, 3], ["fence", 3, 6]]);
+    // There were only two of those.
+    yard.stage.refuse = vi.fn();
+    key("4");
+    expect(yard.ui.tool).toBeFalsy();
+    expect(yard.note.text).toBe("No more fences tonight.");
+    expect(yard.stage.refuse).toHaveBeenCalledWith("fence");
+  });
+
+  it("are put back by whatever is picked up next, and by Escape", () => {
+    const { yard, key } = packed();
+    key("5");
+    expect(yard.ui.tool).toBe("scarecrow");
+    key("2");
+    expect(yard.ui).toMatchObject({ tool: null, selected: "henrietta" });
+    key("4");
+    expect(yard.ui).toMatchObject({ tool: "fence", selected: null });
+    key("escape");
+    expect(yard.ui.tool).toBe(null);
+  });
+
+  it("turn round at a tap if they are a fence, and go home with Undo and with Shoo", () => {
+    const { yard, square, key, at, tap } = packed();
+    const { g } = yard;
+    tap(at(0));
+    tap(square(2, 6));
+    const [fence] = g.kit!.out;
+    const was = fence.way;
+    tap(square(2, 6));
+    expect(fence.way).toBe(-was);
+    expect(yard.note.text).toMatch(/Raiders turn up a lane here/);
+    key("z");
+    expect([g.kit!.out.length, g.corn]).toEqual([0, 500]);
+    tap(at(1));
+    tap(square(2, 6));
+    g.put = [null, null];
+    key("s");
+    tap(square(2, 6));
+    expect([g.kit!.out.length, g.corn]).toEqual([0, 485]);
+  });
+
+  it("have room in the tray beside six cards, on a phone and on a desk", () => {
+    for (const [w, h] of [[844, 390], [800, 360], [667, 375], [1280, 800], [1024, 768], [1920, 1080]]) {
+      const l = makeLayout(w, h, 6, 2);
+      const across = [l.corn, ...l.cards, ...l.tools!, l.shoo, l.early, l.speed, l.pause];
+      across.forEach((r, i) => i && expect(r.x, `${w}: ${i}`).toBeGreaterThanOrEqual(across[i - 1].x + across[i - 1].w));
+      expect(l.cards[0].w * l.u, `${w}`).toBeGreaterThan(44);
+      expect(l.tools![0].w * l.u, `${w}`).toBeGreaterThan(37);
+      // And with none the tray is as it always was.
+      expect(makeLayout(w, h, 6, 0)).toEqual(makeLayout(w, h, 6));
+    }
+  });
+});

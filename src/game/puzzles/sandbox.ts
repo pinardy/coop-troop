@@ -6,6 +6,7 @@ import { newBarrow } from "../nights/barrow";
 import { carrier } from "../nights/golden";
 import { READY, spawn } from "../core/yard";
 import { fork } from "../core/rng";
+import { newKit } from "../nights/tools";
 import { act } from "../together/pair";
 
 // The sandbox: somewhere to try things out. There is all the corn anybody could want and every card is always
@@ -111,8 +112,8 @@ export function clearSand(g: Game, all: boolean): boolean {
   g.called = false;
   g.bales = g.bales.map(() => ({ ...READY }));
   if (!all) return true;
-  for (const { row, col } of g.birds) g.events.push({ type: "shoo", row, col, back: 0 });
-  Object.assign(g, { birds: [], shots: [], drops: [], gold: 0, put: [null, null], wet: null });
+  for (const { row, col } of [...g.birds, ...(g.kit?.out ?? [])]) g.events.push({ type: "shoo", row, col, back: 0 });
+  Object.assign(g, { birds: [], shots: [], drops: [], gold: 0, put: [null, null], wet: null, kit: { ...newKit(), dried: (g.kit?.dried ?? 0) + 1 } });
   g.mud = (g.level.terrain?.mud ?? []).map(([r, c]) => [r, c]);
   if (g.level.storm) g.stormClock = sec(g.level.storm.every);
   g.clear = nobody();

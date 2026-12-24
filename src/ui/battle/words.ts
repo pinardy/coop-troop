@@ -1,5 +1,5 @@
 import {
-  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing,
+  DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf, groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote, ROAD, isWinter, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS, toolPrice, toolRefund, toolsLeft,
   type FlockId, type Game, type Level, type RaiderId, type Sand,
 } from "../../game";
 import { cellAt, type Layout } from "../../render/layout";
@@ -40,6 +40,8 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
   if (ui.shooing) {
     const b = ui.pointer && ui.shoos;
+    const t = ui.pointer && ui.shoosTool;
+    if (t) return `Take the ${TOOLS[t.kind].name.toLowerCase()} away${g.sand ? "" : ` for ${toolRefund(g, t)} corn`}.`;
     if (g.sand) return b ? `Send ${FLOCK[b.kind].name} back to the coop.` : "Tap a chicken to send her back to the coop.";
     return b ? `Send ${FLOCK[b.kind].name} back for ${refundOf(b, g)} corn.` : `Tap a chicken to send her back for ${isStill(g) ? "all" : "half"} her corn.`;
   }
@@ -68,6 +70,12 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     if (!g.belt && g.recharge[ui.selected] > 0) return `${name} is not ready yet.`;
     if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
     return ui.pairs || `${tip} Tap a square.`;
+  }
+  if (ui.tool) {
+    const { name, tip } = TOOLS[ui.tool];
+    if (toolsLeft(g, ui.tool) <= 0) return "No more of those tonight.";
+    if (g.corn < toolPrice(g, ui.tool)) return `${name}: ${toolPrice(g, ui.tool)} corn. Not enough yet.`;
+    return `${tip} Tap a square.`;
   }
   if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
   const playing = g.status === "playing";
