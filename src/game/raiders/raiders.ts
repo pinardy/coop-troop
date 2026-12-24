@@ -83,7 +83,11 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     id: "tusker", name: "Tusker", blurb: "The wild boar. He paws the ground, then charges, and the first chicken in his way goes back a square, or under him if there is nowhere to go. Run him into Tom, a fence or mud and he reels, and everything does more to him until he has got over it. Honey trips him up, and Rusty's crow puts him off.",
     hp: 9500, armor: 0, speed: 0.115, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
   },
+  slink: {
+    id: "slink", name: "Slink", blurb: "The fox in the red scarf. He has been watching, and he never comes without a plan.",
+    hp: 1600, armor: 0, speed: 0.24, bite: 16, biteEvery: 0.5, weight: 7, give: 0.7,
+  },
 };
 
-/** In the order they are met. What falls out of a coat is not here: nobody meets it any other way, and the coat speaks for it. */
+/** In the order they are met. What falls out of a coat is not here: nobody meets it any other way, and the coat speaks for it. Nor is Slink, who comes when he likes and never the same way for long. */
 export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "raccoon", "reynard", "bruin", "boreas", "tusker"];

@@ -1,0 +1,5 @@
+/* Slink, on the sheets before and after a night: a picture of him and a line beside it. */
+.rival-line { display: flex; align-items: center; justify-content: center; gap: 0.7em; margin: 4px 0; text-align: left; }
+.rival-line p { margin: 0; line-height: 1.3; }
+.rival-line b { color: var(--straw); font-weight: 600; }
+.rival-line canvas { flex: none; }

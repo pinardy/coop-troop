@@ -352,6 +352,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onD
       farm={farmHere(save, start.level)}
       newHats={hats.fresh}
       newTraits={traits.fresh}
+      rival={save.rival}
       settings={settings}
       first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
       streak={at.streak}

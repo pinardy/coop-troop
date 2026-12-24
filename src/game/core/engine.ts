@@ -27,6 +27,7 @@ import { dropBounty, endlessWave, isStubborn, markPlan, newMarks, sneak, takesMa
 import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/winter";
 import { flatten, harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
+import { rivalPlan, slink, slinkDown } from "../raiders/rival";
 import { gust, newWeather, rolls, weatherStep } from "../nights/weather";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
@@ -97,7 +98,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge } } : null,
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
     bales: lanes(() => ({ ...READY, state: level.hard || level.den ? "gone" : "ready" })),
-    plan: markPlan(level, makePlan(level, seed), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
+    plan: markPlan(level, rivalPlan(level, makePlan(level, seed), seed), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [], called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
     second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
@@ -123,6 +124,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (takesMarks(level)) g.marks = newMarks();
   if (isHarvestYard(level)) g.harvest = newHarvest(level, seed);
   if (level.weather) g.weather = newWeather(level, seed);
+  if (level.rival) g.rival = "due";
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -702,6 +704,7 @@ function raiders(g: Game) {
       } else r.daze--;
       continue;
     }
+    if (r.kind === "slink" && slink(g, r, stuck)) continue;
     if (r.under) {
       r.x -= (MOLE_PACE * stuck) / HZ;
       r.stride += 0.3;
@@ -804,6 +807,7 @@ function sweep(g: Game) {
     g.tally.downed++;
     if (r.gold) dropGold(g, r);
     if (r.mark) dropBounty(g, r);
+    if (r.kind === "slink") slinkDown(g, r);
     // What a magpie was carrying falls where it was hit.
     if (r.loot > 0) dropCorn(g, Math.max(0.3, Math.min(COLS - 0.3, r.x + 0.3)), r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ);
     g.events.push({ type: "raiderDown", row: r.row, x: r.x, kind: r.kind, flying: r.flying });

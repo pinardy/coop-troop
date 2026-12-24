@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { BARN_LEAST, BARN_MOST, PERKS, PERK_ORDER, nextStep, type Farm, type PerkId } from "../../game";
+import { BARN_LEAST, BARN_MOST, PERKS, PERK_ORDER, nextStep, KEEPSAKES, keepsakes, type Farm, type PerkId } from "../../game";
 import { drawFarm, FARM_H, FARM_W } from "../../render/farmyard";
 import { Icon } from "../common/Icon";
 import { canBuild, inBarn, type Save } from "../save/save";
@@ -10,7 +10,7 @@ import "../../styles/farm.css";
 // The farm between nights: a picture of the yard with everything in it that has been built, and beside it what there is to build.
 
 /** The picture, as big as its box lets it be, and painted again when that changes or something is built. */
-function Yard({ farm }: { farm: Farm }) {
+function Yard({ farm, beaten }: { farm: Farm; beaten: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current!;
@@ -22,14 +22,14 @@ function Yard({ farm }: { farm: Farm }) {
       canvas.height = Math.round(FARM_H * k);
       const ctx = canvas.getContext("2d")!;
       ctx.scale(k, k);
-      drawFarm(ctx, farm);
+      drawFarm(ctx, farm, keepsakes(beaten).map((k) => k.id));
     };
     paint();
     const ro = new ResizeObserver(paint);
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, [farm]);
-  const built = PERK_ORDER.filter((id) => farm[id]).map((id) => PERKS[id].name.toLowerCase());
+  }, [farm, beaten]);
+  const built = [...PERK_ORDER.filter((id) => farm[id]).map((id) => PERKS[id].name.toLowerCase()), ...keepsakes(beaten).map((k) => k.name.toLowerCase())];
   return <canvas ref={ref} role="img" aria-label={`The farmyard${built.length ? `, with ${built.join(", ")}` : ", with nothing built yet"}`} />;
 }
 
@@ -60,16 +60,23 @@ function Perk({ id, save, onBuild, onUnbuild }: { id: PerkId; save: Save; onBuil
   );
 }
 
+/** How often Slink has been beaten, for whoever has beaten him, and when there will be more to show for it. */
+function slinkWords(beaten: number): string {
+  const next = KEEPSAKES.find((k) => k.at > beaten);
+  return ` Slink has been beaten ${beaten === 1 ? "once" : beaten === 2 ? "twice" : `${beaten} times`}.${next ? ` At ${next.at} he leaves something here.` : ""}`;
+}
+
 export function FarmPage({ save, onBuild, onUnbuild, onUse, onBack }: { save: Save; onBuild(id: PerkId): void; onUnbuild(id: PerkId): void; onUse(on: boolean): void; onBack(): void }) {
   const { gift, farm } = save.barn;
   const none = !Object.keys(farm).length;
+  const beaten = save.rival?.beaten ?? 0;
   return (
     <Page title="The farm" icon="farm" back="Back" onBack={onBack} aside={<p className="tally" role="status"><Icon name="corn" />{inBarn(save)} in the barn</p>}>
       <div className="farm">
         <div className="farm-side">
-          <Yard farm={farm} />
+          <Yard farm={farm} beaten={beaten} />
           <p className="fine">
-            Hold a night, and half the corn left over goes into the barn: {BARN_LEAST} at least, {BARN_MOST} at most. The endless night pays by the wave.{none && gift > 0 && ` The first ${gift} are for the nights you had held already.`} Anything built can be taken back for all it cost.
+            Hold a night, and half the corn left over goes into the barn: {BARN_LEAST} at least, {BARN_MOST} at most. The endless night pays by the wave.{none && gift > 0 && ` The first ${gift} are for the nights you had held already.`} Anything built can be taken back for all it cost.{beaten > 0 && slinkWords(beaten)}
           </p>
           <Switch name="Play with the farm" icon="farm" line="It counts on the nights with stars and the endless night, on Easy and Normal. Not on Hard, with handicaps, or anywhere else." on={save.farming} onFlip={() => onUse(!save.farming)} />
         </div>

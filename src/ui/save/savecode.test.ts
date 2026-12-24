@@ -9,6 +9,7 @@ const full = readSave({
   stars: all(3), feats: all(true), hard: all(true), together: all(3), endless: 41, daily: { key: "2026-12-23", best: 2480, won: true }, streak: 12, streakKey: "2026-12-23",
   upgrades: FLOCK_ORDER, loadout: ["goldie", "henrietta", "tom", "pip", "duke", "rusty"], puzzles: [201, 202, 203, 204, 205, 301, 302, 303, 304, 305, 306], basket: 9, den: 7, met: RAIDER_ORDER, name: "Somebody",
   memory: Object.fromEntries(FLOCK_ORDER.map((k, i) => [k, { nights: 31 + i * 7, did: 12300 + i * 5100, best: 1230 + i * 170, at: 1 + i, trait: OFFERS[k][i % OFFERS[k].length] }])),
+  rival: { birds: { goldie: 61, henrietta: 47, tom: 33, ziggy: 21, rusty: 9 }, lanes: [31, 52, 63, 47, 28], beaten: 117, foiled: "spade", came: true },
 });
 const fresh = readSave({ sfx: false, music: false, auto: true, slow: false, fast: true, name: "Here" });
 

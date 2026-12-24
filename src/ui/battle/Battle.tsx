@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
-  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, readTrick, takesTrick, teachDog, type TrickId, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId, nightWork, type NightWork, type Traits, weathered, weatherFor,
+  COLS, FLOCK_ORDER, HZ, LOADOUT, Lockstep, PAIR_CARDS, RAIDER_ORDER, ROWS, act, as, atDifficulty, birdAt, botStep, challengeMet, handicapPoints, handicapped, handicapsFor, isBoss, keptBales, makeRaider, moveIn, newGame, pickLoadout, place, roundsDown, rushTime, scoreOf, sitAs, spentBales, stars, step, takesHandicaps, teamsUp, timeToPromote, intoPurse, VS_PACK, vsWinner, wholeYard, whyNotGild, PAIR_TOOLS, boonPicker, readTools, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, isCold, isHarvestYard, farmed, intoBarn, morePerches, type Farm, takesTools, readTrick, takesTrick, teachDog, type TrickId, toolAt, TOOL_ORDER, dogReady, type ToolId, type MarkId, nightWork, type NightWork, type Traits, weathered, weatherFor, rivalFor, rivalNight, rivalled, type RivalNight, type RivalRecord,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { cardAt } from "../../render/hud/detail";
@@ -63,6 +63,8 @@ export interface Outcome {
   barn?: number;
   /** What the chickens the player called out will remember it by, if it was held. */
   work?: NightWork;
+  /** And what Slink will, whether he was there or not. */
+  rival?: RivalNight;
 }
 
 /** What the other of two has said they are taking, and whether they are ready. */
@@ -167,6 +169,8 @@ interface Props extends Before {
   marks?: readonly MarkId[];
   /** It has been held before, so it may have weather this time: see weather.ts. */
   held?: boolean;
+  /** What Slink knows by now, for anyone playing one of the game's own nights alone: see raiders/rival.ts. */
+  rival?: RivalRecord | null;
   auto: boolean;
   fast: boolean;
   /** Half speed while there is something in hand. */
@@ -215,7 +219,7 @@ function firstLoadout(level: Level, flock: readonly FlockId[], saved: readonly F
 }
 
 export function Battle({
-  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, auto, fast, slow,
+  level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, rival, auto, fast, slow,
   best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
@@ -235,8 +239,11 @@ export function Battle({
   const roll = () => weatherFor(plain, Date.now() & 0x7fffffff);
   const [sky, setSky] = useState(() => (from ? from.g.level.weather : held ? roll() : undefined));
   const [calm, setCalm] = useState(false);
+  /** Whether Slink comes, and how. Not on a night that has weather already. */
+  const comes = (sky: unknown) => (rival === undefined || sky ? undefined : rivalFor(plain, rival, Date.now() & 0x7fffffff));
+  const [slink, setSlink] = useState(() => (from ? from.g.level.rival : comes(sky)));
   const made = (diff: Difficulty, handi: readonly HandicapId[], built: Farm | undefined) => farmed(handicapped(atDifficulty(plain, diff), handi), built);
-  const level = useMemo(() => weathered(made(diff, handi, built), calm ? undefined : sky), [plain, diff, handi, built, calm, sky]);
+  const level = useMemo(() => rivalled(weathered(made(diff, handi, built), calm ? undefined : sky), slink), [plain, diff, handi, built, calm, sky, slink]);
   // A handicap may keep somebody at home.
   const flock = useMemo(() => joined.filter((k) => !level.barred?.includes(k)), [joined, level]);
   const [run, setRun] = useState(0);
@@ -400,7 +407,7 @@ export function Battle({
       const won = g.status === "won";
       const out: Outcome = {
         won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met.current], marks: g.marks?.met,
-        feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g), barn: farm?.fills ? intoBarn(g) : 0, work: nightWork(g),
+        feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0, corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? live.current.loadout : [], spent: spentBales(g), barn: farm?.fills ? intoBarn(g) : 0, work: nightWork(g), rival: rivalNight(g),
         ...(level.way && { purse: intoPurse(g) }),
         ...(g.rush && { time: rushTime(g), rounds: roundsDown(g) }),
       };
@@ -637,8 +644,10 @@ export function Battle({
     setBuilt(farm?.farm);
     // A night that was lost is there to be tried again as it was. Once it has been held, or for one that never is, there is a new sky.
     if (result && (result.won || (held && level.endless))) {
-      setSky(roll());
+      const next = roll();
+      setSky(next);
       setCalm(false);
+      setSlink(comes(next));
     }
     setResult(null);
     setPhase("brief");
@@ -740,8 +749,8 @@ export function Battle({
       })}
       {phase === "boon" && g.offer && <BoonSheet offer={g.offer} wave={g.wave} held={g.boons} pal={pair?.pal} theirs={!!pair && boonPicker(g) !== pair.me} onPick={pickBoon} />}
       {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
-      {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} newTraits={newTraits} spend={spend} barn={farm?.corn} hasNext={hasNext} onNext={onNext} />}
-      {phase === "lost" && result && !level.versus && <Lost {...told} result={result} newHats={newHats} newTraits={newTraits} barn={farm?.corn} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
+      {phase === "won" && result && !level.versus && <Won {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} spend={spend} barn={farm?.corn} hasNext={hasNext} onNext={onNext} />}
+      {phase === "lost" && result && !level.versus && <Lost {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} barn={farm?.corn} hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]} />}
 
       {pair && !pair.gone && phase !== "won" && phase !== "lost" && (pair.shaky || quiet) && <LinkLine pal={pair.pal} shaky={pair.shaky} onStop={pair.onStop} />}
       {pair?.gone && g.status === "playing" && pair.sheet}

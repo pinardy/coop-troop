@@ -28,6 +28,7 @@ import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow }
 import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
 import { wornBy } from "./figures/hats";
 import type { Detail } from "./hud/detail";
+import { SLINK, planOf, type RivalPlan } from "../game/raiders/rival";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "./figures/critters";
 import { drawMark } from "./figures/marks";
 import { FOG_DRIFT, type Backdrop } from "./yard/field";
@@ -127,6 +128,10 @@ interface Gone {
   t: number;
 }
 
+/** How long Slink is seen running for, and what is said as he comes. */
+const RUNS_FOR = 96;
+const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round by the edge", spade: "with a spade", sack: "with a sack", mask: "in a mask" };
+
 interface Flyer {
   x: number;
   y: number;
@@ -157,6 +162,8 @@ export const setShake = (on: boolean) => void (shakes = on);
 export class Stage {
   private particles = new Particles();
   private gone: Gone[] = [];
+  /** Slink, running for it: he is out of the yard already, and only has to be seen to go. */
+  private runs: Flyer[] = [];
   private flyers: Flyer[] = [];
   private banner: { text: string; t: number } | null = null;
   private shake = 0;
@@ -263,6 +270,7 @@ export class Stage {
           cues.push("down");
           break;
         case "raiderDown":
+          if (e.kind === "slink" && g.rival === "beaten") break;
           this.gone.push({ kind: e.kind, x, y: y - (e.flying ? 60 : 0), t: 0 });
           P.dust(x + 40, y, CREAM_DEEP, 5);
           P.stars(x + 40, y - 30, STRAW, 5);
@@ -662,6 +670,17 @@ export class Stage {
           this.jolt(6);
           cues.push("wallop");
           break;
+        case "slink":
+          if (e.what === "comes") this.say(`Slink, ${COMES[planOf(g)]}!`);
+          else if (e.what === "beaten") {
+            this.runs.push({ x, y, t: 0 });
+            this.say("Slink is off!");
+            P.dust(x + 40, y, CREAM_DEEP, 9);
+            P.stars(x + 40, y - 40, STRAW, 8);
+          } else if (e.what === "away") this.say("Slink got away with it!");
+          else if (e.what === "dig") P.dust(x + 30, y, SOIL, 12);
+          cues.push(e.what === "dig" ? "dig" : e.what === "away" ? "dizzy" : "yip");
+          break;
         case "won":
           for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
           break;
@@ -728,6 +747,8 @@ export class Stage {
     this.pails = this.pails.filter((p) => p.t < PAIL_FLIES);
     for (const d of this.gone) d.t++;
     this.gone = this.gone.filter((d) => d.t < 34);
+    for (const d of this.runs) d.t++;
+    this.runs = this.runs.filter((d) => d.t < RUNS_FOR);
   }
 
   draw(ctx: Ctx, g: Game, l: Layout, ui: Ui, backdrop: Backdrop, sharp: number) {
@@ -801,6 +822,16 @@ export class Stage {
       ctx.rotate(u * 3.4);
       ctx.translate(-raiderLength(d.kind) / 2, raiderHeight(d.kind) / 2);
       drawRaider(ctx, d.kind, { ...STILL, stride: d.t * 0.8, bucket: 0, tick: d.t, empty: true });
+      ctx.restore();
+    }
+
+    for (const d of this.runs) {
+      // Up on his toes for a moment, and then as fast as he can go, without whatever it was he came with.
+      const far = Math.max(0, d.t - 14);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (RUNS_FOR - d.t) / 12);
+      ctx.translate(d.x + raiderLength("slink") + far * 9, d.y - (far ? Math.abs(Math.sin(far * 0.32)) * 12 : Math.sin((d.t / 14) * Math.PI) * 34));
+      drawRaider(ctx, "slink", { ...STILL, stride: d.t * 0.75, tick: d.t, away: true });
       ctx.restore();
     }
 
@@ -1188,9 +1219,10 @@ export class Stage {
       bite: r.eating && r.kind !== "bruin" && !(r.kind === "raccoon" && r.windup) ? 1 - Math.min(1, r.biteCd / every) : -1,
       flash: r.hurt > 4, stuck: r.slow > 0 && !r.flying && !wet, flying: r.flying,
       // Late in the endless night a bucket starts out thicker than a whole one, and is drawn whole until it is worn down to that.
-      bucket: def.armor ? Math.min(1, r.armor / def.armor) : 0,
+      bucket: def.armor ? Math.min(1, r.armor / def.armor) : r.kind === "slink" ? r.armor / SLINK.bucket : 0,
+      gear: r.kind === "slink" ? planOf(g) : undefined,
       tick: tick + r.id * 13, under: r.under, loot: r.loot > 0, away: r.fleeing,
-      windup: r.windup / (sly ? REYNARD.crouch : r.kind === "boreas" ? BOREAS.windup : r.kind === "tusker" ? TUSKER.paw : r.kind === "raccoon" ? RACCOON.tug * HZ : BRUIN.swat),
+      windup: r.windup / (sly ? REYNARD.crouch : r.kind === "boreas" ? BOREAS.windup : r.kind === "tusker" ? TUSKER.paw : r.kind === "raccoon" ? RACCOON.tug * HZ : r.kind === "slink" ? SLINK.pause : BRUIN.swat),
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
       laden: !!r.haul, reel: r.kind === "tusker" && r.shift > 0,
       look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: r.kind === "hedgehog" && r.shift < HZ && !r.daze,
@@ -1206,7 +1238,7 @@ export class Stage {
       }
     }
     if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : 0) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
-    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon"].includes(r.kind) && r.hp < r.maxHp;
+    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink"].includes(r.kind) && r.hp < r.maxHp;
     if (r.mark) this.mark(ctx, l, r, mid, y, tick, barred);
     if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);
     // While a newt grows back the bar is green, and going the wrong way. A raccoon's is by its feet, with its arms full over its head.
