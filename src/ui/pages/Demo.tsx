@@ -7,16 +7,32 @@ import { useStage } from "../common/stage";
 
 const UI: Ui = { flock: [], selected: null, shooing: false, pointer: null, dragging: false, speed: 1, hint: "", keys: false, hud: false, focus: null };
 
-/** A night a minute and a half in, with a yard already built. */
-function underWay(): { g: Game; cards: FlockId[] } {
+interface Night {
+  g: Game;
+  cards: FlockId[];
+  /** How many ticks of it are still to be played before it is shown, or 0. */
+  early: number;
+}
+
+/** A night that will be a minute and a half in, with a yard already built, once it has been caught up. */
+function someNight(): Night {
   const level = LEVELS[3 + Math.floor(Math.random() * 4)];
-  const cards = pickLoadout(FLOCK_ORDER, level);
-  const g = newGame(level, (Math.random() * 1e9) | 0);
-  for (let i = 0; i < 90 * HZ && g.status === "playing"; i++) {
-    botStep(g, cards);
-    step(g);
+  return { g: newGame(level, (Math.random() * 1e9) | 0), cards: pickLoadout(FLOCK_ORDER, level), early: 90 * HZ };
+}
+
+/** Plays a night on towards where it is shown from, for a few milliseconds and no longer: all of it at once would hold up the menu. Says whether it is there. */
+function catchUp(n: Night, ms = 6): boolean {
+  const until = performance.now() + ms;
+  while (n.early > 0 && n.g.status === "playing") {
+    for (let i = 0; i < 20 && n.early > 0 && n.g.status === "playing"; i++, n.early--) {
+      botStep(n.g, n.cards);
+      step(n.g);
+    }
+    if (performance.now() > until) return false;
   }
-  return { g, cards };
+  // Lost before it got that far, it is there all the same.
+  n.early = 0;
+  return true;
 }
 
 /** The yard playing itself, behind the title: a night partway through, held by the stand-in player. */
@@ -25,9 +41,9 @@ export function Demo() {
   const ref = useRef<HTMLCanvasElement>(null);
   const sharp = Math.min(2, window.devicePixelRatio || 1);
   /** The night, which goes on as it was in a window that has changed its size. */
-  const night = useRef<ReturnType<typeof underWay>>(null!);
+  const night = useRef<Night>(null!);
   useEffect(() => {
-    night.current = underWay();
+    night.current = someNight();
   }, []);
   useEffect(() => {
     const ctx = ref.current!.getContext("2d")!;
@@ -41,8 +57,17 @@ export function Demo() {
     let owed = 0;
     let rest = 0;
     let stale = true;
+    /** The night after this one, which is got ready while this one is over. */
+    let next: Night | null = null;
+    // The grass is there from the start, and the birds as soon as they can be.
+    ctx.drawImage(backdrop.back, 0, 0);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!catchUp(night.current)) {
+        last = now;
+        return;
+      }
+      if (next) catchUp(next);
       owed += (Math.min(100, now - last) * HZ) / 1000;
       last = now;
       let n = Math.min(6, Math.floor(owed));
@@ -53,9 +78,11 @@ export function Demo() {
           botStep(g, cards, { dog: true });
           step(g);
           stage.consume(g, layout);
-        } else if (++rest > 240) {
+        } else if (++rest === 1) next = someNight();
+        else if (rest > 240 && next && !next.early) {
           rest = 0;
-          ({ g, cards } = night.current = underWay());
+          ({ g, cards } = night.current = next);
+          next = null;
           stage = new Stage();
           backdrop = paint();
         }

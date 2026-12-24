@@ -39,6 +39,7 @@ import { drawPower, drawPreview, glowPower } from "./hud/power";
 import { CELL, cellAt, standX, standY, type Layout } from "./layout";
 import { face } from "./hud/coming";
 import { Mist } from "./yard/mist";
+import { Pictures } from "./pictures";
 import { Particles } from "./yard/particles";
 import { drawLooks, type Looks } from "./yard/ping";
 import { idlePose, poseOf } from "./figures/pose";
@@ -121,6 +122,11 @@ const SOIL = "#7a5233";
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>(["hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff"]);
 const GOLD = "#ffd24a";
+/** The room their pictures take up. */
+const BALE_ROOM = { left: 32, right: 32, up: 62, down: 2 };
+/** How many ways a cob on the grass is drawn, as it rocks. */
+const ROCKS = 9;
+const COB_ROOM = { left: 29, right: 29, up: 29, down: 29 };
 
 interface Gone {
   kind: RaiderId;
@@ -162,6 +168,9 @@ export const setShake = (on: boolean) => void (shakes = on);
 
 export class Stage {
   private particles = new Particles();
+  private pictures = new Pictures();
+  /** Where the yard is drawn, in pixels: how many to a unit, and how far it is shaken. */
+  private at = { k: 1, x: 0, y: 0 };
   private gone: Gone[] = [];
   /** Slink, running for it: he is out of the yard already, and only has to be seen to go. */
   private runs: Flyer[] = [];
@@ -759,6 +768,8 @@ export class Stage {
     const shake = shakes ? this.shake : 0;
     const sx = shake && (Math.random() - 0.5) * shake;
     const sy = shake && (Math.random() - 0.5) * shake;
+    this.pictures.begin(k);
+    this.at = { k, x: sx * k, y: sy * k };
     ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -783,7 +794,7 @@ export class Stage {
     for (let row = 0; row < ROWS; row++) {
       const bale = g.bales[row];
       const y = standY(l, row);
-      if (bale.state === "ready") drawBale(ctx, l.fx - 62, y + 4, 30, 0);
+      if (bale.state === "ready") this.bale(ctx, l.fx - 62, y + 4);
       else if (ui.hud && canRebuild(g, row)) drawBaleTag(ctx, g, l, row);
       if (g.nests?.[row]) this.robbed(ctx, l, row);
       if (g.eggs) for (const e of g.eggs) if (e.row === row) {
@@ -912,10 +923,26 @@ export class Stage {
     const bob = d.landed ? Math.sin((tick + d.id * 9) * 0.08) * 3 : 0;
     ctx.globalAlpha = d.landed && d.life < 2.5 * HZ ? 0.35 + 0.65 * Math.abs(Math.sin(d.life * 0.16)) : 1;
     oval(ctx, x, y + 14, 16, 5, "rgba(20,8,2,0.22)");
-    oval(ctx, x, y - 6 + bob, 27, 27, "rgba(255,246,200,0.5)");
-    oval(ctx, x, y - 6 + bob, 21, 21, "rgba(255,250,225,0.65)");
-    if (d.gold) drawGoldCob(ctx, x, y - 6 + bob, 23, this.clock);
-    else drawCorn(ctx, x, y - 6 + bob, 19, -0.5 + Math.sin((tick + d.id * 5) * 0.05) * 0.12 + (d.landed && this.blow ? (x - l.fx) * 0.04 * Math.abs(this.blow) : 0));
+    const glow = (pen: Ctx, gx: number, gy: number) => {
+      oval(pen, gx, gy, 27, 27, "rgba(255,246,200,0.5)");
+      oval(pen, gx, gy, 21, 21, "rgba(255,250,225,0.65)");
+    };
+    if (d.gold) {
+      glow(ctx, x, y - 6 + bob);
+      drawGoldCob(ctx, x, y - 6 + bob, 23, this.clock);
+    } else {
+      // It rocks by steps too small to see, so there is a picture for each of them. In a wind it rolls about, and is drawn.
+      const rock = Math.round(((Math.sin((tick + d.id * 5) * 0.05) + 1) / 2) * (ROCKS - 1));
+      const tilt = -0.5 + ((rock * 2) / (ROCKS - 1) - 1) * 0.12;
+      const cob = (pen: Ctx) => {
+        glow(pen, 0, 0);
+        drawCorn(pen, 0, 0, 19, tilt);
+      };
+      if (this.blow || !this.copy(ctx, x, y - 6 + bob, (px, py) => this.pictures.show(ctx, "cob", ROCKS, rock, COB_ROOM, 1, px, py, cob), false)) {
+        glow(ctx, x, y - 6 + bob);
+        drawCorn(ctx, x, y - 6 + bob, 19, tilt + (d.landed ? (x - l.fx) * 0.04 * Math.abs(this.blow) : 0));
+      }
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -1075,27 +1102,31 @@ export class Stage {
     // In the barrow she sits up out of the grass, behind its near side.
     const aboard = g.barrow?.col === b.col;
     const y = aboard ? barrowNow(g, l).y - liftOf(g, b) : feet;
-    const pose = poseOf(b, tick, mood);
+    let pose = poseOf(b, tick, mood);
     const cold = mood === "play" && isShivering(g, b);
-    if (cold && lively()) pose.bx += Math.sin(tick * 1.9 + b.id) * 1.3;
+    if (cold && lively()) pose = { ...pose, bx: pose.bx + Math.sin(tick * 1.9 + b.id) * 1.3 };
     const flash = b.hurt > 4 || (b.kind === "pepper" && tick % 8 < 4);
     const afloat = isWater(g.level, b.row);
     if (afloat) drawPad(ctx, x, y + 2);
     else if (!aboard) oval(ctx, x, y + 2, 30 * size, 8, "rgba(20,8,2,0.22)");
-    ctx.save();
-    if (b.kind === "shelly" || afloat) {
-      // Shelly sinks into the earth as she digs, and only the shell shows once she is in. On water, a bird sits down on her pad.
-      const sink = afloat ? 13 : b.armed ? 17 : Math.min(12, b.age / 16);
-      ctx.beginPath();
-      ctx.rect(x - 70, y - 160, 140, 163);
-      ctx.clip();
-      ctx.translate(x, y + sink);
-    } else ctx.translate(x, y);
-    // Leaning with the wind, and shaken by it.
-    if (this.blow) ctx.rotate(this.blow * (0.07 + (lively() ? Math.sin(this.clock * 0.5 + b.id * 2) * 0.02 : 0)));
-    ctx.scale(BIRD * size, BIRD * size);
-    drawChicken(ctx, def, pose, flash ? flashPalette(def) : cold ? coldPalette(def) : undefined, b.rank, wornBy(b.kind, b.by !== g.who));
-    ctx.restore();
+    const worn = wornBy(b.kind, b.by !== g.who);
+    const plain = !flash && !cold && !afloat && !this.blow && b.kind !== "shelly";
+    if (!plain || !this.copy(ctx, x, y, (px, py) => this.pictures.bird(ctx, `${b.kind} ${def.young ?? 0} ${b.rank} ${worn}`, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn)))) {
+      ctx.save();
+      if (b.kind === "shelly" || afloat) {
+        // Shelly sinks into the earth as she digs, and only the shell shows once she is in. On water, a bird sits down on her pad.
+        const sink = afloat ? 13 : b.armed ? 17 : Math.min(12, b.age / 16);
+        ctx.beginPath();
+        ctx.rect(x - 70, y - 160, 140, 163);
+        ctx.clip();
+        ctx.translate(x, y + sink);
+      } else ctx.translate(x, y);
+      // Leaning with the wind, and shaken by it.
+      if (this.blow) ctx.rotate(this.blow * (0.07 + (lively() ? Math.sin(this.clock * 0.5 + b.id * 2) * 0.02 : 0)));
+      ctx.scale(BIRD * size, BIRD * size);
+      drawChicken(ctx, def, pose, flash ? flashPalette(def) : cold ? coldPalette(def) : undefined, b.rank, worn);
+      ctx.restore();
+    }
     if (b.proof > 0 || b.fury > 0) this.halo(ctx, x, y - 36 * size, 46 * size, b.proof > 0 ? Math.min(1, b.proof / 60) : 1);
     if (b.blaze) this.halo(ctx, x, y - 36 * size, 46 * size, Math.min(1, b.blaze / 60));
     if (b.rally > 0) for (let i = 0; i < 2; i++) {
@@ -1111,6 +1142,22 @@ export class Stage {
     // Not until it has got there.
     if (b.tin > 0 && !this.pails.some((p) => p.tx === x + PAIL && p.ty === standY(l, b.row) + 2)) drawPail(ctx, x + PAIL, y + 2, b.tin / TIN);
     if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, b.hp / b.maxHp > 0.4 ? LEAF : BARN);
+  }
+
+  /** Copies a picture on to the yard at a place in its units: on whole pixels, unless it is something that drifts, which would be seen to jump. Says whether there was one. */
+  private copy(ctx: Ctx, x: number, y: number, show: (px: number, py: number) => boolean, whole = true): boolean {
+    const { k, x: sx, y: sy } = this.at;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const px = x * k + sx, py = y * k + sy;
+    const shown = whole ? show(Math.round(px), Math.round(py)) : show(px, py);
+    ctx.setTransform(k, 0, 0, k, sx, sy);
+    return shown;
+  }
+
+  /** A bale waiting at the end of a lane. */
+  private bale(ctx: Ctx, x: number, y: number) {
+    const draw = (pen: Ctx) => drawBale(pen, 0, 0, 30, 0);
+    if (!this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, "bale", 1, 0, BALE_ROOM, 1, px, py, draw))) drawBale(ctx, x, y, 30, 0);
   }
 
   /** The shine on a bird with a golden cob in her. */
