@@ -1,14 +1,7 @@
-/* The winding road: its card on the Nights page, its line on the Goals page, its map, and what its stops have beyond Scratch flock's sheet. */
-.night-special.way,
-.goal.run.way {
+/* The winding road: its card on the Nights page, its map, and what its stops have beyond Scratch flock's sheet. */
+.night-special.way {
   color: var(--cream);
   background: linear-gradient(90deg, #2f5f73, #3d6b4a);
-}
-
-/* Four on one line, so each has what its own name wants. */
-.goal-runs:has(.run.way) .goal.run {
-  flex-basis: auto;
-  padding-inline: 0.5em;
 }
 
 .way {

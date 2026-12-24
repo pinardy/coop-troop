@@ -1,12 +1,6 @@
-/* The boss rush: its card on the Nights page, its square on the Goals page, and what its sheets have of their own. */
+/* The boss rush: its card on the Nights page, and what its sheets have of their own. */
 .night-special.rush {
   color: var(--cream);
-  background: linear-gradient(90deg, #7a4f2e, var(--barn-deep));
-}
-
-/* It shares what is left of its line with the two beside it. */
-.goal.run.rush {
-  padding-inline: 0.5em;
   background: linear-gradient(90deg, #7a4f2e, var(--barn-deep));
 }
 

@@ -1,67 +1,199 @@
-/* The goals page: twenty-five columns, a name and a square for each of twenty-four nights, sized so all of it fits a phone. */
+/* The goals page: three good cards for what is within reach, and under them everything there is, put away by kind. */
 .goals {
-  display: grid;
-  grid-template-columns: 8.4em repeat(24, minmax(0, 1fr));
-  gap: 0.3em 0.2em;
-  align-items: stretch;
-  min-width: 46em;
-  max-width: 78em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  max-width: 62em;
   margin: 0 auto;
 }
 
-.goal-heads,
-.goal-head {
-  align-self: end;
-  font-size: 0.82em;
+.goal-praise {
+  margin: 0;
+  padding: 0.5em 0.9em;
+  border-radius: 0.8em;
+  text-align: center;
+  text-wrap: balance;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--straw);
+}
+
+.reaches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+  margin: 0 0 0.35em;
+  padding: 0;
+  list-style: none;
+}
+
+/* The picture beside the words, and the button along the bottom, so that all three buttons are in a line. */
+.reach {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 0.6em 0.7em;
+  align-items: center;
+  padding: 0.7em;
+  border-radius: 1em;
+  background: var(--panel);
+}
+
+.reach.first {
+  box-shadow: inset 0 0 0 2px var(--straw);
+}
+
+.reach p {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.reach strong {
+  display: block;
+  font-size: 1.02em;
   font-weight: 600;
-  line-height: 1.1;
+  text-wrap: pretty;
+}
+
+.reach small {
+  display: block;
+  margin-top: 0.25em;
+  font-size: max(0.9em, 11px);
   color: var(--cream-deep);
 }
 
-.goal-head {
-  text-align: center;
+.reach small .goal-stars {
+  margin-right: 0.35em;
+  font-size: 1.1em;
 }
 
-/* Winter's five and the harvest's are told from the ten by the colour of their numbers. */
-.goal-head.winter {
-  color: #bfe3f2;
+.reach button {
+  grid-column: 1 / -1;
+  min-height: 40px;
+  padding-block: 0.3em;
 }
 
-.goal-head.harvest {
-  color: #f6c766;
+.reach-sign {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 0.8em;
+  background: rgba(43, 26, 18, 0.55);
 }
 
-.goals h3 {
+.reach-sign .icon {
+  margin: 0;
+}
+
+/* A line for each kind: a picture, a name, a bar and a count. All of it is the button. */
+.goal-fold {
+  border-radius: 0.9em;
+  background: var(--panel);
+}
+
+.goal-fold h3 {
+  margin: 0;
+  font-size: 1em;
+}
+
+.goal-fold h3 button {
   display: flex;
   align-items: center;
-  align-self: center;
-  margin: 0;
-  font-size: 0.98em;
-  line-height: 1.15;
+  gap: 0.8em;
+  width: 100%;
+  min-height: max(2.8em, 42px);
+  padding: 0.3em 0.9em;
+  border-radius: 0.9em;
+  text-align: left;
+  background: none;
+  box-shadow: none;
 }
 
-.goals h3 small {
+.goal-fold h3 .icon {
+  margin: 0;
+}
+
+.fold-name {
+  flex: none;
+  width: 9em;
+}
+
+.fold-bar {
+  flex: 1;
+  height: 0.6em;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(20, 8, 2, 0.45);
+}
+
+.fold-bar i {
   display: block;
-  font-size: 0.86em;
+  width: calc(var(--done) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--straw);
+}
+
+.goal-fold h3 small {
+  flex: none;
+  min-width: 6.6em;
+  font-size: max(0.92em, 11px);
   font-weight: 500;
-  color: var(--cream-deep);
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.goals h3.all small {
+.goal-fold.all h3 small {
   color: var(--straw);
 }
 
+.fold-arrow {
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  margin: 0 0.25em;
+  border: solid var(--cream);
+  border-width: 0 0.17em 0.17em 0;
+  transform: translateY(-0.12em) rotate(45deg);
+  transition: transform 0.12s ease;
+}
+
+.goal-fold.open .fold-arrow {
+  transform: translateY(0.12em) rotate(-135deg);
+}
+
+/* As many boxes to a line as there is room for, and on to the next. They are never made smaller to fit. */
+.goal-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(4.3em, 48px), 1fr));
+  gap: 0.4em;
+  padding: 0.15em 0.7em 0.75em;
+}
+
+.goal-boxes:has(.named) {
+  grid-template-columns: repeat(auto-fill, minmax(12.5em, 1fr));
+}
+
+.goal-boxes[hidden] {
+  display: none;
+}
+
 .goal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
   min-width: 0;
-  min-height: max(2.7em, 40px);
-  padding: 0;
-  border-radius: 0.55em;
+  min-height: max(3.3em, 44px);
+  padding: 0.25em;
+  border-radius: 0.65em;
   font-size: 1em;
-  line-height: 1;
-  color: rgba(255, 246, 227, 0.55);
+  line-height: 1.1;
+  color: var(--cream);
   background: rgba(43, 26, 18, 0.45);
-  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.28);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.22);
 }
 
 .goal.done {
@@ -77,14 +209,39 @@
   box-shadow: none;
 }
 
-/* Three stars have to go in a square, however narrow the phone makes it. */
-.goal:not(.run) {
-  container-type: inline-size;
+.goal-no .icon {
+  margin: -0.2em 0;
+  vertical-align: middle;
+}
+
+/* The signs are drawn for the dark, and on straw the same as on any straw button. */
+.goal.done .icon {
+  --i-body: var(--ink);
+  --i-shade: #6b4a30;
+  --i-cut: var(--straw);
+  --i-gold: var(--barn);
+  --i-red: var(--barn);
+  --i-fox: var(--barn);
+}
+
+/* Winter's five and the harvest's are told from the ten by the colour of their numbers. */
+.goal:not(.done) .goal-no.winter {
+  color: #bfe3f2;
+}
+
+.goal:not(.done) .goal-no.harvest {
+  color: #f6c766;
+}
+
+.goal-stars,
+.goal-points,
+.goal-mark {
+  font-size: max(0.92em, 11px);
+  font-weight: 500;
 }
 
 .goal-stars {
-  font-size: min(0.78em, 30cqw);
-  letter-spacing: 0;
+  white-space: nowrap;
   color: rgba(255, 246, 227, 0.28);
 }
 
@@ -100,57 +257,50 @@
   color: var(--ink);
 }
 
-.goal.run {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0.2em 0.7em;
+.goal-mark {
+  font-size: 1.2em;
+  line-height: 0.9;
+}
+
+.goal:not(.done) .goal-mark {
+  opacity: 0.3;
+}
+
+.goal:not(.part, .done) .goal-points {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.goal-medal {
+  display: grid;
+  place-items: center;
+  padding: 0.14em;
+  border-radius: 50%;
+}
+
+/* A gold medal would be lost on straw. */
+.goal.done .goal-medal {
+  background: var(--ink);
+}
+
+.goal.named {
+  align-items: flex-start;
+  padding: 0.35em 0.8em;
   text-align: left;
-  color: var(--cream);
-  background: linear-gradient(90deg, var(--barn-deep), #2f3f68);
-  box-shadow: none;
 }
 
-.goal.run strong,
-.goal.run small {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  line-height: 1.25;
-}
-
-.goal.run strong {
-  font-size: 0.9em;
-  font-weight: 600;
-}
-
-.goal.run small {
-  font-size: 0.78em;
+.goal.named small {
+  font-size: max(0.9em, 11px);
   font-weight: 500;
+  opacity: 0.85;
 }
 
-.page .goal.run:disabled {
-  opacity: 0.6;
-}
-
-/* Whatever the squares leave of their line is shared out between the runs beside them. */
-.goal-runs {
-  display: flex;
-  gap: 0.3em;
-}
-
-.goal-next {
-  min-height: 40px;
-  padding: 0.3em 1.1em;
-}
-
-.goal-next small {
-  margin-right: 0.35em;
-  font-weight: 500;
-  opacity: 0.75;
-}
-
-.goals + .goal-why {
-  margin-top: 0.9em;
+.goals .goal-why {
+  margin: 0.3em 0 0;
+  font-size: max(0.92em, 11px);
   text-align: center;
+}
+
+.goals .goal-why:empty {
+  display: none;
 }
