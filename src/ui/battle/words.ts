@@ -257,10 +257,10 @@ function coldWords(g: Game, hand: readonly FlockId[]): string {
 /** Who is wilting, or is about to, and what there is to be done about it, or what the shade is up to. */
 function heatWords(g: Game, hand: readonly FlockId[]): string {
   const hot = g.birds.filter((b) => isHot(g, b)).length;
-  const help = hand.includes("minty") ? "Minty keeps those round her cool." : "Shade or water will put them right.";
+  const help = hand.includes("minty") ? "They stay cool beside Minty." : "Shade or water helps.";
   if (hot) return `${hot} ${hot === 1 ? "chicken" : "chickens"} wilting, and at half pace. ${help}`;
   const soon = g.birds.filter((b) => feelsHeat(b) && sunIn(b) > 0.5 && !keptCool(g, b.row, b.col)).length;
-  if (soon) return `${soon} ${soon === 1 ? "chicken has" : "chickens have"} been in the sun a while, and will wilt. ${help}`;
+  if (soon) return `${soon} ${soon === 1 ? "chicken" : "chickens"} will wilt soon in this sun. ${help}`;
   if (!shadeNext(g)) return "";
   return g.queue.length || g.wave < 1 ? "" : `The shade goes ${shadeNext(g) < 0 ? "back" : "out"} to ${shadeIn(g.level, g.wave + 1)} squares with the next wave.`;
 }
