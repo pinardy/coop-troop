@@ -3,7 +3,7 @@ import { BLAST, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/numbers"
 import { GOLDIE_EVERY, PEPPER_REACH } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
 import { TROT_REST } from "../../game/birds/fidget";
-import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY } from "../../game/birds/helpers";
+import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY, fusses, gawpsAt } from "../../game/birds/helpers";
 import { bendOf, endsIn } from "../../game/nights/crossing";
 import { laneName } from "../../game/guide/loss";
 import { ROWS } from "../../game/core/grid";
@@ -135,6 +135,8 @@ const JOB: Record<FlockId, string> = {
   fidget: `Tap her, then a square: she trots there. Then she rests ${TROT_REST} seconds.`,
   brolly: "In a flood, the eight squares round her stay dry.",
 };
+/** And where there is a little more to it on most nights than there is on some. */
+const FUSSED: Partial<Record<FlockId, string>> = { flo: "Whoever is worst hurt near her. Then bites do a third less." };
 const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail", olive: "An olive" } as const;
 
 const secs = (s: number) => String(Math.round(s * 10) / 10);
@@ -152,6 +154,7 @@ export function doesWhat(g: Game, k: FlockId): string {
   if (k === "rusty") return `Crows every ${secs(RUSTY_EVERY * m.pace)} seconds, with raiders about.`;
   if (k === "ember") return `Singes raiders close to her, ${Math.round(SINGE * m.dmg)} a second.`;
   if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
+  if (k === "dolly" && fusses(g.level)) return "Throws do half as much again to raiders staring at her.";
   if (k === "brolly") return `Shoves back whatever comes close, every ${gap(SNAP_EVERY * m.pace)}. ${Math.round(POKE * m.dmg)} each.`;
   return "Throws nothing.";
 }
@@ -264,6 +267,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
       const [about] = lines;
       lines.splice(0, 2, ...markLines(g, r, hand), ...(r.kind === "fox" ? [] : [about]));
     }
+    if (gawpsAt(g, r)) lines.splice(r.mark ? lines.length : 1, 1, "It is staring at Dolly. Throws do half as much again.");
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
     const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
@@ -292,7 +296,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   // A small Maggie is slower with her magnet as well.
-  const lines = [doesWhat(g, bird), JOB[bird].replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
+  const lines = [doesWhat(g, bird), ((fusses(g.level) && FUSSED[bird]) || JOB[bird]).replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
   return {
     ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${hearts.join()} ${chick?.name}`, w: 410,
     title: chick ? chickName(chick) : def.name, side: chick ? chickIs(bird, chick.size) : def.role, price, facts, lines, stars, hearts,

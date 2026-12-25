@@ -19,6 +19,7 @@ import { drawDen } from "../../render/yard/dens";
 import { drawEyes } from "../../render/yard/hedge";
 import { chick, drawLamp } from "../../render/yard/aims";
 import { drawShutGate } from "../../render/yard/gate";
+import { drawPlaster, drawSmitten } from "../../render/yard/fuss";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
@@ -274,6 +275,12 @@ const YOURS: [string, string, Draw][] = [
   ["Olive and Fidget", "Olive throws behind her, at what has got past. Tap Fidget, then a square, and she trots there.", (ctx) => {
     hen(ctx, "olive", 34, 92, 0.6);
     hen(ctx, "fidget", 76, 97, 0.6);
+  }],
+  ["Flo and Dolly", "A plaster: she takes a third less from bites. A heart: it is staring at Dolly, so throws hit it half as hard again.", (ctx) => {
+    hen(ctx, "flo", 24, 94, 0.5);
+    hen(ctx, "dolly", 76, 94, 0.5);
+    drawPlaster(ctx, 27, 24);
+    drawSmitten(ctx, 74, 25, 13);
   }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {

@@ -3,6 +3,7 @@ import {
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newWeather, noDoings,
   readChicks, readTraits, readTrick, rowsOf, sec, settle, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
 } from "../../game";
+import { BALM } from "../../game/birds/helpers";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
 // yard comes to be made of is looked for here too, and after that each part of it has a check of its own.
@@ -45,7 +46,7 @@ const RAIDER = makeRaider(spare, "fox", 0, 9);
 const BALE = spare.bales[0];
 const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
 
-const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze", "legs");
+const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && whole(b.balm, 0, BALM) && maybe(b, "blaze", "legs");
 const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0;
 
 // ---- Raiders ----

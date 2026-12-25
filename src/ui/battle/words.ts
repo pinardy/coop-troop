@@ -7,6 +7,7 @@ import {
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
   type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
+import { OLD_WAYS, fusses } from "../../game/birds/helpers";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
@@ -172,7 +173,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (g.eggs?.length && !ui.selected && g.eggs.length > g.level.eggs!.from + 6 && !g.raiders.length) return "Tap an egg to crack it. The speckled ones have a chicken in.";
   if (ui.selected) {
     // She can be in hand before she can go down, when her number was pressed with another bird held.
-    const { name, tip } = FLOCK[ui.selected];
+    const { name } = FLOCK[ui.selected], tip = (!fusses(g.level) && OLD_WAYS[ui.selected]) || FLOCK[ui.selected].tip;
     if (!g.belt && g.recharge[ui.selected] > 0) return `${name} is not ready yet.`;
     if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
     return ui.pairs || `${tip} Tap a square.`;

@@ -131,6 +131,20 @@ describe("the other kinds of night", () => {
     expect(r.advice).toMatch(/Goldies? (was|were) never reached/);
   });
 
+  it("knows what Flo and Dolly would have done about it", () => {
+    const bare = lost("fox", 1, (g) => { put(g, "henrietta", 1, 2); g.birds.length = 0; g.tally.eaten[1] = 1; });
+    expect(lossAdvice(bare, ["henrietta", "flo"])).toContain("Have Flo next to them");
+    expect(lossAdvice(bare, ["henrietta", "tom", "flo"])).toContain("Tom");
+    const beside = (g: Game) => {
+      put(g, "henrietta", 0, 2);
+      for (const col of [1, 2, 3]) put(g, "henrietta", 1, col);
+    };
+    expect(lossAdvice(lost("fox", 0, beside), ["henrietta", "dolly"])).toBe("There were more throwers in the second lane. Dolly in front there has raiders over from both sides.");
+    expect(lossAdvice(lost("fox", 0, (g) => { beside(g); put(g, "dolly", 1, 5); }), ["henrietta", "dolly"])).not.toContain("Dolly");
+    // No boss has ever looked at her twice.
+    expect(lossAdvice(lost("boreas", 0, beside), ["henrietta", "dolly"])).not.toContain("Dolly");
+  });
+
   it("always has something to say, and it fits on two lines", () => {
     const hand: FlockId[] = ["goldie", "henrietta", "tom", "puddles"];
     let seen = 0;

@@ -3,6 +3,7 @@ import {
   BOONS, FLOCK, LOADOUT, ROWS, WAY_STEPS, WINDING_NAME, branchesOf, canTake, draftBoonLine, metBy, wayPlace,
   type Way, type WayDeal, type WayMove,
 } from "../../game";
+import { OLD_WAYS } from "../../game/birds/helpers";
 import { play } from "../../audio/sounds";
 import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
@@ -70,7 +71,7 @@ function cardOf(way: Way, d: WayDeal): { kind: string; name: string; line: strin
   const met = wayPlace(way)!.kind === "meet" ? metBy(way.stock) : null;
   if (d.bird) {
     const bird = FLOCK[d.bird];
-    return { kind: `Joins · ${bird.role}`, name: bird.name, line: `${bird.tip} ${bird.cost} corn a time.`, picture: (size) => <Portrait bird={bird.id} size={size} /> };
+    return { kind: `Joins · ${bird.role}`, name: bird.name, line: `${OLD_WAYS[d.bird] ?? bird.tip} ${bird.cost} corn a time.`, picture: (size) => <Portrait bird={bird.id} size={size} /> };
   }
   if (d.up) {
     const { name, line } = branchesOf(d.up)[Number(!!d.second)];
