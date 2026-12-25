@@ -165,7 +165,7 @@ function open(save: Save) {
 
 /**
  * The one thing to offer next. Slink comes before all of it, if he is waiting to settle things. The ten nights come
- * first, then winter's five, the harvest's and the spring's, the four off the main road, stars, puzzles, challenges
+ * first, then winter's five, the harvest's, the spring's and the summer's, the four off the main road, stars, puzzles, challenges
  * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */

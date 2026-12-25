@@ -38,6 +38,7 @@ import { drawPassButton, passShows } from "../yard/duo";
 import { passIn } from "../../game/nights/duo";
 import { overSigns } from "./focus";
 import { drawFloodSign } from "../yard/flood";
+import { drawHeatSign } from "../yard/heat";
 import { drawColdSign } from "../yard/snow";
 import { drawTool } from "../yard/tools";
 import { drawWeatherSign } from "../yard/weather";
@@ -200,7 +201,8 @@ export class Hud {
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawVisitorSign(ctx, g, l, clock, drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock))));
+    const ground = () => drawHeatSign(ctx, g, l, drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock))));
+    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawVisitorSign(ctx, g, l, clock, ground());
     const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
     if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
@@ -479,7 +481,7 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
-const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink: "#e0402f", boreas: "#a9c6dc", tusker: "#8d7466", stilts: "#7f97a8" };
+const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink: "#e0402f", boreas: "#a9c6dc", tusker: "#8d7466", stilts: "#7f97a8", percival: "#1f7f9c" };
 /** A name at the end of one of the two bars. Cream would be lost on snow, so in winter it has a plate behind it. */
 function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: "left" | "right") {
   if (isCold(g.level)) {

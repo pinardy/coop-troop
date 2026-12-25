@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { RAIDER_ORDER, isHarvest, isSpring, isWinter, levelById, todayKey, type Level, type RaiderId } from "../../game";
+import { RAIDER_ORDER, isHarvest, isSpring, isSummer, isWinter, levelById, todayKey, type Level, type RaiderId } from "../../game";
 import { Medal } from "../battle/Difficulty";
 import { SlinkPicture } from "../battle/RivalLine";
 import { Icon, type IconName } from "../common/Icon";
@@ -52,7 +52,8 @@ function ReachCard({ of, first, onStart }: { of: Reach; first: boolean; onStart(
 
 /** What is on a night: its number or its sign, coloured by its season. */
 function NightNo({ id }: { id: number }) {
-  return <span className={isWinter(id) ? "goal-no winter" : isHarvest(id) ? "goal-no harvest" : isSpring(id) ? "goal-no spring" : "goal-no"}>{SIGN[id] ? <Icon name={SIGN[id]} /> : id}</span>;
+  const season = isWinter(id) ? " winter" : isHarvest(id) ? " harvest" : isSpring(id) ? " spring" : isSummer(id) ? " summer" : "";
+  return <span className={`goal-no${season}`}>{SIGN[id] ? <Icon name={SIGN[id]} /> : id}</span>;
 }
 
 /** How a goal stands, in a box. */

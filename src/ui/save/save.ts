@@ -1,8 +1,9 @@
 import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
-  WINTER, HARVEST, SPRING, DUO_NIGHTS, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
-  readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
+  WINTER, HARVEST, SPRING, DUO_NIGHTS, SUMMER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
+  readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns,
+  type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
   type TraitId, type Nest, type RivalRecord,
 } from "../../game";
@@ -303,6 +304,9 @@ export const harvestWaits = (save: Save) => [...LEVELS, ...WINTER].every((l) => 
 
 /** And of the spring, once all twenty have. */
 export const springWaits = (save: Save) => [...LEVELS, ...WINTER, ...HARVEST].every((l) => save.stars[l.id]) && !SPRING.some((l) => save.stars[l.id]);
+
+/** And of the summer, once the spring has been held as well. */
+export const summerWaits = (save: Save) => [...LEVELS, ...WINTER, ...HARVEST, ...SPRING].every((l) => save.stars[l.id]) && !SUMMER.some((l) => save.stars[l.id]);
 
 /** The furthest night held. Nights can be held in any order, so there may be some before it that have not been. */
 export const furthest = (save: Save) => ROAD.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);

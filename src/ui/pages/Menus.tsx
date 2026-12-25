@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
   GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST,
-  WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isWinter, nightLabel, todayKey, twistWords,
+  WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
   type FlockId, type HatId, type Level, type TraitId, type Nest,
 } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
@@ -15,7 +15,10 @@ import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
 import { many } from "./goals";
 import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
-import { HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, springWaits, traitsWaiting } from "../save/save";
+import {
+  HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, springWaits,
+  summerWaits, traitsWaiting,
+} from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
@@ -32,6 +35,7 @@ import "../../styles/siege.css";
 import "../../styles/ends.css";
 import "../../styles/gate.css";
 import "../../styles/spring.css";
+import "../../styles/summer.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -64,8 +68,9 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
     heads.current[group]?.focus();
     onGroup(null);
   });
-  /** There is something new to be told about, once the ten are held, again once the winter is and again once the harvest is. */
-  const fresh = winterWaits(save) ? <NewDot /> : harvestWaits(save) ? <NewDot of="harvest" /> : springWaits(save) && <NewDot of="spring" />;
+  /** There is something new to be told about, once the ten are held, and again once the winter, the harvest and the spring are. */
+  const fresh = winterWaits(save) ? <NewDot />
+    : harvestWaits(save) ? <NewDot of="harvest" /> : springWaits(save) ? <NewDot of="spring" /> : summerWaits(save) && <NewDot of="summer" />;
   const traits = traitsWaiting(save).length;
   const spend = <>{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}{traits > 0 && <TraitDot n={traits} />}</>;
   const place = (at: Place, icon: IconName, name: string, mark?: ReactNode) => <button className="ghost" onClick={() => onOpen(at)}><Icon name={icon} />{name}{mark}</button>;
@@ -132,7 +137,7 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
   );
 }
 
-/** Beside winter, until a night of it has been held by someone who has held the ten, and then beside the harvest, and the spring. */
+/** Beside winter, until a night of it has been held by someone who has held the ten, and then beside the harvest, the spring and the summer. */
 const NewDot = ({ of = "" }: { of?: string }) => <span className={`new-dot ${of}`}>New</span>;
 
 /** Three stars, as many of them lit as there are. */
@@ -188,7 +193,7 @@ function Special({ look = "", icon, name, line, best, shut, onPick }: { look?: s
   );
 }
 
-/** One of the ten nights, or of winter's five or the harvest's or the spring's, which have room for a line about them. */
+/** One of the ten nights, or of winter's five or the harvest's, the spring's or the summer's, which have room for a line about them. */
 function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(id: number): void }) {
   const n = save.stars[level.id] ?? 0;
   return (
@@ -199,7 +204,7 @@ function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(i
       >
         <span className="night-no">{level.id}<Marks save={save} level={level} /></span>
         <span className="night-name">{level.name}</span>
-        {(isWinter(level.id) || isHarvest(level.id) || isSpring(level.id)) && <span className="night-line">{level.line}</span>}
+        {(isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) || isSummer(level.id)) && <span className="night-line">{level.line}</span>}
         <span className="night-foot">
           <span>{DAY_WORD[level.time]}</span>
           {n ? <Stars n={n} /> : <span className="unheld">Not held yet</span>}
@@ -210,10 +215,11 @@ function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(i
 }
 
 const TABS: readonly [Tab, IconName, string][] = [
-  ["ten", "nights", "Ten nights"], ["winter", "winter", "Winter"], ["harvest", "harvest", "Harvest"], ["spring", "spring", "Spring"], ["special", "cross", "Special"],
+  ["ten", "nights", "Ten nights"], ["winter", "winter", "Winter"], ["harvest", "harvest", "Harvest"], ["spring", "spring", "Spring"], ["summer", "summer", "Summer"],
+  ["special", "cross", "Special"],
 ];
 /** The nights of each season, for the tabs that have one. */
-const SEASONS: Partial<Record<Tab, readonly Level[]>> = { ten: LEVELS, winter: WINTER, harvest: HARVEST, spring: SPRING };
+const SEASONS: Partial<Record<Tab, readonly Level[]>> = { ten: LEVELS, winter: WINTER, harvest: HARVEST, spring: SPRING, summer: SUMMER };
 
 /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
 export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onFarm(): void; onBack(): void }) {
@@ -222,6 +228,7 @@ export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Sav
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
   const fresh: Partial<Record<Tab, ReactNode>> = {
     winter: winterWaits(save) && <NewDot />, harvest: harvestWaits(save) && <NewDot of="harvest" />, spring: springWaits(save) && <NewDot of="spring" />,
+    summer: summerWaits(save) && <NewDot of="summer" />,
   };
   const list = (look: string, levels: readonly Level[]) => (
     <ol className={`nights ${look}`}>

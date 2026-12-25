@@ -56,6 +56,13 @@ export function signs(g: Game, l: Layout, P: Particles, unseen: Set<number>): Cu
     // Stilts draws her neck back, and a toad draws itself in when there is somebody it means to go over.
     if (r.wade && r.windup === 1) cues.push("kraak");
     if (r.kind === "toad" && r.windup === 1 && hopTo(g, r).over === "bird") cues.push("croak");
+    // A goat puts its head down, and Percival shakes his tail out. It throws up a feather or two.
+    if (r.kind === "goat" && r.windup === 1) cues.push("bleat");
+    if (r.kind === "goat" && r.windup > 0 && r.windup % 22 === 11) P.dust(at(r).x + 30, at(r).y, SOIL, 3);
+    if (r.kind === "percival" && r.windup === 1) cues.push("rattle");
+    if (r.kind === "percival" && r.windup % 30 === 29) P.feathers(at(r).x + 110, at(r).y - 60, "#2f9b52", 2, 1.2);
+    // A lizard goes flat out.
+    if (r.kind === "lizard" && r.roar > 0 && g.tick % 4 === 0) P.dust(at(r).x + 60, at(r).y, CREAM_DEEP, 2);
     // An otter comes up for air.
     if (r.kind === "otter" && r.shift === 1 && r.x > 0.5 && inWater(g, r.row)) P.drops(at(r).x + 20, at(r).y - 14, WATER, 4);
   }

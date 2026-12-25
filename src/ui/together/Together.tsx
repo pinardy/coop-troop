@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  DEALT, DUO_NIGHTS, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_SPECIALS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
+  DEALT, DUO_NIGHTS, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_SPECIALS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, SUMMER, clockWords,
   levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById,
   readVisitor, visited, visitorFor, type VisitorId, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
   type FriendId, type Level, type ToolId, type TrickId, type WeatherId,
@@ -422,7 +422,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         {stage === "choose" && (
           <>
             <p>
-              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, those off the main road, the boss rush, or the night with no end. You
+              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, the summer, those off the main road, the boss rush, or the night with no end. You
               take four chickens each and have your own corn, share your tools, and a good many more raiders come.
             </p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
@@ -478,6 +478,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
                 {nights(HARVEST)}
                 <h3>Spring</h3>
                 {nights(SPRING)}
+                <h3>Summer</h3>
+                {nights(SUMMER)}
                 <h3>Special</h3>
                 {nights(PAIR_SPECIALS)}
                 <h3>Made for two</h3>

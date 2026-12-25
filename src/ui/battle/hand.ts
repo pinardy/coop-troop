@@ -809,6 +809,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
     ui.keys = true;
     ui.detail = null;
     if (k.length === 1 && CARD_KEYS.includes(k)) {
+      // Two of them open a browser's own search, if they are let.
+      e.preventDefault();
       const i = CARD_KEYS.indexOf(k);
       const sliding = g.belt?.[i];
       if (sliding) pickSliding(sliding);

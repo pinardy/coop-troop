@@ -12,6 +12,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { THROWS, throwsAhead } from "../core/numbers";
 import { densLeft } from "../nights/siege";
 import { isFlooded, isSodden } from "../nights/flood";
+import { isHot } from "../nights/heat";
 import { FULL_BY } from "../nights/swell";
 import type { PocketId } from "../nights/pocket";
 import { shooer } from "../nights/friend";
@@ -223,6 +224,11 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return `The river was up in ${lane}, and whoever sat there threw at half pace. ` + (has("brolly")
       ? "They stay dry on the squares round a Brolly."
       : has("puddles") ? "Puddles does not mind it, so give her a lane that floods." : "A second thrower there makes up for it.");
+  const hot = g.birds.filter((b) => b.row === row && isHot(g, b)).length;
+  if (hot && hot * 2 >= g.birds.filter((b) => b.row === row && THROWS[b.kind]).length)
+    return `${hot === 1 ? "Somebody" : some(hot)} in ${lane} had wilted in the sun, and threw at half pace. ` + (has("minty")
+      ? "Everyone on the squares round a Minty stays cool."
+      : has("brolly") ? "Brolly's umbrella shades the square in front of her." : "Put throwers in the shade first, and mind where it is going.");
   if (tall >= 2)
     return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ` + (has("dot")
       ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat."
@@ -279,6 +285,25 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return "Stilts draws her neck back before she stabs, and the square she means is marked. " + (has("tom")
       ? "Leave Tom there, or shoo whoever it is, and her beak sticks. That is when to hit her."
       : "Shoo whoever is on it, and her beak sticks. That is when to hit her.");
+  if (who === "lizard") {
+    if (g.heat && !has("ziggy")) return "A lizard is quick in the sun and slow in the shade. " + (has("tom")
+      ? "Tom out in front holds it up while the rest throw."
+      : "Throwers further back have longer to see to it.");
+    return "The throw that should finish a lizard only gets its tail, once. " + (has("ziggy")
+      ? "Ziggy's quills get the whole of it."
+      : has("pepper") || has("shelly") ? "A blast gets the whole of it." : "Two throwers to a lane will finish it.");
+  }
+  if (who === "goat")
+    return "A goat butts the first chicken it comes to back a square. " + (has("tom")
+      ? "Tom does not budge, and the goat sees stars. That is when to hit it."
+      : "With somebody right behind her she stays where she is.");
+  if (who === "percival") {
+    if (has("rusty")) return "Nobody in Percival's lane can throw while his tail is open. Rusty's crow shuts it, so stand him near.";
+    if (has("pepper")) return "Nobody in Percival's lane can throw while his tail is open. Keep a Pepper for then: she does half as much again.";
+    return has("duke")
+      ? "Nobody in Percival's lane can throw while his tail is open. Duke's boots reach him from the next one."
+      : "Nobody in Percival's lane can throw while his tail is open. Hit him hard while it is going up and it never opens.";
+  }
   if (who === "raccoon")
     return "A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. " + (has("tom")
       ? "Stand him in front."

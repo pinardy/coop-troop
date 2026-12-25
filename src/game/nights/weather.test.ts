@@ -30,6 +30,7 @@ describe("which nights may have weather", () => {
       "1:", "2:", "3:", "4:wind", "5:wind", "6:wind", "7:wind", "8:moon", "9:moon", "10:moon", "11:wind", "12:wind", "13:wind", "14:moon", "15:moon",
       "16:", "17:wind+moon", "18:wind", "19:moon", "20:wind+moon",
       "21:wind", "22:wind", "23:wind", "24:moon", "25:wind",
+      "26:wind", "27:wind", "28:wind", "29:moon", "30:wind",
     ]);
     expect(weatherKinds(ENDLESS)).toEqual(["wind"]);
   });

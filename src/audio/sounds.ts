@@ -400,6 +400,17 @@ const SFX = {
     tone(c, { from: 190, to: 95, dur: 0.12, gain: 0.2 });
     tone(c, { wave: "triangle", from: 1500, at: 0.02, dur: 0.03, gain: 0.05 });
   },
+  // A glass filling, which goes up as it does, and a lump of ice.
+  pour: (c) => {
+    [420, 520, 640, 780, 940].forEach((f, i) => tone(c, { from: f, to: f * 1.25, at: i * 0.045, dur: 0.05, gain: 0.05 }));
+    noise(c, { dur: 0.22, gain: 0.04, filter: 2400, sweepTo: 4200, type: "bandpass" });
+    tone(c, { wave: "triangle", from: 2600, to: 2300, at: 0.27, dur: 0.07, gain: 0.05 });
+  },
+  // Somebody who has had enough of the sun: all the breath going out of her.
+  phew: (c) => {
+    noise(c, { dur: 0.34, gain: 0.07, filter: 1500, sweepTo: 500, type: "bandpass" });
+    tone(c, { from: 520, to: 250, at: 0.04, dur: 0.26, gain: 0.05 });
+  },
   rain: (c) => {
     noise(c, { dur: 0.98, gain: 0.16, filter: 3200, type: "highpass" });
     noise(c, { at: 0.1, dur: 0.6, gain: 0.3, filter: 260, sweepTo: 90 });
@@ -508,6 +519,26 @@ const SFX = {
   kraak: (c) => {
     for (let i = 0; i < 8; i++) tone(c, { wave: "sawtooth", from: 330 - i * 14, to: 225 - i * 9, at: i * 0.032, dur: 0.04, gain: 0.085 });
     noise(c, { dur: 0.3, gain: 0.14, filter: 1300, sweepTo: 700, type: "bandpass" });
+  },
+  // A lizard, off without its tail: small feet on dry ground.
+  scuttle: (c) => {
+    for (let i = 0; i < 7; i++) noise(c, { at: 0.05 + i * 0.045, dur: 0.02, gain: 0.13 - i * 0.012, filter: 3200 + (i % 2) * 900, type: "bandpass" });
+  },
+  // A goat, about to put its head down.
+  bleat: (c) => {
+    for (let i = 0; i < 7; i++) tone(c, { wave: "sawtooth", from: i % 2 ? 330 : 390, to: i % 2 ? 300 : 360, at: i * 0.045, dur: 0.05, gain: 0.06 });
+    noise(c, { at: 0.02, dur: 0.3, gain: 0.05, filter: 1500, type: "bandpass" });
+  },
+  // Percival shaking his tail out: a hundred quills against each other, faster and faster.
+  rattle: (c) => {
+    for (let i = 0; i < 22; i++) noise(c, { at: 1.5 * (1 - Math.pow(1 - i / 22, 1.6)), dur: 0.03, gain: 0.05 + i * 0.004, filter: 2600 + (i % 3) * 700, type: "bandpass" });
+    tone(c, { wave: "sawtooth", from: 620, to: 930, at: 0.1, dur: 0.2, gain: 0.05 });
+    tone(c, { wave: "sawtooth", from: 930, to: 560, at: 0.3, dur: 0.34, gain: 0.05 });
+  },
+  // And there it is.
+  tada: (c) => {
+    for (const [at, f, dur] of [[0, 523, 0.12], [0.13, 784, 0.4], [0.13, 1047, 0.4]]) tone(c, { wave: "triangle", from: f, to: f, at, dur, gain: 0.1 });
+    noise(c, { dur: 0.36, gain: 0.12, filter: 700, sweepTo: 3000, type: "bandpass" });
   },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {

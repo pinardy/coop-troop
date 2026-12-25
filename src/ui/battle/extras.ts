@@ -1,4 +1,7 @@
-import { FRIENDS, PEDLAR, POCKETS, TOOLS, TRICKS, VISITORS, WEATHER, chickName, handicapPoints, type Chick, type FriendId, type HandicapId, type PocketId, type ToolId, type TrickId, type VisitorId, type WeatherId } from "../../game";
+import {
+  FRIENDS, PEDLAR, POCKETS, TOOLS, TRICKS, VISITORS, WEATHER, chickName, handicapPoints, type Chick, type FriendId, type HandicapId, type PocketId, type ToolId,
+  type TrickId, type VisitorId, type WeatherId,
+} from "../../game";
 import type { Shelf } from "../save/save";
 import { HANDICAP_SIGN } from "./HandicapSheet";
 

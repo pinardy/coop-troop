@@ -1,7 +1,7 @@
 import type { Corn, Game, Raider, RaiderId } from "../core/types";
 import { HZ, beside, isWater, sec } from "../core/grid";
 import { throwsAhead } from "../core/numbers";
-import { isBoss, isReeling } from "./basics";
+import { isBoss, isReeling, isShowing } from "./basics";
 
 // What a boss of a main night gets up to once half its health is gone. First it stops where it is and makes it plain
 // that something has changed, and does nothing else for as long as that takes. After that it has one thing it did not
@@ -12,6 +12,7 @@ import { isBoss, isReeling } from "./basics";
 //   Boreas    a howl that is let out whole brings the cold down in place of more foxes: see winter.ts and cold.ts.
 //   Tusker    rolls in the mud. Little of what is thrown gets through it until it dries, or he runs into something.
 //   Stilts    has her eye on two squares at once, and takes the second if there is nobody on the first: see spring.ts.
+//   Percival  has a tail that dazzles the lanes either side of him as well: see summer.ts.
 //
 // It is only so where a level says so with `halfway`: the boss rush, the winding road and every yard with a score that is
 // held up against older ones have them as they always were.
@@ -41,6 +42,7 @@ const OUT = 8.5;
 export const STRENGTH: Partial<Record<RaiderId, { hard: number; other: number }>> = {
   bruin: { hard: 0.95, other: 1 },
   boreas: { hard: 0.87, other: 1 },
+  percival: { hard: 0.89, other: 0.98 },
 };
 
 export const SHAM = {
@@ -262,7 +264,7 @@ const FIRST: Partial<Record<RaiderId, number>> = { reynard: SHAM.first, bruin: N
 const KNACKS: Partial<Record<RaiderId, (g: Game, r: Raider, h: Half) => boolean>> = { reynard: sham, bruin: nose, tusker: wallow };
 
 /** Half way through something else, which it finishes first. */
-const isBusy = (r: Raider) => r.windup > 0 || r.landAt !== null || !!r.slip || isReeling(r);
+const isBusy = (r: Raider) => r.windup > 0 || r.landAt !== null || !!r.slip || isReeling(r) || isShowing(r);
 
 /**
  * Called on each tick a boss is free to move, before anything it has always done. Returns true while it is turning, or at

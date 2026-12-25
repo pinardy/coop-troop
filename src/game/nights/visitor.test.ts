@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  COW_WARNING, FLANK, HZ, LEVELS, ROAD, SPECIALS, VISITOR_ORDER, act, botStep, cowBetween, cowOn, dailyLevel, fingerprint, groundFor, hardLevel, isWater, bringFriend, shooer, levelById, lossAdvice, newGame,
+  COW_WARNING, FLANK, HZ, LEVELS, ROAD, SPECIALS, VISITOR_ORDER, act, botStep, cowBetween, cowOn, dailyLevel, fingerprint, groundFor, hardLevel, isWater,
+  bringFriend, shooer, levelById, lossAdvice, newGame,
   owlOf, owlRoom, pairLevel, peddled, pickLoadout, rivalled, sandboxLevel, sec, step, tonight, tooNear, versusLevel, visited, visitorFor, visitorKinds, weathered,
   whyNotDog, whyNotTool, type Cow, type Game, type Level, type Owl, type VisitorId,
 } from "../index";

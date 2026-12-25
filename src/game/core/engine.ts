@@ -2,6 +2,7 @@ import type { Bird, Challenge, Corn, FlockId, Game, Level, Raider, Shot, ShotKin
 import { FLOCK_ORDER } from "../birds/flock";
 import { emberStep, quickened } from "../birds/ember";
 import { coveredFrom, snapStep } from "../birds/brolly";
+import { pourStep } from "../birds/minty";
 import { coldStep, numb, skids, slides, slips, warmedBy } from "../nights/cold";
 import { RAIDERS } from "../raiders/raiders";
 import { HZ, NOWHERE, ROWS, beside, colsOf, fogFrom, isFar, isLane, lanesOf, rowsOf, sec } from "./grid";
@@ -40,7 +41,7 @@ import { cameByItself, endRun, growRun, newRun, runBonus, takesRun } from "../ni
 import { cornOf, duoStep, mayAt, newDuo, skyAt } from "../nights/duo";
 import { endsStep, fromBothEnds, goesRound, newEnds, overRoof, skyHere } from "../nights/ends";
 import { friendStep } from "../nights/friend";
-import { heatStep, newHeat } from "../nights/heat";
+import { drooping, heatStep, newHeat } from "../nights/heat";
 import { heldBack, pocketStep } from "../nights/pocket";
 import { newVisitor, visitorStep } from "../nights/visitor";
 import { cowBetween, cowStops, queueAt } from "../nights/cow";
@@ -51,6 +52,7 @@ import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
 import { otter, springStep, stilts, toad } from "../raiders/spring";
+import { goat, isDazzled, percival, summerStep } from "../raiders/summer";
 import { halfStep, halfway, isShamming, putOff } from "../raiders/halfway";
 import { grandStep } from "../raiders/grand";
 import { showdownPlan } from "../raiders/showdown";
@@ -288,7 +290,10 @@ export const lullLeft = (g: Game) => (g.wave === 0 ? Math.max(0, g.level.lull - 
 /** How much of its pace is left to a raider with honey on its feet. */
 const paceOf = (r: Raider) => (r.slow > 0 ? 1 - (r.thick > 0 ? THICK : STICKY) * RAIDERS[r.kind].give : 1);
 
-/** The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, not lost in the fog, against the snow or in tall corn. Nor behind a cow, but for what goes `over`. */
+/**
+ * The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, not lost in the fog,
+ * against the snow or in tall corn. Nor behind a cow, but for what goes `over`.
+ */
 function target(g: Game, row: number, col: number, over = false): Raider | null {
   const far = seesTo(g, row, col);
   let best: Raider | null = null;
@@ -382,7 +387,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
     b.volley--;
     loose(g, b, weight * withNeighbours(g, b, mods, true).dmg);
   }
-  if (b.cd > 0) return;
+  if (b.cd > 0 || isDazzled(g, b)) return;
   // The second promotion is something new, and not only numbers.
   const special = b.rank === 2;
   // And so is the second upgrade, for some.
@@ -431,7 +436,7 @@ function birds(g: Game) {
     inCompany(g, b);
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
-    if (b.cd > 0 && !numb(g, b) && !bobbing(g, b)) b.cd--;
+    if (b.cd > 0 && !numb(g, b) && !bobbing(g, b) && !drooping(g, b)) b.cd--;
     if (b.rank) powerStep(g, b);
     if (b.rally > 0 && b.rally-- % 2 && b.cd > 0) b.cd--;
     if (b.cd > 0 && quickened(g, b)) b.cd--;
@@ -485,6 +490,9 @@ function birds(g: Game) {
         break;
       case "brolly":
         snapStep(g, b, mods);
+        break;
+      case "minty":
+        pourStep(g, b, mods);
         break;
       case "flo":
         nurse(g, b, mods);
@@ -742,12 +750,14 @@ function raiders(g: Game) {
   const were = all.map((r) => r.x);
   for (const r of all) {
     if (r.hurt > 0) r.hurt--;
+    if (r.sip) r.sip--;
     if (r.kind === "newt") newt(r);
     // Whatever has been put on its feet, it takes no notice.
     if (isStubborn(r)) r.slow = r.thick = 0;
     winterStep(r);
     comeRound(r);
     springStep(g, r);
+    summerStep(g, r);
     if (r.half) halfStep(g, r);
     if (g.ends && goesRound(g, r)) continue;
     const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
@@ -793,6 +803,8 @@ function raiders(g: Game) {
     if (r.kind === "raccoon" && raccoon(g, r, stuck)) continue;
     if (r.kind === "otter" && otter(g, r)) continue;
     if (r.kind === "stilts" && stilts(g, r)) continue;
+    if (r.kind === "goat" && goat(g, r)) continue;
+    if (r.kind === "percival" && percival(g, r)) continue;
     if (r.kind === "toad" && toad(g, r, stuck)) {
       // Its hops take it all the way in.
       arrive(g, r);
@@ -927,7 +939,8 @@ export function step(g: Game) {
   if (g.weather) weatherStep(g);
   // Nor does the river come up.
   if (g.flood && (!g.sand || isOut(g))) floodStep(g);
-  if (g.heat) heatStep(g);
+  // And the sun does nobody any harm there until then.
+  if (g.heat && (!g.sand || isOut(g))) heatStep(g);
   if (g.visitor) visitorStep(g);
   if (g.duo) duoStep(g);
   sightStep(g);

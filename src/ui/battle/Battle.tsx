@@ -153,7 +153,8 @@ interface Props extends Before {
 
 export function Battle({
   level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [],
-  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, pocket, onPocket, onUsed, marks, held = false, rival, auto, fast,
+  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, pocket,
+  onPocket, onUsed, marks, held = false, rival, auto, fast,
   slow,
   best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {

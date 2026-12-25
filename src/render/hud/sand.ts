@@ -11,21 +11,24 @@ const PITCH = 102;
 const SLIVER = 5;
 /** More than this many on the tray, and the store goes off the end of it, for the cards to be wide enough to hit. */
 const CROWD = 16;
+/** And more than this, and what is left on the plank stands as close as it will go. */
+const FULL = 19;
 /** Off the stage, where nobody can tap it. */
 const AWAY = { x: -999, y: -999, w: 0, h: 0 };
 
 /** `tools` has those on it in place of the flock. */
 export function sandLayout(l: Layout, cards: number, tools = false): Layout {
-  const crowd = cards > CROWD;
+  const crowd = cards > CROWD, full = cards > FULL;
+  const [gap, edge] = full ? [4, 4] : [GAP, 10];
   // How far along the first card starts, and with a crowd that is almost at the edge.
   const room = crowd ? -2 : STORE + GAP;
-  const sliver = crowd ? 3 : SLIVER;
+  const sliver = full ? 1.4 : crowd ? 3 : SLIVER;
   // A flock too big for the plank has the two buttons at the end of it move over, as far as the edge if need be.
-  const short = 10 + room + cards * PITCH + GAP - (l.speed.x - GAP - l.shoo.w);
-  const over = Math.max(0, Math.min(short, l.sw - 10 - l.pause.x - l.pause.w));
-  const end = l.speed.x + over - GAP - l.shoo.w;
-  const pitch = Math.min(PITCH, (end - GAP - (10 + room)) / cards);
-  const x0 = Math.max(10, Math.min(l.corn.x, end - GAP - cards * pitch - room));
+  const short = edge + room + cards * PITCH + gap - (l.speed.x - gap - l.shoo.w);
+  const over = Math.max(0, Math.min(short, l.sw - edge - l.pause.x - l.pause.w));
+  const end = l.speed.x + over - gap - l.shoo.w;
+  const pitch = Math.min(PITCH, (end - gap - (edge + room)) / cards);
+  const x0 = Math.max(edge, Math.min(l.corn.x, end - gap - cards * pitch - room));
   const from = x0 + room;
   // A little shorter, so that who is coming can hang below them.
   const list = Array.from({ length: cards }, (_, i) => ({ x: from + i * pitch, y: 5, w: pitch - sliver, h: BAR_H - 21 }));
@@ -34,7 +37,7 @@ export function sandLayout(l: Layout, cards: number, tools = false): Layout {
     corn: { ...l.corn, x: crowd ? -STORE - GAP : x0, w: STORE },
     cards: tools ? [] : list,
     tools: tools ? list : undefined,
-    shoo: { ...l.shoo, x: from + cards * pitch + GAP - sliver, h: BAR_H - 30 },
+    shoo: { ...l.shoo, x: from + cards * pitch + gap - sliver, h: BAR_H - 30 },
     speed: { ...l.speed, x: l.speed.x + over },
     pause: { ...l.pause, x: l.pause.x + over },
     early: AWAY,

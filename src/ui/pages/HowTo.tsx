@@ -14,6 +14,7 @@ import { drawBale, drawCorn, drawEgg, drawGoldCob, drawHeart, drawShot, drawStar
 import { drawPopcorn } from "../../render/yard/popcorn";
 import { drawLapping, drawSodden, drawTub } from "../../render/yard/flood";
 import { drawBlaze, drawStand } from "../../render/yard/harvest";
+import { drawHot } from "../../render/yard/heat";
 import { drawCold, paintIce } from "../../render/yard/snow";
 import { hedgeOf } from "../../render/yard/field";
 import { drawDen } from "../../render/yard/dens";
@@ -357,6 +358,15 @@ const NIGHTS: [string, string, Draw][] = [
     drawLapping(ctx, 40, 95, 86, 0);
     ctx.restore();
     drawSodden(ctx, 84, 22, true);
+  }],
+  ["Sun and shade", "Too long in the summer sun and a chicken wilts. Shade, water or Minty puts her right.", (ctx) => {
+    ctx.fillStyle = "#b4bd6c";
+    ctx.fillRect(4, 62, 96, 34);
+    ctx.fillStyle = "rgba(22,38,74,0.34)";
+    ctx.fillRect(4, 62, 44, 34);
+    hen(ctx, "minty", 28, 88, 0.62);
+    hen(ctx, "pip", 76, 88, 0.62);
+    drawHot(ctx, 88, 24, 1);
   }],
   ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales, and tougher raids later on.", (ctx) => {
     // A round, a shield and a diamond, as the medals are.

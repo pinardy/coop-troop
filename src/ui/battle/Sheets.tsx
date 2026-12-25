@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import {
   FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
-  WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type FriendId, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId, type PocketId,
+  WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type FriendId, type TrickId, type FlockId, type Game, type HandicapId, type HatId,
+  type RaiderId, type ToolId, type PocketId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
@@ -210,7 +211,9 @@ export function Brief({
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
-  const extras = { tools, friend, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, pocket, guest, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
+  const extras = { tools, friend, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, pocket, guest,
+    chicks: onAlong && all.length && takesTraits(level) ? all : undefined,
+  };
   /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
   const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
   const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway);
@@ -222,7 +225,8 @@ export function Brief({
     return (
       <ExtrasSheet
         game={game} pal={pair?.pal} guest={pair?.me === 1} extras={extras}
-        onTool={(id) => onTool?.(id)} onFriend={(id) => onFriend?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onCaller={caller?.onFlip} onPocket={onPocket} onVisitor={guest?.onFlip}
+        onTool={(id) => onTool?.(id)} onFriend={(id) => onFriend?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip}
+        onCaller={caller?.onFlip} onPocket={onPocket} onVisitor={guest?.onFlip}
         onAlong={onAlong} loadout={loadout} onDone={() => setOver("")}
       />
     );

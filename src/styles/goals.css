@@ -224,7 +224,7 @@
   --i-fox: var(--barn);
 }
 
-/* Winter's five, the harvest's and the spring's are told from the ten by the colour of their numbers. */
+/* Winter's five, the harvest's, the spring's and the summer's are told from the ten by the colour of their numbers. */
 .goal:not(.done) .goal-no.winter {
   color: #bfe3f2;
 }
@@ -235,6 +235,10 @@
 
 .goal:not(.done) .goal-no.spring {
   color: #b6e08a;
+}
+
+.goal:not(.done) .goal-no.summer {
+  color: #ff9f7a;
 }
 
 .goal-stars,

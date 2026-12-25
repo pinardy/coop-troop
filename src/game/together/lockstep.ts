@@ -1,4 +1,4 @@
-import type { FlockId, Game, ToolId, Who } from "../core/types";
+import type { FlockId, Game, RaiderId, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
 import { SHARE_ORDER } from "./shares";
@@ -36,6 +36,9 @@ const AHEAD = 2;
 const COMPARE = 10;
 const KEEP = 60;
 
+/** Those whose heads down, tails up and tails off are all there is to tell one yard from another by for a while. */
+const SUMMERS: readonly RaiderId[] = ["lizard", "goat", "percival"];
+
 /** Where everyone is and how they are, boiled down to a number. */
 export function fingerprint(g: Game): number {
   return as(g, 0, () => {
@@ -45,12 +48,13 @@ export function fingerprint(g: Game): number {
     mix(g.mate?.corn ?? 0);
     mix(g.seed / 64);
     mix(g.gold);
-    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); if (b.legs) mix(b.legs); if (b.balm) mix(b.balm); }
+    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); if (b.legs) mix(b.legs); if (b.balm) mix(b.balm); if (b.sun) mix(b.sun); }
     for (const t of g.trots ?? []) { mix(t.bird.id); mix(t.bird.row * 9 + t.bird.col); mix(t.t); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); if (r.haul) mix((r.haul.bird ?? r.haul.tool)!.id); }
     for (const { round } of g.raiders) if (round) mix(round === "going" ? 2 : 1);
     for (const { wade: w } of g.raiders) if (w) for (const n of [w.row * 9 + w.col, w.wings, ...w.over]) mix(n);
     for (const { half: f } of g.raiders) if (f) for (const n of [f.turn, f.next, f.at, f.on, f.was, f.to]) mix(n);
+    for (const r of g.raiders) if (SUMMERS.includes(r.kind)) { mix(r.windup); mix(r.shift); mix(r.roar); }
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
     if (g.friend) for (const n of [FRIEND_ORDER.indexOf(g.friend.id), g.friend.x, g.friend.at, g.friend.row, g.friend.t, g.friend.rest, g.friend.prey, g.friend.n]) mix(n);
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
@@ -77,6 +81,8 @@ export function fingerprint(g: Game): number {
     if (g.aim) for (const n of aimSum(g.aim)) mix(n);
     if (g.gate) for (const n of [+g.gate.open, g.gate.n, g.gate.t, +g.gate.barred, g.gate.bars]) mix(n);
     if (g.flood) for (const n of [g.flood.seed / 64, g.flood.clock, ...g.flood.under, 7, ...g.flood.coming]) mix(n);
+    if (g.heat) mix(g.heat.shade);
+    for (const r of g.raiders) if (r.sip) mix(r.sip);
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
     if (g.visitor) for (const n of visitorSum(g.visitor)) mix(n);
     if (g.siege) {

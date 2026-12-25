@@ -107,7 +107,10 @@ export interface Friend {
 export const HELPER_HOME = -0.27;
 
 export const readFriend = (x: unknown): FriendId => FRIEND_ORDER.find((k) => k === x) ?? "fern";
-/** The nights somebody else may come along on in Fern's place: those she may do a trick on, so none where everybody has to set out level. Only she knows the way through the henhouse to its other side. */
+/**
+ * The nights somebody else may come along on in Fern's place: those she may do a trick on, so none where everybody has to
+ * set out level. Only she knows the way through the henhouse to its other side.
+ */
 export const takesFriend = (level: Level): boolean => takesTrick(level) && !level.ends;
 
 export const newFriend = (id: Friend["id"]): Friend => ({ id, row: 2, at: 2, x: HELPER_HOME, doing: "home", t: 0, rest: 0, prey: 0, to: 2, n: 0, did: "" });

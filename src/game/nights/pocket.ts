@@ -68,7 +68,10 @@ export interface Pocket {
 
 export const readPocket = (x: unknown): PocketId | null => POCKET_ORDER.find((k) => k === x) ?? null;
 
-/** The nights there may be something in a pocket on: those with stars, wherever the farm counts. A medal for Hard, points for handicaps and a score all mean what they always have. With a hedge at either end there is nowhere by the hedge for it to hang. */
+/**
+ * The nights there may be something in a pocket on: those with stars, wherever the farm counts. A medal for Hard, points
+ * for handicaps and a score all mean what they always have. With a hedge at either end there is nowhere for it to hang.
+ */
 export const takesPocket = (l: Level): boolean => takesFarm(l) && !l.showdown && !l.duo && !l.ends && !l.endless && [...ROAD, ...SPECIALS].some((o) => o.id === l.id);
 
 /** Puts something in the pocket, or nothing. It is for before the night begins. */
@@ -138,6 +141,8 @@ function treat(g: Game) {
   if (g.belt) g.beltClock = 0;
   for (const b of g.birds) {
     b.power = 0;
+    // Nobody is hot with one of those.
+    delete b.sun;
     if (THROWS[b.kind]) b.rally = Math.max(b.rally, sec(LOLLY_LASTS));
   }
 }

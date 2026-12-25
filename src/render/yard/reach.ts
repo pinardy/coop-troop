@@ -4,6 +4,8 @@ import { BOOT_REACH, THROWS } from "../../game/core/numbers";
 import { PEPPER_REACH, RUSTY_REACH } from "../../game/core/engine";
 import { EMBER_REACH } from "../../game/nights/cold";
 import { dryReach } from "../../game/nights/flood";
+import { brollyShade, coolReach } from "../../game/nights/heat";
+import { POUR_REACH } from "../../game/birds/minty";
 import { SNAP_REACH } from "../../game/birds/brolly";
 import { DOLLY_REACH, MAGGIE_REACH, fusses } from "../../game/birds/helpers";
 import { fogAt, seesBehind, seesTo } from "../../game/core/sight";
@@ -50,12 +52,22 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
     for (const r of [row, row - 1, row + 1]) lane(r, col + 0.1, mid + RUSTY_REACH + reach);
   } else if (kind === "flo") {
     // All round her, and nothing to raiders.
-    for (let r = Math.max(0, row - 1); r <= Math.min(rowsOf(g.level) - 1, row
-      + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(colsOf(g.level) - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
+    for (let r = Math.max(0, row - 1); r <= Math.min(rowsOf(g.level) - 1, row + 1); r++)
+      for (let c = Math.max(0, col - 1); c <= Math.min(colsOf(g.level) - 1, col + 1); c++) out.push({ row: r, col: c, strength: 1, fog: c >= fogAt(g, r), aid: true });
   } else if (kind === "brolly") {
     // What she does to raiders is right in front of her, and what she does for the others is all round.
     lane(row, col, mid + SNAP_REACH);
     if (g.flood) for (const o of squaresRound(g, row, col, dryReach(g, { rank }))) if (!out.some((p) => p.row === o.row && p.col === o.col)) out.push(o);
+    // And in the sun, whoever is under the umbrella with her.
+    if (g.heat) for (let c = col + 1; c <= Math.min(colsOf(g.level) - 1, col + brollyShade(g, { rank })); c++) {
+      const was = out.findIndex((o) => o.row === row && o.col === c);
+      if (was >= 0) out.splice(was, 1);
+      out.push({ row, col: c, strength: 1, fog: c >= fogAt(g, row), aid: true });
+    }
+  } else if (kind === "minty") {
+    // Who she pours for, and in the sun, who she keeps cool.
+    lane(row, col, mid + POUR_REACH);
+    if (g.heat) for (const o of squaresRound(g, row, col, coolReach(g, { rank }))) if (!out.some((p) => p.row === o.row && p.col === o.col)) out.push(o);
   } else if (kind === "dolly") {
     // Where they come over from, in the lanes beside, and the square they are after.
     lane(row, col, col + 1);

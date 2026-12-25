@@ -165,6 +165,48 @@ export const STILTS = {
   last: 3,
 };
 
+export const LIZARD = {
+  /** How much of its pace, or more than all of it, it has in the sun and in the shade, on a night where there is any difference. */
+  sun: 1.8,
+  shade: 0.55,
+  /** The health it goes on with once its tail is off, how much quicker it then goes, and for how many seconds. */
+  left: 60,
+  dart: 2,
+  darts: 0.9,
+};
+
+export const GOAT = {
+  /** How far in front of its nose the middle of somebody's square is when it stops for her, in squares. */
+  near: 1.15,
+  /** Ticks it stands with its head down: the warning. And squares a second it then goes at. */
+  down: 50,
+  pace: 5,
+  /** What it takes off somebody with no room behind her, and off Tom. */
+  knock: 80,
+  /** Seconds it stands there seeing stars after Tom, and seconds before it will butt anybody again. */
+  stars: 2,
+  rest: 9,
+};
+
+export const PERCIVAL = {
+  /** How far down the lane he has to be before he tries anything, so that all of him is out of the hedge to be seen. */
+  out: 8.5,
+  /** Seconds from there to the first time his tail goes up, from when it is shut to the next, and after something has spoilt it. */
+  first: 2,
+  every: 7,
+  again: 4,
+  /** Ticks he stands shaking it out: the warning. And this much taken off him in that time spoils it. */
+  shake: 110,
+  spoil: 400,
+  /** Seconds it is open for, and how much of that he bothers with when everybody is looking at a Dolly. */
+  open: 5,
+  upstaged: 0.4,
+  /** How much of his pace he has behind it. It is a strut, and not to be hurried. */
+  strut: 0.5,
+  /** How much more whatever does reach him does while it is open. */
+  soft: 1.5,
+};
+
 /** What Stilts is getting ready to do and to which square, seconds in ticks to her next go with her wings, whether she has called the river, and who she has stepped over in this lane. */
 export interface Wade {
   does: "stab" | "fly" | "call";
@@ -178,7 +220,7 @@ export interface Wade {
 // ---- Which is which ----
 
 /** Too big to flatten: a bale only knocks one back, and it gets a bar of its own. */
-export const isBoss = (kind: RaiderId) => kind === "bruin" || kind === "reynard" || kind === "boreas" || kind === "tusker" || kind === "stilts";
+export const isBoss = (kind: RaiderId) => kind === "bruin" || kind === "reynard" || kind === "boreas" || kind === "tusker" || kind === "stilts" || kind === "percival";
 
 /** A boss, or Slink when he has come to settle it, who is as hard to impress. */
 export const isBig = (r: Raider) => isBoss(r.kind) || r.grand !== undefined;
@@ -206,6 +248,13 @@ export const isHopping = (r: Raider) => r.kind === "toad" && r.landAt !== null;
 /** How far through it is, from 0 to 1. */
 export const hopOf = (r: Raider) => (isHopping(r) ? Math.max(0, Math.min(1, (r.roar - r.x) / Math.max(0.01, r.roar - r.landAt!))) : 0);
 
+/** A lizard that still has its tail. */
+export const hasTail = (r: Raider) => r.kind === "lizard" && r.shift === 0;
+/** Percival with his tail open. */
+export const isShowing = (r: Raider) => r.kind === "percival" && r.windup === 0 && r.shift > 0;
+/** And that, or on the way there, when he can be put off. */
+export const isPreening = (r: Raider) => r.kind === "percival" && (r.windup > 0 || r.shift > 0);
+
 /** A hedgehog about to throw another round of leaves. */
 export const hasLeaves = (r: Raider) => r.kind === "hedgehog" && r.shift < HZ && !r.daze;
 
@@ -213,7 +262,9 @@ export const hasLeaves = (r: Raider) => r.kind === "hedgehog" && r.shift < HZ &&
 export const gettingUpSpeed = (r: Raider) => r.shift;
 
 /** Ticks each of the ones that give a sign of what is coming gives it for. */
-const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw, otter: OTTER.look, toad: TOAD.crouch };
+const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw, otter: OTTER.look,
+  toad: TOAD.crouch, goat: GOAT.down, percival: PERCIVAL.shake,
+};
 /** For Stilts it goes by what she is about to do, and she takes longer over a stab with two squares to look at. */
 export const wadeFor = (r: Raider) => STILTS[r.wade!.does] + (r.wade!.does === "stab" && (r.half?.to ?? -1) >= 0 ? STILTS.pair : 0);
 /** How far one is into that, from 0 to 1. `most` is for those whose own files know how long theirs is. */
@@ -223,11 +274,14 @@ export const windupOf = (r: Raider, most = r.wade ? wadeFor(r) : WINDUPS[r.kind]
 
 /** Ticks before a raider first does whatever it is that `shift` is counting to. */
 const firstShift = (kind: RaiderId) =>
-  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker", "otter", "toad", "stilts"].includes(kind) ? 0 : BRUIN.shiftEvery);
+  sec(kind === "reynard" ? REYNARD.first
+    : kind === "sledge" ? SLEDGE.run
+    : ["newt", "hedgehog", "stoat", "boreas", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival"].includes(kind) ? 0 : BRUIN.shiftEvery);
 
 /** And before it first does what `roar` is counting to. An otter's is only whether it is in water. */
 const firstRoar = (kind: RaiderId) =>
-  sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : kind === "stilts" ? STILTS.first : kind === "otter" || kind === "toad" ? 0 : BRUIN.roarEvery * 0.6);
+  sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : kind === "stilts" ? STILTS.first
+    : kind === "percival" ? PERCIVAL.first : ["otter", "toad", "lizard", "goat"].includes(kind) ? 0 : BRUIN.roarEvery * 0.6);
 
 /** A raider as it comes out of the hedge. */
 export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Raider {
@@ -257,6 +311,11 @@ export function surface(g: Game, r: Raider) {
 
 /** Boreas breaks off a howl, if he was in the middle of one. Tusker leaves off pawing the ground in the same way, and Stilts whatever she was about to do. */
 export function hush(g: Game, r: Raider) {
+  // Percival shuts his tail, whether it was open yet or not.
+  if (isPreening(r)) {
+    Object.assign(r, { windup: 0, shift: 0, roar: sec(PERCIVAL.again) });
+    g.events.push({ type: "hush", row: r.row, x: r.x });
+  }
   if ((r.kind !== "boreas" && r.kind !== "tusker" && r.kind !== "stilts") || r.windup === 0) return;
   r.windup = 0;
   // Tusker has only been put off.

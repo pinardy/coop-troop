@@ -14,6 +14,7 @@ import { isHidden } from "../raiders/winter";
 import { headsUp, lostInCorn } from "../nights/harvest";
 import { SPARKS, burn } from "./ember";
 import { pressing, takeCover } from "./brolly";
+import { onTheHouse, thirstyBy } from "./minty";
 import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
 import { keenly } from "./traits";
 import { workOf } from "./chicks";
@@ -52,6 +53,7 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
   olive: { name: "Mind your heads", line: "A great olive back down her lane and the lanes either side, through everything.", every: 40 },
   fidget: { name: "Once round the yard", line: "Two big eggs down every lane, and she can be sent off again at once.", every: 45 },
   brolly: { name: "Everybody under", line: "Nothing can hurt her or anyone in the squares round her for three seconds.", every: 45 },
+  minty: { name: "On the house", line: "Raiders on foot in her lane and the ones beside stop for a glass, had one or not.", every: 45 },
 };
 
 /** The power a bird has now, if she has one. */
@@ -103,6 +105,7 @@ function marks(g: Game, b: Bird): Raider[] {
     case "dolly": return charmed(g, b);
     case "flo": return [];
     case "brolly": return pressing(g, b);
+    case "minty": return thirstyBy(g, b);
     case "olive": return g.raiders.filter((r) => (Math.abs(r.row - b.row) <= 1 && isPast(g, r, b.col)) || overThere(g, r, b.row, 1));
     default: return inLanes(g, downs(g, b)).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
   }
@@ -200,6 +203,9 @@ export function doPower(g: Game, row: number, col: number): boolean {
       break;
     case "brolly":
       takeCover(g, b);
+      break;
+    case "minty":
+      onTheHouse(g, b, on);
       break;
     // Henrietta, Pip, Maggie and Fidget throw theirs one at a time: see powerStep.
   }

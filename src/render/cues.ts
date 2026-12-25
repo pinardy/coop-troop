@@ -6,6 +6,7 @@ export type Cue =
   | "bark" | "whistle" | "gift" | "call" | "joint" | "rustle" | "swish" | "smoke" | "catch" | "hiss" | "scorch" | "snort" | "gallop" | "gust"
   | "moon" | "bale" | "splash" | "croak" | "kraak" | "olive" | "trot"
   | "fizz" | "supper" | "sneeze"
+  | "scuttle" | "bleat" | "rattle" | "tada"
   | "glug" | "flood" | "drain" | "brolly" | "rain"
   | "honk" | "gooseHiss" | "meow" | "mrrp" | "yowl"
-  | "moo" | "cowbell" | "munch" | "pat" | "hoot" | "screech" | "wings";
+  | "moo" | "cowbell" | "munch" | "pat" | "hoot" | "screech" | "wings" | "pour" | "phew";
