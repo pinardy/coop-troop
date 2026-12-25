@@ -42,7 +42,6 @@ const OUT = 8.5;
 export const STRENGTH: Partial<Record<RaiderId, { hard: number; other: number }>> = {
   bruin: { hard: 0.95, other: 1 },
   boreas: { hard: 0.87, other: 1 },
-  percival: { hard: 0.95, other: 1 },
 };
 
 export const SHAM = {
