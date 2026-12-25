@@ -16,6 +16,7 @@ import { isThief } from "../../game/nights/basket";
 import { fogAt } from "../../game/core/sight";
 import { SINGE } from "../../game/birds/ember";
 import { POKE, SNAP_EVERY } from "../../game/birds/brolly";
+import { POUR_EVERY, SIP } from "../../game/birds/minty";
 import { cobValue } from "../../game/core/corn";
 import { costOf, hpOf, modsFor, rechargeOf } from "../../game/core/stats";
 import { TRAITS } from "../../game/birds/traits";
@@ -134,7 +135,10 @@ const JOB: Record<FlockId, string> = {
   olive: "Only at what is behind her, in her own lane.",
   fidget: `Tap her, then a square: she trots there. Then she rests ${TROT_REST} seconds.`,
   brolly: "In a flood, the eight squares round her stay dry.",
+  minty: "In the heat, the eight squares round her stay cool.",
 };
+/** What she does about the sun, which is only worth the room on a night with some. */
+const SUNNY: Partial<Record<FlockId, string>> = { brolly: "Her umbrella shades the square in front of her." };
 /** And where there is a little more to it on most nights than there is on some. */
 const FUSSED: Partial<Record<FlockId, string>> = { flo: "Whoever is worst hurt near her. Then bites do a third less." };
 const MISSILE = { egg: "An egg", honey: "A pot of honey", quill: "A quill", boot: "A boot", stone: "A stone", clod: "A clod", nail: "A nail", olive: "An olive" } as const;
@@ -156,6 +160,7 @@ export function doesWhat(g: Game, k: FlockId): string {
   if (k === "flo") return `Mends ${Math.round(FLO_MEND * m.dmg)} health every ${gap(FLO_EVERY * m.pace)}.`;
   if (k === "dolly" && fusses(g.level)) return "Throws do half as much again to raiders staring at her.";
   if (k === "brolly") return `Shoves back whatever comes close, every ${gap(SNAP_EVERY * m.pace)}. ${Math.round(POKE * m.dmg)} each.`;
+  if (k === "minty") return `A glass for raiders in her lane, one every ${gap(POUR_EVERY * m.pace)}. Each stops ${SIP} seconds.`;
   return "Throws nothing.";
 }
 
@@ -296,7 +301,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   // A small Maggie is slower with her magnet as well.
-  const lines = [doesWhat(g, bird), ((fusses(g.level) && FUSSED[bird]) || JOB[bird]).replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
+  const lines = [doesWhat(g, bird), ((g.heat && SUNNY[bird]) || (fusses(g.level) && FUSSED[bird]) || JOB[bird]).replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
   return {
     ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${hearts.join()} ${chick?.name}`, w: 410,
     title: chick ? chickName(chick) : def.name, side: chick ? chickIs(bird, chick.size) : def.role, price, facts, lines, stars, hearts,

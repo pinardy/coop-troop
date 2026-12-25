@@ -390,6 +390,17 @@ const SFX = {
     tone(c, { from: 190, to: 95, dur: 0.12, gain: 0.2 });
     tone(c, { wave: "triangle", from: 1500, at: 0.02, dur: 0.03, gain: 0.05 });
   },
+  // A glass filling, which goes up as it does, and a lump of ice.
+  pour: (c) => {
+    [420, 520, 640, 780, 940].forEach((f, i) => tone(c, { from: f, to: f * 1.25, at: i * 0.045, dur: 0.05, gain: 0.05 }));
+    noise(c, { dur: 0.22, gain: 0.04, filter: 2400, sweepTo: 4200, type: "bandpass" });
+    tone(c, { wave: "triangle", from: 2600, to: 2300, at: 0.27, dur: 0.07, gain: 0.05 });
+  },
+  // Somebody who has had enough of the sun: all the breath going out of her.
+  phew: (c) => {
+    noise(c, { dur: 0.34, gain: 0.07, filter: 1500, sweepTo: 500, type: "bandpass" });
+    tone(c, { from: 520, to: 250, at: 0.04, dur: 0.26, gain: 0.05 });
+  },
   rain: (c) => {
     noise(c, { dur: 0.98, gain: 0.16, filter: 3200, type: "highpass" });
     noise(c, { at: 0.1, dur: 0.6, gain: 0.3, filter: 260, sweepTo: 90 });

@@ -2,6 +2,7 @@ import type { Bird, Challenge, Corn, FlockId, Game, Level, Raider, Shot, ShotKin
 import { FLOCK_ORDER } from "../birds/flock";
 import { emberStep, quickened } from "../birds/ember";
 import { coveredFrom, snapStep } from "../birds/brolly";
+import { pourStep } from "../birds/minty";
 import { coldStep, numb, skids, slides, slips, warmedBy } from "../nights/cold";
 import { RAIDERS } from "../raiders/raiders";
 import { COLS, HZ, NOWHERE, ROWS, beside, fogFrom, rowsOf, sec } from "./grid";
@@ -40,7 +41,7 @@ import { cameByItself, endRun, growRun, newRun, runBonus, takesRun } from "../ni
 import { duoStep, newDuo } from "../nights/duo";
 import { endsStep, newEnds } from "../nights/ends";
 import { friendStep } from "../nights/friend";
-import { heatStep, newHeat } from "../nights/heat";
+import { drooping, heatStep, newHeat } from "../nights/heat";
 import { pocketStep } from "../nights/pocket";
 import { newVisitor, visitorStep } from "../nights/visitor";
 import { holdsUp, isAsking, isDry, newPedlar, noBonus, pedlarStep } from "../nights/pedlar";
@@ -422,7 +423,7 @@ function birds(g: Game) {
     inCompany(g, b);
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
-    if (b.cd > 0 && !numb(g, b) && !bobbing(g, b)) b.cd--;
+    if (b.cd > 0 && !numb(g, b) && !bobbing(g, b) && !drooping(g, b)) b.cd--;
     if (b.rank) powerStep(g, b);
     if (b.rally > 0 && b.rally-- % 2 && b.cd > 0) b.cd--;
     if (b.cd > 0 && quickened(g, b)) b.cd--;
@@ -476,6 +477,9 @@ function birds(g: Game) {
         break;
       case "brolly":
         snapStep(g, b, mods);
+        break;
+      case "minty":
+        pourStep(g, b, mods);
         break;
       case "flo":
         nurse(g, b, mods);
@@ -732,6 +736,7 @@ function raiders(g: Game) {
   const were = all.map((r) => r.x);
   for (const r of all) {
     if (r.hurt > 0) r.hurt--;
+    if (r.sip) r.sip--;
     if (r.kind === "newt") newt(r);
     // Whatever has been put on its feet, it takes no notice.
     if (isStubborn(r)) r.slow = r.thick = 0;
@@ -915,7 +920,8 @@ export function step(g: Game) {
   if (g.weather) weatherStep(g);
   // Nor does the river come up.
   if (g.flood && (!g.sand || isOut(g))) floodStep(g);
-  if (g.heat) heatStep(g);
+  // And the sun does nobody any harm there until then.
+  if (g.heat && (!g.sand || isOut(g))) heatStep(g);
   if (g.visitor) visitorStep(g);
   if (g.duo) duoStep(g);
   sightStep(g);

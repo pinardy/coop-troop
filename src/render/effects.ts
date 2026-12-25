@@ -446,6 +446,15 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.drops(x + 66, y - 44, "#cfe9f2", 7);
     return "brolly";
   },
+  wilt: (_, { P, x, y }) => {
+    P.word(x + 40, y - 92, "Phew!", STRAW, 24);
+    P.drops(x + 40, y - 74, "#bfe6f5", 3);
+    return "phew";
+  },
+  pour: (_, { P, x, y }) => {
+    P.drops(x + 20, y - 46, "#f6e27a", 6);
+    return "pour";
+  },
   cloudburst: (e, { l, P, jolt }) => {
     for (const row of e.rows) for (let i = 0; i < 9; i++) P.drops(l.fx + (0.5 + i) * CELL, standY(l, row) - 60, "#7cc4e6", 4);
     jolt(5);

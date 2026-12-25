@@ -5,4 +5,4 @@ export type Cue =
   | "yip" | "super" | "roll" | "kernels" | "popcorn" | "squeak" | "leaves" | "howl" | "growl" | "runners" | "spotted" | "wind" | "slide" | "singe"
   | "bark" | "whistle" | "gift" | "call" | "joint" | "rustle" | "swish" | "smoke" | "catch" | "hiss" | "scorch" | "snort" | "gallop" | "gust"
   | "moon" | "bale" | "splash" | "croak" | "kraak" | "olive" | "trot"
-  | "glug" | "flood" | "drain" | "brolly" | "rain";
+  | "glug" | "flood" | "drain" | "brolly" | "rain" | "pour" | "phew";

@@ -63,6 +63,8 @@ export interface Look {
   runner?: boolean;
   /** An umbrella in one wing, and wellingtons of this colour. */
   wellies?: string;
+  /** A jug of lemonade in one wing, and a straw hat to keep the sun off. */
+  jug?: boolean;
 }
 
 /** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
@@ -77,7 +79,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember"
-  | "flo" | "maggie" | "dolly" | "olive" | "fidget" | "brolly";
+  | "flo" | "maggie" | "dolly" | "olive" | "fidget" | "brolly" | "minty";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
   | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
@@ -169,6 +171,8 @@ export interface Bird {
   tin: number;
   /** Fidget: ticks before she can be sent somewhere else. Nobody has it who has not been: see birds/fidget.ts. */
   legs?: number;
+  /** Ticks of sun there are in her, on a night with any. Nobody has it who has been in the shade all along: see nights/heat.ts. */
+  sun?: number;
 }
 
 export interface Raider {
@@ -251,6 +255,8 @@ export interface Raider {
   haul?: Haul;
   /** A toad has gone over a chicken, which it does only once. */
   leapt?: true;
+  /** Ticks left of a glass of Minty's lemonade, or 0 once it has had one: see birds/minty.ts. */
+  sip?: number;
   /** What Stilts is up to: see raiders/spring.ts. */
   wade?: Wade;
   /** What a boss has had going on since half its health went, on a night where that changes anything: see raiders/halfway.ts. */
@@ -728,6 +734,9 @@ export type GameEvent =
   | { type: "bargain"; id: BargainId | null }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
   | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
+  /** Somebody in the sun has had all she can take, and somebody has been handed a glass: see heat.ts and minty.ts. */
+  | { type: "wilt"; row: number; col: number }
+  | { type: "pour"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

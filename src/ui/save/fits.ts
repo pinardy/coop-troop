@@ -1,6 +1,6 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
-  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
+  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, SUN_MOST, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
   newWeather, noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
@@ -47,7 +47,7 @@ const RAIDER = makeRaider(spare, "fox", 0, 9);
 const BALE = spare.bales[0];
 const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
 
-const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && whole(b.balm, 0, BALM) && maybe(b, "blaze", "legs");
+const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && whole(b.balm, 0, BALM) && maybe(b, "blaze", "legs") && (b.sun === undefined || whole(b.sun, 0, SUN_MOST));
 const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0;
 
 // ---- Raiders ----
@@ -83,7 +83,7 @@ function fitsHalf({ kind, half, maxHp }: Loose, level: Level): boolean {
 }
 
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
-  like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark)
+  like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen", "sip") && isMark(r.mark)
   && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level);
 
 const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
@@ -237,6 +237,7 @@ const SOME = {
   pedlar: (x, level) => fitsPedlar(x.pedlar, level),
   flood: (x, level) => fitsFlood(x.flood, level),
   run: (x) => fitsRun(x.run, x.tally as Loose),
+  heat: (x, _, model) => like(x.heat, model.heat!) && (x.heat.shade as number) >= 0 && (x.heat.shade as number) <= COLS,
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

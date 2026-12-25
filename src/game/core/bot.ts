@@ -19,6 +19,7 @@ import { costOf, modsFor, withNeighbours } from "./stats";
 import { COLS, HZ, PADDOCK, isWater, lanesOf } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { feelsFlood, isKeptDry } from "../nights/flood";
+import { feelsHeat, keptCool } from "../nights/heat";
 import { callEarly, canCallEarly, collect, place, shoo, waveGap } from "./engine";
 import { STILTS, wadeFor } from "../raiders/basics";
 import { bySham } from "../raiders/halfway";
@@ -47,13 +48,14 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   if (wantsLight(level)) order.push("dot");
   if (isCold(level)) order.push("ember");
   if (level.flood) order.push("brolly");
+  if (level.heat) order.push("minty");
   order.push("tom");
   if (level.pool.bucket) order.push("ziggy");
   order.push("duke", "clover", "shelly", "henrietta", "rusty", "puddles", "ziggy");
   // Whoever came later fills what places the twelve leave.
   if (level.pool.bucket) order.push("maggie");
   if (level.pool.mole || level.pool.hawk) order.push("olive");
-  order.push("dolly", "flo", "maggie", "fidget", "brolly");
+  order.push("dolly", "flo", "maggie", "fidget", "brolly", "minty");
   const out: FlockId[] = [];
   for (const k of order) if (has(k) && !out.includes(k) && out.length < most) out.push(k);
   return out;
@@ -141,6 +143,18 @@ function bestShelter(g: Game) {
   for (const row of lanesOf(g.level)) for (let col = 0; col < 6; col++) {
     if (!free(g, "brolly", row, col)) continue;
     const keeps = g.birds.filter((b) => wet.includes(b.row) && Math.abs(b.row - row) <= 1 && Math.abs(b.col - col) <= 1 && feelsFlood(b) && !isKeptDry(g, b.row, b.col)).length;
+    if (keeps > best.keeps) best = { keeps, row, col };
+  }
+  return best;
+}
+
+/** And where a Minty would keep the most of them cool who are out in the sun. */
+function bestJug(g: Game) {
+  let best = { keeps: 0, row: 0, col: 0 };
+  const hot = g.birds.filter((b) => feelsHeat(b) && !keptCool(g, b.row, b.col));
+  for (const row of lanesOf(g.level)) for (let col = 0; col < 7; col++) {
+    if (!free(g, "minty", row, col)) continue;
+    const keeps = hot.filter((b) => Math.abs(b.row - row) <= 1 && Math.abs(b.col - col) <= 1).length;
     if (keeps > best.keeps) best = { keeps, row, col };
   }
   return best;
@@ -302,6 +316,12 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (best.keeps >= 3 && place(g, "brolly", best.row, best.col)) return;
   }
 
+  // In the sun, a jug of something among those who are out in it.
+  if (g.heat && can("minty") && calm && covered >= 4) {
+    const best = bestJug(g);
+    if (best.keeps >= 3 && place(g, "minty", best.row, best.col)) return;
+  }
+
   // Something for the big ones to chew on.
   for (const n of need) {
     const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker", "toad", "stilts"].includes(r.kind));
@@ -381,6 +401,12 @@ function calls(g: Game, need: ReturnType<typeof worstFirst>, can: (k: FlockId) =
   if (can("flo")) {
     const { minds, row, col } = bestWard(g);
     if (minds >= 5 && place(g, "flo", row, col)) return true;
+  }
+  // A Minty up the lane with the most in it, for each of them to stop at.
+  if (can("minty") && g.raiders.length >= CROWD) for (const n of [...need].sort((a, b) => b.rs.length - a.rs.length)) {
+    if (n.rs.length < 2 || g.birds.some((b) => b.kind === "minty" && b.row === n.row)) continue;
+    const at = spot(g, "minty", n.row, 6, 3);
+    if (at >= 0 && n.closest > at + 1) return place(g, "minty", n.row, at);
   }
   // One Dolly, out in front of whichever lane throws hardest with one either side of it to draw from.
   if (!can("dolly") || g.raiders.length < CROWD || g.birds.some((b) => b.kind === "dolly")) return false;

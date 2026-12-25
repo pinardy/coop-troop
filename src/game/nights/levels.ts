@@ -186,8 +186,46 @@ export const SPRING: readonly Level[] = [
     flood: { lanes: [0, 1, 2, 3, 4], every: 28, lasts: 13, wide: 2 }, challenge: { kind: "maxBirds", n: 46 },
   },
 ];
-/** And five in the heat of the summer. */
-export const SUMMER: readonly Level[] = [];
+/**
+ * And five in the heat of the summer, for whoever has held the spring: there is only so much shade, and it creeps. See
+ * heat.ts. In the morning it shrinks, in the evening it grows, and by night there is no sun to mind.
+ */
+export const SUMMER: readonly Level[] = [
+  {
+    id: 26, name: "Too hot to lay", line: "Not a cloud. Everybody has gone round to the shady side of the barn, and there is not as much of it as there was.", time: "day",
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 36, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], magpie: [0.15, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], hedgehog: [0.15, 0.3] }, unlock: "minty",
+    heat: { from: 5, to: 3 }, challenge: { kind: "early", n: 3 },
+  },
+  {
+    id: 27, name: "Under the plum trees", line: "The duck pond is the coolest place on the farm. The ducks have put up a sign.", time: "day",
+    startCorn: 250, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 38, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], raccoon: [0.2, 0.2], coat: [0.15, 0.3] },
+    terrain: { pond: [2] }, heat: { from: 4, to: 2, trees: [[0, 4], [1, 4], [3, 5], [4, 5]] }, challenge: { kind: "maxBirds", n: 38 },
+  },
+  {
+    id: 28, name: "Long shadows", line: "By teatime the shade is back, a bit at a time. So is everybody who had been waiting for it.", time: "dusk",
+    startCorn: 250, sky: 10, lull: 28, gap: 26, waves: 13, from: 1.5, to: 40, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6] },
+    terrain: { mud: [[1, 5], [3, 5]] }, heat: { from: 1, to: 6 }, challenge: { kind: "without", birds: ["henrietta"] },
+  },
+  {
+    id: 29, name: "The shortest night", line: "Too warm to sleep, and hardly worth it. They have noticed that as well, and are not waiting about.", time: "night",
+    startCorn: 300, sky: 9, lull: 26, gap: 21, waves: 14, from: 1.5, to: 34, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.5, 0.05], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], toad: [0.2, 0.3], raccoon: [0.2, 0.15], wolf: [0.06, 0.6],
+    },
+    terrain: { fog: 7 }, challenge: { kind: "maxBirds", n: 44 },
+  },
+  {
+    id: 30, name: "High noon", line: "The sun is right overhead, and the barn has hardly any shade left to its name. Somebody has dressed for it.", time: "day",
+    startCorn: 275, sky: 11, lull: 28, gap: 26, waves: 14, from: 2, to: 42, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], hedgehog: [0.12, 0.3], coat: [0.15, 0.3], wolf: [0.06, 0.6], raccoon: [0.2, 0.15],
+    },
+    heat: { from: 5, to: 1 }, boss: "tusker", halfway: true, challenge: { kind: "maxBirds", n: 48 },
+  },
+];
 /** Every night that goes by a number, in order. */
 export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST, ...SPRING, ...SUMMER];
 export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
