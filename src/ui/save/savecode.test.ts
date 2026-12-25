@@ -74,7 +74,7 @@ describe("a save as a code", () => {
     const lines = compare(fresh, full);
     expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 30, of: 30 });
     expect(lines[1]).toEqual({ what: "Stars", here: 0, there: STARRED.length * 3, of: STARRED.length * 3 });
-    expect(lines.length).toBe(13);
+    expect(lines.length).toBe(14);
     // With nothing done on either side there is still something to look at.
     expect(compare(fresh, fresh).map((l) => l.what)).toEqual(["Nights held", "Stars"]);
   });

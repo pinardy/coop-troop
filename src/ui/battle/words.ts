@@ -5,6 +5,7 @@ import {
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
   feelsHeat, isHot, keptCool, shadeIn, shadeNext, sunIn, WILTS_AFTER,
+  WEEK_NAME, WEEK_NIGHTS, dayOf,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, endsWords, ENDS_TIP, laneName, whyNotSally,
   type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
@@ -21,6 +22,7 @@ import { feteHint, feteNotes } from "./feteWords";
 import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
 import { pocketHint } from "./pocket";
+import { weekHeld, weekLost } from "./weekWords";
 import { nearPost, visitorWords } from "./visitorWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
@@ -430,6 +432,7 @@ export function groundNotes(level: Level, fern = true): string[] {
 /** The small line over a sheet's heading. */
 export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
+  if (level.week) return `${WEEK_NAME}: ${dayOf(level.week)}`;
   if (level.leg) return `${LONG_NAME}: ${level.leg} of ${LEVELS.length}`;
   if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
   if (level.way) return `${WINDING_NAME}: ${level.way.path.length} of ${WAY_STEPS}`;
@@ -460,6 +463,7 @@ export function heldHead({ level, hard, own }: About, stars: number, again?: num
   if (hard || ((own || level.daily) && level.hard)) return "Held with nothing to spare";
   if (level.second?.was === ROAD.length) return "Two years running";
   if (level.easy) return "The eggs are safe";
+  if (level.week?.held === WEEK_NIGHTS - 1) return "The whole week, and every egg";
   if (level.leg === LEVELS.length) return "All ten in one long night";
   if (level.draft?.held === DRAFT_YARDS - 1) return "A flock made from scratch";
   if (level.way && level.boss) return "All the way to the end";
@@ -474,7 +478,7 @@ export function heldHead({ level, hard, own }: About, stars: number, again?: num
 const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
-export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"] }, hasNext: boolean): string {
+export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"]; week?: Save["week"] }, hasNext: boolean): string {
   // The rest of that story is told on the sheet itself, and a medal says how it was held.
   if (level.showdown) return "";
   // On Easy that is all there is anyway.
@@ -486,6 +490,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
   if (level.easy) return `One star is the most there is on Easy. The rest are ${level.aim ? "" : "for bales, "}on Normal.`;
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
+  if (level.week) return weekHeld(level.week, r.bales, before.week);
   if (level.leg) return `${kept + r.bales} of ${level.leg * ROWS} bales kept${hasNext ? " so far. On to the next, with a clear yard and new cards." : "."}`;
   if (level.draft) {
     const score = level.draft.score + r.score;
@@ -546,6 +551,7 @@ export function lostWords(about: About, r: Outcome, best: number, far = 0, way?:
       line: best ? `Your best time is ${clockWords(best, true)}.` : far > n ? `You have seen off ${far} before.` : n ? "You have never got further." : undefined,
     };
   }
+  if (level.week) return weekLost(level.week, best);
   if (level.leg) {
     const held = level.leg - 1;
     return {

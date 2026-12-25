@@ -2,7 +2,7 @@ import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
   WINTER, HARVEST, SPRING, DUO_NIGHTS, SUMMER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, nightOn, todayKey, farmCost, nextStep, readFarm,
-  CALENDAR, isCalendar, LEAD_YARDS, SECOND_YEAR, WEEK_NIGHTS, wasNight,
+  CALENDAR, isCalendar, LEAD_YARDS, SECOND_YEAR, WEEK_ID, WEEK_NIGHTS, wasNight,
   readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns,
   hasHard, type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
@@ -383,6 +383,8 @@ export function flockOf(save: Save): FlockId[] {
 function placeOf(level: Level): number {
   // One long night was made for a flock that has held all ten.
   if (level.leg) return LEVELS.length;
+  // A week needs enough of them that some can sleep.
+  if (level.week) return LEVELS.length;
   // And so was the boss rush, since that is who it takes to stop them.
   if (level.rush || level.showdown) return LEVELS.length;
   // The second year was made for the flock at the end of the first. Come to early, it is played with those of the ten nights at least.
@@ -601,6 +603,13 @@ const BESTS: Readonly<Record<number, { best?(save: Save): number; after(save: Sa
       return wayBeats(steps, score, save.way) ? { way: { steps, score } } : {};
     },
   },
+  [WEEK_ID]: {
+    best: (s) => s.week.nights,
+    after({ week }, level, o, now) {
+      const bales = level.week!.bales + o.bales;
+      return o.won && weekBeats(now, bales, week) ? { week: { nights: now, bales } } : {};
+    },
+  },
   [RUSH_ID]: { best: (s) => s.rush.time, after: ({ rush }, _, o) => ({ rush: afterRush(rush, o) }) },
   [SHOWDOWN_ID]: { after: ({ showdown }, _, o) => (o.won ? { showdown: showdown | bitOf(diffOf(o)) } : {}) },
 };
@@ -636,6 +645,9 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
 
 /** Whether a run along the winding road is better than the best there has been: further, or as far for a higher score. */
 export const wayBeats = (steps: number, score: number, best: Save["way"] = { steps: 0, score: 0 }) => steps > best.steps || (steps === best.steps && score > best.score);
+
+/** The same of a busy week: more nights held, or as many with more bales kept. */
+export const weekBeats = (nights: number, bales: number, best: Save["week"] = { nights: 0, bales: 0 }) => nights > best.nights || (nights === best.nights && bales > best.bales);
 
 function afterRush(best: Save["rush"], { won, time = 0, rounds = 0 }: Outcome): Save["rush"] {
   return { time: won && time && (!best.time || time < best.time) ? time : best.time, rounds: Math.max(best.rounds, rounds) };

@@ -1,5 +1,5 @@
 import {
-  CALENDAR, DAILY_ID, LEAD_NAME, LEAD_YARDS, lightWords, DRAFT_NAME, DRAFT_YARDS, LOADOUT, LONG_NAME, RAIDER_ORDER, RUSH_ID, SECOND_YEAR, SHOWDOWN_ID, WAY_STEPS, WINDING_NAME, draftPicking, isStill,
+  CALENDAR, DAILY_ID, LEAD_NAME, LEAD_YARDS, lightWords, DRAFT_NAME, DRAFT_YARDS, LOADOUT, LONG_NAME, RAIDER_ORDER, RUSH_ID, SECOND_YEAR, SHOWDOWN_ID, WAY_STEPS, WEEK_NAME, WINDING_NAME, dayOf, draftPicking, isStill,
   morePerches, newGame, nightLabel, readActs, readFarm, readRivalAt, readTools, readWeather, readVisitor, todayKey, tonight, wayPlace, type FlockId, type Game,
   type HandicapId, type RaiderId, type ToolId, type Way,
 } from "../../game";
@@ -9,7 +9,7 @@ import { RUNS, yardFor, type Yard } from "./runs";
 import { PUZZLE_YARDS, STARRED } from "./save";
 import { store, stored } from "./store";
 
-export { draftIn, wayIn, yardFor, type Yard } from "./runs";
+export { draftIn, wayIn, weekIn, yardFor, type Yard } from "./runs";
 
 // A night in progress, kept so that it is still there after the page has been closed. A yard is plain
 // data, so what is kept is the yard itself and what it takes to put the screen back round it.
@@ -54,11 +54,11 @@ export const keepNight = (yard: Yard, now: Going) => write(textOf(yard, now));
 
 /** A night as it stands just now, as text that `readNight` makes the same night of. */
 export function textOf(yard: Yard, { g, hard, handicaps, loadout, met, tools }: Going): string {
-  const { level, go, streak, corn, bales, draft, way } = yard;
+  const { level, go, streak, corn, bales, draft, way, week } = yard;
   // The level is worked out again from its number and all that was done to it, and what happened this tick has been seen already.
   const { daily, easy, farm, weather, pedlar, visitor, rival, showdown } = g.level;
   return JSON.stringify({
-    v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way) }, day: daily,
+    v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way), week }, day: daily,
     hard, easy, handicaps: handicaps?.length ? handicaps : undefined, farm, weather, pedlar, visitor, rival, acts: showdown,
     loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] },
   });
@@ -67,10 +67,10 @@ export function textOf(yard: Yard, { g, hard, handicaps, loadout, met, tools }: 
 /**
  * Keeps a run at all ten nights between two of them: only where it had got to, since the next one starts from nothing.
  * A scratch flock is kept so too, with what it has picked up, and so is a run along the winding road, wherever on it
- * that is.
+ * that is, and a busy week with who has worked which nights.
  */
-export function keepBetween({ level, go, streak, bales, draft, way }: Yard) {
-  write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales, draft, way: movesOf(way) } }));
+export function keepBetween({ level, go, streak, bales, draft, way, week }: Yard) {
+  write(JSON.stringify({ v: VERSION, between: true, yard: { level, go, streak, bales, draft, way: movesOf(way), week } }));
 }
 /** What is written down of a run along the winding road. The rest of it is worked out again from this. */
 const movesOf = (way?: Way) => way && { seed: way.seed, log: way.log };
@@ -109,7 +109,7 @@ export function readNight(text: string, today = todayKey()): Night | null {
     // A run says how far along it is, and no other yard does. What it brings with it is its own, and nothing comes with what is not.
     const run = RUNS[id as number];
     if (run ? !whole(streak, 0, run.most) : streak !== undefined) return null;
-    if ((["bales", "draft", "way"] as const).some((k) => k !== run?.brings && (o.yard as Loose)[k] !== undefined)) return null;
+    if ((["bales", "draft", "way", "week"] as const).some((k) => k !== run?.brings && (o.yard as Loose)[k] !== undefined)) return null;
     const between = o.between === true;
     const brought = run?.read ? run.read(o.yard, streak as number, between) : {};
     if (!brought) return null;
@@ -131,6 +131,8 @@ export function readNight(text: string, today = todayKey()): Night | null {
       acts: readActs(o.acts),
     });
     if (o.loadout.length > LOADOUT + morePerches(level)) return null;
+    // Whoever works a night of a busy week is written down in the week.
+    if (level.week && String(o.loadout) !== String(level.week.tonight)) return null;
     const handicaps = level.handicaps ?? [];
     const g: Loose = { ...broughtUpToDate(o.g, level), level, events: [] };
     if (!fits(g, level)) return null;
@@ -150,6 +152,7 @@ export function nightWords({ yard, g, hard, between }: Night): string {
   if (level.draft) return `${DRAFT_NAME}, ${draftPicking(level.draft) ? `${level.draft.held} of ${DRAFT_YARDS} held, with one to pick` : `yard ${level.draft.held + 1}, ${far}`}`;
   if (level.way) return `${WINDING_NAME}, step ${level.way.path.length} of ${WAY_STEPS}: ${wayWords(level.way, far)}`;
   if (g.lead) return `${LEAD_NAME}, ${level.name}: ${lightWords(g).toLowerCase()}`;
+  if (level.week) return `${WEEK_NAME}, ${dayOf(level.week)}, ${far}`;
   if (level.leg) return `${LONG_NAME}, night ${level.leg}, ${far}`;
   const n = level.handicaps?.length ?? 0;
   const name = `${nightLabel(level)}${hard ? ", on Hard" : level.easy ? ", on Easy" : ""}${n ? `, ${n} ${n === 1 ? "handicap" : "handicaps"}` : ""}`;

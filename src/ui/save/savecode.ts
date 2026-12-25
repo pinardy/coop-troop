@@ -1,5 +1,5 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
-import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, SECOND_YEAR, farmSteps, WAY_STEPS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
+import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, SECOND_YEAR, farmSteps, WAY_STEPS, WEEK_NIGHTS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
 import { packHeldWith, packLineups } from "./lineups";
 import { PUZZLE_YARDS, STARRED, held, packStars, readSave, secondHeld, type Save } from "./save";
 
@@ -95,6 +95,7 @@ export function compare(here: Save, there: Save): Line[] {
     line("Best night as the foxes", (s) => s.den),
     line(`Best ${DRAFT_NAME.toLowerCase()}`, (s) => s.draft.score),
     line(`Steps along ${WINDING_NAME.toLowerCase()}`, (s) => s.way.steps, WAY_STEPS),
+    line("Nights held in a busy week", (s) => s.week.nights, WEEK_NIGHTS),
     line("Boss rush, rounds seen off", (s) => s.rush.rounds, ROUNDS.length),
     { ...line("Best boss rush", (s) => s.rush.time), words: (n: number) => (n ? clockWords(n, true) : "None"), low: true },
     line("Chickens with a trait", (s) => Object.values(s.memory).filter((m) => m.trait).length),

@@ -150,6 +150,8 @@ interface Props extends Before {
   onNext(corn: number): void;
   /** The same again, where that is not up to this screen: a run starts over, and a pair starts together. */
   onAgain?(): void;
+  /** Back to where the cards for tonight were picked, for a run that has a page for that. */
+  onRepick?(): void;
   onExit(): void;
 }
 
@@ -158,7 +160,7 @@ export function Battle({
   onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, pocket,
   onPocket, onUsed, marks, held = false, rival, auto, fast,
   slow,
-  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
+  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onRepick, onExit, week,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -179,7 +181,7 @@ export function Battle({
   /** It has only just been gone back to. */
   const [fresh, setFresh] = useState(false);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick, newFriend });
+  const [before, setBefore] = useState<Before>({ best, far, way, week, featDone, medals, handicapBest, prize, newTools, newTrick, newFriend });
   /** The most cards that can be taken. The sandbox has room for everybody. */
   const mostIn = (level: Level) => (sand ? flock.length : mostCards(level, pair));
   const most = mostIn(level);
@@ -388,6 +390,7 @@ export function Battle({
       {phase === "brief" && !level.versus && !level.lead && !sand && (
         <Brief
           {...told}
+          onExit={onRepick ?? onExit}
           flock={flock}
           loadout={loadout}
           most={most}

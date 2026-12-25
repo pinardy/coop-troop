@@ -55,7 +55,8 @@ export function outcomeOf(g: Game, { hard, loadout, met, fillsBarn }: { hard: bo
   return {
     won, stars: !won ? 0 : g.lead ? leadStars(g) : stars(g), bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met], marks: g.marks?.met,
     feat: challengeMet(g), hard, easy: level.easy, handicaps: won && !g.again ? handicapPoints(level.handicaps) : 0,
-    corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? loadout : [],
+    corn: g.corn, score: scoreOf(g), // Who was fit to work on some night of a busy week is nothing to go by on any other.
+    loadout: takesCards(level) && !level.week ? loadout : [],
     spent: spentBales(g), barn: fillsBarn ? intoBarn(g) : 0, work: nightWork(g),
     // Slink made what he could of it when it was lost, and does not learn from the same night twice, or lose to the player in it twice.
     rival: g.again ? undefined : rivalNight(g), again: g.again,

@@ -20,6 +20,7 @@ import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
 import { WayBrief } from "./WayStop";
+import { WeekBrief, WeekDone } from "./WeekLines";
 import { StruckList, type Caller } from "./PedlarSheet";
 import { sidesLine } from "./duoWords";
 import { dealingsWords } from "./pedlarWords";
@@ -61,6 +62,8 @@ export interface Before {
   far?: number;
   /** The best run along the winding road so far. */
   way?: Save["way"];
+  /** And the best busy week. */
+  week?: Save["week"];
   featDone: boolean;
   /** The medals the night has, if it is one with any. */
   medals?: Medals;
@@ -204,7 +207,7 @@ export function Brief({
   const stranger = dealt.find((k) => !flock.includes(k));
   // In one long night they have all been met before.
   const meet = level.meet && !level.leg ? RAIDERS[level.meet] : null;
-  const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special && !level.second;
+  const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special && !level.second && !level.week;
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
   const picking = choosing || !!level.given || (!!pair && !level.belt);
   /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
@@ -245,6 +248,7 @@ export function Brief({
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
         {level.way && <WayBrief way={level.way} />}
+        {level.week && <WeekBrief week={level.week} />}
         {level.rush && <RushBrief best={best} far={before.far ?? 0} pair={!!pair} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         <DifficultyLine level={level} hard={hard} />
@@ -367,8 +371,9 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">
         <button onClick={onGo} autoFocus><Icon name="play" />Carry on</button>
-        {pair?.me !== 1 && !level.sandbox && <button className="ghost" aria-live="polite" onClick={() => (level.way && !sure ? setSure(true) : onAgain())}>
-          <Icon name="again" />{sure ? "Sure? This road is lost" : level.way ? "Set out on another" : streak ? "Start the run again" : "Start again"}
+        {pair?.me !== 1 && !level.sandbox && <button className="ghost" aria-live="polite" onClick={() => ((level.way || level.week) && !sure ? setSure(true) : onAgain())}>
+          <Icon name="again" />{sure ? `Sure? This ${level.week ? "week" : "road"} is lost`
+            : level.week ? "Start another week" : level.way ? "Set out on another" : streak ? "Start the run again" : "Start again"}
         </button>}
         {onSettings && <button className="ghost" onClick={onSettings}><Icon name="settings" />Settings</button>}
         <button className="ghost" onClick={onExit}><Icon name="leave" />Leave the yard</button>
@@ -444,6 +449,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
         )}
         {level.second?.was === ROAD.length && <p className="fine">There is no third year. The foxes have asked.</p>}
         {feteTally(game) && <p className="fine">{feteTally(game)}</p>}
+        {level.week && !hasNext && <WeekDone week={level.week} />}
         {bestRun(game) && <p className="fine">{bestRun(game)}</p>}
         {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}
         {pocketWords(game, true) && <p className="fine">{pocketWords(game, true)}</p>}
@@ -488,7 +494,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ri
         {[...offers].reverse().map((night) => (
           <button key={night.g.again} className="ghost" aria-describedby="again-said" onClick={() => onBack(night)}><Icon name="flag" />From wave {night.g.again}</button>
         ))}
-        <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>
+        <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.level.week ? "Another week" : about.streak ? "Start over" : "Try again"}</button>
       </Ways>
     </Sheet>
   );

@@ -6,6 +6,7 @@ import { DRAFT_ID, DRAFT_NAME } from "../nights/draft";
 import { RUSH_ID } from "../nights/rush";
 import { SHOWDOWN_ID } from "../nights/showdown";
 import { WINDING_ID, WINDING_NAME } from "../nights/winding";
+import { WEEK_ID } from "../nights/busyweek";
 import { FLOCK_ORDER } from "./flock";
 import { OFFERS, his, type TraitId, type Traits } from "./traits";
 
@@ -147,6 +148,7 @@ function placeName(at: number): string {
     case DRAFT_ID: return DRAFT_NAME;
     case WINDING_ID: return WINDING_NAME;
     case RUSH_ID: return "a boss rush";
+    case WEEK_ID: return "a busy week";
     case SHOWDOWN_ID: return "Slink's own night";
     case OWN: return "a yard from the editor";
     default: return "a puzzle";

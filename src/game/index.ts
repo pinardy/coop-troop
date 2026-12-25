@@ -90,6 +90,7 @@ export * from "./nights/secondyear";
 export * from "./nights/calendar";
 export * from "./nights/fete";
 export * from "./nights/busyweek";
+export * from "./nights/weekbot";
 export * from "./raiders/lead";
 export * from "./raiders/keeper";
 export * from "./nights/again";
