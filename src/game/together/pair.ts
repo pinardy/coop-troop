@@ -6,7 +6,7 @@ import { wheel } from "../nights/barrow";
 import { fetchBasket } from "../nights/basket";
 import { pointTo } from "../nights/chickline";
 import { fillLamp } from "../nights/lamp";
-import { placeFromBelt } from "../nights/belt";
+import { changeBelt, placeFromBelt } from "../nights/belt";
 import { sendDog } from "../nights/dog";
 import { takeBoon } from "../nights/boons";
 import { barGate } from "../nights/gate";
@@ -20,6 +20,8 @@ import { trot } from "../birds/fidget";
 import { crack, send } from "../puzzles/puzzles";
 import { clearSand, letIn, pickWave, type Laid, PLENTY } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
+import { oddForTwo, PAIR_SPECIALS } from "./oddnights";
+import { noteShare } from "./shares";
 import { give } from "./team";
 import { raid, vsMay } from "./versus";
 
@@ -49,7 +51,7 @@ export type Act =
   | { k: "give"; n: number }
   | { k: "wave"; n: number }
   | { k: "clear"; all: boolean }
-  | { k: "sally"; id: number }
+  | { k: "sally"; id: number; home?: boolean }
   | { k: "post"; row: number }
   | { k: "oil" }
   | { k: "basket" }
@@ -74,7 +76,7 @@ export function sitAs(g: Game, who: Who) {
 
 function swap(g: Game, who: Who) {
   const other = g.mate!;
-  g.mate = { corn: g.corn, recharge: g.recharge };
+  g.mate = { corn: g.corn, recharge: g.recharge, ...(other.belt && { belt: changeBelt(g, other.belt) }) };
   g.corn = other.corn;
   g.recharge = other.recharge;
   g.who = who;
@@ -85,7 +87,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
   // Only one chicken can be on the rail, so she is the one that is meant, though the other player may have wheeled her off in the meantime.
   if (g.barrow && (a.k === "shoo" || a.k === "promote" || a.k === "gild" || a.k === "power") && a.col === g.barrow.col) a = { ...a, row: g.barrow.row };
   if (g.vs && !vsMay(g, a, who)) return false;
-  return as(g, who, () => {
+  const done = as(g, who, () => {
     switch (a.k) {
       case "place": return place(g, a.bird, a.row, a.col);
       case "card": return placeFromBelt(g, a.id, a.row, a.col);
@@ -109,7 +111,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "give": return give(g, a.n);
       case "wave": return pickWave(g, a.n);
       case "clear": return clearSand(g, a.all);
-      case "sally": return sally(g, a.id);
+      case "sally": return sally(g, a.id, a.home);
       case "post": return pointTo(g, a.row);
       case "oil": return fillLamp(g);
       case "basket": return fetchBasket(g);
@@ -117,19 +119,21 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       default: return false;
     }
   });
+  if (done) noteShare(g, a, who);
+  return done;
 }
 
 /** How many cards each player takes. */
 export const PAIR_CARDS = 4;
 
-/** What there is for two to hold together: every night on the road, the boss rush, and the night with no end. */
-export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...DUO_NIGHTS, RUSH, ENDLESS];
+/** What there is for two to hold together: every night on the road, most of those off it, the boss rush, and the night with no end. */
+export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...PAIR_SPECIALS, ...DUO_NIGHTS, RUSH, ENDLESS];
 
 /**
  * A night for two: the same raiders, and more of them. In the winter and at harvest, by when they know each other, more
- * again. The rush has rounds of its own for two, and the endless night grows faster.
+ * again. The rush has rounds of its own for two, the endless night grows faster, and those off the road are done one by one.
  */
-export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level) });
+export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level), ...oddForTwo(level) });
 /** Tusker is handful enough without as many as that behind him. */
 const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) || isSummer(level.id) ? 2.3 : 1.75);
 

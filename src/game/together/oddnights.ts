@@ -1,0 +1,53 @@
+import type { Level } from "../core/types";
+import { SPECIALS } from "../nights/levels";
+
+// The nights off the road, as two hold them. Each keeps its own rule, and the two share it out as follows.
+//
+// On market day each has a belt of their own, and only the other's chickens are seen, never their cards. Anywhere there
+// is something to be done besides, either may do it, whoever got there first: turn the signpost, fetch the basket, wheel
+// the barrow, fill the lantern, bar the gate, send somebody out at a den or call her back. What costs corn comes out of
+// the purse of whoever pressed. When both press at once one of them is first, the same one on both devices, and the
+// other's is refused by the yard and costs nothing.
+
+/** What is changed for two: how many times as big the first raid is and the last, and what the gate and the dens are times. */
+interface Doubled {
+  from?: number;
+  to: number;
+  /** How many cards each belt holds. */
+  holds?: number;
+  /** The raids by the gate, and what the first bar costs. */
+  gate?: { size: number; bar: number };
+  /** What a den takes, and the raids out of each. */
+  siege?: { hp: number; size: number };
+}
+
+const DOUBLED: Partial<Record<number, Doubled>> = {
+  // A belt for each is twice the cards, and nobody is ever out of corn. Each holds one fewer, so that there is room beside it for the flag.
+  101: { from: 1.9, to: 3.5, holds: 6 },
+  102: { from: 1.9, to: 4.1 },
+  103: { from: 1.9, to: 4 },
+  104: { from: 1.7, to: 3.2 },
+  105: { from: 1.7, to: 2.9 },
+  106: { from: 1.9, to: 4 },
+  107: { from: 1.9, to: 3.9 },
+  108: { from: 1.9, to: 4.7, gate: { size: 3.1, bar: 1.5 } },
+  109: { from: 1.7, to: 3.2, gate: { size: 1.9, bar: 1.5 } },
+  110: { from: 1.6, to: 3.2, siege: { hp: 1.85, size: 2.2 } },
+  111: { from: 1.6, to: 3.1, siege: { hp: 1.85, size: 2.1 } },
+};
+
+/** Every night off the road there is for two. Those they come from both ends on are for one. */
+export const PAIR_SPECIALS: readonly Level[] = SPECIALS.filter((l) => !l.ends);
+
+/** What a special night has different for two, or nothing for any other night. */
+export function oddForTwo(level: Level): Partial<Level> {
+  const by = DOUBLED[level.id];
+  if (!by) return {};
+  const { belt, gate, siege } = level;
+  return {
+    from: level.from * (by.from ?? 1.6), to: level.to * by.to,
+    ...(belt && by.holds && { belt: { ...belt, holds: by.holds } }),
+    ...(gate && by.gate && { gate: { ...gate, size: [gate.size[0] * by.gate.size, gate.size[1] * by.gate.size] as const, bar: gate.bar * by.gate.bar } }),
+    ...(siege && by.siege && { siege: { ...siege, hp: siege.hp * by.siege.hp, from: siege.from * by.siege.size, to: siege.to * by.siege.size } }),
+  };
+}

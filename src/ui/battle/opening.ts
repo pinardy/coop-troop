@@ -6,7 +6,8 @@ import { beltLayout } from "../../render/hud/belt";
 import { sandLayout } from "../../render/hud/sand";
 import { makeLayout, type Layout } from "../../render/layout";
 import { Stage } from "../../render/scene";
-import { Looks, lookRect } from "../../render/yard/ping";
+import { forPair } from "../../render/pairlayout";
+import { Looks } from "../../render/yard/ping";
 import type { Night } from "../save/resume";
 import { stored } from "../save/store";
 import type { SandYard } from "./Battle";
@@ -80,10 +81,11 @@ export function openYard(yard: LiveYard, { level, run, from, pair, sand, flock: 
 
 /** Where everything goes, with so many on the tray. The sandbox has the tools on a tray of their own. */
 export function layoutOf(level: Level, w: number, h: number, { flock, pack, tools }: Opening["tray"], pair: Pair | undefined, sand: boolean): Layout {
-  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level), rowsOf(level));
+  // With a belt there is no corn to give, so there is no plate for it.
+  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level) && !level.belt, rowsOf(level));
+  if (level.belt) return pair ? forPair(beltLayout(l, level.belt.holds)) : beltLayout(l, level.belt.holds);
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
-  if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
-  if (level.belt) return beltLayout(l, level.belt.holds);
+  if (pair) return level.versus && pack ? { ...l, look: l.shoo } : forPair(l);
   return sand ? sandLayout(l, tools.length || l.cards.length, tools.length > 0) : l;
 }
 

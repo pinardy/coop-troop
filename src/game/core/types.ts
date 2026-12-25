@@ -349,6 +349,15 @@ export interface Egg {
 export interface Purse {
   corn: number;
   recharge: Record<FlockId, number>;
+  /** Their own belt, on a night with one: see belt.ts. */
+  belt?: OwnBelt;
+}
+
+/** The belt of whoever is not uppermost: what is on it, ticks to the next card, and every card it has brought. */
+export interface OwnBelt {
+  cards: BeltCard[];
+  clock: number;
+  dealt: FlockId[];
 }
 
 export interface Bale {
@@ -651,7 +660,8 @@ export type GameEvent =
   | { type: "offer"; boons: BoonId[] }
   | { type: "boon"; boon: BoonId }
   | { type: "getUp"; row: number; col: number; kind: FlockId }
-  | { type: "deal"; kind: FlockId }
+  /** `who` is whose belt it came along, where there are two. */
+  | { type: "deal"; kind: FlockId; who?: Who }
   | { type: "mud"; row: number; col: number }
   | { type: "clear"; rows: number[] }
   | { type: "dash"; row: number; x: number }

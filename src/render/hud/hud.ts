@@ -187,7 +187,8 @@ export class Hud {
     if (g.pedlar?.struck.length) this.struck.show(ctx, g, l, k);
     this.feat.draw(ctx, g, l, k, !!ui.featDone);
     // The plate with the other's corn stands where the name does, which then goes under the bar.
-    byTheBar(ctx, g, nameOf(g, ui, l), l.give ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (l.give ? 22 : -1), "right");
+    const plate = !!l.give && l.give.y > l.bar;
+    byTheBar(ctx, g, nameOf(g, ui, l), plate ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (plate ? 22 : -1), "right");
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
@@ -543,7 +544,7 @@ function nightBar(ctx: Ctx, g: Game, l: Layout) {
 function nameOf(g: Game, ui: Ui, l: Layout): string {
   const { level } = g;
   const name = nightLabel(level);
-  if (ui.pal && g.mate && !l.give) return `${name} · ${ui.pal} has ${g.mate.corn}`;
+  if (ui.pal && g.mate && !l.give && !g.belt) return `${name} · ${ui.pal} has ${g.mate.corn}`;
   if (level.easy) return `${name}, easy`;
   if (level.rush) return ui.best ? `${name}, best ${clockWords(ui.best)}` : name;
   // The rest have no bales because of what they are, and not because anyone asked for it harder.

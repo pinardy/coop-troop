@@ -39,6 +39,7 @@ import { ChickNews } from "../flock/Chicks";
 import { useChicksHere } from "../flock/chicksHere";
 import { AskWho } from "./WhoDid";
 import "../../styles/again.css";
+import { shareNotes } from "./pairWords";
 import { bestRun } from "./runWords";
 import { againLine, eyebrowOf, featLine, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
@@ -187,7 +188,7 @@ export function Brief({
   const meet = level.meet && !level.leg ? RAIDERS[level.meet] : null;
   const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special;
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
-  const picking = choosing || !!level.given || !!pair;
+  const picking = choosing || !!level.given || (!!pair && !level.belt);
   /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
   const same = !!(level.daily || level.stand);
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
@@ -242,7 +243,7 @@ export function Brief({
         )}
         {level.belt && !level.eggs && <Faces word="On the belt:" birds={dealt} />}
         {stranger && <Meet bird={stranger} title={`New: ${FLOCK[stranger].name}`}>{FLOCK[stranger].blurb}</Meet>}
-        {groundNotes(level).map((n) => <p key={n} className="fine ground">{n}</p>)}
+        {[...groundNotes(level), ...(pair ? shareNotes(level) : [])].map((n) => <p key={n} className="fine ground">{n}</p>)}
         {level.challenge && <ChallengeLine word={featDone ? "Challenge met" : "Challenge"} done={featDone}>{challengeText(level.challenge)}</ChallengeLine>}
         {level.endless && best > 0 && <p className="fine">Your best: {best} {best === 1 ? "wave" : "waves"} turned back.</p>}
         {same && (upgraded || farm?.built) && <p className="fine">No upgrades here{farm?.built && ", and nothing from the farm"}: the yard is the same for everyone.</p>}
@@ -298,7 +299,7 @@ export function Brief({
         {pair?.me !== 1 && <button className="ghost" onClick={onExit}><Icon name="back" />Back</button>}
         {pair && (
           <div className="coming pal">
-            <span>{pair.pal}{other.ready ? " is ready:" : other.cards.length ? " takes:" : " is choosing"}</span>
+            <span>{pair.pal}{other.ready ? " is ready:" : other.cards.length ? " takes:" : level.belt ? " is not ready" : " is choosing"}</span>
             {other.cards.map((k) => <Portrait key={k} bird={k} size={30} pal />)}
             {takesTools(level) && other.tools.map((k) => <ToolPicture key={k} kind={k} size={30} />)}
           </div>
@@ -306,7 +307,7 @@ export function Brief({
         {own?.extra}
         {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
         {(tools || trick || handicaps || sky || caller || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
-        <button disabled={(choosing || !!pair) && !loadout.length} onClick={onStart} autoFocus>
+        <button disabled={(choosing || (!!pair && !level.belt)) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
           {!pair ? "Start" : ready ? `Waiting for ${pair.pal}` : "Ready"}
         </button>

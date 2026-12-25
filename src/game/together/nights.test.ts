@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOONS, ENDLESS, HZ, LEVELS, LOADOUT, PAIR_NIGHTS, ROAD, ROUNDS, ROUNDS_FOR_TWO, RUSH, TOOLS, act, as, boonPicker, botStep, fingerprint, levelById,
+  BOONS, DUO_NIGHTS, ENDLESS, HZ, LEVELS, LOADOUT, PAIR_NIGHTS, ROAD, ROUNDS, ROUNDS_FOR_TWO, RUSH, SPECIALS, TOOLS, act, as, boonPicker, botStep, fingerprint, levelById,
   makePlan, makeWave, moveIn, newGame, pairLevel, sitAs, step, takesTools, versusLevel, wholeYard, type FlockId, type Game, type Level,
 } from "../index";
 import { Two, botIdeas } from "../testkit";
@@ -21,8 +21,8 @@ function hold(g: Game, end = () => false): Game {
 }
 
 describe("the nights there are for two", () => {
-  it("are every night on the road, the boss rush and the endless night", () => {
-    expect(PAIR_NIGHTS.map((l) => l.id)).toEqual([...ROAD.map((l) => l.id), RUSH.id, ENDLESS.id]);
+  it("are every night on the road, those off it that are not from both ends, the boss rush and the endless night", () => {
+    expect(PAIR_NIGHTS.map((l) => l.id)).toEqual([...ROAD, ...SPECIALS.filter((l) => !l.ends), ...DUO_NIGHTS, RUSH, ENDLESS].map((l) => l.id));
     expect(HANDS.every((h) => h.length < LOADOUT)).toBe(true);
   });
 
@@ -98,7 +98,7 @@ describe("boons for two", () => {
 
 describe("tools for two", () => {
   it("are to be had where they are for one, and never in a versus night", () => {
-    expect(PAIR_NIGHTS.filter((l) => takesTools(pairLevel(l))).map((l) => l.id)).toEqual([...ROAD.map((l) => l.id), ENDLESS.id]);
+    expect(PAIR_NIGHTS.filter((l) => takesTools(pairLevel(l))).map((l) => l.id)).toEqual([...ROAD, ...SPECIALS.filter((l) => !l.belt && !l.ends), ...DUO_NIGHTS, ENDLESS].map((l) => l.id));
     expect(takesTools(versusLevel(0))).toBe(false);
   });
 

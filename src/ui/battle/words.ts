@@ -13,6 +13,7 @@ import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
+import { shareWords } from "./pairWords";
 import { pedlarWords } from "./pedlarWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
@@ -376,7 +377,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
   if (level.rush) return `Against the clock${two}`;
-  if (pair) return `Night ${level.id}${two}`;
+  if (pair) return level.special ? `Off the main road${two}` : `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
   if (level.special) return "A night off the main road";
@@ -458,7 +459,7 @@ export function teamWords({ pair }: Pick<About, "pair">, g: Game): string {
   const { done, given } = g.team;
   const [mine, theirs] = pair.me ? [given[1], given[0]] : given;
   const gave = [mine && `you gave ${pair.pal} ${mine} corn`, theirs && `${pair.pal} gave you ${theirs}${mine ? "" : " corn"}`].filter(Boolean).join(", and ");
-  return [done && `${done} joint ${done === 1 ? "move" : "moves"} between you.`, gave && `${gave[0].toUpperCase()}${gave.slice(1)}.`].filter(Boolean).join(" ");
+  return [shareWords(pair, g), done && `${done} joint ${done === 1 ? "move" : "moves"} between you.`, gave && `${gave[0].toUpperCase()}${gave.slice(1)}.`].filter(Boolean).join(" ");
 }
 
 /** The top of the sheet for a night that was lost. */

@@ -100,7 +100,10 @@ function siegeAdvice(g: Game): string {
   const hurt = dens.filter((d) => d.hp > 0 && d.hp < whole);
   if (hurt.length > 1) return `${hurt.length === 2 ? "Two" : "Three"} dens were damaged and still standing. See to one at a time: once it is down, nobody else comes out of that lane.`;
   if (g.level.siege!.mends && densLeft(g) === dens.length) return "Not one den came down, as each was built back up. Have the next chicken there before the last one is home.";
-  return trips < TOO_FEW ? `You sent somebody out only ${trips === 1 ? "once" : `${trips} times`}. A den takes about ten trips, so go whenever a lane is quiet.` : "";
+  // For two there is about twice as much of each den.
+  const { pair } = g.level;
+  if (trips >= TOO_FEW * (pair ? 2 : 1)) return "";
+  return `You sent somebody out only ${trips === 1 ? "once" : `${trips} times`}. A den takes about ${pair ? "twenty" : "ten"} trips, so go whenever a lane is quiet.`;
 }
 /** As many waves sent for in a row as this, and the last of them came too soon. */
 const LONG_RUN = 3;

@@ -1,4 +1,4 @@
-import type { FlockId, Game } from "../core/types";
+import type { FlockId, Game, OwnBelt } from "../core/types";
 import { HZ, sec } from "../core/grid";
 import { weighted } from "../core/rng";
 import { putDown } from "../core/undo";
@@ -42,8 +42,31 @@ export function dealCard(g: Game, kind: FlockId) {
   g.belt!.push({ id: g.nextId++, kind, x: Math.max(g.level.belt!.holds, last + 1) });
 }
 
-/** One tick of the belt. Only called on a night that has one. */
+// With two playing there are two belts, and each player has the run of their own. One between them would be a race to
+// it, and the better card would go to whoever had the quicker thumb.
+
+export const newOwnBelt = (): OwnBelt => ({ cards: [], clock: 0, dealt: [] });
+
+/** Puts a belt uppermost, and returns the one that was. */
+export function changeBelt(g: Game, to: OwnBelt): OwnBelt {
+  const was = { cards: g.belt!, clock: g.beltClock, dealt: g.dealt };
+  g.belt = to.cards;
+  g.beltClock = to.clock;
+  g.dealt = to.dealt;
+  return was;
+}
+
+/** One tick of the belt, or of both. Only called on a night that has one. */
 export function beltStep(g: Game) {
+  oneBelt(g);
+  const { mate } = g;
+  if (!mate?.belt) return;
+  mate.belt = changeBelt(g, mate.belt);
+  oneBelt(g, g.who ? 0 : 1);
+  mate.belt = changeBelt(g, mate.belt);
+}
+
+function oneBelt(g: Game, who = g.who) {
   const belt = g.belt!;
   const { every, holds } = g.level.belt!;
   // A full belt waits, clock and all, so letting it back up is never the quicker way to more cards.
@@ -53,7 +76,7 @@ export function beltStep(g: Game) {
     dealCard(g, kind);
     g.dealt.push(kind);
     g.beltClock = sec(g.dealt.length < OPENING ? OPENING_EVERY : every);
-    g.events.push({ type: "deal", kind });
+    g.events.push({ type: "deal", kind, ...(g.mate && { who }) });
   }
   for (let i = 0; i < belt.length; i++) belt[i].x = Math.max(i, belt[i].x - BELT_SLIDE / HZ);
 }

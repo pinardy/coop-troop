@@ -15,8 +15,8 @@ export const BASKETS = WITH.length;
 const LATE = sec(7);
 /** Baskets that can go before the night is lost. */
 export const BASKETS_SPARE = 3;
-/** What a thief takes to knock down: so much, and more for each wave. */
-const TOUGH = { hp: 260, grows: 34 };
+/** What a thief takes to knock down: so much, and more for each wave. With two throwing at it, that many times as much. */
+const TOUGH = { hp: 260, grows: 34, two: 2.4 };
 /** Squares a second with the basket. */
 const LADEN = 0.21;
 /** How near one has to come to pick it up. */
@@ -125,7 +125,7 @@ function sendThief(g: Game, a: Baskets) {
   a.come++;
   const row = Math.floor(next(a) * ROWS);
   const r = makeRaider(g, "fox", row, OUT);
-  r.hp = r.maxHp = TOUGH.hp + TOUGH.grows * g.wave;
+  r.hp = r.maxHp = Math.round((TOUGH.hp + TOUGH.grows * g.wave) * (g.level.pair ? TOUGH.two : 1));
   r.fleeing = true;
   g.raiders.push(r);
   a.thief = r.id;

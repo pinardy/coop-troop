@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
+  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_SPECIALS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
   levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
   type Level, type ToolId, type TrickId, type WeatherId,
 } from "../../game";
@@ -12,7 +12,7 @@ import type { Outcome } from "../battle/outcome";
 import { awaitReply, fromAddress, onMoved, sayMoved, whoseNight, type Has } from "./handoff";
 import { Icon } from "../common/Icon";
 import { Page } from "../common/Page";
-import { Stars } from "../pages/Menus";
+import { Stars, signOf } from "../pages/Menus";
 import { many } from "../pages/goals";
 import { Rejoin } from "./Rejoin";
 import { NAME_MOST, flockFor, flockOf, tricksOf, hasTools, type Save } from "../save/save";
@@ -389,8 +389,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
     <ol className="pair-nights">
       {list.map((l) => (
         <li key={l.id}>
-          <button className={`night puzzle at-${l.time}`} onClick={() => pick(l.id)}>
-            <span className="night-no">{l.id}</span>
+          <button className={`night puzzle at-${l.time}`} title={l.special ? signOf(l).line : undefined} onClick={() => pick(l.id)}>
+            <span className="night-no">{l.special ? <Icon name={signOf(l).icon} /> : l.id}</span>
             <span className="night-name">{l.name}</span>
             <Stars n={save.together[l.id] ?? 0} label={`${nightLabel(l)}: ${save.together[l.id] ?? 0} of 3 stars for two`} />
           </button>
@@ -407,7 +407,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         {stage === "choose" && (
           <>
             <p>
-              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, the boss rush, or the night with no end. You
+              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, those off the main road, the boss rush, or the night with no end. You
               take four chickens each and have your own corn, share your tools, and a good many more raiders come.
             </p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
@@ -463,6 +463,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
                 {nights(HARVEST)}
                 <h3>Spring</h3>
                 {nights(SPRING)}
+                <h3>Special</h3>
+                {nights(PAIR_SPECIALS)}
                 <h3>Without stars</h3>
                 <ul className="pair-nights">
                   <li>
