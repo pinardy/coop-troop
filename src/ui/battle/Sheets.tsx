@@ -195,7 +195,7 @@ export function Brief({
   const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
   /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
   const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
-  const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had);
+  const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway);
   /** With two there are four cards each, and what is good beside one friend is not beside another, so no hands are kept. */
   const hands = choosing && !pair ? { level, flock, most, loadout } : null;
   const [over, setOver] = useState<"" | "extras" | "lineups">("");

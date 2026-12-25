@@ -20,7 +20,8 @@ import { COLS, HZ, PADDOCK, isWater, lanesOf } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { feelsFlood, isKeptDry } from "../nights/flood";
 import { callEarly, canCallEarly, collect, place, shoo, waveGap } from "./engine";
-import { STILTS } from "../raiders/basics";
+import { STILTS, wadeFor } from "../raiders/basics";
+import { bySham } from "../raiders/halfway";
 import { THROWS } from "./numbers";
 
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
@@ -204,6 +205,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (opts.dog) dogBot(g, worstFirst(g, power, lanes));
 
   for (const r of g.raiders) if (r.wade) dodge(g, r);
+  for (const r of g.raiders) if (r.kind === "reynard" && r.half && (r.half.at || r.half.on) && unmask(g, r, can)) return;
 
   // A crowd, or something big and close: Pepper.
   if (can("pepper")) {
@@ -325,12 +327,25 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
 }
 
-/** Whoever Stilts is about to stab goes home first, if she would not live through it, and the beak is stuck. */
+/** Whoever Stilts is about to stab goes home first, if she would not live through it, and the beak is stuck. With two squares marked, so does whoever is on the other. */
 function dodge(g: Game, r: Raider) {
   const { does, row, col } = r.wade!;
-  if (does !== "stab" || r.windup < STILTS.stab / 2) return;
-  const b = birdAt(g, row, col);
-  if (b && b.hp <= STILTS.peck && !b.proof) shoo(g, row, col);
+  if (does !== "stab" || r.windup < wadeFor(r) / 2) return;
+  for (const at of [col, r.half?.to ?? -1]) {
+    const b = birdAt(g, row, at);
+    if (!b) continue;
+    // She would sooner have the first, and that is as good if it sticks.
+    if (b.hp > STILTS.peck || b.proof) return;
+    shoo(g, row, at);
+  }
+}
+
+/** Somebody put down beside Reynard while he shams, to see that he is breathing. Says whether anybody was. */
+function unmask(g: Game, r: Raider, can: (k: FlockId) => boolean): boolean {
+  for (const k of ["tom", "henrietta", "goldie"] as const) if (can(k))
+    for (const row of [r.row, r.row - 1, r.row + 1]) for (let col = Math.floor(r.x); col >= 0 && col > r.x - 3; col--)
+      if (bySham(r, row, col) && place(g, k, row, col)) return true;
+  return false;
 }
 
 /** Flo and Dolly, who are only any use next to somebody. Says whether it called either out. */

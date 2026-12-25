@@ -10,5 +10,5 @@ export const LONG_NAME = "One long night";
 /** Night `n` of the run, counting from 0: the night it is made from, with nobody to win and no challenge. */
 export function longNight(n: number): Level {
   const leg = Math.min(n + 1, LEVELS.length);
-  return { ...LEVELS[leg - 1], id: LONG_ID, leg, unlock: undefined, challenge: undefined };
+  return { ...LEVELS[leg - 1], id: LONG_ID, leg, unlock: undefined, challenge: undefined, halfway: undefined };
 }

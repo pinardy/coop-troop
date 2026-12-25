@@ -62,6 +62,7 @@ import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { River, bobOf, drawBreath, drawLapping, drawSodden, drawTub, sitsItOut } from "./yard/flood";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
+import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
 import { text } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval, roundRect } from "./yard/things";
@@ -292,6 +293,7 @@ export class Stage {
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
     markSpring(ctx, g, l, this.clock);
+    if (g.level.halfway) markHalfway(ctx, g, l, this.clock);
     if (g.siege) for (const s of g.siege.out) if (!birdAt(g, s.bird.row, s.from)) markAway(ctx, l, s);
     if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
     if (ui.focus) markFocus(ctx, l, ui.focus);
@@ -393,6 +395,7 @@ export class Stage {
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * drawnIn(g, b.kind).size);
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
     overHead(ctx, g, l, this.clock);
+    if (g.level.halfway) overHalfway(ctx, g, l, this.clock);
     if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
     if (ui.focus) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
@@ -824,6 +827,7 @@ export class Stage {
       ctx.clip();
       ctx.translate(x, y + 9);
     } else ctx.translate(x, y - up);
+    if (r.half) ctx.rotate(sway(r, tick));
     // In the shade of the corn: there to be seen by whoever is playing, though not by whoever is throwing.
     if (lostInCorn(g, r)) ctx.globalAlpha = 0.62;
     drawRaider(ctx, r.kind, {
@@ -838,7 +842,7 @@ export class Stage {
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
       laden: !!r.haul, reel: isReeling(r), swim: isSwimming(r), ducked, hop: isHopping(r) ? hopOf(r) : undefined,
       ...(r.wade && { does: r.wade.does, far: stabAt(r), out: neckOut(r), dash: Math.abs(want - y) > 8 && !r.windup && !r.daze }),
-      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r),
+      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r),
     });
     ctx.restore();
     if (g.aim) drawCarried(ctx, g, l, r, y, tick + r.id * 7);

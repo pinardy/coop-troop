@@ -76,21 +76,21 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
   },
   reynard: {
     id: "reynard", name: "Reynard",
-    blurb: "The oldest fox in the valley. Crouches, then dashes, or slips into the next lane if less is thrown down it. Tom stops a dash, Rusty's crow spoils the crouch, and honey makes the dash a short one. Calls in two weasels at half health.",
+    blurb: "The oldest fox in the valley. Crouches, then dashes, or slips into the next lane if less is thrown down it. Tom stops a dash, Rusty's crow spoils the crouch, and honey makes the dash a short one. Calls in two weasels at half health. On his own night he then shams dead as well, to mend: put somebody down beside him and he is found out.",
     hp: 3300, armor: 0, speed: 0.16, bite: 30, biteEvery: 0.5, weight: 0, give: 0.4,
   },
   bruin: {
-    id: "bruin", name: "Bruin", blurb: "The bear. Swats chickens flat, changes lane when he likes, and roars for more foxes. A bale only knocks him back.",
+    id: "bruin", name: "Bruin", blurb: "The bear. Swats chickens flat, changes lane when he likes, and roars for more foxes. A bale only knocks him back. On his own night, once half beaten, he goes after any corn left lying, and it is easy to hit him while he eats.",
     hp: 8000, armor: 0, speed: 0.09, bite: 999, biteEvery: 1, weight: 0, give: 0.25,
   },
   boreas: {
     id: "boreas", name: "Boreas",
-    blurb: "The white wolf, and the winter comes with him. Every so often he stops, puts his head back and howls: whoever is near him runs, and more come over the fence. Rusty's crow spoils it, so does a Pepper while his head is going back, and a Tom in front of him cuts it short.",
+    blurb: "The white wolf, and the winter comes with him. Every so often he stops, puts his head back and howls: whoever is near him runs, and more come over the fence. Rusty's crow spoils it, so does a Pepper while his head is going back, and a Tom in front of him cuts it short. On his own night, once half beaten, it is the cold he howls for.",
     hp: 9000, armor: 0, speed: 0.115, bite: 80, biteEvery: 0.5, weight: 0, give: 0.3,
   },
   tusker: {
     id: "tusker", name: "Tusker",
-    blurb: "The wild boar. He paws the ground, then charges, and the first chicken in his way goes back a square, or under him if there is nowhere to go. Run him into Tom, a fence or mud and he reels, and everything does more to him until he has got over it. Honey trips him up, and Rusty's crow puts him off.",
+    blurb: "The wild boar. He paws the ground, then charges, and the first chicken in his way goes back a square, or under him if there is nowhere to go. Run him into Tom, a fence or mud and he reels, and everything does more to him until he has got over it. Honey trips him up, and Rusty's crow puts him off. On his own night, once half beaten, he rolls in mud, and eggs do half until it is off him.",
     hp: 9500, armor: 0, speed: 0.115, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
   },
   slink: {
@@ -109,7 +109,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
   },
   stilts: {
     id: "stilts", name: "Stilts",
-    blurb: "A grey heron as tall as the henhouse. She steps over the first two chickens in a lane, then stops dead and stabs one marked square. Shoo whoever is on it, or leave Tom there, and her beak sticks fast: hit her then. Rusty's crow spoils it. Half beaten, she calls the river up and takes to her wings.",
+    blurb: "A grey heron as tall as the henhouse. She steps over the first two chickens in a lane, then stops dead and stabs one marked square. Shoo whoever is on it, or leave Tom there, and her beak sticks fast: hit her then. Rusty's crow spoils it. Half beaten, she calls the river up and takes to her wings, and on her own night she marks two squares: the second is for if nobody is on the first.",
     hp: 9500, armor: 0, speed: 0.12, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
   },
 };

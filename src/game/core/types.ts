@@ -18,6 +18,7 @@ import type { Chicks } from "../birds/chicks";
 import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
 import type { Wade } from "../raiders/basics";
+import type { Half, HalfNews } from "../raiders/halfway";
 import type { Rival, RivalGoes, RivalPlan } from "../raiders/rival";
 
 // What the yard is made of. Nothing here touches the DOM.
@@ -245,6 +246,8 @@ export interface Raider {
   leapt?: true;
   /** What Stilts is up to: see raiders/spring.ts. */
   wade?: Wade;
+  /** What a boss has had going on since half its health went, on a night where that changes anything: see raiders/halfway.ts. */
+  half?: Half;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -564,6 +567,8 @@ export interface Level {
   flood?: FloodRule;
   /** The pedlar calls tonight: see pedlar.ts. */
   pedlar?: true;
+  /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
+  halfway?: true;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -702,6 +707,8 @@ export type GameEvent =
   | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
   | { type: "pedlar"; what: "in" }
   | { type: "bargain"; id: BargainId | null }
+  /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
+  | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

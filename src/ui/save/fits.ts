@@ -1,7 +1,8 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
-  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newWeather, noDoings,
-  readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
+  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newWeather,
+  noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
+  type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
@@ -73,9 +74,16 @@ function fitsWade({ kind, wade, leapt }: Loose): boolean {
     && whole(wade.wings, 0, 1e4) && allOf(wade.over, Number.isInteger) && wade.over.length <= STILTS.over;
 }
 
+/** What a boss that has turned has going on. Only the boss of a night where that changes anything ever does. */
+function fitsHalf({ kind, half, maxHp }: Loose, level: Level): boolean {
+  if (half === undefined) return true;
+  return !!level.halfway && isBoss(kind as RaiderId) && like(half, { turn: 0, next: 0, at: 0, on: 0, was: 0, to: 0 }) && whole(half.turn, 0, TURNING) && whole(half.next, 0, 1e4)
+    && whole(half.at, 0, 1e3) && whole(half.on, 0, 1e4) && whole(half.to, -1, COLS - 1) && (half.was as number) >= 0 && (half.was as number) <= (maxHp as number);
+}
+
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
   like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark)
-  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r);
+  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level);
 
 const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
 const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, fitsSpawn(level));

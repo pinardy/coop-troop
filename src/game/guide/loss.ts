@@ -1,4 +1,5 @@
 import type { FlockId, Game, RaiderId } from "../core/types";
+import { halfLoss } from "./halfloss";
 import { inBarrow } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/basics";
@@ -188,6 +189,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
       : "Set a chicken down on it to tread it flat.");
   if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
+  const late = halfLoss(g, who, has);
+  if (late) return late;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
   if (who === "reynard")
     return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";

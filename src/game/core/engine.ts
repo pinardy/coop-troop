@@ -42,6 +42,7 @@ import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
 import { otter, springStep, stilts, toad } from "../raiders/spring";
+import { halfStep, halfway, isShamming, putOff } from "../raiders/halfway";
 import { grandStep } from "../raiders/grand";
 import { showdownPlan } from "../raiders/showdown";
 import { gust, newWeather, rolls, weatherStep } from "../nights/weather";
@@ -270,7 +271,7 @@ function target(g: Game, row: number, col: number): Raider | null {
   const far = seesTo(g, row, col);
   let best: Raider | null = null;
   for (const r of g.raiders) {
-    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + PAST || r.x > far || isHidden(g, r) || lostInCorn(g, r)) continue;
+    if (r.row !== row || r.hp <= 0 || r.under || r.x < col + PAST || r.x > far || isHidden(g, r) || lostInCorn(g, r) || isShamming(r)) continue;
     if (!best || r.x < best.x) best = r;
   }
   return best;
@@ -613,6 +614,8 @@ function bruin(g: Game, r: Raider) {
     g.events.push({ type: "roar", row: r.row, x: r.x });
     for (let i = 0; i < 2; i++) spawn(g, next(g) < 0.6 ? "fox" : "weasel", Math.floor(next(g) * ROWS));
   }
+  // Half beaten, he goes where his nose takes him: see halfway.ts.
+  if (r.half) return;
   if (--r.shift <= 0 && !r.eating) {
     r.shift = sec(BRUIN.shiftEvery * between(g, 0.8, 1.2));
     const lanes = beside(r.row);
@@ -716,6 +719,7 @@ function raiders(g: Game) {
     winterStep(r);
     comeRound(r);
     springStep(g, r);
+    if (r.half) halfStep(g, r);
     const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
@@ -729,6 +733,7 @@ function raiders(g: Game) {
       // Crowed backwards, or blinking after it: no walking, no biting.
       r.eating = false;
       r.windup = 0;
+      if (r.half) putOff(g, r);
       if (r.push > 0) {
         skids(g, r);
         const d = Math.min(r.push, 0.07);
@@ -748,6 +753,7 @@ function raiders(g: Game) {
     }
     if (g.aim && goesOff(g, r, stuck)) continue;
     if (g.kit) trample(g, r);
+    if (g.level.halfway && halfway(g, r)) continue;
     if (r.kind === "bruin") bruin(g, r);
     if (r.kind === "hedgehog") hedgehog(g, r);
     if (r.mark) sneak(g, r);

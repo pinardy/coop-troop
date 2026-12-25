@@ -2,7 +2,7 @@ import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS } from "../../game/core/grid";
 import { nightLabel } from "../../game/nights/levels";
-import { isBig } from "../../game/raiders/basics";
+import { isBig, isBoss } from "../../game/raiders/basics";
 import { RIVAL_PLANS } from "../../game/raiders/rival";
 import { isCold } from "../../game/nights/cold";
 import { upgradesOf } from "../../game/birds/upgrades";
@@ -484,6 +484,8 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
     fillRound(ctx, x, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, BOSS_BAR[boss.kind] ?? "#7a4f2e");
     // A notch for each of the tricks Slink has to get through.
     if (boss.grand !== undefined) for (let n = 1; n < RIVAL_PLANS.length; n++) fillRound(ctx, x + (w * n) / RIVAL_PLANS.length - 1.5, m.y, 3, m.h, 0, "rgba(20,8,2,0.7)");
+    // And one at the half, on a night where that changes what the boss does.
+    if (g.level.halfway && isBoss(boss.kind)) fillRound(ctx, x + w / 2 - 2, m.y - 4, 4, m.h + 8, 0, CREAM);
     byTheBar(ctx, g, RAIDERS[boss.kind].name, x + w + (bosses.length > 1 ? 10 : 16), m.y + m.h - 1, "left");
   });
 }
