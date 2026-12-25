@@ -52,7 +52,7 @@ export const POWERS: Partial<Record<FlockId, Power>> = {
   olive: { name: "Mind your heads", line: "A great olive back down her lane and the lanes either side, through everything.", every: 40 },
   fidget: { name: "Once round the yard", line: "Two big eggs down every lane, and she can be sent off again at once.", every: 45 },
   brolly: { name: "Everybody under", line: "Nothing can hurt her or anyone in the squares round her for three seconds.", every: 45 },
-  minty: { name: "On the house", line: "Every raider on foot in her lane and the lanes either side stops for a glass, had one or not.", every: 45 },
+  minty: { name: "On the house", line: "Raiders on foot in her lane and the ones beside stop for a glass, had one or not.", every: 45 },
 };
 
 /** The power a bird has now, if she has one. */
