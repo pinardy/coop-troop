@@ -1,8 +1,8 @@
-import type { Bird, Game } from "../../game/core/types";
+import type { Bird, FlockId, Game } from "../../game/core/types";
 import { COLS, ROWS } from "../../game/core/grid";
 import { brollyShade, coolReach, feelsHeat, isShaded, keptCool, shadeIn, shadeNext, sunIn } from "../../game/nights/heat";
 import { CREAM } from "../../palette";
-import { BAR_H, CELL, type Layout } from "../layout";
+import { BAR_H, CELL, standX, standY, type Layout } from "../layout";
 import { fontOf, text } from "../text";
 import type { Pose } from "../figures/chicken";
 import { lively } from "./snow";
@@ -186,6 +186,11 @@ export function drawHot(ctx: Ctx, x: number, y: number, full: number) {
 
 /** Whether there is a mark to show over somebody: she is in the sun and minds, or is still getting over it. */
 export const showsSun = (g: Game, b: Bird) => !!g.heat && feelsHeat(b) && (sunIn(b) >= 1 || !keptCool(g, b.row, b.col));
+
+/** The same over somebody still in hand, if the sun would get to her on the square she is held over. */
+export function sunOver(ctx: Ctx, g: Game, l: Layout, kind: FlockId, { row, col }: { row: number; col: number }) {
+  if (g.heat && feelsHeat({ kind }) && !keptCool(g, row, col)) drawHot(ctx, standX(l, col) + 36, standY(l, row) - 74, 0);
+}
 
 /** The sign that says how far out the shade is and which way it goes next, in the strip under the tray after whatever else is there. Returns where it ends. */
 export function drawHeatSign(ctx: Ctx, g: Game, l: Layout, from: number): number {

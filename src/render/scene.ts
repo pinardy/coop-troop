@@ -61,7 +61,7 @@ import { drawGate } from "./yard/gate";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { River, bobOf, drawBreath, drawLapping, drawSodden, drawTub, sitsItOut } from "./yard/flood";
-import { drawGlass, drawHaze, drawHot, drawShade, drawShadow, showsSun, wilted } from "./yard/heat";
+import { drawGlass, drawHaze, drawHot, drawShade, drawShadow, showsSun, sunOver, wilted } from "./yard/heat";
 import { isHot, sunIn } from "../game/nights/heat";
 import { isSipping } from "../game/birds/minty";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
@@ -640,6 +640,7 @@ export class Stage {
     ctx.scale(BIRD * def.size, BIRD * def.size);
     drawChicken(ctx, def, idlePose(this.clock, 3));
     ctx.restore();
+    if (free) sunOver(ctx, g, l, ui.selected, hover);
   }
 
   /** A Fidget in hand, see-through: on the square she would go to, or under the finger that has her. */
@@ -654,6 +655,7 @@ export class Stage {
     ctx.scale(size, size);
     drawChicken(ctx, drawnIn(g, b.kind), idlePose(this.clock, 3), undefined, b.rank);
     ctx.restore();
+    if (free) sunOver(ctx, g, l, b.kind, hover);
   }
 
   private bird(ctx: Ctx, g: Game, l: Layout, b: Bird, mood: "play" | "won" | "lost", tick: number) {
