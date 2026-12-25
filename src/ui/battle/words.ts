@@ -227,7 +227,9 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (under && under.rank) return `${POWERS[under.kind]!.name}: ${POWERS[under.kind]!.line}${under.power > 0 ? ` Ready in ${Math.ceil(under.power / HZ)}.` : ""}`;
   if (isStill(g)) {
     if (ui.focus) return "";
-    return g.birds.length ? "Press Go when the yard is set out. Until then Shoo gives back every cob." : "That is all the corn there is. The boards by the hedge show who is coming.";
+    if (g.birds.length) return "Press Go when the yard is set out. Until then Shoo gives back every cob.";
+    if (g.heat) return "The boards say who comes in which raid, and the lines where the shade will be by then.";
+    return g.ends ? "That is all the corn there is, for both ends. The boards say who comes, and in which raid." : "That is all the corn there is. The boards by the hedge show who is coming.";
   }
   if (playing && !ui.focus && g.level.cold) {
     const line = coldWords(g, ui.flock);
@@ -368,7 +370,7 @@ function firstNight(g: Game): string {
 function shadeNote(level: Level): string {
   const [from, to] = [shadeIn(level, 1), shadeIn(level, level.waves)];
   const trees = level.heat!.trees?.length ? " Trees shade a few more." : "";
-  return `The barn shades ${from} ${from === 1 ? "square" : "squares"} of each lane to begin with, and ${to} by the end.${trees}`;
+  return `The barn shades ${from} ${from === 1 ? "square" : "squares"} of each lane to begin with, and ${to || "none"} by the end.${trees}`;
 }
 
 /** What to say about the ground, before the night starts. `fern` is whether it is she who comes along. */
@@ -402,8 +404,10 @@ export function groundNotes(level: Level, fern = true): string[] {
     if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
   }
   if (level.ends) {
-    notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);
-    notes.push("Everyone faces the hedge at her own end. Olive covers both: she throws over the roof as well, at less than half weight.");
+    if (level.stand) notes.push("Two hedges, with the henhouse between, and one pile of corn for both.");
+    else notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);
+    // There is no need of her where she is not to be had.
+    if (!level.given || level.given.includes("olive")) notes.push("Everyone faces the hedge at her own end. Olive covers both: she throws over the roof as well, at less than half weight.");
     if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once.");
   }
   if (level.pedlar) notes.push(`${PEDLAR} calls tonight with his cart: two bargains between two waves, each with a catch.`);

@@ -1,7 +1,9 @@
 import type { Bird, FlockId, Game } from "../../game/core/types";
 import { COLS, ROWS } from "../../game/core/grid";
 import { brollyShade, coolReach, feelsHeat, isShaded, keptCool, shadeIn, shadeNext, sunIn } from "../../game/nights/heat";
+import { isStill } from "../../game/puzzles/stand";
 import { CREAM } from "../../palette";
+import { raidTab } from "../hud/ahead";
 import { BAR_H, CELL, standX, standY, type Layout } from "../layout";
 import { fontOf, text } from "../text";
 import type { Pose } from "../figures/chicken";
@@ -92,6 +94,7 @@ export function drawShade(ctx: Ctx, g: Game, l: Layout, clock: number) {
     }
     ctx.stroke();
   }
+  if (isStill(g)) drawCourse(ctx, g, l);
   for (const b of g.birds) {
     if (b.kind === "minty") {
       const far = coolReach(g, b);
@@ -104,6 +107,26 @@ export function drawShade(ctx: Ctx, g: Game, l: Layout, clock: number) {
         oval(ctx, x + 14, l.fy + (b.row + 0.72) * CELL, ((c1 - b.col) * CELL) / 2 - 12, 24, SHADE);
       }
     }
+  }
+}
+
+/** While a last stand is being set out: a line for everywhere the edge of the shade is going to be, with the raids it will be there for on it. */
+function drawCourse(ctx: Ctx, g: Game, l: Layout) {
+  const { waves } = g.level;
+  for (let n = 1, to = n; n <= waves; n = to + 1) {
+    const at = shadeIn(g.level, n);
+    for (to = n; to < waves && shadeIn(g.level, to + 1) === at;) to++;
+    const x = l.fx + at * CELL;
+    ctx.strokeStyle = "rgba(255,246,227,0.85)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([9, 12]);
+    ctx.beginPath();
+    ctx.moveTo(x, l.fy + 4);
+    ctx.lineTo(x, l.fy + ROWS * CELL - 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Low enough to be clear of what is said under the tray.
+    raidTab(ctx, to > n ? `${n}-${to}` : String(n), x, l.fy + 28);
   }
 }
 

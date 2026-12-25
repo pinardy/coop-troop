@@ -349,12 +349,46 @@ describe("a last stand, left and gone back to", () => {
       const set = keep();
       expect(whole(set.g)).toBe(whole(g));
       expect(nightWords(set)).toBe(`${level.name}, still being set out`);
-      expect(act(set.g, { k: "shoo", row: 0, col: 1 })).toBe(true);
+      // The first of them that the ground had room for.
+      const [{ row, col }] = set.g.birds;
+      expect(act(set.g, { k: "shoo", row, col })).toBe(true);
       callEarly(g);
       for (let i = 0; i < 25 * HZ; i++) step(g);
       const back = keep();
       for (const y of [g, back.g]) while (y.status === "playing") step(y);
       expect(whole(back.g)).toBe(whole(g));
+    }
+  });
+});
+
+describe("a last stand with a hedge at either end, left and gone back to", () => {
+  it("has everybody at the end they were at: half a badger, a Fidget on her way, and nobody yet", () => {
+    for (const id of [410, 411, 412]) {
+      const level = STAND_YARDS.find((l) => l.id === id)!;
+      const g = newGame(level, 1);
+      const lay: [Parameters<typeof place>[1], number, number][] = id === 410 ? [["olive", 1, 0], ["olive", 11, 0], ["tom", 2, 3]]
+        : [["henrietta", 0, 0], ["henrietta", 10, 0], ["henrietta", 1, 0], ["henrietta", 2, 0], ["henrietta", 3, 0], ["henrietta", 4, 0], id === 411 ? ["tom", 11, 3] : ["fidget", 11, 3]];
+      for (const [k, row, col] of lay) expect(place(g, k, row, col), `${k} at ${row}, ${col}`).toBe(true);
+      const same = () => {
+        keepNight({ level: id, go: 1 }, { g, hard: false, loadout: [...level.given!], met: [] });
+        const back = waitingNight();
+        expect(back, `${id} at ${g.tick}`).not.toBeNull();
+        expect(whole(back!.g)).toBe(whole(g));
+        return back!.g;
+      };
+      expect(nightWords({ yard: { level: id, go: 1 }, hard: false, g: same(), loadout: [], met: [] })).toBe(`${level.name}, still being set out`);
+      callEarly(g);
+      let round = false, trots = false;
+      for (let i = 0; g.status === "playing"; i++) {
+        if (id === 412 && i === 5 * HZ) expect(act(g, { k: "trot", row: 11, col: 3, toRow: 13, toCol: 0 }) || act(g, { k: "trot", row: 11, col: 3, toRow: 1, toCol: 2 })).toBe(true);
+        step(g);
+        const news = (!round && g.raiders.some((r) => r.round)) || (!trots && !!g.trots?.length);
+        round ||= g.raiders.some((r) => r.round);
+        trots ||= !!g.trots?.length;
+        if (g.status === "playing" && (news || i % (6 * HZ) === 0)) same();
+      }
+      if (id === 411) expect(round).toBe(true);
+      if (id === 412) expect(trots).toBe(true);
     }
   });
 });

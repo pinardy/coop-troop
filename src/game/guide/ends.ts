@@ -3,6 +3,7 @@ import { nextWave } from "../core/engine";
 import { throwsAhead } from "../core/numbers";
 import type { FlockId, Game } from "../core/types";
 import { byEnd } from "../nights/ends";
+import { isStill } from "../puzzles/stand";
 
 // What there is to say on a night with a hedge at either end: which end is meant, what is about to come to one with nobody
 // there, and how it was lost, where that had to do with there being two.
@@ -23,12 +24,28 @@ const LOPSIDED = 2.5;
 export function endsLoss(g: Game, has: (k: FlockId) => boolean, lane: string): string {
   const row = g.lostRow, side = sideName(row), other = sideName(otherEnd(row));
   const here = throwersAt(g, row), there = throwersAt(g, otherEnd(row));
+  if (g.level.stand) return standLoss(g, has, lane);
   if (!here && there) return `Nobody at the ${side} end could throw. The arrow by Next says which hedge they are coming through, a whole raid ahead.`;
   if (g.raiders.some((r) => r.row === row && r.round === "been" && r.x < 1))
     return `That one had been turned away on the ${other} already. ${has("pepper") ? "A Pepper" : "Another thrower"} there would have finished it before it could go round.`;
   if (there >= Math.max(4, here * LOPSIDED)) return `${there} who throw were on the ${other}, and only ${here} on the ${side}. After the first few raids they come by both, so share them out.`;
   const thrower = g.birds.some((b) => b.row === row && throwsHere(b.kind));
   if (!thrower && has("olive")) return `Nothing in ${lane} could throw. Olive covers both ends of a lane, and does the other one by throwing over the roof.`;
+  return "";
+}
+
+/** The same of a last stand, where the boards have said it all beforehand but for what badgers do. */
+function standLoss(g: Game, has: (k: FlockId) => boolean, lane: string): string {
+  const row = g.lostRow, bare = !g.birds.some((b) => b.row === row && throwsHere(b.kind));
+  if (g.raiders.some((r) => r.row === row && r.round === "been" && r.x < 1)) {
+    const from = `That one had come by the ${sideName(otherEnd(row))} first, which is all its board said. A badger goes round when it is half beaten`;
+    return `${from}, so ${bare ? "have somebody at the other end of its lane" : "keep enough back for the other half of it"}.`;
+  }
+  if (!bare || g.tally.eaten[row]) return "";
+  if (g.birds.some((b) => b.row === otherEnd(row) && b.kind === "olive"))
+    return `Olive throws at one end of a lane at a time, whichever has somebody nearer the henhouse, and nobody else could in ${lane}. That lane wants another.`;
+  if (has("olive")) return `Nothing in ${lane} could throw. Olive covers both ends of a lane, and for half the corn.`;
+  if (has("fidget")) return `Nothing in ${lane} could throw. Fidget can run through the henhouse to the other end, so send her on as soon as her lane is clear.`;
   return "";
 }
 
@@ -43,7 +60,7 @@ export function sideWords(g: Game): string {
 /** While a raid is on its way to an end with nobody there who throws: that it is. "" otherwise. */
 export function endsWords(g: Game): string {
   const wave = g.status === "playing" ? nextWave(g) : null;
-  if (!wave || g.queue.length) return "";
+  if (!wave || g.queue.length || isStill(g)) return "";
   const n = byEnd(wave);
   const bare = lanesOf(g.level).filter((row) => row === 0 || row === otherEnd(0)).find((row) => n[isFar(row) ? "far" : "near"] && !throwersAt(g, row));
   if (bare === undefined || (!isFar(bare) && g.wave === 0)) return "";

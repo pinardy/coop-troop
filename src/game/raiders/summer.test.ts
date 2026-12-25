@@ -235,7 +235,7 @@ describe("Percival", () => {
 describe("where they come", () => {
   it("is not in anything there was before: a night, a day, a puzzle, a versus night, the endless one or the rush", () => {
     const days = Array.from({ length: 400 }, (_, i) => dailyLevel(new Date(Date.UTC(2026, 11, 20 + i)).toISOString().slice(0, 10)));
-    for (const l of [...LEVELS, ...WINTER, ...HARVEST, ...SPRING, ...SPECIALS, ENDLESS, ...days, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS])
+    for (const l of [...LEVELS, ...WINTER, ...HARVEST, ...SPRING, ...SPECIALS, ENDLESS, ...days, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS.filter((l) => !l.heat)])
       expect(NEW.some((k) => l.pool[k] || l.boss === k || l.eggs?.raiders[k] || l.den?.pack.includes(k))).toBe(false);
     for (const r of [...ROUNDS, ...ROUNDS_FOR_TWO]) expect(NEW.some((k) => r.bosses.includes(k) || r.crowd[k])).toBe(false);
     expect(NEW.some((k) => VS_PACK.includes(k))).toBe(false);
