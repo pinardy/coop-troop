@@ -1,7 +1,7 @@
 import {
   FLOCK, HZ, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, handiest, isBarrowAt, isStill,
   promotePrice, rebuildPrice, rowsOf, isLane, sendPrice, mostOut, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, COW, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
-  whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
+  whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotLead, cornFor, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
   type Game, type Lockstep, type PocketId, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
@@ -126,8 +126,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
     yard.note = { text, until: performance.now() + ms };
   };
   const queue = (c: Cmd) => yard.lock!.queue(c);
-  /** In a versus night, this is the one with the den: the corn, the chickens and the bales are none of theirs to touch. */
-  const raiding = () => !!yard.g.vs && !!yard.ui.pack;
+  /** In a versus night, or one where the player leads the raid, this is the one with the den: the corn, the chickens and the bales are none of theirs to touch. */
+  const raiding = () => !!yard.g.lead || (!!yard.g.vs && !!yard.ui.pack);
   /** Does something to the yard: at once, or, with two playing, once both devices have heard about it. */
   const does = (a: Act): boolean => {
     if (!yard.lock) return act(yard.g, a);
@@ -187,7 +187,9 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
   };
   /** A bird in hand gives way to whichever is asked for next, whether or not there is the corn for her yet: the hand goes where the player's eye has. */
   const pickBird = (kind: FlockId) => pick({ selected: kind }, kind, yard.ui.selected === kind, yard.g.recharge[kind] <= 0 && yard.g.corn >= costOf(yard.g, kind), !!yard.ui.selected);
-  const pickRaider = (kind: RaiderId) => pick({ sending: kind }, kind, yard.ui.sending === kind, yard.g.corn >= sendPrice(yard.g, kind)!);
+  /** Slink goes once, when it is the player who sends him. */
+  const slinkHasBeen = (kind: RaiderId) => !!yard.g.lead && kind === "slink" && yard.g.rival !== "due";
+  const pickRaider = (kind: RaiderId) => pick({ sending: kind }, kind, yard.ui.sending === kind, cornFor(yard.g) >= sendPrice(yard.g, kind)! && !slinkHasBeen(kind));
   const pickTool = (kind: ToolId) => {
     const { g, ui } = yard;
     const left = toolsLeft(g, kind) > 0;
@@ -281,7 +283,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
   /** Sends the raider in hand, who stays in hand while there is the corn for another. */
   const sendOff = (kind: RaiderId, cell: Cell) => {
     const { g, ui } = yard;
-    if (g.vs) return raidDown(kind, cell.row);
+    if (g.vs || g.lead) return raidDown(kind, cell.row);
     if (g.sand) {
       if (!whyNotLet(g, kind, cell.row)) return void does({ k: "send", raider: kind, ...cell });
       tell("A mole cannot tunnel under water.");
@@ -300,11 +302,29 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
   };
   /** The same in a versus night, where it is only the lane that counts. She stays in hand: there will be the corn for another before long. */
   const raidDown = (kind: RaiderId, row: number) => {
-    const why = whyNotRaid(yard.g, kind, row);
+    const why = yard.g.lead ? whyNotLead(yard.g, kind, row) : whyNotRaid(yard.g, kind, row);
+    if (!why && kind === "slink") yard.ui.sending = null;
     if (!why) return void does({ k: "send", raider: kind, row, col: 0 });
     if (why === "lull") tell("Not yet. Give them a moment to get settled.");
     if (why === "dawn") tell("It is getting light. Nobody else will go.");
+    if (why === "water") tell("A mole cannot tunnel under water.");
+    if (why === "once") tell("Slink has been, and says once is enough.");
     if (why === "corn") yard.stage.refuse(kind);
+    play("guard");
+  };
+  /** Points at a lane from the keyboard, just as the mouse would, for a raider to be sent down it. */
+  const pointAt = (way: 1 | -1) => {
+    const { ui, layout: l, g } = yard;
+    const was = ui.pointer && cellAt(l, ui.pointer.x, ui.pointer.y);
+    const row = was ? Math.max(0, Math.min(rowsOf(g.level) - 1, was.row + way)) : Math.floor(rowsOf(g.level) / 2);
+    ui.pointer = { x: l.fx + (l.cols - 0.5) * CELL, y: l.fy + (row + 0.5) * CELL };
+  };
+  /** Sends the raider in hand down the lane that is pointed at. */
+  const sendPointed = () => {
+    const { ui, layout } = yard;
+    const cell = ui.pointer && cellAt(layout, ui.pointer.x, ui.pointer.y);
+    if (ui.sending && cell) return raidDown(ui.sending, cell.row);
+    tell(ui.sending ? "Pick a lane with the up and down keys." : "Pick a raider first, by its number.");
     play("guard");
   };
   /** Sends the barrow to a lane, or says no if that is where it is going. */
@@ -823,9 +843,14 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
       else if (ui.flock[i]) pickBird(ui.flock[i]);
       return;
     }
+    if (g.lead && ["arrowup", "arrowdown", " ", "e", "enter"].includes(k)) {
+      if (k.startsWith("arrow")) pointAt(k === "arrowup" ? -1 : 1);
+      else if (!e.repeat) sendPointed();
+      return e.preventDefault();
+    }
     if (pocket.key(k) || fidget.key(k) || fence.key(k)) e.preventDefault();
     else if (k === "s" && !g.nests && !raiding()) take("shooing");
-    else if (k === "z") takeBack();
+    else if (k === "z" && !raiding()) takeBack();
     else if (k === "g" && g.gold > 0) take("gilding");
     else if (k === "l" && ui.looks) takeFlag();
     else if (k === "t" && g.fete) {

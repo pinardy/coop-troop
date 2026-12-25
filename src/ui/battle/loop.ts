@@ -1,5 +1,5 @@
 import {
-  HZ, as, isAsking, birdAt, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep,
+  HZ, as, isAsking, birdAt, gotIn, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, playTick, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep,
 } from "../../game";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
@@ -78,7 +78,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
       tellRun(yard, now);
       hear(stage.consume(g, yard.layout), now);
     }
-    as(g, 0, () => step(g));
+    as(g, 0, () => playTick(g));
     remember?.();
     if (asks()) setPhase("boon");
     for (const { kind } of g.raiders) {
@@ -95,7 +95,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
   const finish = () => {
     const won = g.status === "won";
     // In a versus night one of them has lost it, whichever way it went.
-    const glad = pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && g.wave > 1);
+    const glad = g.lead ? gotIn(g) : pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && g.wave > 1);
     play(glad ? "win" : "lose");
     // Said at once as well, so that a page closed this instant does not keep a night that is over.
     yard.phase = won ? "won" : "lost";

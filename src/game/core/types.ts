@@ -621,6 +621,39 @@ export interface Level {
   second?: { was: number; kind: string; what: string };
   /** What there is about a night that comes round with the calendar: see fete.ts. */
   fete?: FeteId;
+  /** The player leads the raid, and the stand-in keeps the yard: see raiders/lead.ts. */
+  lead?: LeadRule;
+}
+
+/** A yard to be raided. Its keeper has the chickens the level is `given`. */
+export interface LeadRule {
+  /** What there is to know about it before going, from the raiders' side. */
+  note: string;
+  /** Seconds until it is light, and how soon somebody has to be in for three stars and for two. */
+  dawn: number;
+  by: readonly [three: number, two: number];
+  /** Seconds the keeper takes to think of the next thing to do, and whether they know about promoting. */
+  every: number;
+  promotes?: true;
+  /** How many chickens they have to put out. */
+  most: number;
+  /** Who is standing when the night begins, a letter for each square, as in the foxes' yards. */
+  stands: readonly string[];
+  /** Lanes whose bale has gone already. */
+  gone?: readonly number[];
+  /** What the den starts with, and the corn a second that comes in at dusk and at dawn. */
+  den: { starts: number; from: number; to: number };
+  /** Who can be sent and for how much, in the order they are on the tray. */
+  pack: Partial<Record<RaiderId, number>>;
+  /** Slink will go too, once, and this is what he brings. */
+  slink?: RivalPlan;
+}
+
+/** The den's side of such a night: its corn, ticks until the next comes in, and how many have been sent. */
+export interface Lead {
+  corn: number;
+  clock: number;
+  sent: number;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -788,6 +821,8 @@ export type GameEvent =
   | { type: "butt"; row: number; col: number; into: "back" | "stay" | "tom" }
   | { type: "tail"; what: "open" | "shut" | "wet"; row: number; x: number }
   | { type: "fete"; what: FeteNews; row: number; x: number; n?: number }
+  /** Corn brought home to the den, where the player is the one it goes to: see raiders/lead.ts. */
+  | { type: "stash"; row: number; x: number; value: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -926,4 +961,6 @@ export interface Game {
   };
   /** Only on a night that comes round with the calendar: see fete.ts. */
   fete?: Fete;
+  /** Only on a night the player leads the raid: see raiders/lead.ts. */
+  lead?: Lead;
 }

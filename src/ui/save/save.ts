@@ -525,7 +525,8 @@ export function dayBefore(key: string): string {
 export const streakOn = (save: Save, today: string) => (save.streakKey === today || save.streakKey === dayBefore(today) ? save.streak : 0);
 
 /** The best there has been in a yard with no end or no stars to it: today's score, how far a run has got, or in a boss rush the time to beat. */
-export const bestAt = (save: Save, { id, daily }: Level): number => (daily ? (save.daily?.key === daily ? save.daily.best : 0) : (BESTS[id]?.best ?? BESTS[ENDLESS.id].best!)(save));
+export const bestAt = (save: Save, { id, daily, lead }: Level): number =>
+  lead ? save.led[id] ?? 0 : daily ? (save.daily?.key === daily ? save.daily.best : 0) : (BESTS[id]?.best ?? BESTS[ENDLESS.id].best!)(save);
 
 // ---- What a yard leaves behind ----
 
@@ -607,6 +608,8 @@ const likes = ({ diff }: Save, level: Level, o: Outcome): Difficulty => (!hasHar
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
   const { id, daily } = level;
+  // The player's chickens had the night off, so nothing of theirs is any the wiser for it.
+  if (level.lead) return { ...before, ...metIn(before, o), ...(o.won && { led: { ...before.led, [id]: Math.max(before.led[id] ?? 0, o.stars) } }) };
   const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
   const any = afterAny(isStarred(level) && !level.fete ? { ...seen, diff: likes(seen, level, o) } : seen, o);
   const save = afterBarn(afterHeld(afterHandicaps(any, id, o), level, o), level, o);

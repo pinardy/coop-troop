@@ -126,6 +126,11 @@ export function drawBaleTag(ctx: Ctx, g: Game, l: Layout, row: number) {
     ctx.lineTo(x + dx + len, y + dy - (dx % 4) * 1.6);
   }
   ctx.stroke();
+  // Whoever leads the raid has no bale to buy, and wants to know where there is a way in.
+  if (g.lead) {
+    fillRound(ctx, x - 40, y - 52, 80, 34, 12, "rgba(43,26,18,0.72)");
+    return text(ctx, "Open", x, y - 28, 21, STRAW, "center", 600, 0);
+  }
   fillRound(ctx, x - 40, y - 52, 80, 34, 12, rich ? "rgba(43,26,18,0.72)" : "rgba(43,26,18,0.42)");
   ctx.globalAlpha = rich ? 1 : 0.7;
   drawCorn(ctx, x - 22, y - 35, 11);

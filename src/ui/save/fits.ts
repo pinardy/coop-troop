@@ -57,10 +57,12 @@ const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && M
 // ---- Raiders ----
 
 /** Slink is only where he is expected. */
-const slinks = (o: Loose, level: Level) => o.kind !== "slink" || !!level.rival || !!level.showdown;
+const slinks = (o: Loose, level: Level) => o.kind !== "slink" || !!level.rival || !!level.showdown || !!level.lead?.slink;
 
 /** On his own night he has a trick with him, and in the last raid it is the one he has got to. Nobody else has either. */
-function fitsTrick({ kind, plan, grand }: Loose, { showdown }: Level): boolean {
+function fitsTrick({ kind, plan, grand }: Loose, { showdown, lead }: Level): boolean {
+  // Sent by the player he has the one the yard says.
+  if (kind === "slink" && lead) return plan === lead.slink && grand === undefined;
   if (kind !== "slink" || !showdown) return plan === undefined && grand === undefined;
   return RIVAL_PLANS.includes(plan as never) && (grand === undefined || (whole(grand, 0, RIVAL_PLANS.length - 1) && showdown[grand as number].plan === plan));
 }
@@ -291,6 +293,8 @@ const SOME = {
   fete: (x, level) => fitsFete(x.fete, level),
   run: (x) => fitsRun(x.run, x.tally as Loose),
   heat: (x, _, model) => like(x.heat, model.heat!) && (x.heat.shade as number) >= 0 && (x.heat.shade as number) <= COLS,
+  // No corn that has not come in, and no more gone out than there was a chance to send.
+  lead: (x, _, model) => like(x.lead, model.lead!) && whole(x.lead.corn, 0, LOTS) && whole(x.lead.clock, 0, LOTS) && whole(x.lead.sent, 0, LOTS),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

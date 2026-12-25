@@ -673,7 +673,7 @@ export class Stage {
 
   /** The bird in hand: see-through, in the square under the pointer, or following a dragging finger. */
   private ghost(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null) {
-    if (ui.sending && hover && (g.nests || g.vs || g.sand) && !cannotSend(g, ui.sending, hover.row, hover.col)) {
+    if (ui.sending && hover && (g.nests || g.vs || g.lead || g.sand) && !cannotSend(g, ui.sending, hover.row, hover.col)) {
       ctx.save();
       ctx.globalAlpha = 0.6;
       ctx.translate(l.fx + ((g.nests ? hover.col : l.cols - 1) + 0.3) * CELL, standY(l, hover.row));

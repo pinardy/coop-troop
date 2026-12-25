@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
+  LEAD_NAME, LEAD_YARDS, LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
   GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST,
   WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
   ROAD, SECOND_YEAR, YEAR_TWO, levelById, wasNight, type FlockId, type HatId, type Level, type TraitId, type Nest,
@@ -39,6 +39,7 @@ import "../../styles/gate.css";
 import "../../styles/spring.css";
 import "../../styles/summer.css";
 import "../../styles/secondyear.css";
+import "../../styles/lead.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -258,7 +259,7 @@ const SecondTally = ({ save }: { save: Save }) => (
 );
 
 /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
-export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onFarm(): void; onBack(): void }) {
+export function Nights({ save, from, open, onPick, onLead, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onLead(): void; onFarm(): void; onBack(): void }) {
   const [tab, setTab] = useState<Tab>(() => open ?? tabFor(save, from));
   const [again, setAgain] = useState(() => isSecondFrom(from));
   const season = SEASONS[tab], second = again && !!season;
@@ -283,7 +284,7 @@ export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Sav
       }
     >
       {season && hasSecond(save) && <YearPick again={again} onPick={setAgain} />}
-      {!season ? <Specials save={save} onPick={onPick} /> : second ? (
+      {!season ? <Specials save={save} onPick={onPick} onLead={onLead} /> : second ? (
         <ol className={`nights ${tab} second-year`}>
           {season.map((l) => <SecondCard key={l.id} save={save} level={levelById(YEAR_TWO + l.id)} onPick={onPick} />)}
         </ol>
@@ -299,13 +300,14 @@ export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Sav
 }
 
 /** Everything off the main road: the four with a rule of their own and stars to win, and those that go on for as long as the player does. */
-function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
+function Specials({ save, onPick, onLead }: { save: Save; onPick(id: number): void; onLead(): void }) {
   const today = todayKey();
   const twist = twistWords(dailyLevel(today));
   const played = save.daily?.key === today ? save.daily : null;
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
   const left = showdownIn(save);
+  const ledStars = LEAD_YARDS.reduce((n, l) => n + (save.led[l.id] ?? 0), 0);
   return (
     <>
       <CalendarNights save={save} today={today} onPick={onPick} />
@@ -349,6 +351,10 @@ function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
         <Special
           look="rush" icon="rush" name={RUSH.name} line="Boss after boss, against the clock." onPick={() => onPick(RUSH_ID)}
           best={save.rush.rounds > 0 && (save.rush.time ? `Best: ${clockWords(save.rush.time, true)}` : `Best: ${save.rush.rounds} of ${ROUNDS.length} rounds`)}
+        />
+        <Special
+          look="led" icon="raiders" name={LEAD_NAME} line="You lead the raid, in seven yards." onPick={onLead}
+          best={ledStars > 0 && `${ledStars} of ${LEAD_YARDS.length * 3} stars`}
         />
       </div>
     </>

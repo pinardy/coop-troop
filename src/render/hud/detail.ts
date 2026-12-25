@@ -174,6 +174,18 @@ const ERRAND: Partial<Record<RaiderId, string>> = {
   mole: "Under the whole lane, and up by the henhouse.",
   badger: "Takes a lot of eggs, and eats through anyone.",
   wolf: "Takes a whole yard's eggs. Honey and crowing only half work.",
+  otter: "Quick down the pond, where only Puddles can stand.",
+  toad: "Slow and stout. Swallows whoever is in front.",
+  hedgehog: "Eggs hurt it less. Slow, but it gets there.",
+  coat: "Not a fox at all. Once the coat goes there are rats, and they are quick.",
+  newt: "Grows its tail back if it is let alone. Best where few throw.",
+  stoat: "Quick, and white on the snow. Good behind somebody bigger.",
+  sledge: "Quick with a sledge in front. Ice makes it quicker.",
+  magpie: "Flies in for the keeper's corn, and brings it home to you.",
+  raccoon: "Quick. Carries off a chicken, and the keeper is one short.",
+  goat: "Butts whoever is in the way clean out of it.",
+  reynard: "The old fox. Takes a lot of stopping, and costs like it.",
+  slink: "Goes himself, once, with a trick of his own.",
 };
 const paceWord = (kind: RaiderId) => (RAIDERS[kind].speed >= 0.4 ? "Quick" : RAIDERS[kind].speed >= 0.2 ? "Steady" : "Slow");
 

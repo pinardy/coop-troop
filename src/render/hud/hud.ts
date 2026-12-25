@@ -16,6 +16,7 @@ import { ROUNDS, clockWords, rushTime } from "../../game/nights/rush";
 import { densLeft } from "../../game/nights/siege";
 import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { dawnWords, sendPrice } from "../../game/together/versus";
+import { cornFor, henWords, lightWords } from "../../game/raiders/lead";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { Ahead } from "./ahead";
 import { AimSign } from "./aim";
@@ -61,7 +62,7 @@ interface Card {
   bird?: FlockId;
   raider?: RaiderId;
   tool?: ToolId;
-  /** Of a tool: how many more there are of it. */
+  /** Of a tool, or of Slink: how many more there are of it. */
   left?: number;
   price: number;
   /** Only being poor turns the price red, but a bird out of breath greys the card just the same. */
@@ -134,7 +135,7 @@ export class Hud {
     tray.begin(l, k);
 
     const swelling = this.pulse > 0;
-    const store = g.sand ? ENDLESS_CORN : String(g.corn);
+    const store = g.sand ? ENDLESS_CORN : String(cornFor(g));
     tray.piece(CORN, l.corn, swelling || g.belt ? "" : store, (pen) => corn(pen, l, store, 0));
     // For a few seconds after a bird is put down it is Undo instead, with a line under it that runs out in steps.
     const back = ui.shooing ? 0 : Math.ceil((undoLeft(g) / UNDO_TICKS) * 12) / 12;
@@ -216,8 +217,10 @@ function cardsIn(g: Game, l: Layout, ui: Ui): Card[] {
     const bird = ui.pack ? undefined : ui.flock[i];
     if (raider) {
       const price = sendPrice(g, raider)!;
-      const poor = g.corn < price;
-      out.push({ i, r, raider, price, poor, grey: poor, wait: 0, picked: raider === ui.sending, stars: 0 });
+      const poor = cornFor(g) < price;
+      // Slink goes once and no more.
+      const left = g.lead && raider === "slink" ? Number(g.rival === "due") : undefined;
+      out.push({ i, r, raider, left, price, poor, grey: poor || left === 0, wait: 0, picked: raider === ui.sending, stars: 0 });
     } else if (bird) {
       const price = costOf(g, bird);
       const wait = g.recharge[bird] / (rechargeOf(g, bird) * HZ);
@@ -298,7 +301,7 @@ function cardPicture(ctx: Ctx, c: Card, shake: number, keys: boolean, clock: num
   }
   // And a heart in the other for her trait, under the key. A chick has two.
   for (let n = 0; n < (c.heart ?? 0); n++) drawHeart(ctx, x + 13, y + (keys ? 32 : 14) + n * 16, 7, BARN);
-  if (c.left && c.left !== Infinity) {
+  if ((c.left || (c.raider && c.left === 0)) && c.left !== Infinity) {
     fillRound(ctx, x + r.w - 34, y + 3, 31, 24, 12, "rgba(43,26,18,0.75)");
     text(ctx, `×${c.left}`, x + r.w - 18.5, y + 21.5, 19.5, CREAM, "center", 700, 0);
   }
@@ -514,6 +517,7 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
 function inWords(g: Game): string {
   if (g.nests) return `Nests ${g.nests.filter(Boolean).length} of ${ROWS}`;
   if (g.vs) return dawnWords(g);
+  if (g.lead) return lightWords(g);
   if (g.rush) return g.wave ? `Round ${g.wave} of ${ROUNDS.length} · ${clockWords(rushTime(g))}` : `Quiet for ${clockWords(Math.ceil(lullLeft(g)) * HZ)}`;
   if (g.sand) {
     const got = g.sand.inside.reduce((a, b) => a + b, 0);
@@ -558,6 +562,7 @@ function nameOf(g: Game, ui: Ui, l: Layout): string {
   const { level } = g;
   const name = nightLabel(level);
   if (ui.pal && g.mate && !l.give && !g.belt) return `${name} · ${ui.pal} has ${g.mate.corn}`;
+  if (g.lead) return henWords(g);
   if (level.easy) return `${name}, easy`;
   if (level.rush) return ui.best ? `${name}, best ${clockWords(ui.best)}` : name;
   // The rest have no bales because of what they are, and not because anyone asked for it harder.

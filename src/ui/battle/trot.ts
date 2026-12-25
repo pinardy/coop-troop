@@ -35,7 +35,7 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
 
   /** Takes the one on a square in hand, if there is one who could go. Says whether it did. */
   const take = (b: Bird | null): boolean => {
-    if (!b || whyNotGo(yard.g, b) || (yard.g.vs && yard.ui.pack)) return false;
+    if (!b || whyNotGo(yard.g, b) || yard.g.lead || (yard.g.vs && yard.ui.pack)) return false;
     dropAll();
     yard.ui.trotting = b.id;
     yard.note.until = 0;
@@ -121,7 +121,7 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
   /** A key, if it is one of hers. Says whether it was. */
   const key = (k: string): boolean => {
     if (k === "m") {
-      if (!(yard.g.vs && yard.ui.pack)) next();
+      if (!yard.g.lead && !(yard.g.vs && yard.ui.pack)) next();
       return true;
     }
     if (!held()) return false;

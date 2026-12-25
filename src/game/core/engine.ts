@@ -55,6 +55,7 @@ import { otter, springStep, stilts, toad } from "../raiders/spring";
 import { goat, isDazzled, percival, summerStep } from "../raiders/summer";
 import { halfStep, halfway, isShamming, putOff } from "../raiders/halfway";
 import { grandStep } from "../raiders/grand";
+import { bringHome, leadStep, openLead } from "../raiders/lead";
 import { showdownPlan } from "../raiders/showdown";
 import { gust, newWeather, rolls, weatherStep } from "../nights/weather";
 import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
@@ -128,13 +129,14 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge }, ...(level.belt && { belt: newOwnBelt() }) } : null,
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
     // A number that no lane has (see `isLane`) has no bale either.
-    bales: lanes((row) => ({ ...READY, state: level.hard || level.den || !isLane(level, row) ? "gone" : "ready" })),
+    bales: lanes((row) => ({ ...READY, state: level.hard || level.den || level.lead?.gone?.includes(row) || !isLane(level, row) ? "gone" : "ready" })),
     plan: fromBothEnds(level, markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), seed), wave: 0, waveClock: 0, queue: [],
     called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
-    upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
-    second: level.daily || level.stand ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
-    both: level.daily || level.stand ? [] : fitSecond(opts.both ?? [], opts.upgrades ?? []),
+    // Nor to one they are there to rob, whose chickens are somebody else's.
+    upgrades: level.daily || level.stand || level.lead ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
+    second: level.daily || level.stand || level.lead ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
+    both: level.daily || level.stand || level.lead ? [] : fitSecond(opts.both ?? [], opts.upgrades ?? []),
     traits: takesTraits(level) ? withChicks(readTraits(opts.traits), chicks) : {}, chicks,
     belt: level.belt ? [] : null, beltClock: 0, dealt: [], eggs: null, nests: null, barrow: newBarrow(level), pop: newPopcorn(level, seed),
     mud: (level.terrain?.mud ?? []).map(([r, c]) => [r, c]), wet: null, stormClock: level.storm ? sec(level.storm.every) : 0, clear: lanes(() => 0),
@@ -156,7 +158,8 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (takesMarks(level)) g.marks = newMarks();
   if (isHarvestYard(level)) g.harvest = newHarvest(level, seed);
   if (level.weather) g.weather = newWeather(level, seed);
-  if (level.rival || level.showdown) g.rival = "due";
+  if (level.rival || level.showdown || level.lead?.slink) g.rival = "due";
+  if (level.lead) openLead(g);
   if (level.aim) g.aim = newAim(level, seed);
   if (level.gate) g.gate = newGate(level);
   if (level.siege) g.siege = newSiege(g);
@@ -911,7 +914,10 @@ function sweep(g: Game) {
     g.raiders.splice(g.raiders.indexOf(r), 1);
     haulEnds(g, r);
     // Clear of the yard with what it came for.
-    if (r.fled) continue;
+    if (r.fled) {
+      if (g.lead) bringHome(g, r);
+      continue;
+    }
     g.tally.downed++;
     if (r.gold) dropGold(g, r);
     if (r.mark) dropBounty(g, r);
@@ -976,6 +982,7 @@ export function step(g: Game) {
   if (g.siege) siegeStep(g);
   if (g.nests) return denStep(g);
   if (g.vs) return versusStep(g);
+  if (g.lead) return leadStep(g);
   if (g.sand) return;
   if (g.status === "playing" && !g.siege && g.wave >= waveCount(g) && !g.queue.length && !g.raiders.length && !g.eggs?.length && !(g.aim && aimLeft(g))) {
     g.status = "won";
