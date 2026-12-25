@@ -36,8 +36,8 @@ export interface Ends {
   round: boolean;
 }
 
-/** Where they come by both from the first there is nothing to be surprised at later. */
-export const newEnds = (level: Level, _seed: number): Ends => ({ round: !!level.ends?.leans });
+/** Where they come by both from the first there is nothing to be surprised at later, nor in a last stand, where the boards have said so. */
+export const newEnds = (level: Level, _seed: number): Ends => ({ round: !!level.ends?.leans || !!level.stand });
 
 // ---- Which end ----
 
@@ -49,7 +49,8 @@ const IN_A_ROW = 2;
 /** The night's raids, with everybody in them at one end or the other. Any other night's are as they were. */
 export function fromBothEnds(level: Level, plan: Wave[], seed: number): Wave[] {
   const rule = level.ends;
-  if (!rule) return plan;
+  // A last stand has said which end everybody comes by already.
+  if (!rule || level.stand) return plan;
   const box = { seed: fork(seedFor(level, seed), SIDES) };
   if (rule.leans) return leaning(plan, rule.leans, box);
   let far = true, same = 0;

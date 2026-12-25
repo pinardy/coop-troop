@@ -3,6 +3,7 @@ import { nextWave } from "../../game/core/engine";
 import { isFar } from "../../game/core/grid";
 import { whoComes } from "../../game/core/sight";
 import { byEnd } from "../../game/nights/ends";
+import { isStill } from "../../game/puzzles/stand";
 import { BARN, CREAM, INK, STRAW } from "../../palette";
 import { CELL, grassTop, type Layout } from "../layout";
 import { text } from "../text";
@@ -51,7 +52,8 @@ export function drawWay(ctx: Ctx, x: number, y: number, way: 1 | -1, z: number) 
 
 /** On the rough grass by the hedge, under everybody's feet: a big arrow at whichever end the next raid is by. Whoever draws the far end turns it round. */
 export function drawSideArrow(ctx: Ctx, g: Game, l: Layout, clock: number) {
-  const wave = g.status === "playing" ? nextWave(g) : null;
+  // The boards of a last stand hang there until it begins, and say it better.
+  const wave = g.status === "playing" && !isStill(g) ? nextWave(g) : null;
   const n = wave ? byEnd(wave)[l.turned ? "far" : "near"] : 0;
   if (!n) return;
   const x = l.fx + l.cols * CELL + 44, y = grassTop(l) + (l.rows / 2) * CELL;

@@ -24,9 +24,12 @@ const SWELL: Partial<Record<number, number>> = {
   101: 0.15, 102: 0.2, 103: 0.1, 104: 0.25, 105: 0.5, 106: 0.6, 107: 0.35, 108: 0.2, 109: 0.25, 110: 0.25, 111: 0.15, 112: 0.02, 113: 0.01, 170: 0.4,
 };
 
-/** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have Slink's own and those with rules all of their own, and nothing else. */
+/**
+ * The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have
+ * Slink's own and those with rules all of their own, and nothing else. A last stand with two ends is still a puzzle.
+ */
 export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined })
-  || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends || !!level.second || !!level.fete) && !level.pair);
+  || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends || !!level.second || !!level.fete) && !level.pair && !level.stand);
 /** Whether there is a Hard to it. In the second year there is not, since what has changed is what is hard about it, nor on a night by the calendar, which is for whoever turns up on the day. */
 export const hasHard = (level: Level) => hasDifficulty(level) && !level.second && !level.fete;
 

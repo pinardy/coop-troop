@@ -568,8 +568,8 @@ export interface Level {
   daily?: string;
   /** Made in the yard editor, by the player or by somebody else: see ui/yardcode.ts. */
   own?: boolean;
-  /** Last stand: every raid as it will come, by lane. The yard is still until the player says go: see stand.ts. */
-  stand?: { raids: readonly (readonly string[])[] };
+  /** Last stand: every raid as it will come, by lane, and whether the boards say who is in which. The yard is still until the player says go: see stand.ts. */
+  stand?: { raids: readonly (readonly string[])[]; timed?: boolean };
   /** Which night of the ten in one this is, from 1: see longnight.ts. */
   leg?: number;
   /** The handicaps it is played with, which have already been done to it: see handicaps.ts. */

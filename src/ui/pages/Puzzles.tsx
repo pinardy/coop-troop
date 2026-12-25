@@ -39,7 +39,7 @@ export function Puzzles({ save, onPick, onYards, onSand, onBack }: { save: Save;
       <div className="puzzles">
         <section>
           <h3><Icon name="puzzles" />Crack the eggs</h3>
-          <p className="fine">A yard full of eggs, with a chicken or a raider in each. Crack them all.</p>
+          <p className="fine">Crack them all. There is a chicken or a raider in each.</p>
           <ol>
             {list(EGG_YARDS)}
             {run(BASKET_ID, BASKET_NAME, save.basket)}
@@ -47,13 +47,13 @@ export function Puzzles({ save, onPick, onYards, onSand, onBack }: { save: Save;
         </section>
         <section>
           <h3><Icon name="raiders" />The foxes' turn</h3>
-          <p className="fine">Send the raiders, and rob all five nests before the corn runs out.</p>
+          <p className="fine">Rob all five nests before the corn runs out.</p>
           <ol>
             {list(DEN_YARDS)}
             {run(DEN_ID, DEN_NAME, save.den)}
           </ol>
         </section>
-        <section>
+        <section className="stands">
           <h3><Icon name="corn" />Last stand</h3>
           <p className="fine">One pile of corn and no more. Set the yard out, then say go.</p>
           <ol>{list(STAND_YARDS)}</ol>

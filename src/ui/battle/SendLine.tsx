@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { LiveYard } from "./hand";
 import { pocketSay } from "./pocket";
 import { leadSay } from "./leadWords";
+import { boardWords } from "./boardWords";
 import { sendWords } from "./runWords";
 
 /** What the canvas is described by, besides its name. */
@@ -14,7 +15,7 @@ export function SendLine({ yard }: { yard: LiveYard }) {
   const [now, setNow] = useState({ send: "", news: "" });
   useEffect(() => {
     const look = () => {
-      const send = [yard.g.lead ? leadSay(yard.g) : sendWords(yard.g), pocketSay(yard.g)].filter(Boolean).join(" ");
+      const send = [yard.g.lead ? leadSay(yard.g) : sendWords(yard.g), pocketSay(yard.g), boardWords(yard.g)].filter(Boolean).join(" ");
       const news = yard.runSaid && performance.now() < yard.runSaid.until ? yard.runSaid.text : "";
       setNow((was) => (was.send === send && was.news === news ? was : { send, news }));
     };

@@ -1,7 +1,7 @@
-/* The puzzles page: three lists side by side, so all of it fits a phone. */
+/* The puzzles page: three lists side by side, the last of them twice as long and so in two columns. */
 .puzzles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0 0.9em;
 }
 
@@ -13,6 +13,16 @@
 .puzzles .fine {
   min-height: 2.7em;
   line-height: 1.3;
+}
+
+.puzzles .stands {
+  grid-column: span 2;
+}
+
+.puzzles .stands ol {
+  grid-template: repeat(6, auto) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 0.4em 0.9em;
 }
 
 .puzzles ol {
