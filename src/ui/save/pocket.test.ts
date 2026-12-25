@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FLOCK_ORDER, HZ, POCKETS, POCKET_MOST, WHOLE_FARM, botStep, fillPocket, levelById, makeRaider, newGame, pickLoadout, step, tonight, usePocket, type Game } from "../../game";
+import { FLOCK_ORDER, HZ, POCKETS, POCKET_MOST, WHOLE_FARM, atFlag, botStep, fillPocket, levelById, makeRaider, newGame, pickLoadout, step, tonight, usePocket, type Game } from "../../game";
+import { flagsFor } from "./again";
 import { forgetNight, keepNight, nightText, readNight } from "./resume";
 import { canStock, inBarn, onShelf, readSave, stock, unstock, useUp, type Save } from "./save";
 import { codeOf, readCode } from "./savecode";
@@ -103,6 +104,23 @@ describe("a night kept with something in the pocket", () => {
     const back = changed(text, (g) => delete g.pocket)!;
     play(back.g, 900 * HZ);
     expect(back.g.status).not.toBe("playing");
+  });
+
+  it("is taken up from a flag with what was used after it back in the pocket, and paid for", () => {
+    const g = begun();
+    const flags = flagsFor({ level: 6, go: 1 }, g.level)!;
+    flags.forget();
+    const now = () => ({ g, hard: false, loadout: cards(g), met: [] });
+    while (!atFlag(g)) step(g);
+    flags.remember(g, now);
+    for (let i = 0; i < 40 * HZ; i++) step(g);
+    g.raiders.push(makeRaider(g, "fox", 1, 8));
+    usePocket(g, 1);
+    Object.assign(g, { status: "lost", lostRow: 1, lostTo: "fox" });
+    const [back] = flags.offers(g);
+    expect(back.g.pocket).toEqual({ id: "firework", used: 0, paid: true });
+    keepNight({ level: 6, go: 1 }, { ...now(), g: back.g });
+    expect(readNight(nightText()!)!.g.pocket).toEqual(back.g.pocket);
   });
 
   it("is refused with anything else in it, or on a night without", () => {
