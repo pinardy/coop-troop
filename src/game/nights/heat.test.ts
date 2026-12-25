@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  FLOCK_ORDER, HARVEST, HZ, LEVELS, ROAD, SPRING, SUMMER, WILTS_AFTER, WINTER, atDifficulty, botStep, challengeMet, coolAll, feelsHeat, groundFor, isHot, isShaded, isSummer,
-  isSummerYard, keptCool, levelById, lossAdvice, newGame, pairLevel, pickLoadout, placeTool, shadeIn, shadeNext, step, sunIn, takesHandicaps, takesTools, as, type BotOptions,
+  FLOCK_ORDER, HARVEST, HZ, LEVELS, ROAD, SPRING, SUMMER, WILTS_AFTER, WINTER, atDifficulty, botStep, challengeMet, clearSand, coolAll, feelsHeat, groundFor, isHot, isShaded, isSummer,
+  isSummerYard, keptCool, levelById, lossAdvice, newGame, pairLevel, pickLoadout, placeTool, sandboxLevel, shadeIn, shadeNext, step, sunIn, takesHandicaps, takesTools, as, type BotOptions,
   type FlockId, type Game, type Level,
 } from "../index";
 import { botIdeas, playOut, put, run, Two, yard } from "../testkit";
@@ -117,6 +117,13 @@ describe("the sun", () => {
     const b = put(g, "henrietta", 2, 6);
     run(g, 30);
     expect([g.heat, b.sun, isHot(g, b), thrown(g, 1)]).toEqual([undefined, undefined, false, 0]);
+  });
+
+  it("starts again with the shade it had when the sandbox is cleared", () => {
+    const g = newGame(sandboxLevel(levelById(26)), 1);
+    g.heat!.shade = 1;
+    expect(clearSand(g)).toBe(true);
+    expect(g.heat!.shade).toBe(5);
   });
 
   it("is what is said of a night lost to it", () => {

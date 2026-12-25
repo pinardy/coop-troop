@@ -6,7 +6,7 @@ import {
 } from "../index";
 import { put, raider, run, ticks, yard } from "../testkit";
 
-const BOSS_NIGHTS: [number, RaiderId][] = [[5, "reynard"], [10, "bruin"], [15, "boreas"], [20, "tusker"], [25, "stilts"]];
+const BOSS_NIGHTS: [number, RaiderId][] = [[5, "reynard"], [10, "bruin"], [15, "boreas"], [20, "tusker"], [25, "stilts"], [30, "percival"]];
 const half = (over: Partial<Level> = {}) => yard({ halfway: true, ...over });
 /** One that has just lost half its health. */
 const beaten = (g: Game, kind: RaiderId, row = 2, x = 7) => raider(g, kind, row, x, { hp: RAIDERS[kind].hp * 0.5 });
@@ -321,5 +321,5 @@ it("says what might have been done about each of them, once it had turned", () =
     expect(after).not.toBe(before);
     said.add(after);
   }
-  expect(said.size).toBe(5);
+  expect(said.size).toBe(BOSS_NIGHTS.length);
 });
