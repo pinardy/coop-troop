@@ -38,6 +38,8 @@ export interface Pair {
   onCalm?(): void;
   /** And on one the pedlar calls on, the same night without him. */
   onAlone?(): void;
+  /** And on one somebody drops by, the same night without her. */
+  onNobody?(): void;
   /** Told what this player is taking, so that it is still taken if the same night is dealt again before it is over. */
   onKit?(kit: { cards: readonly FlockId[]; tools: readonly ToolId[]; trick: TrickId | null; friend: FriendId }): void;
   /** In a versus night: nights won so far by the host and by the guest, and how the host asks for another with the sides swapped. */

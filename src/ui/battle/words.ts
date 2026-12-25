@@ -2,7 +2,7 @@ import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, isSpring, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
-  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
+  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
   type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
@@ -16,6 +16,7 @@ import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { pedlarWords } from "./pedlarWords";
 import { pocketHint } from "./pocket";
+import { nearPost, visitorWords } from "./visitorWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
@@ -177,7 +178,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const { name } = FLOCK[ui.selected], tip = (!fusses(g.level) && OLD_WAYS[ui.selected]) || FLOCK[ui.selected].tip;
     if (!g.belt && g.recharge[ui.selected] > 0) return `${name} is not ready yet.`;
     if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
-    return ui.pairs || `${tip} Tap a square.`;
+    return (g.visitor && ui.pointer && nearPost(g, cellAt(l, ui.pointer.x, ui.pointer.y))) || ui.pairs || `${tip} Tap a square.`;
   }
   if (ui.tool) {
     const { name, tip } = TOOLS[ui.tool];
@@ -236,6 +237,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   }
   if (playing && !ui.focus && g.weather) {
     const line = weatherWords(g);
+    if (line) return line;
+  }
+  if (playing && !ui.focus && g.visitor) {
+    const line = visitorWords(g, g.visitor);
     if (line) return line;
   }
   if (playing && g.level.id < 5 && g.drops.some((d) => d.pop)) return "Popcorn! Tap it before it goes off.";
@@ -363,6 +368,7 @@ export function groundNotes(level: Level, fern = true): string[] {
     if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
   }
   if (level.pedlar) notes.push(`${PEDLAR} calls tonight with his cart: two bargains between two waves, each with a catch.`);
+  if (level.visitor) notes.push(VISITORS[level.visitor].line);
   if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
   return notes;
 }

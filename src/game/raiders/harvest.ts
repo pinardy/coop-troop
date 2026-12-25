@@ -168,7 +168,7 @@ function ahead(g: Game, r: Raider): Stop | null {
   return at;
 }
 
-function reel(g: Game, r: Raider, into: "tom" | "fence" | "mud" | "honey") {
+export function reel(g: Game, r: Raider, into: "tom" | "fence" | "mud" | "honey" | "cow") {
   r.shift = sec(TUSKER.reel);
   shakeOff(g, r);
   g.events.push({ type: "crash", row: r.row, x: r.x, into });

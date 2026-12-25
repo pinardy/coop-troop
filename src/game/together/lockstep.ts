@@ -8,6 +8,7 @@ import { TRICK_ORDER } from "../nights/dog";
 import { FRIEND_ORDER } from "../nights/friend";
 import { POCKET_ORDER } from "../nights/pocket";
 import { aimSum } from "../nights/aims";
+import { visitorSum } from "../nights/visitor";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
@@ -68,6 +69,7 @@ export function fingerprint(g: Game): number {
     if (g.gate) for (const n of [+g.gate.open, g.gate.n, g.gate.t, +g.gate.barred, g.gate.bars]) mix(n);
     if (g.flood) for (const n of [g.flood.seed / 64, g.flood.clock, ...g.flood.under, 7, ...g.flood.coming]) mix(n);
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
+    if (g.visitor) for (const n of visitorSum(g.visitor)) mix(n);
     if (g.siege) {
       for (const d of g.siege.dens) mix(d.hp);
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }

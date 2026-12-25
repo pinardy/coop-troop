@@ -409,6 +409,36 @@ const SFX = {
     noise(c, { dur: 0.16, gain: 0.07, filter: 4200, type: "highpass" });
     noise(c, { at: 0.03, dur: 0.05, gain: 0.1, filter: 1600, type: "bandpass" });
   },
+  // Gladys: up a little, and then a long way down. And her bell, a tin one, and a cob going the way of all cobs.
+  moo: (c) => {
+    tone(c, { wave: "sawtooth", from: 128, to: 176, dur: 0.24, gain: 0.05 });
+    tone(c, { wave: "sawtooth", from: 176, to: 104, at: 0.22, dur: 0.75, gain: 0.06 });
+    tone(c, { from: 130, to: 178, dur: 0.24, gain: 0.16 });
+    tone(c, { from: 178, to: 102, at: 0.22, dur: 0.78, gain: 0.18 });
+  },
+  cowbell: (c) => {
+    for (const [at, f] of [[0, 610], [0.21, 560], [0.5, 610]]) {
+      tone(c, { wave: "triangle", from: f, to: f * 0.99, at, dur: 0.2, gain: 0.07 });
+      tone(c, { from: f * 1.52, to: f * 1.5, at, dur: 0.12, gain: 0.045 });
+    }
+  },
+  munch: (c) => [0, 0.16, 0.32].forEach((at, i) => noise(c, { at, dur: 0.09, gain: 0.2, filter: 900 + i * 160, sweepTo: 500, type: "bandpass" })),
+  // Something thrown, coming to a stop against a cow.
+  pat: (c) => {
+    tone(c, { from: 170, to: 84, dur: 0.1, gain: 0.16 });
+    noise(c, { dur: 0.05, gain: 0.1, filter: 700, type: "bandpass" });
+  },
+  // Mrs Tidmarsh, settling in: not a word of it is meant for anyone. A barn owl put out says so a good deal louder.
+  hoot: (c) => {
+    tone(c, { from: 392, to: 370, dur: 0.3, gain: 0.1 });
+    tone(c, { from: 380, to: 392, at: 0.52, dur: 0.12, gain: 0.07 });
+    tone(c, { from: 396, to: 352, at: 0.7, dur: 0.55, gain: 0.1 });
+  },
+  screech: (c) => {
+    noise(c, { dur: 0.42, gain: 0.13, filter: 2300, sweepTo: 3300, type: "bandpass" });
+    tone(c, { wave: "sawtooth", from: 1500, to: 1150, dur: 0.36, gain: 0.022 });
+  },
+  wings: (c) => [0, 0.17, 0.34].forEach((at) => noise(c, { at, dur: 0.14, gain: 0.1, filter: 520, sweepTo: 240, type: "bandpass" })),
   // Fern: two barks, deeper than a fox's, and the whistle that sends her.
   bark: (c) => {
     for (const [at, f] of [[0, 430], [0.2, 480]]) {

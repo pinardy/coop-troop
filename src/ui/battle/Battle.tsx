@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, takesFriend, bringFriend, TOOL_ORDER, weathered, bringChicks, chicksOut,
+  FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, takesFriend, bringFriend, TOOL_ORDER, weathered, visited, bringChicks, chicksOut,
   takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId, type FriendId,
   type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, type BargainId, aimRules, checkPocket, fillPocket, takesPocket, type PocketId,
 } from "../../game";
@@ -391,6 +391,9 @@ export function Battle({
           caller={pair
             ? level.pedlar && { on: true, onFlip: pair.onAlone }
             : night.calls ? { on: !night.turned, onFlip: () => { play("tap"); night.flipCaller(); } } : undefined}
+          guest={pair
+            ? level.visitor && { id: level.visitor, on: true, onFlip: pair.onNobody }
+            : night.guest && visited(level, night.guest).visitor && { id: night.guest, on: !night.shooed, onFlip: () => { play("tap"); night.flipGuest(); } }}
           onTool={togglePacked}
           friend={takesFriend(level) && (friends.length > 1 || friend !== "fern") ? { on: friend, open: friends } : undefined}
           onFriend={(id) => {

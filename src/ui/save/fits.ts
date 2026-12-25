@@ -1,7 +1,7 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
-  newWeather, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES, HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, FIREWORK, withChicks,
+  newVisitor, newWeather, CUD, GATE_OUT, STAYS_MOST, hasPostOn, isWater, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES, HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, FIREWORK, withChicks,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
@@ -207,6 +207,18 @@ function fitsPedlar(p: unknown, level: Level): boolean {
     && struck.length <= 2;
 }
 
+/** A cow in a lane she could be in, no longer about it than she would be, or an owl with a post where there may be one. */
+function fitsVisitor(v: unknown, level: Level): boolean {
+  if (!like(v, newVisitor(level, 1)) || v.id !== level.visitor || !whole(v.seed, ...SEED) || !whole(v.t, 0, sec(999))) return false;
+  if (v.id === "owl")
+    return among(["away", "in", "up", "stoop", "back"])(v.at) && hasPostOn(level, v.row as number, v.col as number) && whole(v.cd, 0, sec(60)) && whole(v.wants, 0, 60)
+      && whole(v.prey, 0, LOTS) && whole(v.had, 0, LOTS) && Number.isFinite(v.x) && Number.isFinite(v.y);
+  const lane: Check = (row) => isRow(row) && !isWater(level, row as number);
+  return among(["away", "coming", "in", "grazing", "over", "home"])(v.at) && (v.at === "away" || lane(v.row)) && isRow(v.from) && whole(v.calls, 0, 2) && whole(v.wave, 0, level.waves)
+    && whole(v.after, 0, sec(60)) && [v.x, v.to].every((x) => Number.isFinite(x) && (x as number) >= 0 && (x as number) <= GATE_OUT) && [1, -1].includes(v.way as number)
+    && whole(v.stay, 0, STAYS_MOST) && whole(v.fill, 0, sec(CUD.most)) && whole(v.moves, 0, 1) && whole(v.next, -1, 1) && whole(v.bite, 0, sec(CUD.eats));
+}
+
 /** No more in a row than the most there have been, and no more of those than waves sent early. */
 const fitsRun = (r: unknown, { early }: Loose) => like(r, newRun()) && whole(early, 0, LOTS) && whole(r.best, 0, early as number) && whole(r.n, 0, r.best as number) && whole(r.paid, 0, LOTS);
 
@@ -249,6 +261,7 @@ const SOME = {
   aim: (x, _, model) => fitsAim(x.aim, model.aim!),
   gate: (x, level) => fitsGate(x.gate, level),
   pedlar: (x, level) => fitsPedlar(x.pedlar, level),
+  visitor: (x, level) => fitsVisitor(x.visitor, level),
   flood: (x, level) => fitsFlood(x.flood, level),
   run: (x) => fitsRun(x.run, x.tally as Loose),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),

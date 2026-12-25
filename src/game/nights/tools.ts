@@ -82,7 +82,7 @@ export function toolsLeft(g: Game, kind: ToolId): number {
 }
 
 /** Why a tool cannot go on a square, or "" when it can. The ground is as it is for a chicken, but that nothing goes on the rail or the water. */
-export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" | "over" | "off" | "mud" | "water" | "rail" | "fire" | "taken" | "spent" | "corn" {
+export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" | "over" | "off" | "mud" | "water" | "rail" | "fire" | "taken" | "cow" | "spent" | "corn" {
   if (g.status !== "playing" || !g.kit) return "over";
   if (!Number.isInteger(row) || !Number.isInteger(col)) return "off";
   if (g.barrow?.col === col) return "rail";

@@ -1,6 +1,6 @@
 import {
   FLOCK, HZ, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
-  promotePrice, rebuildPrice, rowsOf, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
+  promotePrice, rebuildPrice, rowsOf, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, COW, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
   whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
   type Game, type Lockstep, type PocketId, type RaiderId, type Tool, type ToolId,
 } from "../../game";
@@ -99,6 +99,7 @@ const NO_ROOM: Partial<Record<ReturnType<typeof whyNot>, string>> = {
   water: "Only Puddles can go on the water.",
   rail: "Only the wheelbarrow stands on the rail. Put her in that.",
   fire: "Nobody will stand in a fire, but for Ember.",
+  cow: `${COW} is standing there.`,
   still: "Pepper goes off at once. Keep the corn, and call her when they are close.",
 };
 
@@ -244,6 +245,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
       if (why === "water") tell(`A ${name} cannot stand on the water.`);
       if (why === "rail") tell("Only the wheelbarrow stands on the rail.");
       if (why === "fire") tell(`A ${name} would only burn there.`);
+      if (why === "cow") tell(NO_ROOM.cow!);
       return play("guard");
     }
     does({ k: "tool", tool: kind, row, col });

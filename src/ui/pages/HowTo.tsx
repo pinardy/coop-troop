@@ -5,6 +5,7 @@ import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/
 import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider } from "../../render/figures/critters";
 import { pedlarFace } from "../../render/figures/pedlar";
+import { drawVisitor } from "../../render/figures/visitors";
 import { drawMark } from "../../render/figures/marks";
 import { drawBolt } from "../../render/hud/power";
 import { drawJoint } from "../../render/hud/team";
@@ -393,6 +394,7 @@ const NIGHTS: [string, string, Draw][] = [
     drawShutGate(ctx, 50, 94, 1.7);
   }],
   ["The pedlar", "Mr Pye may call on nights you have held before. Every bargain has a catch.", pedlarFace],
+  ["Visitors", "A cow or an owl, on some nights you have held before. Work round her, or make use of her.", (ctx) => drawVisitor(ctx, "cow")],
   ["Slink", "The fox in the red scarf, from night 5. He watches how you play. The sheet says what he is up to.", (ctx) => {
     ctx.translate(4, 94);
     ctx.scale(0.86, 0.86);

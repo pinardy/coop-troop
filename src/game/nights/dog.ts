@@ -6,6 +6,7 @@ import { dropCorn } from "../core/corn";
 import { wake } from "../core/yard";
 import { isBig, isStubborn } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
+import { FLANK, cowFor, moveCow, type Cow } from "./cow";
 
 // Fern, a sheepdog. She waits between the henhouse and the grass until she is sent down a lane. There she runs up to
 // the nearest raider on foot and barks: it and those close behind it go back about a step, and it is kept standing
@@ -102,6 +103,12 @@ export function quarry(g: Game, row: number): Raider | null {
   return best;
 }
 
+/** The cow, if she is who Fern would come to first in a lane. She has her out of the yard, and has no eyes for anyone behind her. */
+export function cowFirst(g: Game, row: number): Cow | undefined {
+  const cow = g.visitor && cowFor(g, row);
+  return cow && (quarry(g, row)?.x ?? 99) > cow.x ? cow : undefined;
+}
+
 /** Why she cannot be sent down a lane, or "" when she can. */
 export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "rest" | "nobody" {
   const d = g.dog;
@@ -110,7 +117,7 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
   if (d.doing !== "home") return "out";
   if (d.rest > 0) return "rest";
   // On guard she can be moved to any lane, to wait there.
-  return quarry(g, row) || (d.trick === "guard" && row !== d.row) ? "" : "nobody";
+  return quarry(g, row) || cowFirst(g, row) || (d.trick === "guard" && row !== d.row) ? "" : "nobody";
 }
 
 /**
@@ -174,6 +181,15 @@ export function dogStep(g: Game) {
     const step = DOG.along / sec(1);
     d.at = Math.abs(left) <= step ? d.row : d.at + Math.sign(left) * step;
   } else {
+    const cow = cowFirst(g, d.row);
+    if (cow) {
+      const by = cow.x - FLANK - DOG.stop / 2;
+      d.x = Math.max(d.x, Math.min(by, d.x + DOG.run / sec(1)));
+      if (d.x < by) return;
+      Object.assign(d, { doing: "bark", bark: DOG.barks, rest: restOf(d) });
+      moveCow(g);
+      return void g.events.push({ type: "bark", row: d.row, x: d.x });
+    }
     const r = quarry(g, d.row);
     if (!r) {
       // Seen off, or gone from the lane, before she got there.

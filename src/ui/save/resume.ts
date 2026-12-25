@@ -1,6 +1,6 @@
 import {
   DAILY_ID, DRAFT_NAME, DRAFT_YARDS, LOADOUT, LONG_NAME, RAIDER_ORDER, RUSH_ID, SHOWDOWN_ID, WAY_STEPS, WINDING_NAME, draftPicking, isStill,
-  morePerches, newGame, nightLabel, readActs, readFarm, readRivalAt, readTools, readWeather, todayKey, tonight, wayPlace, type FlockId, type Game,
+  morePerches, newGame, nightLabel, readActs, readFarm, readRivalAt, readTools, readWeather, readVisitor, todayKey, tonight, wayPlace, type FlockId, type Game,
   type HandicapId, type RaiderId, type ToolId, type Way,
 } from "../../game";
 import { allOf, fits, isBird, isThing, whole, type Loose } from "./fits";
@@ -56,10 +56,10 @@ export const keepNight = (yard: Yard, now: Going) => write(textOf(yard, now));
 export function textOf(yard: Yard, { g, hard, handicaps, loadout, met, tools }: Going): string {
   const { level, go, streak, corn, bales, draft, way } = yard;
   // The level is worked out again from its number and all that was done to it, and what happened this tick has been seen already.
-  const { daily, easy, farm, weather, pedlar, rival, showdown } = g.level;
+  const { daily, easy, farm, weather, pedlar, visitor, rival, showdown } = g.level;
   return JSON.stringify({
     v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way) }, day: daily,
-    hard, easy, handicaps: handicaps?.length ? handicaps : undefined, farm, weather, pedlar, rival, acts: showdown,
+    hard, easy, handicaps: handicaps?.length ? handicaps : undefined, farm, weather, pedlar, visitor, rival, acts: showdown,
     loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] },
   });
 }
@@ -127,7 +127,8 @@ export function readNight(text: string, today = todayKey()): Night | null {
     // The farm is as it was when the night began, whatever has been built or taken back since.
     const level = tonight(yardFor(yard), {
       diff: hard ? "hard" : o.easy === true ? "easy" : "normal", handicaps: o.handicaps as HandicapId[] | undefined,
-      farm: readFarm(o.farm), weather: readWeather(o.weather), pedlar: o.pedlar === true, rival: readRivalAt(o.rival), acts: readActs(o.acts),
+      farm: readFarm(o.farm), weather: readWeather(o.weather), pedlar: o.pedlar === true, visitor: readVisitor(o.visitor), rival: readRivalAt(o.rival),
+      acts: readActs(o.acts),
     });
     if (o.loadout.length > LOADOUT + morePerches(level)) return null;
     const handicaps = level.handicaps ?? [];

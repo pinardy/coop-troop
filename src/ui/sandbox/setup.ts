@@ -1,4 +1,4 @@
-import { SAND_YARDS, readFriend, type FriendId, laidOut, readLaid, readStood, readWeather, toolsOut, type Game, type Laid, type Stood, type WeatherId } from "../../game";
+import { SAND_YARDS, readFriend, type FriendId, laidOut, readLaid, readStood, readVisitor, readWeather, toolsOut, type Game, type Laid, type Stood, type VisitorId, type WeatherId } from "../../game";
 import { store, stored } from "../save/store";
 
 // How the sandbox was left, so that a flock that took a while to set out is still standing the next time. It is
@@ -14,6 +14,8 @@ export interface Setup {
   weather?: WeatherId;
   /** Who is there to help. Everybody can be tried out. */
   friend?: FriendId;
+  /** Whoever comes with every wave. */
+  visitor?: VisitorId;
   flock: Laid[];
   tools: Stood[];
 }
@@ -31,7 +33,8 @@ export function readSetup(text = stored(KEY)): Setup {
   const from = SAND_YARDS.some((l) => l.id === o.from) ? o.from! : SAND_YARDS[0].id;
   return {
     from, pick: Number.isInteger(o.pick) ? o.pick! : 1, bare: o.bare === true, weather: readWeather(o.weather),
-    friend: o.friend && readFriend(o.friend), flock: readLaid(o.flock), tools: readStood(o.tools),
+    friend: o.friend && readFriend(o.friend), visitor: readVisitor(o.visitor),
+    flock: readLaid(o.flock), tools: readStood(o.tools),
   };
 }
 

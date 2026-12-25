@@ -1,4 +1,5 @@
 import type { Game, Level, Raider, RaiderId } from "../core/types";
+import { cowFor, moveCow } from "./cow";
 import { HZ, isWater, rowsOf, sec } from "../core/grid";
 import { isFlooded } from "../core/ground";
 import { USED_TO } from "../core/numbers";
@@ -159,11 +160,14 @@ export function whyNotFriend(g: Game, row: number): "" | "over" | "off" | "out" 
   const f = g.friend;
   if (!f || g.status !== "playing") return "over";
   if (!Number.isInteger(row) || row < 0 || row >= rowsOf(g.level)) return "off";
-  if (f.id === "goose") return row === f.row ? "there" : "";
+  if (f.id === "goose") return row === f.row && !cowFor(g, row) ? "there" : "";
   if (f.doing !== "home" && f.doing !== "stalk") return "out";
   if (f.rest > 0) return "rest";
   return row === f.row && !trips(g, row) ? "there" : "";
 }
+
+/** Whoever is along tonight that a cow goes home for, if anybody is. */
+export const shooer = (g: Game): string => (g.friend?.id === "goose" ? FRIENDS.goose.name : g.dog ? FRIENDS.fern.name : "");
 
 /** Whether whoever is helping could be sent somewhere now. */
 export const friendReady = (g: Game) => {
@@ -176,6 +180,8 @@ function sendFriend(g: Game, row: number): boolean {
   const f = g.friend!;
   f.row = f.to = row;
   g.events.push({ type: "friendGo", row, id: f.id });
+  // A cow goes home for a goose who has been sent to see to it, as for a dog. A cat has never moved a cow in his life.
+  if (f.id === "goose" && cowFor(g, row)) moveCow(g);
   if (f.id === "cat") {
     const r = trips(g, row);
     Object.assign(f, { prey: r?.id ?? 0, doing: r ? "out" : "home", t: 0 });

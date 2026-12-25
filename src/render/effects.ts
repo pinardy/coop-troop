@@ -15,6 +15,7 @@ import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
 import { halfEffect } from "./halfeffects";
+import { cowEffect, owlEffect } from "./visitoreffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
@@ -664,6 +665,8 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   // The sheet it was picked on has its own sound.
   boon: () => {},
   // Not a bell: that would be raiders.
+  cow: (e, at) => cowEffect(e, at),
+  owl: (e, at) => owlEffect(e, at),
   pedlar: () => "gift",
   bargain: (e, { l, P }) => {
     if (!e.id) return;

@@ -7,4 +7,5 @@ export type Cue =
   | "moon" | "bale" | "splash" | "croak" | "kraak" | "olive" | "trot"
   | "fizz" | "supper" | "sneeze"
   | "glug" | "flood" | "drain" | "brolly" | "rain"
-  | "honk" | "gooseHiss" | "meow" | "mrrp" | "yowl";
+  | "honk" | "gooseHiss" | "meow" | "mrrp" | "yowl"
+  | "moo" | "cowbell" | "munch" | "pat" | "hoot" | "screech" | "wings";
