@@ -5,12 +5,14 @@ import { CELL, cellAt, endOf, inRect, turnedTo } from "../../render/layout";
 import { ANYONE, inPass } from "../../render/yard/duo";
 import { play } from "../../audio/sounds";
 import type { LiveYard } from "./hand";
+import { unmetWords } from "./duoWords";
 import { stepped } from "./trot";
 
 // The player's hand on a night with a fence across the yard: handing a chicken over it, the rope of the bell, and what is
 // said when they reach for something on the other side. A chicken is dragged over; or it is the button, then her, then the
-// square she is to go to. Where the henhouse is what is between the two she is sent through that in the same way. With the keys, H takes the one that is pointed at in hand, or the next who could go, the arrows
-// move the square, and Enter sends her.
+// square she is to go to. Where the henhouse is what is between the two she is sent through that in the same way. With
+// the keys, H takes the one that is pointed at in hand, or the next who could go, the arrows move the square, and Enter
+// sends her.
 
 type Cell = { row: number; col: number };
 const theirs = (yard: LiveYard, cell: Cell | null): cell is Cell => !!yard.g.duo && !!cell && !mayAt(yard.g, cell.row, cell.col);
@@ -32,6 +34,7 @@ export function fenceHand(yard: LiveYard, { does, tell, dropAll, showLane }: {
     const { name } = FLOCK[b.kind];
     const why = whyNotPass(yard.g, b);
     if (why === "wait") tell(`You can pass another in ${passIn(yard.g)}.`);
+    if (why === "alone") tell(unmetWords(yard.ui.pal));
     if (why === "busy") tell(`${name} is busy just now.`);
     if (why === "far") tell(`${name} is too far from the fence. Two squares is as far as ${his(b.kind) ? "he" : "she"} will flutter.`);
     if (why === "theirs") tell(`${name} is ${yard.ui.pal}'s.`);
@@ -124,7 +127,8 @@ export function fenceHand(yard: LiveYard, { does, tell, dropAll, showLane }: {
     const { g, ui, layout: l } = yard;
     const can = g.birds.filter((b) => !whyNotPass(g, b)).sort((a, b) => a.row - b.row || b.col - a.col);
     if (!can.length) {
-      tell(passIn(g) ? `You can pass another in ${passIn(g)}.` : yard.g.level.duo?.house ? "You have nobody to send just now." : "Nobody of yours is near enough to the fence.");
+      const none = g.level.duo?.house ? "You have nobody to send just now." : "Nobody of yours is near enough to the fence.";
+      tell(passIn(g) ? `You can pass another in ${passIn(g)}.` : g.birds.some((b) => whyNotPass(g, b) === "alone") ? unmetWords(ui.pal) : none);
       return play("guard");
     }
     const under = !held() && ui.pointer ? at(cellAt(l, ui.pointer.x, ui.pointer.y)) : null;

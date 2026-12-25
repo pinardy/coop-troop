@@ -1,9 +1,13 @@
 import {
-  BELL_REST, FLOCK, HOUSE_REST, PASS_REST, RAIDERS, STUNS, byEnd, downYard, laneName, leansOn, lullLeft, nextWave, otherEnd, ownerOf, passIn, sideA, throwsAhead, whyNotPass, whyNotPull, type Game, type Level, type Who,
+  BELL_REST, FLOCK, HOUSE_REST, PASS_REST, RAIDERS, STUNS, byEnd, downYard, laneName, leansOn, lullLeft, nextWave, otherEnd, ownerOf, passIn, sideA,
+  throwsAhead, whyNotPass, whyNotPull, type Game, type Level, type Who,
 } from "../../game";
 import type { Ui } from "../../render/scene";
 
 // What is said about a fence across the yard: under the tray while a night goes on, on the sheet before it, and after it.
+
+/** When nobody can be sent through the henhouse, as there would be nobody there to meet her. */
+export const unmetWords = (pal = "Your friend") => `${pal} has to call out more of their own before you can send another.`;
 
 /** The line under the tray, or "" when there is nothing to say about the fence just now. */
 export function fenceWords(g: Game, ui: Ui): string {
@@ -11,7 +15,10 @@ export function fenceWords(g: Game, ui: Ui): string {
   const pal = ui.pal ?? "Your friend";
   const held = ui.passing ? g.birds.find((b) => b.id === ui.passing && !whyNotPass(g, b)) : undefined;
   if (held) return `${ui.dragging ? "Let go on" : "Tap"} a dotted square, and ${FLOCK[held.kind].name} goes to ${pal}, mended.`;
-  if (ui.passing && g.ends) return g.birds.some((b) => !whyNotPass(g, b)) ? `Tap somebody who is lit up, to send through to ${pal}.` : "You have nobody to send just now.";
+  if (ui.passing && g.ends) {
+    if (g.birds.some((b) => !whyNotPass(g, b))) return `Tap somebody who is lit up, to send through to ${pal}.`;
+    return g.birds.some((b) => whyNotPass(g, b) === "alone") ? unmetWords(pal) : "You have nobody to send just now.";
+  }
   if (ui.passing) return g.birds.some((b) => !whyNotPass(g, b)) ? `Tap somebody who is lit up, to hand over to ${pal}.` : "Nobody of yours is near enough to the fence.";
   return "";
 }

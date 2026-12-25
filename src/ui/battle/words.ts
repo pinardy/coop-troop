@@ -403,7 +403,7 @@ export function groundNotes(level: Level, fern = true): string[] {
   }
   // With an end each most of that has been said already.
   if (level.ends && level.duo) {
-    notes.push("Olive helps at the other end as well: she throws over the roof, at a quarter of her weight.");
+    notes.push("Olive helps at the other end as well: she throws over the roof, at less than a third of her weight.");
     if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once. Give them a shout.");
   } else if (level.ends) {
     notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);

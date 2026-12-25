@@ -5,6 +5,7 @@ import { birdAt, groundFor } from "../core/ground";
 import { wake } from "../core/yard";
 import { BELL_REST, mayAt, ownerOf, ropeTicks } from "../nights/duo";
 import { trotTime } from "../birds/fidget";
+import { calledBy } from "./shares";
 
 // What goes over the fence on a night made for two, besides corn. A chicken who stands near it can be handed to the
 // other player: she flutters over to whichever free square of theirs she is sent to, and is theirs from then on. With a
@@ -35,11 +36,22 @@ function nearFence(g: Game, b: Pick<Bird, "row" | "col">): boolean {
   return false;
 }
 
-/** Why this player cannot hand a chicken over, or "" when they can: it is no such night, she is not theirs, it is too soon, she is busy, or she is too far from the fence. */
-export function whyNotPass(g: Game, b: Bird): "" | "over" | "theirs" | "wait" | "busy" | "far" {
+/**
+ * Whether there is nobody at the other end of the henhouse to show her round. The other player has to have called out more
+ * of their own than have gone through it, which anyone who is minding their end has many times over. It is so that one of
+ * the two cannot keep both ends, with the other doing nothing.
+ */
+const unmet = (g: Game) => !!g.level.duo!.house && calledBy(g)[other(g.who)] <= g.duo!.passed;
+
+/**
+ * Why this player cannot hand a chicken over, or "" when they can: it is no such night, she is not theirs, it is too
+ * soon, nobody there would meet her, she is busy, or she is too far from the fence.
+ */
+export function whyNotPass(g: Game, b: Bird): "" | "over" | "theirs" | "wait" | "alone" | "busy" | "far" {
   if (!g.duo || g.status !== "playing" || b.hp <= 0) return "over";
   if (!mayAt(g, b.row, b.col)) return "theirs";
   if (g.duo.rest[g.who] > 0) return "wait";
+  if (unmet(g)) return "alone";
   // Pepper is about to go off, and the others have something in hand that has to be seen through.
   if (b.kind === "pepper" || b.fury > 0 || b.proof > 0) return "busy";
   return nearFence(g, b) ? "" : "far";

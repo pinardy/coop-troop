@@ -2,6 +2,7 @@ import { FLOCK, birdAt, otherEnd, passIn, toolAt, whyNotGo, whyNotLand, whyNotPa
 import { CELL, cellAt, endOf, turnedTo, type Layout } from "../../render/layout";
 import { inHand, restLeft } from "../../render/yard/trot";
 import { play } from "../../audio/sounds";
+import { unmetWords } from "./duoWords";
 import type { LiveYard } from "./hand";
 
 // Sending Fidget somewhere. One tap takes her in hand and the next, on the grass, is where she goes; or she is dragged
@@ -54,7 +55,8 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
         yard.note.until = 0;
         return void does({ k: "pass", row: b.row, col: b.col, toRow: row, toCol: col });
       }
-      tell(passIn(yard.g) ? `You can pass another in ${passIn(yard.g)}.` : NO_STOP.taken!);
+      tell(passIn(yard.g) ? `You can pass another in ${passIn(yard.g)}.`
+        : whyNotPass(yard.g, b) === "alone" ? unmetWords(yard.ui.pal) : NO_STOP.taken!);
       return play("guard");
     }
     if (why) {

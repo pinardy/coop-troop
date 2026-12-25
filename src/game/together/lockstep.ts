@@ -1,7 +1,7 @@
 import type { FlockId, Game, RaiderId, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
-import { SHARE_ORDER } from "./shares";
+import { SHARE_ORDER, calledBy } from "./shares";
 import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
@@ -91,7 +91,7 @@ export function fingerprint(g: Game): number {
       for (const id of g.siege.tired) mix(id);
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
-    if (g.ends) { mix(+g.ends.round); for (const s of g.shots) if (s.over) mix(s.x); }
+    if (g.ends) { mix(+g.ends.round); for (const n of calledBy(g)) mix(n); for (const s of g.shots) if (s.over) mix(s.x); }
     if (g.duo) for (const n of duoSum(g.duo)) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
     if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.fly?.at ?? -1]) mix(n);

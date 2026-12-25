@@ -49,8 +49,8 @@ const DOUBLED: Partial<Record<number, Doubled>> = {
   111: { from: 1.6, to: 3.1, siege: { hp: 1.85, size: 2.1 } },
   // One player has had both ends to see to already, so there are not that many more of them. But they are at both from the
   // first raid on, and closer together, so that nobody is left standing about at the quiet one.
-  112: { from: 2.1, to: 1.25, gap: 28, ends: { from: 1, leans: 0.65, over: 0.25 } },
-  113: { from: 2.1, to: 1.12, gap: 28, ends: { from: 1, leans: 0.65, over: 0.25, turns: ["badger"] } },
+  112: { from: 2.1, to: 1.2, gap: 27, ends: { from: 1, leans: 0.65, over: 0.28 } },
+  113: { from: 2.1, to: 1.06, gap: 28, ends: { from: 1, leans: 0.65, over: 0.28, turns: ["badger"] } },
 };
 
 /** Every night off the road there is for two, which is all of them. */

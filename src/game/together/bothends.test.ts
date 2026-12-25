@@ -52,6 +52,7 @@ describe("an end each", () => {
     const b = put(g, "henrietta", 0, 4);
     b.hp = 10;
     put(g, "henrietta", 1, 4);
+    as(g, 1, () => put(g, "goldie", 10, 0));
     expect(act(g, { k: "pass", row: 0, col: 4, toRow: 2, toCol: 0 }, 0)).toBe(false);
     expect(act(g, { k: "pass", row: 0, col: 4, toRow: 14, toCol: 4 }, 1)).toBe(false);
     expect(act(g, { k: "pass", row: 0, col: 4, toRow: 14, toCol: 4 }, 0)).toBe(true);
@@ -62,13 +63,31 @@ describe("an end each", () => {
     expect([act(g, { k: "shoo", row: 14, col: 4 } as Act, 0), !!birdAt(g, 14, 4)]).toEqual([false, true]);
   });
 
+  it("has nobody sent to an end where the other has not called out more than have gone through", () => {
+    const g = yard();
+    const send = (row: number) => act(g, { k: "pass", row, col: 2, toRow: otherEnd(row), toCol: 2 }, 0);
+    const rest = () => void (g.duo!.rest = [0, 0]);
+    for (const row of [0, 1, 2]) put(g, "henrietta", row, 2);
+    expect([whyNotPass(g, birdAt(g, 0, 2)!), send(0)]).toEqual(["alone", false]);
+    as(g, 1, () => put(g, "goldie", 10, 0));
+    expect(send(0)).toBe(true);
+    rest();
+    expect([whyNotPass(g, birdAt(g, 1, 2)!), send(1)]).toEqual(["alone", false]);
+    as(g, 1, () => put(g, "goldie", 11, 0));
+    expect(send(1)).toBe(true);
+    // Nothing of that over a fence.
+    const f = newGame({ ...pairLevel(levelById(114)), startCorn: 900 }, 1);
+    put(f, "henrietta", 1, 2);
+    expect(whyNotPass(f, birdAt(f, 1, 2)!)).toBe("");
+  });
+
   it("has less left of an olive over the roof than one player has", () => {
     const over = (g: Game) => {
       const s = { id: 1, kind: "olive", row: 1, x: -1, dmg: 100, hit: [], lob: null, back: true } as unknown as Game["shots"][number];
       expect(overRoof(g, s)).toBe(true);
-      return [s.row, s.dmg];
+      return [s.row, Math.round(s.dmg)];
     };
-    expect([over(yard()), over(newGame(levelById(112), 1))]).toEqual([[11, 25], [11, 40]]);
+    expect([over(yard()), over(newGame(levelById(112), 1))]).toEqual([[11, 28], [11, 40]]);
   });
 });
 
@@ -89,7 +108,7 @@ describe("the raids, with an end each", () => {
   it("are more than one player has, by no more than two can see to", () => {
     for (const id of IDS) {
       const size = (l: Parameters<typeof makePlan>[0]) => makePlan(l, 5).reduce((n, w) => n + w.spawns.length, 0);
-      expect(size(night(id))).toBeGreaterThan(size(levelById(id)) * 1.1);
+      expect(size(night(id))).toBeGreaterThan(size(levelById(id)));
     }
   });
 

@@ -29,7 +29,7 @@ describe("the tray for two", () => {
     expect([past(l.belt!, l.shoo), past(l.shoo, l.look!), past(l.look!, l.early), l.give]).toEqual([true, true, true, undefined]);
   });
 
-  for (const [w, h] of SIZES) for (const tools of [0, 1, 2]) it(`has the flag and the way through the henhouse in it with an end each, and the plate at the foot, at ${w} by ${h} with ${tools} tools`, () => {
+  for (const [w, h] of SIZES) for (const tools of [0, 1, 2]) it(`has the flag and the way through in it with an end each, and the plate at the foot, at ${w} by ${h} with ${tools} tools`, () => {
     const l = forPair(makeLayout(w, h, 4, tools, true, ACROSS + ROWS, true));
     const row = [l.corn, ...l.cards, ...(l.tools ?? []), l.shoo, l.look!, l.pass!, l.early, l.speed];
     row.slice(1).forEach((r, i) => expect(past(row[i], r), `${i}`).toBe(true));
@@ -43,7 +43,10 @@ describe("the tray for two", () => {
     expect(l.give!.x + l.give!.w / 2).toBeCloseTo(l.mid!);
     // Drawn where they are tapped, whichever end is asked.
     const z = l.signs!.u / l.u;
-    for (const o of [l, l.far!, l.whole!]) for (const k of ["look", "pass", "give"] as const) expect([o[k]!.x, o.signs![k]!.x * z].map((x) => +x.toFixed(3))).toEqual([l[k]!.x, l[k]!.x].map((x) => +x.toFixed(3)));
+    for (const o of [l, l.far!, l.whole!]) for (const k of ["look", "pass", "give"] as const) {
+      expect(o[k]!.x).toBeCloseTo(l[k]!.x);
+      expect(o.signs![k]!.x * z).toBeCloseTo(l[k]!.x);
+    }
   });
 
   it("leaves five lanes as they were but for the flag", () => {

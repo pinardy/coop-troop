@@ -168,6 +168,18 @@ describe("an end each, with the henhouse between", () => {
     expect(h.passes()).toEqual([{ k: "pass", row: h.near, col: 2, toRow: otherEnd(h.near), toCol: expect.any(Number) }]);
   });
 
+  it("says when there is nobody at the other end to meet her", () => {
+    const s = sitDown(113);
+    s.g.tally.guest = {};
+    s.key("h");
+    expect(s.yard.note.text).toBe("Bo has to call out more of their own before you can send another.");
+    s.yard.note.until = 0;
+    s.button(s.yard.layout.pass!);
+    expect(s.hint()).toBe("Bo has to call out more of their own before you can send another.");
+    s.drag([s.near, 2], [s.theirs, 0]);
+    expect(s.passes()).toEqual([]);
+  });
+
   it("has a flag planted at the other's end when it is tapped or a card is dragged there, and lets neither place there", () => {
     const ways: ((s: ReturnType<typeof sitDown>) => void)[] = [
       (s) => s.tap(s.theirs, 4),
@@ -201,9 +213,9 @@ describe("an end each, with the henhouse between", () => {
   it("is told of on the sheet before it, with what an olive has left over the roof, and nothing of coming round the back later on", () => {
     for (const id of [112, 113]) {
       const l = pairLevel(levelById(id)), g = newGame(l, 1);
-      expect(l.ends!.over).toBe(0.25);
+      expect(l.ends!.over).toBeLessThan(1 / 3);
       const notes = groundNotes(l).join(" ");
-      expect(notes).toContain("a quarter");
+      expect(notes).toContain("less than a third");
       expect(notes.includes("Badgers")).toBe(id === 113);
       expect(notes).not.toMatch(/wave/);
       expect(sidesLine(g, 0, "Bo")).toMatch(/^You have the right end of the yard, and Bo the left/);
