@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  ENDLESS, ENTRY, FLOCK_ORDER, HEDGEHOG, HZ, LEVELS, NEWT, RAIDERS, RAIDER_ORDER, SPECIALS, botStep, dealtLevel, fingerprint, hurt, isMending, makePlan, makeWave, newGame, pickLoadout, step,
+  ENDLESS, ENTRY, FLOCK_ORDER, HEDGEHOG, HZ, LEVELS, NEWT, RAIDERS, RAIDER_ORDER, SPECIALS, botStep, dealtLevel, fingerprint, hurt, isMending, longNight, makePlan, makeWave, newGame,
+  pickLoadout, step,
   type Game, type RaiderId,
 } from "../index";
 import { put, raider, run, ticks, yard } from "../testkit";
@@ -165,7 +166,8 @@ describe("where they come", () => {
     // Taken down before there were any. If these change, so has a yard somebody has a score on.
     const old = days("2026-09-01", 117).map((k) => dealtLevel(k));
     expect(sum(old.map((l) => [l.pool, l.terrain, l.given, l.to, l.time, makePlan(l, 1)]))).toBe("531e2a");
-    expect(sum([...LEVELS, ...SPECIALS.slice(0, 3)].map((l) => makePlan(l, 7919)))).toBe("1ut97lo");
+    // Some of the ten have been made harder since, but not as they are in the one long night.
+    expect(sum([...LEVELS.map((_, n) => longNight(n)), ...SPECIALS.slice(0, 3)].map((l) => makePlan(l, 7919)))).toBe("1ut97lo");
     const box = { seed: 77 };
     expect(sum(Array.from({ length: 12 }, (_, i) => makeWave(ENDLESS, i, box)))).toBe("rihse5");
   });

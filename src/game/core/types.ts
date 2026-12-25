@@ -514,6 +514,8 @@ export interface Level {
   given?: FlockId[];
   /** Hard: there are no bales, and none can be built. */
   hard?: boolean;
+  /** On Hard: how much more of a handful the later raids are than they would have been, 1 being the usual. The first are smaller. See swell.ts. */
+  swell?: number;
   /** Easy: the first bale each lane spends is put back. See difficulty.ts. */
   easy?: boolean;
   /** Cards and promotions cost this many times as much. */

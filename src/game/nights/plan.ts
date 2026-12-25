@@ -6,6 +6,7 @@ import { HZ, PADDOCK, ROWS, isPond, sec } from "../core/grid";
 import { withGate } from "./gate";
 import { standPlan } from "../puzzles/stand";
 import { rushPlan } from "./rush";
+import { swollen } from "./swell";
 
 // Works out who comes, down which lane and when: a wave at a time, or the whole of a night ahead.
 
@@ -54,7 +55,7 @@ const through = (level: Level, i: number) => (level.waves > 1 ? i / (level.waves
 function sizeOf(level: Level, i: number): number {
   // The last part hardly shows for twenty waves. It is there to catch up with a flock that has a dozen boons.
   if (level.endless) return Math.min(CROWD, level.from + (i * 1.4 + i * i * 0.12 + i * i * i * 0.0015) * (level.pair ? PAIR_GROWTH : 1));
-  return level.from + (level.to - level.from) * Math.pow(through(level, i), 1.15);
+  return swollen(level, i, level.from + (level.to - level.from) * Math.pow(through(level, i), 1.15));
 }
 
 /** Works out one wave: who comes, down which lane, and when. */

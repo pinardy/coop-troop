@@ -11,6 +11,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { THROWS, throwsAhead } from "../core/numbers";
 import { densLeft } from "../nights/siege";
 import { isFlooded, isSodden } from "../nights/flood";
+import { FULL_BY } from "../nights/swell";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
 
@@ -265,5 +266,6 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (g.gate && g.gate.bars >= 3) return `You barred the gate ${g.gate.bars} times. Each bar costs more than the last, so let them come once and hold the paddock.`;
   if (tally.early >= 3) return `You sent ${tally.early} waves early. The corn is good, but only once every lane is holding.`;
   if (!g.belt && !tally.promoted) return "Nobody was promoted. Tap a thrower to make her worth nearly two, in one square.";
+  if (g.level.swell && !g.siege && g.wave >= FULL_BY) return `On Hard the raids are at their toughest from wave ${FULL_BY} on. Have a promotion or two in every lane by then.`;
   return "It was close. A little more in every lane before the big raids.";
 }

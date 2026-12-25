@@ -20,7 +20,7 @@ describe("easy, normal and hard", () => {
 
   it("change what there is to spend, on the fives, for everyone who asks a price", () => {
     const [easy, normal, hard] = (["easy", "normal", "hard"] as const).map((d) => newGame(atDifficulty(LEVELS[0], d), 1));
-    expect([easy.corn, normal.corn, hard.corn]).toEqual([225, 150, 115]);
+    expect([easy.corn, normal.corn, hard.corn]).toEqual([225, 150, 150]);
     expect([easy, normal, hard].map((g) => costOf(g, "henrietta"))).toEqual([80, 100, 110]);
     for (const g of [easy, hard]) for (const k of FLOCK_ORDER) expect(costOf(g, k) % 5).toBe(0);
     for (const g of [easy, normal, hard]) {

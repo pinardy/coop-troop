@@ -2,6 +2,7 @@ import type { Game, Level, RaiderId, Spawn, Wave } from "../core/types";
 import { HZ, PADDOCK, sec } from "../core/grid";
 import { between, fork, weighted } from "../core/rng";
 import { RAIDERS } from "../raiders/raiders";
+import { swollen } from "./swell";
 
 // The sixth lane, and the gate at the end of it. It is a strip of paddock along the foot of the yard, over a low fence,
 // with a bale and a door into the henhouse of its own. The gate there is shut to begin with. A few times in a night it
@@ -59,7 +60,7 @@ export function withGate(level: Level, plan: Wave[], seed: number): Wave[] {
     for (let wave = from; wave <= to; wave++) {
       if (!out[wave - 1]) continue;
       // Nobody can come by it before it is open.
-      const party = partyOf(rule, n + 1, size, box, wave === from ? RATTLE + 0.6 : 1);
+      const party = partyOf(rule, n + 1, swollen(level, wave - 1, size), box, wave === from ? RATTLE + 0.6 : 1);
       out[wave - 1] = { ...out[wave - 1], spawns: [...out[wave - 1].spawns, ...party].sort((a, b) => a.at - b.at) };
     }
   });

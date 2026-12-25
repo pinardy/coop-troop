@@ -39,7 +39,7 @@ export function DifficultyLine({ level, hard }: { level: Level; hard: boolean })
   if (!hard) return null;
   return <p className="fine ground">
     Hard: no
-    bales, {level.belt ? "and a slower belt" : `less corn${level.special || level.id > 6 ? " and dearer cards" : ", dearer cards and more of them out there"}`}.
+    bales, {level.belt ? "a slower belt" : "dearer cards"}, and raids that start smaller but grow bigger and tougher.
     The first raider through ends the night.
   </p>;
 }

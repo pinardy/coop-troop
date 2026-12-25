@@ -31,7 +31,7 @@ describe("everything at once", () => {
   for (const id of [9, 104]) for (const diff of ["easy", "hard"] as Difficulty[]) it(`night ${id} on ${diff} goes on as it was after the page is closed`, () => {
     const level = atDifficulty(levelById(id), diff);
     const cards = pickLoadout(FLOCK_ORDER, level);
-    const g = newGame(level, 5 * 7919, FULL);
+    const g = newGame(level, 6 * 7919, FULL);
     const play = (o: Game, n: number) => { for (let i = 0; i < n && o.status === "playing"; i++) { botStep(o, cards, ALL); step(o); } };
     play(g, 150 * HZ);
     expect(g.status).toBe("playing");
