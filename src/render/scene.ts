@@ -22,7 +22,7 @@ import { isHidden } from "../game/raiders/winter";
 import { lostInCorn } from "../game/nights/harvest";
 import { RACCOON, type Haul } from "../game/raiders/harvest";
 import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow } from "./yard/barrow";
-import { coldPalette, drawChicken, flashPalette } from "./figures/chicken";
+import { coldPalette, drawChicken, flashPalette, hotPalette } from "./figures/chicken";
 import { drawnIn } from "./figures/chicks";
 import { wornBy } from "./figures/hats";
 import type { Detail } from "./hud/detail";
@@ -61,6 +61,9 @@ import { drawGate } from "./yard/gate";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { River, bobOf, drawBreath, drawLapping, drawSodden, drawTub, sitsItOut } from "./yard/flood";
+import { drawGlass, drawHaze, drawHot, drawShade, drawShadow, showsSun, wilted } from "./yard/heat";
+import { isHot, sunIn } from "../game/nights/heat";
+import { isSipping } from "../game/birds/minty";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
@@ -284,6 +287,8 @@ export class Stage {
     ctx.lineJoin = "round";
 
     if (g.nests) this.line(ctx, l);
+    drawHaze(ctx, g, l, this.clock);
+    drawShade(ctx, g, l, this.clock);
     drawWarmth(ctx, g, l, this.clock);
     if (g.aim) drawAimUnder(ctx, g, l, this.clock);
     if (g.harvest) drawCut(ctx, g, l);
@@ -656,15 +661,17 @@ export class Stage {
     let pose = poseOf(b, tick, mood);
     const cold = mood === "play" && isShivering(g, b);
     if (cold && lively()) pose = { ...pose, bx: pose.bx + Math.sin(tick * 1.9 + b.id) * 1.3 };
+    const hot = mood === "play" && isHot(g, b);
+    if (hot && !b.hurt) pose = wilted(pose, tick, b.id);
     const flash = b.hurt > 4 || (b.kind === "pepper" && tick % 8 < 4);
     const pad = isWater(g.level, b.row);
     const afloat = pad || (swept && b.kind === "puddles");
     if (pad) drawPad(ctx, x, y + 2);
     else if (sits) drawTub(ctx, x, y, b, false);
     else if (swept) drawRipple(ctx, x, y - 3, 62, tick + b.id * 11);
-    else if (!aboard) oval(ctx, x, y + 2, 30 * size, 8, "rgba(20,8,2,0.22)");
+    else if (!aboard) drawShadow(ctx, g, b, x, y, size);
     const worn = wornBy(b.kind, b.by !== g.who);
-    const plain = !flash && !cold && !afloat && !this.blow && b.kind !== "shelly";
+    const plain = !flash && !cold && !hot && !afloat && !this.blow && b.kind !== "shelly";
     if (!plain || !this.copy(
       ctx, x, y,
       (px, py) => this.pictures.bird(ctx, `${b.kind} ${def.young ?? 0} ${b.rank} ${worn}`, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn))
@@ -681,7 +688,7 @@ export class Stage {
       // Leaning with the wind, and shaken by it.
       if (this.blow) ctx.rotate(this.blow * (0.07 + (lively() ? Math.sin(this.clock * 0.5 + b.id * 2) * 0.02 : 0)));
       ctx.scale(BIRD * size, BIRD * size);
-      drawChicken(ctx, def, pose, flash ? flashPalette(def) : cold ? coldPalette(def) : undefined, b.rank, worn);
+      drawChicken(ctx, def, pose, flash ? flashPalette(def) : cold ? coldPalette(def) : hot ? hotPalette(def) : undefined, b.rank, worn);
       ctx.restore();
     }
     if (sits) {
@@ -703,6 +710,7 @@ export class Stage {
     if (hasPlaster(g, b)) drawPlaster(ctx, x - 32, y - (def.breed === "chick" ? 48 : 62) * size, b.balm / BALM);
     const sodden = mood === "play" && isSodden(g, b);
     if (sodden || (mood === "play" && floodComing(g, b.row) && feelsFlood(b) && !isKeptDry(g, b.row, b.col))) drawSodden(ctx, x + 36, y - 74 * size, sodden);
+    if (mood === "play" && showsSun(g, b)) drawHot(ctx, x + 36, y - 74 * size, sunIn(b));
     if (b.kind === "shelly" && !sits) drawMound(ctx, x, y, b.armed && !swept, tick);
     if (b.kind === "shelly" && swept && !sits) drawBreath(ctx, x, y, tick);
     // Not until it has got there.
@@ -850,7 +858,8 @@ export class Stage {
     if (g.aim) drawCarried(ctx, g, l, r, y, tick + r.id * 7);
     if (r.haul) this.haul(ctx, g, r.haul, mid, y - raiderHeight(r.kind) - 4, tick + r.id * 7);
     if (wet && !ducked) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
-    if ((r.daze > 0 || isReeling(r)) && !r.under) {
+    if (isSipping(r)) drawGlass(ctx, x - 2, y - raiderHeight(r.kind) * 0.42);
+    else if ((r.daze > 0 || isReeling(r)) && !r.under) {
       // Crowed at: stars round its head.
       for (let i = 0; i < 3; i++) {
         const a = tick * 0.16 + (i * Math.PI * 2) / 3;

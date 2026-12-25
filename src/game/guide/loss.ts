@@ -11,6 +11,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { THROWS, throwsAhead } from "../core/numbers";
 import { densLeft } from "../nights/siege";
 import { isFlooded, isSodden } from "../nights/flood";
+import { isHot } from "../nights/heat";
 import { FULL_BY } from "../nights/swell";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
@@ -192,6 +193,11 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return `The river was up in ${lane}, and whoever sat there threw at half pace. ` + (has("brolly")
       ? "They stay dry on the squares round a Brolly."
       : has("puddles") ? "Puddles does not mind it, so give her a lane that floods." : "A second thrower there makes up for it.");
+  const hot = g.birds.filter((b) => b.row === row && isHot(g, b)).length;
+  if (hot && hot * 2 >= g.birds.filter((b) => b.row === row && THROWS[b.kind]).length)
+    return `${hot === 1 ? "Somebody" : some(hot)} in ${lane} had wilted in the sun, and threw at half pace. ` + (has("minty")
+      ? "Everyone on the squares round a Minty stays cool."
+      : has("brolly") ? "Brolly's umbrella shades the square in front of her." : "Put throwers in the shade first, and mind where it is going.");
   if (tall >= 2)
     return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ` + (has("dot")
       ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat."

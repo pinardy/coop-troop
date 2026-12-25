@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
+  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, SUMMER, clockWords,
   levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
   type Level, type ToolId, type TrickId, type WeatherId,
 } from "../../game";
@@ -407,7 +407,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         {stage === "choose" && (
           <>
             <p>
-              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, the boss rush, or the night with no end. You
+              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, the summer, the boss rush, or the night with no end. You
               take four chickens each and have your own corn, share your tools, and a good many more raiders come.
             </p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
@@ -463,6 +463,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
                 {nights(HARVEST)}
                 <h3>Spring</h3>
                 {nights(SPRING)}
+                <h3>Summer</h3>
+                {nights(SUMMER)}
                 <h3>Without stars</h3>
                 <ul className="pair-nights">
                   <li>

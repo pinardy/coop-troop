@@ -1,4 +1,4 @@
-import { HZ, as, isAsking, birdAt, dogReady, isBoss, isCold, isHarvestYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
+import { HZ, as, isAsking, birdAt, dogReady, isBoss, isCold, isHarvestYard, isSummerYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
 import { cardAt } from "../../render/hud/detail";
@@ -150,10 +150,11 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
 
   const draw = (now: number, phase: Phase) => {
     const l = yard.layout;
+    const season = [isCold(level), isHarvestYard(level), !!level.flood, isSummerYard(level)] as const;
     // Mud that has come since the backdrop was painted goes on square by square.
     const muddy = !!level.storm || !!g.kit;
-    if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, isCold(level), isHarvestYard(level), !!level.flood))) {
-      backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, isCold(level), isHarvestYard(level), !!level.flood);
+    if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, ...season))) {
+      backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, ...season);
       paintedFor = l;
       dried = g.kit?.dried ?? 0;
     }

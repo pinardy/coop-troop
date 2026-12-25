@@ -3,6 +3,7 @@ import { nextWave, waveGap } from "../../game/core/engine";
 import { COLS, HZ, ROWS, sec } from "../../game/core/grid";
 import { isCold } from "../../game/nights/cold";
 import { isHarvestYard } from "../../game/nights/harvest";
+import { isSummerYard } from "../../game/nights/levels";
 import { denUp } from "../../game/nights/siege";
 import { isStill } from "../../game/puzzles/stand";
 import { STRAW } from "../../palette";
@@ -108,7 +109,7 @@ export class Hedge {
   /** `copy` puts a kept picture on the screen at a place in the yard's units. False if there was no room to keep it. */
   draw(ctx: Ctx, g: Game, l: Layout, clock: number, copy: (x: number, y: number, what: Subject) => boolean) {
     if (!this.shown.some(Boolean)) return;
-    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level), !!g.level.flood);
+    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level), !!g.level.flood, isSummerYard(g.level));
     const moves = lively();
     // On the edge of the leaves, or as near as there is room for.
     const edge = Math.min(l.sw - 34, l.fx + COLS * CELL + 104);

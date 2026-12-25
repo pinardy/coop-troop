@@ -128,6 +128,13 @@ export function poseOf(b: Bird, tick: number, mood: "play" | "won" | "lost"): Re
         return { ...base, brolly: k, rot: 0.05 + 0.12 * k, hx: 2 + 3 * k, wing: -0.4 + 3 * k, wingExt: 1.05, beak: k * 0.5, eye: "angry" };
       }
       return base;
+    case "minty":
+      if (b.act < 40) {
+        // Pouring: she leans over it, tips it right up, and brings it back.
+        const k = Math.sin((b.act / 40) * Math.PI);
+        return { ...base, pour: k, rot: 0.05 + 0.1 * k, hx: 2 + 3 * k, hrot: 0.14 * k, wing: -0.4 + 1 * k, eye: "happy" };
+      }
+      return base;
     case "ember":
       if (b.act < 24) {
         // Fanning the coals: the wing goes, and she leans over them.

@@ -1,0 +1,63 @@
+/* Summer's five on the Nights page: as tall as spring's, with dry grass, a hot sun and the barn's shade over a corner of it. */
+.nights.summer .night {
+  position: relative;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.3em;
+  min-height: 14em;
+  height: 100%;
+  padding: 0.7em 0.8em 0.6em;
+  overflow: hidden;
+  --sky: #9fd3ea;
+  --far: #cfd48c;
+  --field: #bdc673;
+  --sun: #fff0a6;
+  --shade: rgba(43, 60, 40, 0.24);
+  background:
+    linear-gradient(105deg, var(--shade) 0 34%, transparent 34.6%) bottom / 100% 40% no-repeat,
+    radial-gradient(95% 72% at 32% 100%, var(--field) 99.4%, transparent 100%),
+    radial-gradient(80% 78% at 88% 100%, var(--far) 99.4%, transparent 100%),
+    radial-gradient(circle at 88% 22%, var(--sun) 0 0.75em, transparent 0.82em),
+    linear-gradient(var(--sky) 60%, var(--field) 60%);
+}
+
+.nights.summer .night.at-dusk {
+  --sky: #f0b08c;
+  --far: #c2ab7a;
+  --field: #b9b474;
+  --sun: #ffe2a0;
+}
+
+/* Dark enough for pale words, since the ones over the sky are. */
+.nights.summer .night.at-night {
+  --sky: #232e5a;
+  --far: #3b4d58;
+  --field: #45584f;
+  --sun: #f6efd4;
+}
+
+.nights.summer .night-no {
+  grid-row: auto;
+  align-self: start;
+}
+
+.nights.summer .night-name {
+  align-self: start;
+  margin-top: 1.5em;
+  font-size: 1.08em;
+}
+
+.new-dot.summer {
+  background: #ffd98a;
+}
+
+/* A sixth tab. On a small phone the letters are a little smaller too, so that it stays on one line. */
+@media (max-width: 760px) {
+  .nights-tabs {
+    gap: 0.22em;
+  }
+
+  .nights-tabs .chip {
+    padding-inline: 0.42em;
+    font-size: max(0.92em, 11px);
+  }
+}

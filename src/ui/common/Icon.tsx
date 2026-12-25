@@ -288,6 +288,14 @@ const PICTURES = {
       <circle cx="12" cy="8.4" r="2.9" fill={RED} />
     </>
   ),
+  /** The sun, with a slice of lemon in the middle of it. */
+  summer: (
+    <>
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} transform={`rotate(${a} 12 12)`} d="M12 .6l2.4 4.6H9.6z" fill={GOLD} />)}
+      <circle cx="12" cy="12" r="6.2" fill={GOLD} />
+      <path d="M12 7.6v8.8M8.2 9.8l7.6 4.4M15.8 9.8l-7.6 4.4" {...line(RED, 1.6)} />
+    </>
+  ),
   /** Two paths that cross, one over the other. */
   signpost: (
     <>
