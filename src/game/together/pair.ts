@@ -26,6 +26,7 @@ import { noteShare } from "./shares";
 import { give } from "./team";
 import { pass, pull } from "./fence";
 import { raid, vsMay } from "./versus";
+import { sendLed } from "../raiders/lead";
 
 // Everything a player can do to a yard, as plain data, and what it takes for two of them to do it to the same
 // yard from two devices. Each has corn and cards of their own, and either's corn comes to both.
@@ -92,6 +93,8 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
   // Only one chicken can be on the rail, so she is the one that is meant, though the other player may have wheeled her off in the meantime.
   if (g.barrow && (a.k === "shoo" || a.k === "promote" || a.k === "gild" || a.k === "power") && a.col === g.barrow.col) a = { ...a, row: g.barrow.row };
   if (g.vs && !vsMay(g, a, who)) return false;
+  // Whoever leads the raid sends raiders, and has no more to do with the yard than that.
+  if (g.lead && a.k !== "send") return false;
   const done = as(g, who, () => {
     switch (a.k) {
       case "place": return place(g, a.bird, a.row, a.col);
@@ -107,7 +110,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "gild": return gild(g, a.row, a.col);
       case "power": return doPower(g, a.row, a.col);
       case "crack": return crack(g, a.id);
-      case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
+      case "send": return g.vs ? raid(g, a.raider, a.row) : g.lead ? sendLed(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
       case "dog": return sendHelper(g, a.row);
       case "bar": return barGate(g);

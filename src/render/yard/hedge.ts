@@ -31,7 +31,7 @@ export const AHEAD = 1.5 * HZ;
 export function stirring(g: Game): boolean[] {
   const lanes = g.bales.map(() => false);
   // In the foxes' turn and on a versus night somebody is playing them, and that is theirs to know.
-  if (g.status !== "playing" || g.nests || g.vs || isStill(g)) return lanes;
+  if (g.status !== "playing" || g.nests || g.vs || g.lead || isStill(g)) return lanes;
   // Slink is sent for again and again while he is still out there from the last time. That is not him coming.
   const out = g.raiders.some((r) => r.kind === "slink");
   const due = (at: number) => at - g.waveClock <= AHEAD;

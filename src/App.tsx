@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
+  DAILY_ID, DRAFT_ID, LEAD_YARDS, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
   type FriendId, type TrickId, type ToolId, type FlockId, type PocketId,
 } from "./game";
 import { startMusic } from "./audio/music";
@@ -12,6 +12,7 @@ import type { Outcome } from "./ui/battle/outcome";
 import { DraftPick } from "./ui/battle/DraftSheet";
 import { WayMap } from "./ui/battle/WayMap";
 import { WayStop } from "./ui/battle/WayStop";
+import { LeadPage } from "./ui/pages/LeadPage";
 import { Almanac, Nights, Title } from "./ui/pages/Menus";
 import { CarryOn } from "./ui/save/CarryOn";
 import { Goals } from "./ui/pages/GoalsPage";
@@ -47,7 +48,7 @@ type Screen =
   | { at: "title"; settings?: boolean }
   /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
   | { at: "nights"; from?: number; open?: Tab }
-  | { at: "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
+  | { at: "puzzles" | "lead" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
   /** It is come to from the title or from the nights, and goes back to whichever that was. */
   | { at: "farm"; from: "title" | "nights" }
   /** `go` is when a link to one was opened, since the same one may be opened twice. */
@@ -201,12 +202,14 @@ export default function App({ first }: { first: Save }) {
               else toYard(level, { streak: streak + 1, corn: corn + RUN_PAY });
             }}
             onAgain={() => toYard(level)}
-            onExit={() => go(isPuzzle(yardFor(screen)) ? { at: "puzzles" } : { at: "nights", from: level })}
+            onExit={() => go(yardFor(screen).lead ? { at: "lead" } : isPuzzle(yardFor(screen)) ? { at: "puzzles" } : { at: "nights", from: level })}
           />
         );
       }
       case "nights":
-        return <Nights save={save} from={screen.from} open={screen.open} onPick={toYard} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
+        return <Nights save={save} from={screen.from} open={screen.open} onPick={toYard} onLead={() => go({ at: "lead" })} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
+      case "lead":
+        return <LeadPage save={save} onPick={toYard} onBack={() => go({ at: "nights", open: "special" })} />;
       case "farm":
         return (
           <FarmPage
@@ -362,7 +365,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
     const level = yardFor(at);
     const { id } = level;
     // A night on the main road has another after it, and a puzzle the next of its kind. A run knows for itself.
-    const hasNext = RUNS[at.level]?.more(at) ?? (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
+    const hasNext = RUNS[at.level]?.more(at) ?? (level.lead ? LEAD_YARDS.some((l) => l.id === id + 1) : isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
     return {
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory),
       money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,

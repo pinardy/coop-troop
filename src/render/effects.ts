@@ -84,6 +84,12 @@ type Of<K extends GameEvent["type"]> = Extract<GameEvent, { type: K }>;
 /** The same, and where it happened. */
 type At = Show & { x: number; y: number };
 
+/** A cheer that goes all along the yard, for whoever has won it. */
+function cheer({ l: end, P }: At) {
+  const l = end.whole ?? end;
+  for (let i = 0; i < 8; i++) P.stars(l.fx + ((0.5 + i * 1.1) * l.cols * CELL) / COLS, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
+}
+
 const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | void } = {
   throw: (e) => e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : e.kind === "olive" ? "olive" : "egg",
   hit: (e, { P, x, y }) => {
@@ -155,7 +161,9 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(x, y, STRAW, 4);
     return "cheep";
   },
-  collect: (e, { l, P, x, y, flyers }) => {
+  collect: (e, { g, l, P, x, y, flyers }) => {
+    // Picked up by whoever keeps the yard, on a night that is not the player: it only goes.
+    if (g.lead) return P.stars(x, y - 6, CREAM, 2);
     flyers.push(turnedTo(l, { x, y, t: 0 }));
     if (e.pop) {
       P.shards(x, y - 6, [CREAM, CREAM_DEEP], 9, 4);
@@ -164,6 +172,11 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
       P.word(Math.max(l.fx + 40, x), y - 44, `+${e.value}`, STRAW, 28);
     }
     return e.pop ? "popcorn" : "crate";
+  },
+  stash: (e, { l, P, x, y, flyers }) => {
+    flyers.push(turnedTo(l, { x, y, t: 0 }));
+    P.word(x, y - 60, `+${e.value}`, STRAW, 28);
+    return "crate";
   },
   place: (_, { P, x, y }) => {
     P.dust(x, y, CREAM_DEEP, 7);
@@ -729,11 +742,14 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     return ["growl", "dirt"];
   },
   halfway: (e, at) => halfEffect(e, at),
-  won: (_, { l: end, P }) => {
-    const l = end.whole ?? end;
-    for (let i = 0; i < 8; i++) P.stars(l.fx + ((0.5 + i * 1.1) * l.cols * CELL) / COLS, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
+  won: (_, at) => {
+    if (!at.g.lead) cheer(at);
   },
-  lost: (_, { jolt }) => jolt(10),
+  lost: (_, at) => {
+    // It was the player who got in.
+    if (at.g.lead) cheer(at);
+    at.jolt(10);
+  },
   // The sheet it was picked on has its own sound.
   boon: () => {},
   // Not a bell: that would be raiders.

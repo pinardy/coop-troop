@@ -83,7 +83,7 @@ const WORK: Record<FlockId, readonly [what: keyof Doings, one: string, more: str
  */
 export function nightWork(g: Game): NightWork | undefined {
   const { level, tally } = g;
-  if (g.vs || g.sand || g.nests || !(g.status === "won" || (level.endless && g.wave > ENDLESS_NIGHT))) return undefined;
+  if (g.vs || g.lead || g.sand || g.nests || !(g.status === "won" || (level.endless && g.wave > ENDLESS_NIGHT))) return undefined;
   const did: NightWork["did"] = {};
   for (const k of FLOCK_ORDER) {
     const all = tally.calls[k] ?? 0, theirs = tally.guest?.[k] ?? 0;

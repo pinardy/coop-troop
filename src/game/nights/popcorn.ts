@@ -33,7 +33,7 @@ export interface Popcorn {
 
 /** Whether a night has any: only where corn falls, and not on the first night, which has enough to learn. A yard somebody made is left as they made it. */
 export const hasPopcorn = (l: Level) =>
-  l.sky > 0 && l.id !== 1 && !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && (!l.daily || l.daily >= POP_FROM);
+  l.sky > 0 && l.id !== 1 && !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.lead && !l.own && (!l.daily || l.daily >= POP_FROM);
 
 export function newPopcorn(level: Level, seed: number): Popcorn | null {
   if (!hasPopcorn(level)) return null;

@@ -5,6 +5,7 @@ import { ENTRY } from "../core/numbers";
 import { makeRaider } from "../raiders/basics";
 import { SEND_PRICE, whyNotSend } from "../puzzles/puzzles";
 import { whyNotLet } from "../puzzles/sandbox";
+import { leadPrice, whyNotLead } from "../raiders/lead";
 import type { Act } from "./pair";
 
 // Versus: two players and one yard, and they are not on the same side. One keeps the coop, with chickens, corn
@@ -102,8 +103,10 @@ export function raid(g: Game, kind: RaiderId, row: number): boolean {
 }
 
 /** What sending a raider costs, and whether one cannot be sent from a square, in whichever kind of yard has raiders sent: this one, or the foxes' turn. */
-export const sendPrice = (g: Game, kind: RaiderId) => (g.sand ? 0 : (g.vs ? VS_PRICE : SEND_PRICE)[kind]);
-export const cannotSend = (g: Game, kind: RaiderId, row: number, col: number): boolean => !!(g.vs ? whyNotRaid(g, kind, row) : g.sand ? whyNotLet(g, kind, row) : whyNotSend(g, kind, row, col));
+export const sendPrice = (g: Game, kind: RaiderId) => (g.sand ? 0 : g.lead ? leadPrice(g, kind) : (g.vs ? VS_PRICE : SEND_PRICE)[kind]);
+export const cannotSend = (g: Game, kind: RaiderId, row: number, col: number): boolean => !!(
+  g.vs ? whyNotRaid(g, kind, row) : g.lead ? whyNotLead(g, kind, row) : g.sand ? whyNotLet(g, kind, row) : whyNotSend(g, kind, row, col)
+);
 
 /** Whether a player may do something at all: the den sends raiders and nothing else, and the keeper does everything but. */
 export const vsMay = (g: Game, a: Act, who: Who) => a.k !== "sally" && a.k !== "bar" && a.k !== "pocket" && a.k !== "pass" && a.k !== "pull" && (a.k === "send") === (who === raiderOf(g));

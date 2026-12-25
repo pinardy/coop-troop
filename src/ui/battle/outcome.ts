@@ -1,5 +1,5 @@
 import {
-  challengeMet, countsAs, handicapPoints, intoBarn, intoPurse, keptBales, nightWork, rivalNight, roundsDown, rushTime, scoreOf, spentBales, stars,
+  challengeMet, countsAs, handicapPoints, intoBarn, intoPurse, keptBales, nightWork, gotIn, leadStars, rivalNight, roundsDown, rushTime, scoreOf, spentBales, stars,
   type Difficulty, type FlockId, type Game, type Level, type MarkId, type NightWork, type RaiderId, type RivalNight,
 } from "../../game";
 import type { Before } from "./Sheets";
@@ -45,14 +45,15 @@ export interface Outcome {
 }
 
 /** Whether the player brings cards of their own. */
-export const takesCards = (level: Level) => !level.given && !level.belt && !level.den;
+export const takesCards = (level: Level) => !level.given && !level.belt && !level.den && !level.lead;
 
 /** How a night that is over went. `met` is everybody who came, and `loadout` the cards that were taken. */
 export function outcomeOf(g: Game, { hard, loadout, met, fillsBarn }: { hard: boolean; loadout: FlockId[]; met: Iterable<RaiderId>; fillsBarn: boolean }): Outcome {
   const { level } = g;
-  const won = g.status === "won";
+  // Where the player leads the raid, it is getting in that counts.
+  const won = g.lead ? gotIn(g) : g.status === "won";
   return {
-    won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met], marks: g.marks?.met,
+    won, stars: !won ? 0 : g.lead ? leadStars(g) : stars(g), bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met], marks: g.marks?.met,
     feat: challengeMet(g), hard, easy: level.easy, handicaps: won && !g.again ? handicapPoints(level.handicaps) : 0,
     corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? loadout : [],
     spent: spentBales(g), barn: fillsBarn ? intoBarn(g) : 0, work: nightWork(g),

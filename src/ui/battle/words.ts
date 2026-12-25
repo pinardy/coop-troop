@@ -1,6 +1,6 @@
 import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
-  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
+  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, LEAD_ID, LEAD_NAME, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, isSpring, isSummer, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
@@ -10,6 +10,7 @@ import {
 } from "../../game";
 import { OLD_WAYS, fusses } from "../../game/birds/helpers";
 import { cellAt, type Layout } from "../../render/layout";
+import { leadHint } from "./leadWords";
 import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
 import { handWords, lessonWords } from "./friendWords";
@@ -176,6 +177,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     if (ui.pack && lullLeft(g) > 0) return `Nobody goes for another ${Math.ceil(lullLeft(g))} seconds. Your corn is coming in.`;
     if (ui.pack && !g.vs.sent) return "Pick a raider, then a lane. One gets in where the bale has gone.";
   }
+  if (g.lead) return leadHint(g, ui);
   if (g.eggs?.length && !ui.selected && g.eggs.length > g.level.eggs!.from + 6 && !g.raiders.length) return "Tap an egg to crack it. The speckled ones have a chicken in.";
   if (ui.selected) {
     // She can be in hand before she can go down, when her number was pressed with another bird held.
@@ -423,6 +425,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.eggs) return "Crack the eggs";
   if (level.den) return "The foxes' turn";
   if (level.versus) return "Versus";
+  if (level.lead) return `${LEAD_NAME}: yard ${level.id - LEAD_ID}`;
   if (level.duo) return "Made for two";
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
