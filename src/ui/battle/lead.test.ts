@@ -91,6 +91,8 @@ describe("what is said to whoever leads the raid", () => {
     Object.assign(g, { status: "won" });
     g.lead!.sent = 4;
     expect(leadOver(g).line).toBe("The keeper saw off all 4 raiders you sent, with 3 of the 5 bales still standing.");
+    g.lead!.sent = 2;
+    expect(leadOver(g).line).toContain("saw off both raiders you sent");
   });
 
   it("reads the yard out lane by lane", () => {

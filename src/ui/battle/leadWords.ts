@@ -81,6 +81,6 @@ export function leadOver(g: Game): { head: string; line: string } {
     return { head: "Into the henhouse", line: `${who}, down ${laneName(g.lostRow)}, ${left ? `with ${clock(left)} of the night to go` : "just after dawn"}.` };
   }
   const bales = keptBales(g);
-  const all = sent === 1 ? "the one raider" : `all ${sent} raiders`;
+  const all = sent === 1 ? "the one raider" : sent === 2 ? "both raiders" : `all ${sent} raiders`;
   return { head: "Home hungry", line: sent ? `The keeper saw off ${all} you sent, with ${bales} of the ${ROWS} bales still standing.` : "Nobody left the den, and everybody got up." };
 }
