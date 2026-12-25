@@ -1,6 +1,6 @@
 import type { Doings, FlockId, Game } from "../core/types";
 import { DAILY_ID } from "../nights/daily";
-import { ENDLESS, ROAD, SPECIALS, isPuzzle } from "../nights/levels";
+import { ENDLESS, ROAD, SPECIALS, YEAR_TWO, isPuzzle, wasNight } from "../nights/levels";
 import { DRAFT_ID, DRAFT_NAME } from "../nights/draft";
 import { RUSH_ID } from "../nights/rush";
 import { SHOWDOWN_ID } from "../nights/showdown";
@@ -49,6 +49,7 @@ const PLACES: readonly number[] = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
   101, 102, 103, 104, 0, -1, -2, 160, 150, PUZZLE, OWN, SHOWDOWN_ID, 105, 106, 107, 108, 109, 110, 111, 21, 22, 23, 24, 25,
   112, 113, 114, 115, 116, 26, 27, 28, 29, 30,
+  ...ROAD.map((l) => YEAR_TWO + l.id),
 ];
 
 /** What each is for, as the tally has it, and what that is called: one of it, more of it, and whether it is counted or weighed. */
@@ -138,6 +139,7 @@ const count = (n: number) => roughly(n).toLocaleString("en-GB");
 function placeName(at: number): string {
   const level = [...ROAD, ...SPECIALS].find((l) => l.id === at);
   if (level) return level.special ? level.name : `night ${at}`;
+  if (at > YEAR_TWO && wasNight(at) !== at) return `night ${wasNight(at)} of the second year`;
   switch (at) {
     case ENDLESS.id: return "the endless night";
     case DAILY_ID: return "a daily yard";

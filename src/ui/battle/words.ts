@@ -431,6 +431,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
   if (level.special) return "A night off the main road";
+  if (level.second) return `The second year: night ${level.second.was} of ${ROAD.length}`;
   if (isSummer(level.id)) return `Summer: night ${level.id} of ${ROAD.length}`;
   if (isSpring(level.id)) return `Spring: night ${level.id} of ${ROAD.length}`;
   return isHarvest(level.id) ? `Harvest: night ${level.id} of ${ROAD.length}` : isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
@@ -440,6 +441,7 @@ export function heldHead({ level, hard, own }: About, stars: number, again?: num
   if (again) return "Held in the end";
   if (level.showdown) return "Slink gives in";
   if (hard || ((own || level.daily) && level.hard)) return "Held with nothing to spare";
+  if (level.second?.was === ROAD.length) return "Two years running";
   if (level.easy) return "The eggs are safe";
   if (level.leg === LEVELS.length) return "All ten in one long night";
   if (level.draft?.held === DRAFT_YARDS - 1) return "A flock made from scratch";

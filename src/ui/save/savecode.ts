@@ -1,7 +1,7 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
-import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, farmSteps, WAY_STEPS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
+import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, SECOND_YEAR, farmSteps, WAY_STEPS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
 import { packHeldWith, packLineups } from "./lineups";
-import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
+import { PUZZLE_YARDS, STARRED, held, readSave, secondHeld, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
 
@@ -77,6 +77,8 @@ export function compare(here: Save, there: Save): Line[] {
   return [
     line("Nights held", held, ROAD.length),
     line("Stars", (s) => sum(s.stars), STARRED.length * 3),
+    line("Second year held", secondHeld, SECOND_YEAR.length),
+    line("Second year stars", (s) => sum(s.year2), SECOND_YEAR.length * 3),
     line("Challenges met", (s) => yes(s.feats)),
     line("Held on Hard", (s) => yes(s.hard), STARRED.length),
     line("Held on Easy", (s) => yes(s.easy), STARRED.length),

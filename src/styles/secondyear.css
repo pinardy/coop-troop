@@ -1,0 +1,39 @@
+/* The second year: which of the two years is showing, over the nights of a season. */
+.year-pick {
+  justify-content: center;
+  margin: 0 0 0.5em;
+}
+
+.year-pick .chip {
+  min-height: 40px;
+  padding-inline: 1.2em;
+}
+
+/* What has changed takes up to three lines, so there is less sky over them. */
+.nights .night.again .night-line {
+  align-self: start;
+  font-size: max(0.74em, 11px);
+  line-height: 1.2;
+}
+
+.nights.ten .night.again {
+  min-height: 8.7em;
+  background: linear-gradient(#a9dcf0 0 25%, #7cc46c 25%);
+}
+
+.nights.ten .night.again.at-dusk {
+  background: linear-gradient(#f2a877 0 25%, #7aa862 25%);
+}
+
+.nights.ten .night.again.at-night {
+  background: linear-gradient(#2f3f68 0 25%, #3d6f5c 25%);
+}
+
+/* One that is still shut has no weather yet, whichever season it is in. */
+.nights .night.again.locked[disabled] {
+  background: var(--panel);
+}
+
+.nights.ten .night.again .night-no {
+  font-size: 1.3em;
+}

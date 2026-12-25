@@ -3,7 +3,7 @@ import {
   LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
   GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST,
   WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
-  type FlockId, type HatId, type Level, type TraitId, type Nest,
+  ROAD, SECOND_YEAR, YEAR_TWO, levelById, wasNight, type FlockId, type HatId, type Level, type TraitId, type Nest,
 } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
 import { Demo } from "./Demo";
@@ -14,10 +14,10 @@ import { Icon, type IconName } from "../common/Icon";
 import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
 import { many } from "./goals";
-import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
+import { groupsOf, isSecondFrom, tabFor, type Group, type Offer, type Tab } from "./places";
 import {
   HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, springWaits,
-  summerWaits, traitsWaiting,
+  summerWaits, traitsWaiting, hasSecond, isSecondOpen, secondHeld, secondStars,
 } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
@@ -36,6 +36,7 @@ import "../../styles/ends.css";
 import "../../styles/gate.css";
 import "../../styles/spring.css";
 import "../../styles/summer.css";
+import "../../styles/secondyear.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -193,6 +194,25 @@ function Special({ look = "", icon, name, line, best, shut, onPick }: { look?: s
   );
 }
 
+/** A night of the second year: what has changed since the first, or if it is still shut, what opens it. */
+function SecondCard({ save, level, onPick }: { save: Save; level: Level; onPick(id: number): void }) {
+  const n = secondStars(save, level.id), open = isSecondOpen(save, level.id);
+  const why = `Hold ${nightLabel(ROAD[wasNight(level.id) - 1]).toLowerCase()} first`;
+  return (
+    <li>
+      <button
+        className={open ? `night again at-${level.time}${n ? " held" : ""}` : "night again locked"} disabled={!open} onClick={() => onPick(level.id)}
+        aria-label={`${nightLabel(level)}: ${level.name}. ${open ? `${level.line} ${n ? `Held, ${n} of 3 stars` : "Not held yet"}` : why}`}
+      >
+        <span className="night-no">{wasNight(level.id)}</span>
+        <span className="night-name">{level.name}</span>
+        {open && <span className="night-line">{level.line}</span>}
+        <span className="night-foot">{open ? <><span>{DAY_WORD[level.time]}</span>{n ? <Stars n={n} /> : <span className="unheld">Not held yet</span>}</> : <span>{why}</span>}</span>
+      </button>
+    </li>
+  );
+}
+
 /** One of the ten nights, or of winter's five or the harvest's, the spring's or the summer's, which have room for a line about them. */
 function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(id: number): void }) {
   const n = save.stars[level.id] ?? 0;
@@ -221,9 +241,28 @@ const TABS: readonly [Tab, IconName, string][] = [
 /** The nights of each season, for the tabs that have one. */
 const SEASONS: Partial<Record<Tab, readonly Level[]>> = { ten: LEVELS, winter: WINTER, harvest: HARVEST, spring: SPRING, summer: SUMMER };
 
+/** Which year the nights of a season are shown from. */
+const YearPick = ({ again, onPick }: { again: boolean; onPick(again: boolean): void }) => (
+  <div className="row chips year-pick" role="group" aria-label="Which year">
+    {[false, true].map((two) => (
+      <button key={+two} className={two === again ? "chip on" : "chip"} aria-pressed={two === again} onClick={() => onPick(two)}>{two ? "Second year" : "First year"}</button>
+    ))}
+  </div>
+);
+/** What the second year comes to. It is counted by itself, and nothing in it goes on the flock. */
+const SecondTally = ({ save }: { save: Save }) => (
+  <p className="tally nights-tally">
+    <span>★ {SECOND_YEAR.reduce((n, l) => n + secondStars(save, l.id), 0)} of {SECOND_YEAR.length * 3} stars in the second year</span>
+    <span>{secondHeld(save)} of {SECOND_YEAR.length} nights held</span>
+    <span>These stars are not for spending</span>
+  </p>
+);
+
 /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
 export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onFarm(): void; onBack(): void }) {
   const [tab, setTab] = useState<Tab>(() => open ?? tabFor(save, from));
+  const [again, setAgain] = useState(() => isSecondFrom(from));
+  const season = SEASONS[tab], second = again && !!season;
   const count = (of: (id: number) => unknown) => STARRED.filter((l) => of(l.id)).length;
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
   const fresh: Partial<Record<Tab, ReactNode>> = {
@@ -244,13 +283,18 @@ export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Sav
         </div>
       }
     >
-      {SEASONS[tab] ? list(tab, SEASONS[tab]) : <Specials save={save} onPick={onPick} />}
-      <p className="tally nights-tally">
+      {season && hasSecond(save) && <YearPick again={again} onPick={setAgain} />}
+      {!season ? <Specials save={save} onPick={onPick} /> : second ? (
+        <ol className={`nights ${tab} second-year`}>
+          {season.map((l) => <SecondCard key={l.id} save={save} level={levelById(YEAR_TWO + l.id)} onPick={onPick} />)}
+        </ol>
+      ) : list(tab, season)}
+      {second ? <SecondTally save={save} /> : <p className="tally nights-tally">
         <span>★ {total} of {STARRED.length * 3} stars</span>
         <span>✦ {count((id) => save.feats[id])} challenges</span>
         {DIFFICULTIES.map((d) => <span key={d} title={`Held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])} {DIFFICULTY_NAMES[d]}</span>)}
         <span title={`The best of every night, out of ${HANDICAP_MOST}`}>{HANDICAP_SIGN} {handicapTotal(save)} in handicaps</span>
-      </p>
+      </p>}
     </Page>
   );
 }

@@ -233,12 +233,17 @@ export const SUMMER: readonly Level[] = [
 ];
 /** Every night that goes by a number, in order. */
 export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST, ...SPRING, ...SUMMER];
-export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
-export const isHarvest = (id: number) => HARVEST.some((l) => l.id === id);
-export const isSpring = (id: number) => SPRING.some((l) => l.id === id);
-export const isSummer = (id: number) => SUMMER.some((l) => l.id === id);
-/** Whether a yard looks as it does in the summer. One of those nights has no sun in it, being a night. */
-export const isSummerYard = (l: Level) => !!l.heat || (isSummer(l.id) && !l.own);
+/** The nights of the road come round again as this and their number: see secondyear.ts. */
+export const YEAR_TWO = 600;
+/** Which night of the road a night is or was, whichever year it is in. Any other keeps the number it has. */
+export const wasNight = (id: number) => (id > YEAR_TWO && id <= YEAR_TWO + ROAD.length ? id - YEAR_TWO : id);
+const among = (nights: readonly Level[]) => (id: number) => nights.some((l) => l.id === wasNight(id));
+export const isWinter = among(WINTER);
+export const isHarvest = among(HARVEST);
+export const isSpring = among(SPRING);
+export const isSummer = among(SUMMER);
+/** Whether a yard looks as it does in the summer. One of those nights has no sun in it, being a night, and in the second year it has snowed on one. */
+export const isSummerYard = (l: Level) => !!l.heat || (isSummer(l.id) && !l.own && !l.cold);
 
 /** The night that does not end: raids grow until something gets through. */
 export const ENDLESS: Level = {
@@ -387,7 +392,9 @@ export const SPECIALS: readonly Level[] = [
 /** What a night is called in passing: its number, or its name if it has none. */
 export const nightLabel = (level: Level) => (level.leg
   ? `Long night ${level.leg}`
-  : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
+  : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id)
+    ? `Night ${level.id}`
+    : level.second ? `Second year, night ${level.second.was}` : level.name);
 
 /** One of the three kinds of yard that are puzzles and not nights. */
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;

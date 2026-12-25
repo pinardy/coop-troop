@@ -25,7 +25,10 @@ const SWELL: Partial<Record<number, number>> = {
 };
 
 /** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have Slink's own and those with rules all of their own, and nothing else. */
-export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends) && !level.pair);
+export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined })
+  || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends || !!level.second) && !level.pair);
+/** Whether there is a Hard to it. In the second year there is not: what has changed since the first is what is hard about it. */
+export const hasHard = (level: Level) => hasDifficulty(level) && !level.second;
 
 const spending = (level: Level, by: typeof EASY): Partial<Level> =>
   level.belt ? { belt: { ...level.belt, every: level.belt.every * by.belt } } : { startCorn: fives(level.startCorn * by.corn), price: (level.price ?? 1) * by.price };
@@ -40,4 +43,5 @@ export const hardLevel = (level: Level): Level => {
 };
 
 /** A night at a difficulty. One that has none, and any at Normal, is the night as it was. */
-export const atDifficulty = (level: Level, d: Difficulty): Level => (d === "normal" || !hasDifficulty(level) ? level : d === "easy" ? easyLevel(level) : hardLevel(level));
+export const atDifficulty = (level: Level, d: Difficulty): Level =>
+  (d === "normal" || !hasDifficulty(level) || (d === "hard" && !hasHard(level)) ? level : d === "easy" ? easyLevel(level) : hardLevel(level));

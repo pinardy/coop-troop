@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
+  DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, hasHard, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level, type Difficulty,
   type FriendId, type TrickId, type ToolId, type FlockId, type PocketId,
 } from "./game";
 import { startMusic } from "./audio/music";
@@ -33,7 +33,7 @@ import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, reach,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, isSecondOpen, medalsOf, reach,
   returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, friendsOf, befriends, hasTools, opensTools, pickTrait, type Save, hasPockets, stock, unstock, useUp,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -340,6 +340,9 @@ export default function App({ first }: { first: Save }) {
   return <Viewport large={save.large}><BriefHereCtx.Provider value={here}>{body()}</BriefHereCtx.Provider></Viewport>;
 }
 
+/** The difficulty a yard is first shown at, for somebody who likes `diff`. */
+const firstAt = (level: Level, diff: Difficulty): Difficulty => (!hasDifficulty(level) || (diff === "hard" && !hasHard(level)) ? "normal" : diff);
+
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
 function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onFriend, onPocket, onUsed, onChick, onDone, onNext, onAgain, onExit }: {
   save: Save;
@@ -362,7 +365,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
     const level = yardFor(at);
     const { id } = level;
     // A night on the main road has another after it, and a puzzle the next of its kind. A run knows for itself.
-    const hasNext = RUNS[at.level]?.more(at) ?? (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
+    const hasNext = RUNS[at.level]?.more(at) ?? (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : level.second ? isSecondOpen(save, id + 1) : id > 0 && id < ROAD.length);
     return {
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory),
       money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
@@ -390,7 +393,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
       newChicks={chicks.fresh}
       rival={save.rival}
       settings={settings}
-      first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
+      first={firstAt(start.level, at.hard === undefined ? save.diff : at.hard ? "hard" : "normal")}
       streak={at.streak}
       kept={at.bales}
       auto={save.auto}

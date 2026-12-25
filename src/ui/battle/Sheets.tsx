@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
+  FLOCK, FLOCK_ORDER, ROAD, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
   WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type FriendId, type TrickId, type FlockId, type Game, type HandicapId, type HatId,
   type RaiderId, type ToolId, type PocketId,
 } from "../../game";
@@ -203,7 +203,7 @@ export function Brief({
   const stranger = dealt.find((k) => !flock.includes(k));
   // In one long night they have all been met before.
   const meet = level.meet && !level.leg ? RAIDERS[level.meet] : null;
-  const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special;
+  const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special && !level.second;
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
   const picking = choosing || !!level.given || (!!pair && !level.belt);
   /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
@@ -236,6 +236,7 @@ export function Brief({
       <div className="brief-main">
         <p className="eyebrow">{eyebrowOf(about)}</p>
         <BriefHead level={level} asking={asking} />
+        {level.second && <p className="twist"><strong>What has changed:</strong> {level.second.what}</p>}
         {twist && <p className="twist"><strong>Today: {twist.name}</strong> {twist.line}</p>}
         {coming.length > 1 && <ComingRow word={level.eggs ? "In the eggs:" : "Coming:"} asking={asking} />}
         <RivalLine rival={level.rival} />
@@ -325,7 +326,7 @@ export function Brief({
           </div>
         )}
         {own?.extra}
-        {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
+        {medals && <DifficultyPick level={level} on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
         {(tools || friend || trick || handicaps || sky || caller || pocket || guest || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || (!!pair && !level.belt)) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
@@ -399,7 +400,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
   /** What was won besides the stars. */
   const lines = (
     <>
-      {medals && !medals[played] && <MedalNews of={played} />}
+      {medals && !level.second && !medals[played] && <MedalNews of={played} />}
       {level.challenge && (
         <ChallengeLine
           word={feat ? "Challenge met" : featDone ? "Challenge already met" : game.again ? "Challenge not counted" : "Challenge missed"}
@@ -439,6 +440,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
             {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
           </p>
         )}
+        {level.second?.was === ROAD.length && <p className="fine">There is no third year. The foxes have asked.</p>}
         {bestRun(game) && <p className="fine">{bestRun(game)}</p>}
         {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}
         {pocketWords(game, true) && <p className="fine">{pocketWords(game, true)}</p>}

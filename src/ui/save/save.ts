@@ -23,7 +23,7 @@ export const hasDuo = (save: Save) => Object.values(save.together).filter(Boolea
 export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
 
 /** The nights whose number is theirs alone and where the player picks the cards, so that it is worth remembering what each was held with. */
-const DEALS_OWN: readonly Level[] = [...STARRED, ...STAND_YARDS, RUSH, SHOWDOWN].filter((l) => !l.given && !l.belt && !l.den);
+const DEALS_OWN: readonly Level[] = [...STARRED, ...STAND_YARDS, RUSH, SHOWDOWN, ...SECOND_YEAR].filter((l) => !l.given && !l.belt && !l.den);
 
 export interface Save {
   /** Best stars for each night, by its number, and whether its challenge has been met. */
@@ -303,7 +303,16 @@ export type Medals = Record<Difficulty, boolean>;
 const bitOf = (d: Difficulty) => 1 << DIFFICULTIES.indexOf(d);
 export const medalsOf = (save: Save, id: number): Medals => (id === SHOWDOWN_ID
   ? (Object.fromEntries(DIFFICULTIES.map((d) => [d, !!(save.showdown & bitOf(d))])) as Medals)
-  : { easy: !!save.easy[id], normal: !!save.stars[id] && !save.owed[id], hard: !!save.hard[id] });
+  // There are none to show in the second year, only whether it has been held.
+  : { easy: !!save.easy[id], normal: id === wasNight(id) ? !!save.stars[id] && !save.owed[id] : !!secondStars(save, id), hard: !!save.hard[id] });
+
+/** Whether a night of the second year can be played, which is once its own of the first has been held, on whatever difficulty. */
+export const isSecondOpen = (save: Save, id: number) => id !== wasNight(id) && !!save.stars[wasNight(id)];
+/** Whether there is anything of the second year to play yet. */
+export const hasSecond = (save: Save) => SECOND_YEAR.some((l) => isSecondOpen(save, l.id));
+/** The best stars for a night of the second year, and how many of them have been held. */
+export const secondStars = (save: Save, id: number) => save.year2[wasNight(id)] ?? 0;
+export const secondHeld = (save: Save) => SECOND_YEAR.filter((l) => secondStars(save, l.id)).length;
 
 /** How many more times Slink has to be beaten before he wants to settle it. Once he does, that is not taken back. */
 export const showdownIn = (save: Save) => (save.showdown ? 0 : Math.max(0, SHOWDOWN_AFTER - (save.rival?.beaten ?? 0)));
@@ -365,6 +374,8 @@ function placeOf(level: Level): number {
   if (level.leg) return LEVELS.length;
   // And so was the boss rush, since that is who it takes to stop them.
   if (level.rush || level.showdown) return LEVELS.length;
+  // The second year was made for the flock at the end of the first. Come to early, it is played with those of the ten nights at least.
+  if (level.second) return Math.max(LEVELS.length, level.second.was);
   if (level.special) return level.after ?? 0;
   if (level.id === 0) return ENDLESS_AFTER;
   if (level.id === DAILY_ID) return DAILY_AFTER;
@@ -400,7 +411,7 @@ export function deeds(save: Save): Deeds {
     stars: sum(STARRED, stars), feats: sum(STARRED, feats), hard: sum(STARRED, hard),
     roadStars: sum(LEVELS, stars), roadFeats: sum(LEVELS, feats), roadHard: sum(LEVELS, hard), nights: LEVELS.length,
     eggs: sum(EGG_YARDS, done), eggYards: EGG_YARDS.length, den: sum(DEN_YARDS, done), denYards: DEN_YARDS.length,
-    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length,
+    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length, second: secondHeld(save), nightsAgain: SECOND_YEAR.length,
   };
 }
 
@@ -441,7 +452,7 @@ export const pickTrait = (save: Save, k: FlockId, id: TraitId): Save => ({ ...sa
 
 /** Corn in the barn that has not been built with. */
 export const inBarn = ({ barn }: Save) => barn.corn - farmCost(barn.farm) - (barn.spent ?? 0);
-const isStarred = ({ id }: Level) => STARRED.some((l) => l.id === id);
+const isStarred = ({ id, second }: Level) => !!second || STARRED.some((l) => l.id === id);
 /** Whether corn left over in a yard goes into the barn. */
 export const fillsBarn = (level: Level) => isStarred(level) || level.id === 0 || !!level.daily;
 /** The farm a yard may be played with: whether it counts for much there goes by how it is played too, which is for `farmed` to say. */
@@ -580,17 +591,24 @@ const BESTS: Readonly<Record<number, { best?(save: Save): number; after(save: Sa
   [SHOWDOWN_ID]: { after: ({ showdown }, _, o) => (o.won ? { showdown: showdown | bitOf(diffOf(o)) } : {}) },
 };
 
+/** A night of the second year held. Its stars are its own: they buy nothing, and nothing the first year has is changed by them. On Easy there is one to be had. */
+const afterSecond = (save: Save, id: number, o: Outcome): Save =>
+  ({ ...save, year2: { ...save.year2, [wasNight(id)]: Math.max(secondStars(save, id), o.easy ? 1 : o.stars) } });
+/** What is to be offered the next time a night has a difficulty. There is no Hard in the second year, so holding off from it there says nothing of what somebody likes. */
+const likes = ({ diff }: Save, { second }: Level, o: Outcome): Difficulty => (second && diff === "hard" && !o.easy ? diff : diffOf(o));
+
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
   const { id, daily } = level;
   const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
-  const any = afterAny(STARRED.some((l) => l.id === id) ? { ...seen, diff: diffOf(o) } : seen, o);
+  const any = afterAny(isStarred(level) ? { ...seen, diff: likes(seen, level, o) } : seen, o);
   const save = afterBarn(afterHeld(afterHandicaps(any, id, o), level, o), level, o);
   const now = run + (o.won ? 1 : 0);
   const of = BESTS[id];
   if (of) return { ...save, ...of.after(save, level, o, now, bales) };
   if (daily) return afterDaily(save, daily, o);
   if (!o.won) return save;
+  if (level.second) return afterSecond(save, id, o);
   if (PUZZLE_YARDS.some((l) => l.id === id)) return { ...save, puzzles: [...new Set([...save.puzzles, id])] };
   // On Hard, another go from a flag wins no gold. It is a night held all the same, and counts as one on Normal.
   if ((o.hard && !o.again) || o.easy) return afterOther(save, id, o.hard ? "hard" : "easy");

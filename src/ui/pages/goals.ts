@@ -1,8 +1,8 @@
 import {
   LEVELS, BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DUO_NIGHTS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, PAIR_SPECIALS, ROAD, ROUNDS, RUSH,
-  RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, aimGoal, challengeText, clockWords, handicapMost, nightLabel, type Level,
+  RUSH_ID, SECOND_YEAR, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, aimGoal, challengeText, clockWords, handicapMost, nightLabel, wasNight, type Level,
 } from "../../game";
-import { DUO_AFTER, STARRED, hasDuo, showdownWaits, streakOn, type Save } from "../save/save";
+import { DUO_AFTER, STARRED, hasDuo, held, isSecondOpen, secondStars, showdownWaits, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
 
@@ -31,7 +31,7 @@ export interface Goal {
 }
 
 export interface GoalRow {
-  id: "stars" | "feats" | "hard" | "together" | "eggs" | "den" | "handicaps";
+  id: "stars" | "feats" | "hard" | "together" | "eggs" | "den" | "handicaps" | "year2";
   name: string;
   have: number;
   want: number;
@@ -93,6 +93,13 @@ export function goalRows(save: Save): GoalRow[] {
     const n = save.handicaps[l.id] ?? 0, most = handicapMost(l);
     return { id: l.id, line: `Hold ${nightLabel(l)} with handicaps on`, done: n >= most, points: n, most, shut: "", start: { level: l.id, hard: false } };
   });
+  const year2 = SECOND_YEAR.map((l): Goal => {
+    const n = secondStars(save, l.id), shut = isSecondOpen(save, l.id) ? "" : `Hold ${nightLabel(ROAD[wasNight(l.id) - 1])} first`;
+    return {
+      id: l.id, line: `Hold night ${wasNight(l.id)} of the second year${n ? " with every bale" : ""}`, done: n === 3, stars: n, shut,
+      start: n ? { level: l.id, hard: false } : { level: l.id },
+    };
+  });
   const eggs = yards(EGG_YARDS, "Crack the eggs");
   const den = yards(DEN_YARDS, "The foxes' turn");
   return [
@@ -102,8 +109,9 @@ export function goalRows(save: Save): GoalRow[] {
     { id: "together", name: "Held by two", have: count(together), want: together.length, goals: together },
     { id: "eggs", name: "Crack the eggs", have: count(eggs), want: eggs.length, goals: eggs },
     { id: "den", name: "The foxes' turn", have: count(den), want: den.length, goals: den },
-    // Last, so that the rows before it are where they were.
+    // After those there were before it, and the second year after that, so that they are where they were.
     { id: "handicaps", name: "Handicaps", have: handicaps.reduce((n, g) => n + g.points!, 0), want: handicaps.reduce((n, g) => n + g.most!, 0), goals: handicaps },
+    { id: "year2", name: "The second year", have: year2.reduce((n, g) => n + g.stars!, 0), want: year2.length * 3, goals: year2 },
   ];
 }
 
@@ -151,6 +159,7 @@ const HOW: Record<Exclude<Reach["kind"], "run" | "showdown">, (g: Goal, row: Goa
   eggs: (_, row) => `${count(row)} of ${row.length} done`,
   den: (_, row) => `${count(row)} of ${row.length} done`,
   handicaps: (g) => `${g.points} of ${g.most} points`,
+  year2: (g) => (g.stars ? `${g.stars} of 3 stars` : SECOND_YEAR.find((l) => l.id === g.id)!.line),
 };
 const ofRun = (r: Run): Reach => ({ kind: "run", run: r.id, line: r.next, stands: r.line, start: r.start });
 
@@ -166,7 +175,7 @@ function open(save: Save) {
 /**
  * The one thing to offer next. Slink comes before all of it, if he is waiting to settle things. The ten nights come
  * first, then winter's five, the harvest's, the spring's and the summer's, the four off the main road, stars, puzzles, challenges
- * and Hard, each from the easy end. After that there is today's yard, and then the longest night to beat. What takes
+ * and Hard, each from the easy end, and the second year. After that there is today's yard, and then the longest night to beat. What takes
  * a second player is never offered: whether there is one about is not for the save to know.
  */
 function firstOf(save: Save, today: string): Reach {
@@ -174,7 +183,7 @@ function firstOf(save: Save, today: string): Reach {
   const { todo, offer } = open(save);
   const best = [
     ...offer("night", todo("stars", (g) => !g.stars)), ...offer("stars", todo("stars")), ...offer("eggs", todo("eggs")), ...offer("den", todo("den")),
-    ...offer("feats", todo("feats")), ...offer("hard", todo("hard")),
+    ...offer("feats", todo("feats")), ...offer("hard", todo("hard")), ...offer("year2", todo("year2")),
   ][0];
   if (best) return best;
   const [daily, endless] = runs(save, today);
@@ -200,19 +209,23 @@ export function withinReach(save: Save, today: string): Reach[] {
   const { todo, offer } = open(save);
   const all = runs(save, today).filter((r) => !r.shut);
   const run = (id: Run["id"]) => all.filter((r) => r.id === id);
-  const held = Object.keys(save.stars).length;
+  const nights = Object.keys(save.stars).length;
   /** Held with every bale, so that there is something in hand for a harder go at it. */
   const well = (g: Goal) => save.stars[g.id] === 3;
   const share = (g: Goal) => g.points! / g.most!;
+  /** Once the whole of the first year is behind somebody, there is nothing nearer than the second. */
+  const round = held(save) === ROAD.length ? offer("year2", todo("year2", (g) => !g.stars)) : [];
   const nearest = [
+    ...round,
     ...offer("stars", todo("stars", (g) => g.stars === 2)),
     ...offer("feats", todo("feats", well)),
-    ...FIRST_GO.flatMap(([id, after]) => (held >= after ? run(id).filter((r) => !r.tried).map(ofRun) : [])),
+    ...FIRST_GO.flatMap(([id, after]) => (nights >= after ? run(id).filter((r) => !r.tried).map(ofRun) : [])),
     ...offer("hard", todo("hard", well)),
     ...offer("eggs", todo("eggs")),
     ...offer("den", todo("den")),
     ...offer("stars", todo("stars", (g) => !!g.stars)),
     ...offer("handicaps", todo("handicaps", well).sort((a, b) => share(b) - share(a))),
+    ...offer("year2", todo("year2")),
   ];
   // There are only ten nights to the long one.
   const again = GO_BACK.flatMap(run).filter((r) => r.id !== "long" || save.long.nights < LEVELS.length).map(ofRun);

@@ -611,6 +611,8 @@ export interface Level {
   duo?: DuoRule;
   /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
   halfway?: true;
+  /** A night of the road come round again: its number the first time, what sort of thing has changed since, and what that comes to in a sentence. See secondyear.ts. */
+  second?: { was: number; kind: string; what: string };
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
