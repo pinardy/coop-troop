@@ -164,6 +164,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     if (ui.trotting && !inHand(g, ui.trotting)) ui.trotting = null;
     // With two, the other may have sent her first.
     if (!dogReady(g)) ui.dogging = false;
+    if (!g.pocket || g.pocket.used) ui.pocketing = false;
     const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     const bird = under ? birdAt(g, under.row, under.col) : undefined;
     ui.shoos = bird ?? null;
@@ -185,7 +186,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     const lock = (phase === "paused" || phase === "play" || phase === "boon") && pair?.heard() && !cut ? yard.lock : null;
     const still = cut || (resting(phase) && !lock);
     raf = still ? 0 : requestAnimationFrame(frame);
-    ui.slow = phase === "play" && slow() && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling || ui.dogging || ui.trotting);
+    ui.slow = phase === "play" && slow() && !!(ui.selected || ui.tool || ui.shooing || ui.gilding || ui.wheeling || ui.dogging || ui.pocketing || ui.trotting);
     if (still) last = null;
     else {
       if (lock) ui.speed = lock.speed;

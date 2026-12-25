@@ -293,7 +293,7 @@ const YOURS: [string, string, Draw][] = [
     ctx.scale(0.86, 0.86);
     drawChicken(ctx, drawnAt("goldie", 0), { ...REST, eye: "happy" });
   }],
-  ["The farm", "Corn left over at sunrise goes into the barn, and builds things that last.", (ctx) => {
+  ["The farm", "Corn left over at sunrise goes into the barn. It builds things that last, or buys something for your pocket.", (ctx) => {
     ctx.fillStyle = "#4a2a1a";
     ctx.beginPath();
     [[4, 46], [20, 20], [50, 4], [80, 20], [96, 46]].forEach(([x, y]) => ctx.lineTo(x, y));

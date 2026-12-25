@@ -32,6 +32,7 @@ import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
 import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
+import { hasPocket, pocketButton } from "../yard/pocket";
 import { overSigns } from "./focus";
 import { drawFloodSign } from "../yard/flood";
 import { drawColdSign } from "../yard/snow";
@@ -180,6 +181,7 @@ export class Hud {
     if (inRow) this.run.draw(ctx, g, l);
     if (g.level.farm) drawBell(ctx, g, l);
     if (g.gold > 0) goldButton(ctx, l, g.gold, !!ui.gilding, clock);
+    if (hasPocket(g)) pocketButton(ctx, l, g, !!ui.pocketing, ui.keys);
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);

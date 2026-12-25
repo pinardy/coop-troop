@@ -1,5 +1,7 @@
 import type { Game } from "../../game/core/types";
 import { nextWave, waveGap } from "../../game/core/engine";
+import { heldBack } from "../../game/nights/pocket";
+import { hasPocket, pocketRow } from "./pocket";
 import { COLS, HZ, ROWS, sec } from "../../game/core/grid";
 import { isCold } from "../../game/nights/cold";
 import { isHarvestYard } from "../../game/nights/harvest";
@@ -38,7 +40,7 @@ export function stirring(g: Game): boolean[] {
   }
   // In the sandbox nobody comes on the clock.
   if (g.queue.length || g.sand) return lanes;
-  const start = sec(waveGap(g));
+  const start = sec(waveGap(g)) + heldBack(g);
   if (due(start)) for (const s of nextWave(g)?.spawns ?? []) if (due(start + s.at)) lanes[s.row] = true;
   return lanes;
 }
@@ -114,9 +116,9 @@ export class Hedge {
     const edge = Math.min(l.sw - 34, l.fx + COLS * CELL + 104);
     this.shown.forEach((shown, row) => {
       if (!shown) return;
-      // The golden cobs in hand are in front of the last lane's hedge, so there it is a tuft on this side of them.
+      // The golden cobs in hand are in front of the last lane's hedge, so there it is a tuft on this side of them. What is in the pocket is over them.
       const door = !!denUp(g, row);
-      const x = door ? doorX(l) : row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : edge;
+      const x = door ? doorX(l) : row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : row === pocketRow(l) && hasPocket(g) ? l.pocket.x - 40 : edge;
       const y = l.fy + row * CELL + (door ? 72 : 50);
       const shut = moves && (clock + row * 31) % 74 < 6;
       ctx.globalAlpha = moves ? shown : 1;

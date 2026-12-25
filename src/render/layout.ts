@@ -43,6 +43,8 @@ export interface Layout {
   meter: Rect;
   /** The golden cobs in hand, down by the hedge where a thumb can reach. */
   gold: Rect;
+  /** What is in the pocket, over them: see yard/pocket.ts. */
+  pocket: Rect;
   /** With two playing, the button that plants a flag for the other: see ping.ts. */
   look?: Rect;
   /** And at the foot of the yard, the plate that says what corn the other has, which is tapped to give them some: see hud/team.ts. */
@@ -60,6 +62,8 @@ export interface Layout {
   signs?: Layout;
 }
 
+/** How far above the golden cobs the pocket is, which leaves a gap that no thumb covers. */
+const OVER_GOLD = 106;
 /** From one tool to the next in the tray. */
 const TOOL = 78;
 
@@ -95,7 +99,8 @@ function fiveLanes(w: number, h: number, cards: number, tools: number, two: bool
   const shoo = { x: end + tools * TOOL + 4, y: 14, w: 70, h: BAR_H - 28 };
   const meter = { x: fx + COLS * CELL - 280, y: fy + ROWS * CELL + 12, w: 280, h: 14 };
   const gold = { x: Math.min(sw - 98, fx + COLS * CELL + 24), y: fy + ROWS * CELL - 72, w: 90, h: 90 };
-  const l: Layout = { w, h, u, sw, sh, fx, fy, rows: ROWS, cell: CELL, bar: BAR_H, gold, corn, cards: list, shoo, early, speed, pause, meter };
+  const pocket = { ...gold, y: gold.y - OVER_GOLD };
+  const l: Layout = { w, h, u, sw, sh, fx, fy, rows: ROWS, cell: CELL, bar: BAR_H, gold, pocket, corn, cards: list, shoo, early, speed, pause, meter };
   if (two) l.give = { x: fx + 430, y: fy + ROWS * CELL, w: 174, h: Math.min(foot + 12, sh - fy - ROWS * CELL) };
   if (!tools) return l;
   // They and Shoo are a little shorter, so that who is coming can hang below them.
@@ -128,11 +133,12 @@ function sixLanes(l: Layout, rows: number): Layout {
     gold: { ...l.gold, x: Math.min(l.sw - 98, end + 24), y: y + (rows - 1) * cell - l.gold.h - 6 },
     gate: { x: end + 2, y: y + (rows - 1) * cell, w: GATE, h: cell },
   };
+  signs.pocket = { ...signs.gold, y: signs.gold.y - OVER_GOLD };
   const big = (r: Rect): Rect => ({ x: r.x * z, y: r.y * z, w: r.w * z, h: r.h * z });
-  const { corn, cards, tools, shoo, early, speed, pause, meter, gold, gate, tab } = signs;
+  const { corn, cards, tools, shoo, early, speed, pause, meter, gold, pocket, gate, tab } = signs;
   return {
     w: l.w, h: l.h, u, sw, sh, fx, fy, rows, cell: CELL, bar: BAR_H * z, signs,
-    corn: big(corn), cards: cards.map(big), shoo: big(shoo), early: big(early), speed: big(speed), pause: big(pause), meter: big(meter), gold: big(gold), gate: big(gate!),
+    corn: big(corn), cards: cards.map(big), shoo: big(shoo), early: big(early), speed: big(speed), pause: big(pause), meter: big(meter), gold: big(gold), pocket: big(pocket), gate: big(gate!),
     ...(tools && { tools: tools.map(big) }), ...(tab !== undefined && { tab: tab * z }),
   };
 }

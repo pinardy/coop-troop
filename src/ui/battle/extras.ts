@@ -1,4 +1,5 @@
-import { PEDLAR, TOOLS, TRICKS, WEATHER, chickName, handicapPoints, type Chick, type HandicapId, type ToolId, type TrickId, type WeatherId } from "../../game";
+import { PEDLAR, POCKETS, TOOLS, TRICKS, WEATHER, chickName, handicapPoints, type Chick, type HandicapId, type PocketId, type ToolId, type TrickId, type WeatherId } from "../../game";
+import type { Shelf } from "../save/save";
 import { HANDICAP_SIGN } from "./HandicapSheet";
 
 // Extras: whatever a night may have beyond the cards and the difficulty. The sheet before a night shows on one button
@@ -16,11 +17,13 @@ export interface Extras {
   handicaps?: { on: readonly HandicapId[]; open: readonly HandicapId[]; best: number };
   /** The weather there is to be had, and whether it has not been turned down. */
   sky?: { id: WeatherId; on: boolean };
+  /** What is going in the pocket, and what there is on the shelf. */
+  pocket?: { on: PocketId | null; shelf: Shelf };
   /** The pedlar is about, and whether he may call. */
   caller?: { on: boolean };
 }
 
-export type PartId = "tools" | "trick" | "chicks" | "handicaps" | "weather" | "pedlar";
+export type PartId = "tools" | "trick" | "chicks" | "pocket" | "handicaps" | "weather" | "pedlar";
 export interface Part {
   id: PartId;
   name: string;
@@ -36,7 +39,7 @@ const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 export const skyName = (id: WeatherId) => capital(WEATHER[id].name.replace(/^a /, ""));
 
 /** The parts there are tonight, in the order they are shown. */
-export function partsOf({ tools, trick, chicks, handicaps, sky, caller }: Extras): Part[] {
+export function partsOf({ tools, trick, chicks, handicaps, sky, caller, pocket }: Extras): Part[] {
   const out: Part[] = [];
   if (tools) out.push({ id: "tools", name: "Tools", word: capital(tools.map((k) => TOOLS[k].name.toLowerCase()).join(" and ") || "none"), on: tools.length > 0 });
   if (trick) out.push({ id: "trick", name: "Fern's trick", word: trick.on ? TRICKS[trick.on].name : "None", on: !!trick.on });
@@ -44,6 +47,7 @@ export function partsOf({ tools, trick, chicks, handicaps, sky, caller }: Extras
     const along = chicks.filter((c) => c.along);
     out.push({ id: "chicks", name: "Chicks", word: along.length > 2 ? `${along.length} of them` : along.map(chickName).join(" and ") || "None", on: along.length > 0 });
   }
+  if (pocket) out.push({ id: "pocket", name: "Pocket", word: pocket.on ? POCKETS[pocket.on].name : "Empty", on: !!pocket.on });
   if (handicaps) {
     const points = handicapPoints(handicaps.on);
     out.push({

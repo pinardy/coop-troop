@@ -12,7 +12,7 @@ import type { Duo, DuoRule } from "../nights/duo";
 import type { Ends, EndsRule } from "../nights/ends";
 import type { Friend } from "../nights/friend";
 import type { Heat, HeatRule } from "../nights/heat";
-import type { Pocket } from "../nights/pocket";
+import type { Pocket, PocketId } from "../nights/pocket";
 import type { Visitor, VisitorId } from "../nights/visitor";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
@@ -726,6 +726,9 @@ export type GameEvent =
   | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
   | { type: "pedlar"; what: "in" }
   | { type: "bargain"; id: BargainId | null }
+  /** Something out of a pocket has been used, and a firework has got to the end of its lane: see nights/pocket.ts. */
+  | { type: "pocket"; id: PocketId; row: number }
+  | { type: "firework"; row: number; x: number }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
   | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
   | { type: "won" }

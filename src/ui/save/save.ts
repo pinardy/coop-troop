@@ -2,8 +2,8 @@ import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
   WINTER, HARVEST, SPRING, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
-  readTools, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, type MarkId,
-  type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type ToolId, type Memories,
+  readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, type MarkId,
+  type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
   type TraitId, type Nest, type RivalRecord,
 } from "../../game";
 import type { Outcome } from "../battle/outcome";
@@ -53,6 +53,8 @@ export interface Save {
   tools: ToolId[];
   /** The trick Fern was last asked to do, if any. */
   trick: TrickId | null;
+  /** What was last picked for the pocket. It is only there while there is one on the shelf. */
+  pocket: PocketId | null;
   sfx: boolean;
   music: boolean;
   /** How loud each is, from 0 to 1, for when it is on. */
@@ -116,7 +118,11 @@ export interface Barn {
   corn: number;
   gift: number;
   farm: Farm;
+  /** What has been bought for the pocket and is still on the shelf, and all the corn that has gone on that. Neither is there until something is. */
+  shelf?: Shelf;
+  spent?: number;
 }
+export type Shelf = Partial<Record<PocketId, number>>;
 
 const KEY = "coop-troop/save";
 /** The longest name there is room for. */
@@ -176,6 +182,7 @@ export function readSave(from?: unknown): Save {
     heldWith: readHeldWith(o.heldWith, DEALS_OWN),
     tools: readTools(o.tools),
     trick: readTrick(o.trick),
+    pocket: readPocket(o.pocket),
     sfx: o.sfx !== false,
     music: o.music !== false,
     sfxVol: volume(o.sfxVol),
@@ -239,8 +246,15 @@ function readBarn(from: unknown, stars: Save["stars"]): Barn {
   const b = (from && typeof from === "object" ? from : {}) as Partial<Barn>;
   const whole = (n: unknown) => (Number.isFinite(n) ? Math.min(BARN_FULL, Math.max(0, Math.floor(n as number))) : 0);
   const corn = whole(b.corn);
-  return { corn, gift: Math.min(corn, whole(b.gift)), farm: readFarm(b.farm, corn) };
+  const farm = readFarm(b.farm, corn);
+  // What has been built comes first, so nothing wrong here can take any of it away.
+  const spent = Math.min(whole(b.spent), corn - farmCost(farm));
+  const shelf = shelfOf((id) => Math.min(POCKET_MOST, whole((b.shelf as Shelf | null | undefined)?.[id])));
+  return { corn, gift: Math.min(corn, whole(b.gift)), farm, ...(Object.keys(shelf).length > 0 && { shelf }), ...(spent > 0 && { spent }) };
 }
+
+/** A shelf with so many of each on it, and nothing said of those there are none of. */
+const shelfOf = (many: (id: PocketId) => number): Shelf => Object.fromEntries(POCKET_ORDER.flatMap((id) => (many(id) > 0 ? [[id, many(id)]] : [])));
 
 /** Every night's best with handicaps, added up, and the most that could come to. */
 export const handicapTotal = (save: Save) => STARRED.reduce((n, l) => n + (save.handicaps[l.id] ?? 0), 0);
@@ -390,7 +404,7 @@ export const pickTrait = (save: Save, k: FlockId, id: TraitId): Save => ({ ...sa
 // ---- The farm ----
 
 /** Corn in the barn that has not been built with. */
-export const inBarn = ({ barn }: Save) => barn.corn - farmCost(barn.farm);
+export const inBarn = ({ barn }: Save) => barn.corn - farmCost(barn.farm) - (barn.spent ?? 0);
 const isStarred = ({ id }: Level) => STARRED.some((l) => l.id === id);
 /** Whether corn left over in a yard goes into the barn. */
 export const fillsBarn = (level: Level) => isStarred(level) || level.id === 0 || !!level.daily;
@@ -406,6 +420,23 @@ function withPerk(save: Save, id: PerkId, n: number): Save {
   const { [id]: _, ...rest } = save.barn.farm;
   return { ...save, barn: { ...save.barn, farm: n ? { ...rest, [id]: n } : rest } };
 }
+
+/** How many of something there are on the shelf. */
+export const onShelf = ({ barn }: Save, id: PocketId) => barn.shelf?.[id] ?? 0;
+export const canStock = (save: Save, id: PocketId) => onShelf(save, id) < POCKET_MOST && inBarn(save) >= POCKETS[id].cost;
+/** `n` more of something on the shelf, or fewer, for so much corn. */
+function restock(save: Save, id: PocketId, n: number, corn: number): Save {
+  const { shelf: _, spent: was = 0, ...barn } = save.barn;
+  const shelf = shelfOf((k) => onShelf(save, k) + (k === id ? n : 0));
+  const spent = Math.max(0, was + corn);
+  return { ...save, barn: { ...barn, ...(Object.keys(shelf).length > 0 && { shelf }), ...(spent > 0 && { spent }) } };
+}
+/** Buys one for the pocket, takes one back for all it cost, and uses one, which is gone. Asking for what cannot be done changes nothing. */
+export const stock = (save: Save, id: PocketId): Save => (canStock(save, id) ? restock(save, id, 1, POCKETS[id].cost) : save);
+export const unstock = (save: Save, id: PocketId): Save => (onShelf(save, id) ? restock(save, id, -1, -POCKETS[id].cost) : save);
+export const useUp = (save: Save, id: PocketId): Save => (onShelf(save, id) ? restock(save, id, -1, 0) : save);
+/** Whether there is a choice to be made about the pocket: something is on the shelf, or there is the corn for it. */
+export const hasPockets = (save: Save) => POCKET_ORDER.some((id) => onShelf(save, id) || canStock(save, id));
 
 /** What a yard is told of the farm. */
 export interface FarmHere {

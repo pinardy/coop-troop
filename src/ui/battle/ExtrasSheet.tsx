@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { handicapPoints, type FlockId, type Game, type HandicapId, type ToolId, type TrickId } from "../../game";
+import { handicapPoints, type FlockId, type Game, type HandicapId, type PocketId, type ToolId, type TrickId } from "../../game";
 import { useEscape } from "../common/hooks";
 import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import { ChickChoice } from "../flock/Chicks";
 import { extrasLabel, partsOf, type Extras, type PartId } from "./extras";
 import { HANDICAP_SIGN, HandicapChoice } from "./HandicapSheet";
+import { PocketChoice, PocketPicture } from "./PocketSheet";
 import { ToolChoice, ToolPicture } from "./ToolSheet";
 import { DogPicture, TrickChoice } from "./TrickSheet";
 import { PedlarChoice, PedlarPicture } from "./PedlarSheet";
@@ -16,7 +17,7 @@ import "../../styles/extras.css";
 
 /** The button, with a picture of whatever is on. */
 export function ExtrasChip({ extras, shut, onOpen }: { extras: Extras; shut?: boolean; onOpen(): void }) {
-  const { tools = [], trick, chicks = [], handicaps, sky, caller } = extras;
+  const { tools = [], trick, chicks = [], handicaps, sky, caller, pocket } = extras;
   const points = handicapPoints(handicaps?.on);
   return (
     <button className="chip extras-chip" disabled={shut} aria-haspopup="dialog" aria-label={extrasLabel(partsOf(extras))} onClick={onOpen}>
@@ -24,6 +25,7 @@ export function ExtrasChip({ extras, shut, onOpen }: { extras: Extras; shut?: bo
       {tools.map((k) => <ToolPicture key={k} kind={k} size={26} />)}
       {trick?.on && <DogPicture trick={trick.on} size={26} />}
       {chicks.filter((c) => c.along).slice(0, 2).map((c) => <Portrait key={c.kind} bird={c.kind} size={26} grown={c.age} />)}
+      {pocket?.on && <PocketPicture id={pocket.on} size={26} />}
       {sky?.on && <SkyPicture id={sky.id} size={26} />}
       {caller?.on && <PedlarPicture size={26} face />}
       {points > 0 && <b>{HANDICAP_SIGN} {points}</b>}
@@ -32,7 +34,7 @@ export function ExtrasChip({ extras, shut, onOpen }: { extras: Extras; shut?: bo
 }
 
 /** The panel: the parts there are down one side, each with what is on, and the one that is being changed beside them. */
-export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandicap, onWeather, onCaller, onAlong, loadout, onDone }: {
+export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandicap, onWeather, onCaller, onPocket, onAlong, loadout, onDone }: {
   game: Game;
   /** The other player, if there is one, and whether it was they who sent the invite. That one has the say over Fern, the weather and the pedlar. */
   pal?: string;
@@ -43,6 +45,7 @@ export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandi
   onHandicap(id: HandicapId): void;
   onWeather?(): void;
   onCaller?(): void;
+  onPocket?(id: PocketId | null): void;
   onAlong?(kind: FlockId, along: boolean): void;
   /** The cards taken, since a chick only goes where the card of her kind does. */
   loadout: readonly FlockId[];
@@ -53,7 +56,7 @@ export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandi
   // A handicap may do away with the weather, so the one that was asked for may be gone.
   const part = parts.find((p) => p.id === asked) ?? parts[0];
   const open = part?.id;
-  const { tools, trick, chicks, handicaps, sky, caller } = extras;
+  const { tools, trick, chicks, handicaps, sky, caller, pocket } = extras;
   useEscape(onDone);
   return (
     <div className="sheet-wrap">
@@ -73,6 +76,7 @@ export function ExtrasSheet({ game, pal, guest, extras, onTool, onTrick, onHandi
           {open === "tools" && tools && <ToolChoice game={game} on={tools} pal={pal} onToggle={onTool} />}
           {open === "trick" && trick && <TrickChoice {...trick} pair={!!pal} shut={guest} onPick={onTrick} />}
           {open === "chicks" && chicks && onAlong && <ChickChoice game={game} loadout={loadout} all={chicks} onAlong={onAlong} />}
+          {open === "pocket" && pocket && onPocket && <PocketChoice {...pocket} onPick={onPocket} />}
           {open === "handicaps" && handicaps && <HandicapChoice {...handicaps} onToggle={onHandicap} />}
           {open === "weather" && sky && <WeatherChoice {...sky} pair={!!pal} onFlip={onWeather} />}
           {open === "pedlar" && caller && <PedlarChoice {...caller} pair={!!pal} onFlip={onCaller} />}

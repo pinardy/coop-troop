@@ -13,6 +13,7 @@ import { barGate } from "../nights/gate";
 import { strike, type BargainId } from "../nights/pedlar";
 import { gild } from "../nights/golden";
 import { sally } from "../nights/siege";
+import { usePocket } from "../nights/pocket";
 import { placeTool, turnFence } from "../nights/tools";
 import { promote, rebuild } from "../birds/grow";
 import { doPower } from "../birds/powers";
@@ -53,6 +54,7 @@ export type Act =
   | { k: "post"; row: number }
   | { k: "oil" }
   | { k: "basket" }
+  | { k: "pocket"; row?: number }
   | { k: "trot"; row: number; col: number; toRow: number; toCol: number };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
@@ -113,6 +115,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "post": return pointTo(g, a.row);
       case "oil": return fillLamp(g);
       case "basket": return fetchBasket(g);
+      case "pocket": return usePocket(g, a.row);
       case "trot": return trot(g, a.row, a.col, a.toRow, a.toCol);
       default: return false;
     }

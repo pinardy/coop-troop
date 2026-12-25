@@ -4,7 +4,7 @@ import {
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { sandLayout } from "../../render/hud/sand";
-import { makeLayout, type Layout } from "../../render/layout";
+import { CELL, makeLayout, type Layout } from "../../render/layout";
 import { Stage } from "../../render/scene";
 import { Looks, lookRect } from "../../render/yard/ping";
 import type { Night } from "../save/resume";
@@ -83,6 +83,9 @@ export function layoutOf(level: Level, w: number, h: number, { flock, pack, tool
   const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level), rowsOf(level));
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
   if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
+  // A den is there to be seen, so the pocket goes to the end of a lane that has none.
+  const free = level.siege ? [3, 2, 1, 0].find((row) => !level.siege!.dens.includes(row)) : undefined;
+  if (free !== undefined) l.pocket = { ...l.pocket, y: l.fy + free * CELL + 5 };
   if (level.belt) return beltLayout(l, level.belt.holds);
   return sand ? sandLayout(l, tools.length || l.cards.length, tools.length > 0) : l;
 }

@@ -53,6 +53,7 @@ import { drawAimLane, drawAimUnder, drawCarried } from "./yard/aims";
 import { LampFog } from "./yard/lampfog";
 import { drawRest, drawTrot, inHand, laneOf, markTrots } from "./yard/trot";
 import { dogInHand, laneAt, markDog, yardDog } from "./yard/dog";
+import { drawFirework, markPocket } from "./yard/pocket";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawGawping, drawPlaster } from "./yard/fuss";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
@@ -119,6 +120,8 @@ export interface Ui {
   wheeling?: boolean;
   /** Fern is in hand, waiting for a lane. While she is dragged, `dragging` too. */
   dogging?: boolean;
+  /** What was in the pocket is in hand, waiting for a lane. */
+  pocketing?: boolean;
   /** The Fidget in hand, by her number, waiting for a square: see yard/trot.ts. While she is dragged, `dragging` too. */
   trotting?: number | null;
   /** With two playing, the other one. */
@@ -346,6 +349,7 @@ export class Stage {
       }
       if (bale.state === "rolling") drawBale(ctx, l.fx + bale.x * CELL, y + 4, 34, (bale.x * CELL) / 34);
       for (const s of g.shots) if (s.row === row) this.shot(ctx, l, s, y, g.tick);
+      if (g.pocket?.fly) drawFirework(ctx, g, l, row, this.clock);
     }
 
     for (const d of this.gone) {
@@ -520,6 +524,7 @@ export class Stage {
       drawReach(ctx, l, this.reached, false);
     }
     if (g.dog && ui.dogging) markDog(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
+    if (g.pocket && ui.pocketing) markPocket(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (ui.gilding) {
       // Everyone who could have it, lit.
       ctx.fillStyle = `rgba(255,210,74,${0.3 + Math.sin(this.clock * 0.12) * 0.1})`;

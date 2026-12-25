@@ -41,7 +41,7 @@ import { duoStep, newDuo } from "../nights/duo";
 import { endsStep, newEnds } from "../nights/ends";
 import { friendStep } from "../nights/friend";
 import { heatStep, newHeat } from "../nights/heat";
-import { pocketStep } from "../nights/pocket";
+import { heldBack, pocketStep } from "../nights/pocket";
 import { newVisitor, visitorStep } from "../nights/visitor";
 import { holdsUp, isAsking, isDry, newPedlar, noBonus, pedlarStep } from "../nights/pedlar";
 import { blastDens, newSiege, outThere, siegeStep } from "../nights/siege";
@@ -305,7 +305,7 @@ function waves(g: Game) {
   if (g.rush) rushStep(g, g.rush);
   if (g.wave >= waveCount(g)) return;
   // Waves come on the clock, unless the next one has been sent for.
-  const due = g.called || g.waveClock >= sec(waveGap(g));
+  const due = g.called || g.waveClock >= sec(waveGap(g)) + heldBack(g);
   // A wave never starts on top of the one before it.
   if (!due || g.queue.length || holdsUp(g)) return;
   // In the endless night there may be a boon to pick first. The wave is still due when that is done.
