@@ -4,9 +4,11 @@ import {
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
 import { sandLayout } from "../../render/hud/sand";
-import { makeLayout, type Layout } from "../../render/layout";
+import { CELL, makeLayout, type Layout } from "../../render/layout";
 import { Stage } from "../../render/scene";
-import { Looks, lookRect } from "../../render/yard/ping";
+import { forPair } from "../../render/pairlayout";
+import { Looks } from "../../render/yard/ping";
+import { bellRect, passRect } from "../../render/yard/duo";
 import type { Night } from "../save/resume";
 import { stored } from "../save/store";
 import type { SandYard } from "./Battle";
@@ -14,7 +16,7 @@ import { fine } from "./canvas";
 import type { LiveYard } from "./hand";
 import { takesCards } from "./outcome";
 import type { Pair } from "./usePairing";
-import { DOG_LEARNT } from "./words";
+import { LEARNT } from "./friendWords";
 
 // Setting a yard up before anything moves in it: which cards there are to start with, the yard itself, and where all of it goes on the screen.
 
@@ -73,17 +75,27 @@ export function openYard(yard: LiveYard, { level, run, from, pair, sand, flock: 
   };
   // The early nights teach what there is to do.
   yard.lesson = {
-    from: -1, learnt: !!from?.g.tally.promoted, gold: level.id < 5, power: level.id < 5, dog: { from: -1, learnt: stored(DOG_LEARNT) !== null },
+    from: -1, learnt: !!from?.g.tally.promoted, gold: level.id < 5, power: level.id < 5, dog: { from: -1, learnt: stored(LEARNT.fern) !== null },
+    friend: { from: -1, learnt: { goose: stored(LEARNT.goose) !== null, cat: stored(LEARNT.cat) !== null } },
     marks: [...(yard.lesson?.marks ?? marks ?? []), ...(g.marks?.met ?? [])], mark: null,
   };
 }
 
 /** Where everything goes, with so many on the tray. The sandbox has the tools on a tray of their own. */
 export function layoutOf(level: Level, w: number, h: number, { flock, pack, tools }: Opening["tray"], pair: Pair | undefined, sand: boolean): Layout {
-  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level), rowsOf(level));
+  // With a belt there is no corn to give, so there is no plate for it.
+  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level) && !level.belt, rowsOf(level), !!level.ends);
+  if (level.belt) return pair ? forPair(beltLayout(l, level.belt.holds)) : beltLayout(l, level.belt.holds);
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
-  if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
-  if (level.belt) return beltLayout(l, level.belt.holds);
+  if (pair) {
+    const both = level.versus && pack ? { ...l, look: l.shoo } : forPair(l);
+    if (level.duo && both.look) both.pass = passRect(both.look);
+    if (level.duo?.bell && both.give) both.bell = bellRect(both.give);
+    return both;
+  }
+  // A den is there to be seen, so the pocket goes to the end of a lane that has none.
+  const free = level.siege ? [3, 2, 1, 0].find((row) => !level.siege!.dens.includes(row)) : undefined;
+  if (free !== undefined) l.pocket = { ...l.pocket, y: l.fy + free * CELL + 5 };
   return sand ? sandLayout(l, tools.length || l.cards.length, tools.length > 0) : l;
 }
 

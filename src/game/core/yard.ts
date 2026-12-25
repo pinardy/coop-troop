@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
-import { NEWT, OTTER, STOAT, TOAD, TUSKER, charging, hush, isBoss, isDucked, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
+import { NEWT, OTTER, PERCIVAL, STOAT, TOAD, TUSKER, charging, hush, isBoss, isDucked, isReeling, isShowing, isStubborn, land, makeRaider, surface } from "../raiders/basics";
 import { sec } from "./grid";
 import { toughness } from "../nights/plan";
 import { toughened } from "../nights/swell";
@@ -9,11 +9,12 @@ import { comeMarked, softened } from "../raiders/marks";
 import { tread } from "./ground";
 import { gale } from "../nights/weather";
 import { startle } from "../raiders/harvest";
+import { dropTail } from "../raiders/summer";
 import { comeSlink } from "../raiders/showdown";
 import { madeOf, strengthOf } from "../raiders/halfway";
 import { next } from "./rng";
 import { hpOf } from "./stats";
-import { BACK_FROM, ENTRY, THROWS } from "./numbers";
+import { BACK_FROM, THROWS, entryOf } from "./numbers";
 
 // The small things that are done to a yard, whatever kind of night it is: a bird is stood on it, something is thrown, a
 // raider comes in, is hurt or is woken. The engine is built out of these, and so are the rules that only some nights have.
@@ -21,7 +22,7 @@ import { BACK_FROM, ENTRY, THROWS } from "./numbers";
 // ---- Birds ----
 
 /** How long after she is put down a bird first does her thing. */
-const firstGo = (kind: FlockId) => (kind === "goldie" ? sec(6) : kind === "rusty" || kind === "brolly" ? sec(1) : kind === "flo" ? sec(1.5) : THROWS[kind] ? sec(0.5) : 0);
+const firstGo = (kind: FlockId) => (kind === "goldie" ? sec(6) : kind === "rusty" || kind === "brolly" || kind === "minty" ? sec(1) : kind === "flo" ? sec(1.5) : THROWS[kind] ? sec(0.5) : 0);
 
 /** Stands a bird on a square, however she was come by. The caller has checked that she can go there and paid for her. */
 export function settle(g: Game, kind: FlockId, row: number, col: number, paid = 0): Bird {
@@ -54,7 +55,7 @@ export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial
 
 export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
   if (kind === "slink") return comeSlink(g, row);
-  const r = makeRaider(g, kind, row, ENTRY + next(g) * 0.5);
+  const r = makeRaider(g, kind, row, entryOf(g.level) + next(g) * 0.5);
   const tough = g.level.endless ? toughness(g.wave) : isBoss(kind) ? 1 : toughened(g.level, g.wave - 1);
   if (g.level.endless || tough !== 1) {
     r.hp = r.maxHp = Math.round(r.hp * tough);
@@ -74,6 +75,7 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
   if (isDucked(r) && !through && by?.kind !== "puddles") dmg *= OTTER.under;
   // Everything does more to Tusker while he reels, and to Stilts with her beak stuck.
   if (isReeling(r)) dmg *= TUSKER.soft;
+  if (isShowing(r)) dmg *= PERCIVAL.soft;
   if (r.half) dmg *= madeOf(r, through);
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
@@ -89,6 +91,7 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
     return true;
   }
   r.hp -= dmg;
+  if (r.kind === "lizard" && r.hp <= 0 && !through) dropTail(g, r);
   return false;
 }
 

@@ -8,6 +8,14 @@ import type { Gate, GateRule } from "../nights/gate";
 import type { HandicapId } from "../nights/handicaps";
 import type { Harvest } from "../nights/harvest";
 import type { BargainId, Pedlar } from "../nights/pedlar";
+import type { Duo, DuoRule } from "../nights/duo";
+import type { Ends, EndsRule } from "../nights/ends";
+import type { Friend } from "../nights/friend";
+import type { Heat, HeatRule } from "../nights/heat";
+import type { Pocket, PocketId } from "../nights/pocket";
+import type { CowNews } from "../nights/cow";
+import type { OwlNews } from "../nights/owl";
+import type { Visitor, VisitorId } from "../nights/visitor";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { Siege, SiegeRule } from "../nights/siege";
@@ -57,6 +65,8 @@ export interface Look {
   runner?: boolean;
   /** An umbrella in one wing, and wellingtons of this colour. */
   wellies?: string;
+  /** A jug of lemonade in one wing, and a straw hat to keep the sun off. */
+  jug?: boolean;
 }
 
 /** What the chicken renderer needs to draw a bird: Pecking Order's shape, as Cluck & Cover has it. */
@@ -71,9 +81,10 @@ export interface ChickenDef {
 }
 
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember"
-  | "flo" | "maggie" | "dolly" | "olive" | "fidget" | "brolly";
+  | "flo" | "maggie" | "dolly" | "olive" | "fidget" | "brolly" | "minty";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
-  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts";
+  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts"
+  | "lizard" | "goat" | "percival";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail" | "olive";
@@ -163,6 +174,8 @@ export interface Bird {
   tin: number;
   /** Fidget: ticks before she can be sent somewhere else. Nobody has it who has not been: see birds/fidget.ts. */
   legs?: number;
+  /** Ticks of sun there are in her, on a night with any. Nobody has it who has been in the shade all along: see nights/heat.ts. */
+  sun?: number;
 }
 
 export interface Raider {
@@ -222,6 +235,9 @@ export interface Raider {
    *   Otter       1 in water, 2 with its head under before it can put its head under again   into looking at the next lane
    *   Toad        where its last hop was from       of sitting before its next hop       into a crouch
    *   Stilts      to the next stab                  left of getting her beak out         into whatever `wade` says
+   *   Lizard      left of its dart                  1 once its tail is off
+   *   Goat                                          before it will butt anybody again     into putting its head down
+   *   Percival    to the next time his tail goes up  of it being open, or below 0 his health when it began to go up   into that
    *
    * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge
    * ends, and a toad's where a hop does.
@@ -238,6 +254,8 @@ export interface Raider {
   /** What is different about it, if it is a marked one, and whether that is over: its cushion is off, or it has changed lanes. */
   mark?: MarkId;
   spent?: boolean;
+  /** It has had enough of one end: on its way round to the other, and then there. See nights/ends.ts. */
+  round?: "going" | "been";
   /** Slink on his own night: what he has come with this time, and in the last raid, which of his tricks he is at, from 0. See raiders/showdown.ts. */
   plan?: RivalPlan;
   grand?: number;
@@ -245,6 +263,8 @@ export interface Raider {
   haul?: Haul;
   /** A toad has gone over a chicken, which it does only once. */
   leapt?: true;
+  /** Ticks left of a glass of Minty's lemonade, or 0 once it has had one: see birds/minty.ts. */
+  sip?: number;
   /** What Stilts is up to: see raiders/spring.ts. */
   wade?: Wade;
   /** What a boss has had going on since half its health went, on a night where that changes anything: see raiders/halfway.ts. */
@@ -306,6 +326,8 @@ export interface Shot {
   thrower?: FlockId;
   /** Thrown towards the henhouse, over a shoulder: see birds/olive.ts. */
   back?: true;
+  /** It has been over the roof, and is coming down at the other end: see nights/ends.ts. */
+  over?: true;
 }
 
 export interface Corn {
@@ -343,6 +365,15 @@ export interface Egg {
 export interface Purse {
   corn: number;
   recharge: Record<FlockId, number>;
+  /** Their own belt, on a night with one: see belt.ts. */
+  belt?: OwnBelt;
+}
+
+/** The belt of whoever is not uppermost: what is on it, ticks to the next card, and every card it has brought. */
+export interface OwnBelt {
+  cards: BeltCard[];
+  clock: number;
+  dealt: FlockId[];
 }
 
 export interface Bale {
@@ -570,6 +601,14 @@ export interface Level {
   flood?: FloodRule;
   /** The pedlar calls tonight: see pedlar.ts. */
   pedlar?: true;
+  /** The sun is out, and there is only so much shade: see heat.ts. */
+  heat?: HeatRule;
+  /** They come from both ends of the yard, with the henhouse in the middle: see ends.ts. */
+  ends?: EndsRule;
+  /** Somebody drops by tonight who is on nobody's side: see visitor.ts. */
+  visitor?: VisitorId;
+  /** Half of the yard is each player's: see duo.ts. */
+  duo?: DuoRule;
   /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
   halfway?: true;
 }
@@ -637,7 +676,8 @@ export type GameEvent =
   | { type: "offer"; boons: BoonId[] }
   | { type: "boon"; boon: BoonId }
   | { type: "getUp"; row: number; col: number; kind: FlockId }
-  | { type: "deal"; kind: FlockId }
+  /** `who` is whose belt it came along, where there are two. */
+  | { type: "deal"; kind: FlockId; who?: Who }
   | { type: "mud"; row: number; col: number }
   | { type: "clear"; rows: number[] }
   | { type: "dash"; row: number; x: number }
@@ -677,6 +717,12 @@ export type GameEvent =
   | { type: "dogOff"; row: number }
   | { type: "bark"; row: number; x: number }
   | { type: "dogUp"; row: number }
+  /** Whoever is along in her place: sent to a lane, ready again, and what each of them does. See friend.ts. */
+  | { type: "friendGo"; row: number; id: Friend["id"] }
+  | { type: "friendUp"; row: number; id: Friend["id"] }
+  | { type: "honk"; row: number; x: number; to: number }
+  | { type: "gooseHiss"; row: number; x: number; to: number }
+  | { type: "pounce"; row: number; x: number; how: "over" | "off" | "feet" }
   | { type: "unpad"; row: number; x: number }
   | { type: "sneak"; row: number; x: number; from: number }
   | { type: "bounty"; row: number; x: number }
@@ -689,9 +735,14 @@ export type GameEvent =
   | { type: "lift"; row: number; col: number }
   | { type: "letGo"; row: number; col: number }
   | { type: "trot" | "trotted"; row: number; col: number }
+  /** A chicken handed over the fence, by whom and to which square; and a rope pulled, or both of them. */
+  | { type: "pass"; who: Who; row: number; col: number; to: [row: number, col: number]; kind: FlockId }
+  | { type: "bell"; who: Who; rung: boolean }
+  | { type: "bothEnds" }
+  | { type: "goesRound"; row: number; x: number; kind: RaiderId }
   | { type: "madeOff"; row: number; x: number }
   | { type: "charge"; row: number; x: number }
-  | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
+  | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" | "cow" }
   | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "splash"; row: number; x: number }
   | { type: "hop"; row: number; x: number; big: boolean }
@@ -710,10 +761,22 @@ export type GameEvent =
   /** On a night with something else to do: see aims.ts. */
   | { type: "aim"; what: AimNews; row: number; x: number }
   | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
+  | { type: "cow"; what: CowNews; row: number; x: number }
+  | { type: "owl"; what: OwlNews; row: number; x: number }
   | { type: "pedlar"; what: "in" }
   | { type: "bargain"; id: BargainId | null }
+  /** Something out of a pocket has been used, and a firework has got to the end of its lane: see nights/pocket.ts. */
+  | { type: "pocket"; id: PocketId; row: number }
+  | { type: "firework"; row: number; x: number }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
   | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
+  /** Somebody in the sun has had all she can take, and somebody has been handed a glass: see heat.ts and minty.ts. */
+  | { type: "wilt"; row: number; col: number }
+  | { type: "pour"; row: number; x: number }
+  /** What the raiders of summer do: see raiders/summer.ts. */
+  | { type: "tailOff"; row: number; x: number }
+  | { type: "butt"; row: number; col: number; into: "back" | "stay" | "tom" }
+  | { type: "tail"; what: "open" | "shut" | "wet"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -813,6 +876,18 @@ export interface Game {
   flood?: Flood;
   /** Only on a night the pedlar calls: see pedlar.ts. */
   pedlar?: Pedlar;
+  /** Only on a night with the sun out: see heat.ts. */
+  heat?: Heat;
+  /** Only on a night they come from both ends: see ends.ts. */
+  ends?: Ends;
+  /** Whoever came along in Fern's place, if somebody did: see friend.ts. */
+  friend?: Friend;
+  /** What there is in a pocket tonight, if anything: see pocket.ts. */
+  pocket?: Pocket;
+  /** Only on a night somebody drops by: see visitor.ts. */
+  visitor?: Visitor;
+  /** Only on a night made for two: see duo.ts. */
+  duo?: Duo;
   /** The flagged wave this night was gone back to after it had been lost, if it was: see again.ts. */
   again?: number;
   /** Only on a night where waves sent early in a row are worth more and more: see earlyrun.ts. */

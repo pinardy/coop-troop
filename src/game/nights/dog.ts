@@ -1,11 +1,12 @@
 import type { Game, Level, Raider } from "../core/types";
-import { HZ, isWater, rowsOf, sec } from "../core/grid";
+import { HZ, isFar, isLane, isWater, otherEnd, sec } from "../core/grid";
 import { hasDifficulty } from "./difficulty";
-import { USED_TO, throwsAhead } from "../core/numbers";
+import { BACK_WALL, USED_TO, throwsAhead } from "../core/numbers";
 import { dropCorn } from "../core/corn";
 import { wake } from "../core/yard";
-import { isBig, isStubborn } from "../raiders/basics";
+import { isBig, isPreening, isStubborn } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
+import { FLANK, cowFor, moveCow, type Cow } from "./cow";
 
 // Fern, a sheepdog. She waits between the henhouse and the grass until she is sent down a lane. There she runs up to
 // the nearest raider on foot and barks: it and those close behind it go back about a step, and it is kept standing
@@ -92,8 +93,8 @@ export const takesDog = (l: Level) =>
 
 export const newDog = (): Dog => ({ row: 2, at: 2, x: DOG.home, doing: "home", bark: 0, rest: 0, runs: 0 });
 
-/** Whether a raider minds a dog at all: anything on foot but a boss, a stubborn one, or one that is going home already with nothing in its paws. */
-export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && !isBig(r) && !isStubborn(r) && !(r.fleeing && !r.haul);
+/** Whether a raider minds a dog at all: anything on foot but a boss, unless it is Percival with his tail up, a stubborn one, or one that is going home already with nothing in its paws. */
+export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && (!isBig(r) || isPreening(r)) && !isStubborn(r) && !(r.fleeing && !r.haul);
 
 /** Whoever she would go for in a lane: the nearest who minds her, if it is near enough. She has a nose, so neither fog nor snow hides anyone from her. */
 export function quarry(g: Game, row: number): Raider | null {
@@ -102,15 +103,21 @@ export function quarry(g: Game, row: number): Raider | null {
   return best;
 }
 
+/** The cow, if she is who Fern would come to first in a lane. She has her out of the yard, and has no eyes for anyone behind her. */
+export function cowFirst(g: Game, row: number): Cow | undefined {
+  const cow = g.visitor && cowFor(g, row);
+  return cow && (quarry(g, row)?.x ?? 99) > cow.x ? cow : undefined;
+}
+
 /** Why she cannot be sent down a lane, or "" when she can. */
 export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "rest" | "nobody" {
   const d = g.dog;
   if (!d || g.status !== "playing") return "over";
-  if (!Number.isInteger(row) || row < 0 || row >= rowsOf(g.level)) return "off";
+  if (!Number.isInteger(row) || !isLane(g.level, row)) return "off";
   if (d.doing !== "home") return "out";
   if (d.rest > 0) return "rest";
   // On guard she can be moved to any lane, to wait there.
-  return quarry(g, row) || (d.trick === "guard" && row !== d.row) ? "" : "nobody";
+  return quarry(g, row) || cowFirst(g, row) || (d.trick === "guard" && row !== d.row) ? "" : "nobody";
 }
 
 /**
@@ -118,9 +125,9 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
  * still has its bale. Null if there is none it could go to, or it has been herded before.
  */
 export function herdsTo(g: Game, r: Raider): number | null {
-  if (r.herded || r.haul) return null;
+  if (r.herded || r.haul || isBig(r)) return null;
   const good = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);
-  const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < rowsOf(g.level) && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
+  const lanes = [r.row - 1, r.row + 1].filter((row) => isLane(g.level, row) && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
   return lanes.length ? lanes.reduce((a, b) => (good(b) > good(a) ? b : a)) : null;
 }
 
@@ -168,12 +175,27 @@ export function dogStep(g: Game) {
     d.doing = "home";
     // She puts it down where it can be picked up like any other.
     if (cob) dropCorn(g, 0.35, d.row + 0.5, d.row + 0.78, 0.4 / HZ, -1 / HZ);
+  } else if (isFar(d.row) !== isFar(d.at)) {
+    // In at one pop-hole and out at the one behind it: see ends.ts.
+    d.x -= DOG.run / sec(1);
+    if (d.x <= BACK_WALL) Object.assign(d, { at: otherEnd(d.at), x: BACK_WALL });
+  } else if (d.x < DOG.home) {
+    d.x = Math.min(DOG.home, d.x + DOG.run / sec(1));
   } else if (d.at !== d.row) {
     // Along the henhouse first, and then out.
     const left = d.row - d.at;
     const step = DOG.along / sec(1);
     d.at = Math.abs(left) <= step ? d.row : d.at + Math.sign(left) * step;
   } else {
+    const cow = cowFirst(g, d.row);
+    if (cow) {
+      const by = cow.x - FLANK - DOG.stop / 2;
+      d.x = Math.max(d.x, Math.min(by, d.x + DOG.run / sec(1)));
+      if (d.x < by) return;
+      Object.assign(d, { doing: "bark", bark: DOG.barks, rest: restOf(d) });
+      moveCow(g);
+      return void g.events.push({ type: "bark", row: d.row, x: d.x });
+    }
     const r = quarry(g, d.row);
     if (!r) {
       // Seen off, or gone from the lane, before she got there.

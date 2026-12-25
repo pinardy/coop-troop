@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
-  type TrickId, type ToolId, type FlockId,
+  type FriendId, type TrickId, type ToolId, type FlockId, type PocketId,
 } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
@@ -34,7 +34,7 @@ import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
   PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, reach,
-  returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, hasTools, opensTools, pickTrait, type Save,
+  returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, friendsOf, befriends, hasTools, opensTools, pickTrait, type Save, hasPockets, stock, unstock, useUp,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
 import { useNewHats } from "./ui/flock/Wardrobe";
@@ -186,6 +186,9 @@ export default function App({ first }: { first: Save }) {
             onFast={(fast) => change({ fast })}
             onTools={(tools) => change({ tools })}
             onTrick={(trick) => change({ trick })}
+            onFriend={(friend) => change({ friend })}
+            onPocket={(pocket) => change({ pocket })}
+            onUsed={(id) => setSave((s) => useUp(s, id))}
             onChick={(k, along) => setSave((s) => ({ ...s, nest: takeAlong(s.nest, k, along) }))}
             onDone={(yard, o) => {
               // Written down at once, so that the run is there to go on with wherever it is left. A loss leaves nothing.
@@ -214,6 +217,14 @@ export default function App({ first }: { first: Save }) {
             }}
             onUnbuild={(id) => {
               setSave((s) => unbuild(s, id));
+              play("tap");
+            }}
+            onStock={(id) => {
+              setSave((s) => stock(s, id));
+              play("pick");
+            }}
+            onUnstock={(id) => {
+              setSave((s) => unstock(s, id));
               play("tap");
             }}
             onUse={(farming) => {
@@ -330,7 +341,7 @@ export default function App({ first }: { first: Save }) {
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
-function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onChick, onDone, onNext, onAgain, onExit }: {
+function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onFriend, onPocket, onUsed, onChick, onDone, onNext, onAgain, onExit }: {
   save: Save;
   at: Yard & { from?: Night };
   settings(close: () => void): ReactNode;
@@ -338,6 +349,9 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onC
   onFast(fast: boolean): void;
   onTools(tools: ToolId[]): void;
   onTrick(trick: TrickId | null): void;
+  onFriend(friend: FriendId): void;
+  onPocket(id: PocketId | null): void;
+  onUsed(id: PocketId): void;
   onChick(kind: FlockId, along: boolean): void;
   onDone(level: Level, o: Outcome): void;
   onNext(corn: number): void;
@@ -356,6 +370,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onC
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
       featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
       marks: save.marks, tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id), trick: save.trick, tricks: tricksOf(save), newTrick: teaches(save, id),
+      friend: save.friend, friends: friendsOf(save), newFriend: befriends(save, id),
       held: id > 0 ? !!save.stars[id] : save.endless > 0,
     };
   });
@@ -389,6 +404,10 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onC
       onFast={onFast}
       onTools={onTools}
       onTrick={onTrick}
+      onFriend={onFriend}
+      pocket={hasPockets(save) ? { on: save.pocket, shelf: save.barn.shelf ?? {} } : undefined}
+      onPocket={onPocket}
+      onUsed={onUsed}
       onDone={(o) => {
         hats.before();
         traits.before();

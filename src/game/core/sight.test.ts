@@ -28,8 +28,8 @@ function harms(kind: FlockId, row: number, col: number, r: number, c: number, te
 }
 
 describe("what a bird would reach", () => {
-  // Flo does nothing to raiders and Dolly only calls them over: theirs are below.
-  const kinds = FLOCK_ORDER.filter((k) => !["goldie", "tom", "shelly", "flo", "dolly"].includes(k));
+  // Flo does nothing to raiders, Dolly only calls them over and Minty only stops them: theirs are below.
+  const kinds = FLOCK_ORDER.filter((k) => !["goldie", "tom", "shelly", "flo", "dolly", "minty"].includes(k));
   for (const [name, terrain] of [["on a clear night", undefined], ["in fog", FOG]] as const) {
     for (const kind of kinds) {
       it(`${FLOCK[kind].name} ${name}: the squares lit are the squares she hits`, () => {
@@ -49,6 +49,24 @@ describe("what a bird would reach", () => {
       });
     }
   }
+
+  it("Minty's are where a raider is handed a glass, and in the sun those she keeps cool as well", () => {
+    for (const [row, col] of [[2, 1], [0, 4], [4, 6]]) {
+      const lit = reachOf(yard(), "minty", row, col);
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const here = lit.find((o) => o.row === r && o.col === c);
+        if ((here && here.strength < 1) || (r === row && c === col)) continue;
+        const g = yard();
+        settle(g, "minty", row, col);
+        const it = raider(g, "badger", r, c + 0.5);
+        run(g, 1.5, () => void (it.x = c + 0.5));
+        expect(it.sip !== undefined, `${row},${col} and a raider at ${r},${c}`).toBe(!!here);
+      }
+    }
+    const hot = reachOf(yard({ heat: { from: 2, to: 2 } }), "minty", 2, 4);
+    expect(hot.filter((o) => o.aid)).toHaveLength(7);
+    expect(new Set(hot.map((o) => `${o.row} ${o.col}`)).size).toBe(hot.length);
+  });
 
   it("a jolt is a hint, in the lanes either side of Duke's", () => {
     const lit = reachOf(yard(), "duke", 2, 3);

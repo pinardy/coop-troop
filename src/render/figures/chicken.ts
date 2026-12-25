@@ -87,6 +87,8 @@ export interface Pose {
   eye: Eye;
   /** For her who has an umbrella: 0 over her shoulder, 1 held out open in front of her. */
   brolly?: number;
+  /** For her who has a jug: 0 held upright, 1 tipped right over a glass. */
+  pour?: number;
 }
 
 export const REST: Pose = {
@@ -121,6 +123,18 @@ export function coldPalette(def: ChickenDef): Palette {
     p = { ...def.colors };
     for (const k of Object.keys(p) as (keyof Palette)[]) if (k !== "eye") p[k] = mixHex(def.colors[k], "#7fb6e6", 0.42);
     coldCache.set(def, p);
+  }
+  return p;
+}
+
+const hotCache = new Map<ChickenDef, Palette>();
+/** And when she has had too much sun: a bit red about it. */
+export function hotPalette(def: ChickenDef): Palette {
+  let p = hotCache.get(def);
+  if (!p) {
+    p = { ...def.colors };
+    for (const k of Object.keys(p) as (keyof Palette)[]) if (k !== "eye") p[k] = mixHex(def.colors[k], "#e2603a", 0.3);
+    hotCache.set(def, p);
   }
   return p;
 }
@@ -216,7 +230,7 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
   const L = def.look;
   // Most hats go on over the comb, however tall it is.
   const cap = !hat && !!L.apron;
-  const comb = hat ? combUnder(hat, L.comb) : cap ? null : L.comb;
+  const comb = hat ? combUnder(hat, L.comb) : cap || L.jug ? null : L.comb;
   if (comb === 0 && !L.shell) {
     // Chick fluff.
     ctx.strokeStyle = c.comb;
@@ -266,6 +280,7 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
     oval(ctx, -R * 0.35, -R * 0.72, R * 0.3, R * 0.14, CREAM_DEEP, -0.5);
   }
   if (L.runner && !hat) headband(ctx, R);
+  if (L.jug && !hat) sunHat(ctx, R);
   if (hat) drawHat(ctx, hat, R, !!L.shell);
   if (cap) nurseCap(ctx, R);
   // Beak: two wedges that part when it opens.
@@ -454,6 +469,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.fill();
   ctx.restore();
 
+  if (L.jug) jug(ctx, r, by, p.pour ?? 0);
   if (L.wellies && out >= 0.4) umbrella(ctx, r, r.rx * 0.35, by, -0.42 + out * 1.8);
   if (rosette) drawRosette(ctx, r.rx * CHEST, by, ROSETTE, rosette);
   ctx.restore();
@@ -525,6 +541,78 @@ function headband(ctx: Ctx, R: number) {
   ctx.moveTo(-0.95 * R, -0.2 * R);
   ctx.quadraticCurveTo(-1.4 * R, 0, -1.75 * R, 0.24 * R);
   ctx.stroke();
+}
+
+/** A straw hat with a wide brim and a ribbon. Any hat goes on in place of it. */
+function sunHat(ctx: Ctx, R: number) {
+  ctx.fillStyle = "#e6c36a";
+  ctx.beginPath();
+  ctx.moveTo(-0.78 * R, -0.72 * R);
+  ctx.quadraticCurveTo(-0.7 * R, -1.62 * R, 0.02 * R, -1.6 * R);
+  ctx.quadraticCurveTo(0.74 * R, -1.58 * R, 0.8 * R, -0.7 * R);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#c33f6a";
+  ctx.beginPath();
+  ctx.moveTo(-0.79 * R, -0.72 * R);
+  ctx.lineTo(-0.76 * R, -1.04 * R);
+  ctx.quadraticCurveTo(0, -1.2 * R, 0.77 * R, -1.02 * R);
+  ctx.lineTo(0.8 * R, -0.7 * R);
+  ctx.closePath();
+  ctx.fill();
+  oval(ctx, 0, -0.68 * R, 1.62 * R, 0.3 * R, "#f0d484", 0.06);
+  oval(ctx, 0.05 * R, -0.6 * R, 1.3 * R, 0.15 * R, "#c99a2a", 0.06);
+}
+
+/** A glass jug of lemonade, held out in front of her and tipped by so much. */
+function jug(ctx: Ctx, r: Rig, by: number, pour: number) {
+  const s = r.rx / 31;
+  ctx.save();
+  ctx.translate(r.rx * 0.78, by + r.ry * (0.34 - pour * 0.5));
+  ctx.rotate(pour * 1.15);
+  ctx.scale(s, s);
+  if (pour > 0.55) {
+    // What is on its way into a glass, straight down whatever the jug is doing.
+    ctx.save();
+    ctx.translate(14, -14);
+    ctx.rotate(-pour * 1.15);
+    ctx.strokeStyle = "#f3da5e";
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(6, 6, 7, 30);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // Her wing's end, round the handle.
+  ctx.strokeStyle = "#dff1ee";
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.ellipse(-12, 2, 6.5, 9, 0, Math.PI * 0.4, Math.PI * 1.6);
+  ctx.stroke();
+  ctx.fillStyle = "#dff1ee";
+  ctx.beginPath();
+  ctx.moveTo(-10, -15);
+  ctx.lineTo(15, -17);
+  ctx.lineTo(10, -10);
+  ctx.quadraticCurveTo(16, 6, 9, 16);
+  ctx.lineTo(-9, 16);
+  ctx.quadraticCurveTo(-16, 4, -10, -15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#f3da5e";
+  ctx.beginPath();
+  ctx.moveTo(-10.6, -6);
+  ctx.lineTo(10.6, -7);
+  ctx.quadraticCurveTo(14, 6, 7.6, 14);
+  ctx.lineTo(-7.8, 14);
+  ctx.quadraticCurveTo(-13.4, 4, -10.6, -6);
+  ctx.closePath();
+  ctx.fill();
+  oval(ctx, -2, 2, 5, 5, "#fff3a8");
+  oval(ctx, -2, 2, 3, 3, "#f7e27a");
+  oval(ctx, 5, -6, 4, 2.2, "#4f9b5c", -0.5);
+  ctx.restore();
 }
 
 /** A wellington, on whichever foot, up in the air or not. */

@@ -5,7 +5,7 @@ import { drawnIn } from "../figures/chicks";
 import { INK, STRAW } from "../../palette";
 import { feetY } from "../yard/barrow";
 import { drawReach, gainOf, reachOf } from "../yard/reach";
-import { standX, type Layout } from "../layout";
+import { standX, turnedTo, type Layout } from "../layout";
 import { oval } from "../yard/things";
 import { onButton, stillThere, type Focus } from "./focus";
 
@@ -67,7 +67,9 @@ export function drawPreview(ctx: Ctx, g: Game, l: Layout, f: Focus, pointer: { x
   const b = f.kind === "bird" && stillThere(g, f) ? birdAt(g, f.row, f.col) : undefined;
   if (!b) return;
   drawReach(ctx, l, reachOf(g, b.kind, b.row, b.col), fog);
-  const over = pointer ? onButton(l, f, pointer.x, pointer.y) : 0;
+  // The bubble is never turned round, whichever end of the yard she is at.
+  const at = pointer && turnedTo(l, pointer);
+  const over = at ? onButton(l, f, at.x, at.y) : 0;
   // The second first, because a rallying cry covers so much that it would hide the other.
   for (const rank of [2, 1] as const) if (!over || over === rank) drawReach(ctx, l, gainOf(g, b, rank), fog, INKS[rank]);
 }

@@ -1,5 +1,5 @@
-import { HZ } from "./grid";
-import type { Bale, FlockId, ShotKind } from "./types";
+import { HZ, colsOf } from "./grid";
+import type { Bale, FlockId, Level, ShotKind } from "./types";
 
 // The numbers that more than one part of the rules goes by. What only one of them needs is kept beside it.
 
@@ -15,6 +15,10 @@ export const CLEAR_TICKS = 4 * HZ;
 
 /** Where raiders come in. */
 export const ENTRY = 9.7;
+/** And where that is on a night with shorter lanes. */
+export const entryOf = (level: Pick<Level, "ends">) => (level.ends ? colsOf(level) + 0.7 : ENTRY);
+/** How far back an olive goes before it is through the henhouse wall, and gone. */
+export const BACK_WALL = -1.2;
 /** A bale standing where it should. */
 export const READY: Bale = { state: "ready", x: -0.62 };
 

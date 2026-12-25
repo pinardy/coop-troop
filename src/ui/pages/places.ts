@@ -1,6 +1,6 @@
-import { HARVEST, LEVELS, ROAD, WINTER, isHarvest, isSpring, isWinter } from "../../game";
+import { HARVEST, LEVELS, ROAD, SPRING, WINTER, isHarvest, isSpring, isSummer, isWinter } from "../../game";
 import { nextGoal, type Start } from "./goals";
-import { harvestWaits, held, inBarn, isNew, needsTeaching, reach, springWaits, winterWaits, type Save } from "../save/save";
+import { harvestWaits, held, inBarn, isNew, needsTeaching, reach, springWaits, summerWaits, winterWaits, type Save } from "../save/save";
 import type { IconName } from "../common/Icon";
 
 // Where the menus lead: what the title's big button offers, which groups of places are under it, and which tab the
@@ -21,6 +21,7 @@ export function offerOf(save: Save, today: string, waiting: boolean): Offer {
   const [word, icon]: [string, IconName] = winterWaits(save) ? ["Winter is here", "winter"]
     : harvestWaits(save) ? ["Harvest is here", "harvest"]
     : springWaits(save) ? ["Spring is here", "spring"]
+    : summerWaits(save) ? ["Summer is here", "summer"]
     : [held(save) ? "Carry on" : "Play", "play"];
   return { kind: "next", word, icon, line: `Night ${next}: ${ROAD[next - 1].name}`, start: { level: next } };
 }
@@ -38,17 +39,18 @@ export function groupsOf(save: Save): Group[] {
   return begun ? ["play", "farmyard"] : ["play"];
 }
 
-export type Tab = "ten" | "winter" | "harvest" | "spring" | "special";
+export type Tab = "ten" | "winter" | "harvest" | "spring" | "summer" | "special";
 
 /** The tab a yard is on. Not every yard is on one: a puzzle has a page of its own. */
-export const tabOf = (id: number): Tab => (isSpring(id) ? "spring" : isHarvest(id) ? "harvest" : isWinter(id) ? "winter" : LEVELS.some((l) => l.id === id) ? "ten" : "special");
+export const tabOf = (id: number): Tab => (isSummer(id) ? "summer" : isSpring(id) ? "spring" : isHarvest(id) ? "harvest" : isWinter(id) ? "winter"
+  : LEVELS.some((l) => l.id === id) ? "ten" : "special");
 
 /**
  * The tab the Nights page opens on: where the next night to hold is, or where the yard just come away from is, if there was one.
- * Whoever has come away from the last of ten, or of the winter or the harvest, is shown what comes after it.
+ * Whoever has come away from the last of ten, or of the winter, the harvest or the spring, is shown what comes after it.
  */
 export function tabFor(save: Save, from?: number): Tab {
-  const last = [LEVELS, WINTER, HARVEST].some((of) => of[of.length - 1].id === from);
+  const last = [LEVELS, WINTER, HARVEST, SPRING].some((of) => of[of.length - 1].id === from);
   if (from !== undefined && !last) return tabOf(from);
   return held(save) < ROAD.length ? tabOf(reach(save)) : "ten";
 }

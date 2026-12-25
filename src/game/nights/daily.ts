@@ -4,7 +4,7 @@ import { hash } from "./plan";
 import { next } from "../core/rng";
 import { ROWS } from "../core/grid";
 import { DEALT, LOADOUT, FLOCK_ORDER } from "../birds/flock";
-import { ENDLESS, ROAD, SPECIALS } from "./levels";
+import { DUO_NIGHTS, ENDLESS, ROAD, SPECIALS } from "./levels";
 import { EGG_YARDS, DEN_YARDS } from "../puzzles/yards";
 import { STAND_YARDS } from "../puzzles/stand";
 import { RUSH } from "./rush";
@@ -82,4 +82,4 @@ export function dealtLevel(key: string): Level {
 }
 
 export const levelById = (id: number): Level =>
-  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH, SHOWDOWN].find((l) => l.id === id)!;
+  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...DUO_NIGHTS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH, SHOWDOWN].find((l) => l.id === id)!;

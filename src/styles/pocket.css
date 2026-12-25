@@ -1,0 +1,73 @@
+/* Something in your pocket: the four to pick from before a night, and the shelf they are bought from on the farm. */
+.pocket-grid .tool {
+  flex-direction: row;
+  gap: 0.6em;
+  padding: 0.35em 0.7em;
+  text-align: left;
+}
+
+.pocket-grid canvas {
+  flex: none;
+}
+
+.pocket-words {
+  display: grid;
+  gap: 0.05em;
+}
+
+.tool .pocket-words {
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.pocket-grid .tool:disabled {
+  opacity: 0.6;
+}
+
+.farm-goods {
+  min-width: 0;
+}
+
+.shelf-part {
+  margin: 0.7em 0;
+}
+
+.shelf-part:first-child {
+  margin-top: 0;
+}
+
+.shelf-part > h3 {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.shelf-part > p {
+  margin: 0 0 0.4em;
+}
+
+/* A picture as well leaves room for one to a row. */
+.perks.shelves {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.perk.shelf {
+  min-height: 4.4em;
+}
+
+.perk.shelf .perk-ways {
+  grid-auto-flow: column;
+  align-items: center;
+}
+
+.perk.shelf button.ghost {
+  min-height: 40px;
+}
+
+.perk.shelf canvas {
+  flex: none;
+}
+
+.perk.shelf > div:not(.perk-ways) {
+  flex: 1;
+  min-width: 0;
+}

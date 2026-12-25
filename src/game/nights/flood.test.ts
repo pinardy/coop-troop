@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FLOCK_ORDER, FLOOD_WARNING, HARVEST, HZ, LEVELS, RAIDER_ORDER, ROAD, SPRING, WADING, WINTER, atDifficulty, botStep, canBurn, challengeMet, clearSand,
+  FLOCK_ORDER, FLOOD_WARNING, HARVEST, HZ, LEVELS, RAIDER_ORDER, ROAD, SPRING, SUMMER, WADING, WINTER, atDifficulty, botStep, canBurn, challengeMet, clearSand,
   drain, floodComing, floodIn, floodLeft, groundFor, isFlooded, isKeptDry, isSodden, isSpring, isWading, levelById, lossAdvice, newGame, pairLevel, pickLoadout,
   place, placeTool, sandboxLevel, spawn, step, takesHandicaps, takesTools, toolAt, whyNot, as, type BotOptions, type FlockId, type Game, type Level,
 } from "../index";
@@ -205,7 +205,7 @@ const played = (level: Level, seed: number, opts?: BotOptions) => playOut(newGam
 
 describe("the five nights", () => {
   it("come after the harvest, are numbered on from it, and bring Brolly", () => {
-    expect(ROAD).toEqual([...LEVELS, ...WINTER, ...HARVEST, ...SPRING]);
+    expect(ROAD).toEqual([...LEVELS, ...WINTER, ...HARVEST, ...SPRING, ...SUMMER]);
     expect(SPRING.map((l) => l.id)).toEqual([21, 22, 23, 24, 25]);
     expect(SPRING.map((l) => l.unlock)).toEqual(["brolly", undefined, undefined, undefined, undefined]);
     expect(ROAD.filter((l) => l.flood)).toEqual(SPRING);

@@ -1,4 +1,4 @@
-import type { Game, Raider } from "../core/types";
+import type { Game, Raider, Who } from "../core/types";
 import { HZ, NOWHERE, sec } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
 
@@ -16,6 +16,8 @@ const SPILLS = 4;
 /** What the first can costs, and how much more each one after. */
 const OIL_PRICE = 25;
 const OIL_CLIMBS = 15;
+/** With two at it, how long after one has filled it the other's can waits, or they would both run up with one at once. In ticks. */
+const HOLD_OFF = sec(1.5);
 /** Kept above the first all night it is worth three stars, and above the second, two. */
 export const LAMP_BRIGHT = 50;
 export const LAMP_LOW = 25;
@@ -33,6 +35,8 @@ export interface Lamp {
   cans: number;
   /** Ticks for which it still shakes from being knocked about. */
   hurt: number;
+  /** With two playing: whose the last can was, and when. */
+  last?: { who: Who; tick: number };
 }
 
 export const newLamp = (): Lamp => ({ kind: "lantern", oil: LAMP_FULL, low: LAMP_FULL, cans: 0, hurt: 0 });
@@ -42,9 +46,10 @@ export const oilPrice = (a: Lamp) => OIL_PRICE + OIL_CLIMBS * a.cans;
 export const isLamp = (g: Game, row: number, col: number) => g.aim?.kind === "lantern" && row === LAMP.row && col === LAMP.col;
 
 /** Why the lantern cannot be filled just now, or "" when it can. */
-export const whyNotFill = (g: Game): "" | "none" | "full" | "corn" => {
+export const whyNotFill = (g: Game): "" | "none" | "full" | "corn" | "other" => {
   const a = g.aim;
   if (g.status !== "playing" || a?.kind !== "lantern") return "none";
+  if (a.last && a.last.who !== g.who && g.tick - a.last.tick < HOLD_OFF) return "other";
   // A can that would mostly run over is not opened.
   return a.oil > LAMP_FULL - OIL / 2 ? "full" : g.corn < oilPrice(a) ? "corn" : "";
 };
@@ -54,6 +59,7 @@ export function fillLamp(g: Game): boolean {
   const a = g.aim as Lamp;
   g.corn -= oilPrice(a);
   a.cans++;
+  if (g.mate) a.last = { who: g.who, tick: g.tick };
   a.oil = Math.min(LAMP_FULL, a.oil + OIL);
   g.events.push({ type: "aim", what: "oil", row: LAMP.row, x: LAMP.col + 0.5 });
   return true;

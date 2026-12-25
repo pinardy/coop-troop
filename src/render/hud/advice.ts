@@ -87,6 +87,19 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
     ["Stops, draws her neck back, and stabs one square."], ["On Tom her beak sticks. Hit her then.", "tom"], ["Rusty's crow spoils it.", "rusty"],
     ["Shoo whoever is on it, and her beak sticks."],
   ],
+  lizard: [
+    ["Quick in the sun, and hardly moves in the shade."], ["Ziggy's quills get it tail and all.", "ziggy"], ["A Pepper gets it tail and all.", "pepper"],
+    ["A Shelly in its way gets it tail and all.", "shelly"], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"],
+    ["The first time it is beaten, it only drops its tail."],
+  ],
+  goat: [
+    ["Butts the first chicken back a square."], ["Butting Tom, it sees stars. Hit it then.", "tom"], ["A Pepper gets it on the way.", "pepper"],
+    ["Somebody right behind her keeps her where she is."],
+  ],
+  percival: [
+    ["Opens his tail, and nobody in his lane can throw."], ["Rusty's crow shuts it.", "rusty"], ["A Pepper then does half as much again.", "pepper"],
+    ["Duke's boots get him from the next lane.", "duke"], ["Beside Dolly he soon gives up.", "dolly"], ["Hit him hard while it is going up."],
+  ],
 };
 
 /** What Stilts is getting ready for. */
@@ -111,6 +124,17 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
     if (r.wade.does === "stab" && (r.half?.to ?? -1) >= 0)
       return ["She means square 1, or 2 if 1 is empty.", hand.includes("tom") ? "If she stabs Tom, or nobody, her beak sticks." : "Shoo whoever is on both, and her beak sticks."];
     return [DOING[r.wade.does], r.wade.does === "stab" ? "Shoo whoever is on it, and her beak sticks." : crow];
+  }
+  if (r.kind === "lizard" && r.shift > 0) return ["Its tail is off, and it has no other.", "Three eggs will do it."];
+  if (r.kind === "percival" && (r.windup > 0 || r.shift > 0)) {
+    const has = (k: FlockId) => hand.includes(k);
+    const three = r.half ? "three lanes" : "his lane";
+    if (r.windup > 0) return [`Nobody in ${three} will be able to look at him.`, has("rusty") ? "Rusty's crow puts him off." : "Hit him hard before it is open and he gives up."];
+    return [
+      `Nobody in ${three} can throw. Hits do half as much again.`,
+      has("rusty") ? "Rusty's crow shuts it." : has("pepper") ? "Pepper does not have to look."
+        : has("shelly") ? "Shelly does not have to look." : has("duke") && !r.half ? "Duke can reach him from the next lane." : "Powers and golden cobs still work.",
+    ];
   }
   const turned = halfLines(r, hand);
   if (turned) return turned;

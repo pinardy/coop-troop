@@ -172,6 +172,11 @@ describe("a save with memories", () => {
       const read = readMemory(word);
       expect(readMemory(JSON.parse(JSON.stringify(read)))).toEqual(read);
     }
+    // One made when there was room for fewer nights says what it did then.
+    const old = "wpilTvB" + "A".repeat(49) + "sAjIaZA" + "A".repeat(63) + "cyXMD1I";
+    expect(readMemory(old)).toEqual({
+      goldie: { nights: 31, did: 12300, best: 1230, at: 25 }, pip: { nights: 7, did: 104000, best: 4290, at: -2 }, brolly: { nights: 157, did: 99900, best: 12, at: 111 },
+    });
     // One chicken alone, whoever she is, is not taken for another.
     for (const k of FLOCK_ORDER) expect(readMemory(packMemory(nights(12, k)))).toEqual(nights(12, k));
   });

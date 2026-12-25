@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes,
-  markedName, weatherKinds, weathered, WEATHER, traitsOf, type Act, type Game, type Level,
+  markedName, weatherKinds, weathered, WEATHER, visitorKinds, visited, VISITORS, traitsOf, FRIENDS, FRIEND_ORDER, bringFriend, takesFriend, whoHelps, type Act, type Game, type Level,
 } from "../../game";
 import { play } from "../../audio/sounds";
 import { Battle, type SandAt, type Swapped } from "../battle/Battle";
@@ -29,11 +29,12 @@ export function Sandbox({ save, settings, onFast, onExit }: {
   onExit(): void;
 }) {
   const [setup, setSetup] = useState(readSetup);
-  const { from, bare, weather } = setup;
+  const { from, bare, weather, friend = "fern", visitor } = setup;
   const source = SAND_YARDS.find((l) => l.id === from)!;
-  const level = useMemo(() => weathered(sandboxLevel(source), weather), [from, bare, weather]);
+  const level = useMemo(() => visited(weathered(sandboxLevel(source), weather), visitor), [from, bare, weather, friend, visitor]);
   /** What there is to pick from here. The night as it is comes first. */
   const skies = [undefined, ...weatherKinds(level)];
+  const callers = [undefined, ...visitorKinds(level)];
   const game = useRef<Game | null>(null);
   const latest = useRef(setup);
   latest.current = setup;
@@ -84,6 +85,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
       sand={{
         height: STRIP,
         begin(g) {
+          bringFriend(g, friend);
           layOut(g, setup.flock);
           standTools(g, setup.tools);
           // The one before may have had more waves than this one.
@@ -96,6 +98,8 @@ export function Sandbox({ save, settings, onFast, onExit }: {
             {at.choosing && <Choose
               at={at} source={source} bare={bare} upgraded={upgraded} onBare={better ? () => change({ bare: !bare }) : undefined}
               onSky={skies.length > 1 ? () => change({ weather: skies[(skies.indexOf(level.weather) + 1) % skies.length] }) : undefined}
+              onFriend={takesFriend(level) ? () => change({ friend: FRIEND_ORDER[(FRIEND_ORDER.indexOf(friend) + 1) % FRIEND_ORDER.length] }) : undefined}
+              onVisitor={callers.length > 1 ? () => change({ visitor: callers[(callers.indexOf(level.visitor) + 1) % callers.length] }) : undefined}
               onPick={(id) => change({ from: id })}
             />}
           </>
@@ -144,7 +148,8 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
   };
   const swap = (what: Swapped) => {
     play("tap");
-    onTray(tray === what ? "" : what);
+    // Half of the raiders, then the other half, and then the flock again.
+    onTray(what === "raiders" && tray === "raiders" ? "rest" : tray === what || (what === "raiders" && tray === "rest") ? "" : what);
   };
   const tools = takesTools(g.level);
   const keys = useRef({ turn, swap, tools });
@@ -163,6 +168,7 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
+  const sending = tray === "raiders" || tray === "rest";
   const can = canCallEarly(g);
   /** A button that has been tapped lets go of the keyboard, or the space bar would press it again as well as sending a wave. */
   const tap = (run: () => void) => (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -179,7 +185,9 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
         </button>
         <button className="ghost sand-turn" aria-label="The wave after" disabled={s.pick >= waves} onClick={tap(() => turn(1))}>+</button>
         <button className="sand-send" disabled={!can} onClick={tap(() => does({ k: "early" }))}><Icon name="play" />{can ? "Send them" : "On their way"}</button>
-        <button className={tray === "raiders" ? "chip on" : "chip"} aria-pressed={tray === "raiders"} onClick={tap(() => swap("raiders"))}><Icon name="raiders" />One at a time</button>
+        <button className={sending ? "chip on" : "chip"} aria-pressed={sending} onClick={tap(() => swap("raiders"))}>
+          <Icon name="raiders" />{tray === "raiders" ? "The other raiders" : tray === "rest" ? "Back to the flock" : "One at a time"}
+        </button>
         {tools && <button className={tray === "tools" ? "chip on" : "chip"} aria-pressed={tray === "tools"} onClick={tap(() => swap("tools"))}>Tools</button>}
         <span className="sand-gap" />
         <button className="chip" disabled={!isOut(g)} onClick={tap(() => does({ k: "clear", all: false }))}><Icon name="bin" />Clear raiders</button>
@@ -190,8 +198,8 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
 }
 
 /** Which night, and which wave of it. */
-function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: {
-  at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onPick(id: number): void
+function Choose({ at, source, bare, upgraded, onBare, onSky, onFriend, onVisitor, onPick }: {
+  at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onFriend?: () => void; onVisitor?: () => void; onPick(id: number): void
 }) {
   const { yard: { g }, hand, phase, onStart, onExit } = at;
   const does = useDoes(at);
@@ -250,6 +258,10 @@ function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: {
           {onSky && <button
             className={g.level.weather ? "chip on" : "chip"} title="With every wave you send" onClick={onSky}
           >Weather: {g.level.weather ? WEATHER[g.level.weather].name : "none"}</button>}
+          {onFriend && <button className={g.friend ? "chip on" : "chip"} title={FRIENDS[whoHelps(g) ?? "fern"].line} onClick={onFriend}>Helper: {FRIENDS[whoHelps(g) ?? "fern"].name}</button>}
+          {onVisitor && <button className={g.level.visitor ? "chip on" : "chip"} title="With every wave you send" onClick={onVisitor}>
+            Visitor: {g.level.visitor ? VISITORS[g.level.visitor].name : "none"}
+          </button>}
           <button onClick={begun ? () => hand.pause(false) : onStart} autoFocus><Icon name="play" />{begun ? "Carry on" : "Start"}</button>
         </div>
       </div>

@@ -1,5 +1,7 @@
-import type { Bird, Game } from "../core/types";
-import { COLS, rowsOf, sec } from "../core/grid";
+import type { Bird, Game, Who } from "../core/types";
+import { mayAt } from "../nights/duo";
+import { colsOf, isFar, lanesOf, sec } from "../core/grid";
+import { BACK_WALL } from "../core/numbers";
 import { credit, spoil } from "../core/doings";
 import { birdAt, groundFor, tread } from "../core/ground";
 import { refundOf } from "../core/stats";
@@ -36,12 +38,15 @@ const BREATH = 0.3;
 /** How long she rests, in ticks. */
 export const trotRest = (g: Game, b: Bird) => sec((hasSecond(g, "fidget") ? GOOD_SHOES : TROT_REST) * (b.rank === 2 ? HOT_FOOT : 1));
 /** How long it takes from one square to another, in ticks. */
-export const trotTime = (row: number, col: number, toRow: number, toCol: number) => sec(UP + Math.hypot(toRow - row, toCol - col) / PACE);
+export const trotTime = (row: number, col: number, toRow: number, toCol: number) =>
+  sec(UP + (isFar(row) === isFar(toRow) ? Math.hypot(toRow - row, toCol - col) : inside(col) + inside(toCol)) / PACE);
+/** Squares from one to the middle of the henhouse, which is how she gets from one end of the yard to the other: see ends.ts. */
+const inside = (col: number) => col + 0.5 - BACK_WALL;
 
 /** Why she cannot be sent anywhere just now, or "" when she can. */
 export function whyNotGo(g: Game, b: Bird): "" | "over" | "none" | "still" | "rail" | "busy" | "wait" {
   if (g.status !== "playing" || b.hp <= 0 || g.nests) return "over";
-  if (b.kind !== "fidget") return "none";
+  if (b.kind !== "fidget" || !mayAt(g, b.row, b.col)) return "none";
   // Nothing moves in a last stand until Go is pressed.
   if (isStill(g)) return "still";
   // Out of the wheelbarrow she would leave nobody for the rail.
@@ -50,8 +55,8 @@ export function whyNotGo(g: Game, b: Bird): "" | "over" | "none" | "still" | "ra
   return b.legs ? "wait" : "";
 }
 
-/** Why she cannot stop on a square, or "" when she can. She keeps off the rail altogether. */
-export const whyNotStop = (g: Game, row: number, col: number) => (g.barrow?.col === col ? "rail" : groundFor(g, "fidget", row, col));
+/** Why she cannot stop on a square, or "" when she can. She keeps off the rail altogether, and on `who`'s side of any fence. */
+export const whyNotStop = (g: Game, row: number, col: number, who?: Who) => (g.barrow?.col === col ? "rail" : groundFor(g, "fidget", row, col, who));
 
 /** Sends the Fidget on one square to another. */
 export function trot(g: Game, row: number, col: number, toRow: number, toCol: number): boolean {
@@ -68,16 +73,17 @@ export function trot(g: Game, row: number, col: number, toRow: number, toCol: nu
 }
 
 /** The free square nearest to one that is no good any more. */
-function nearest(g: Game, row: number, col: number): [row: number, col: number] | null {
+function nearest(g: Game, row: number, col: number, who?: Who): [row: number, col: number] | null {
   let best: [number, number] | null = null;
   const far = ([r, c]: [number, number]) => Math.hypot(r - row, c - col);
-  for (let r = 0; r < rowsOf(g.level); r++) for (let c = 0; c < COLS; c++) if (!whyNotStop(g, r, c) && (!best || far([r, c]) < far(best))) best = [r, c];
+  for (const r of lanesOf(g.level)) for (let c = 0; c < colsOf(g.level); c++) if (!whyNotStop(g, r, c, who) && (!best || far([r, c]) < far(best))) best = [r, c];
   return best;
 }
 
 /** She is there. */
 function stop(g: Game, b: Bird) {
-  const to = whyNotStop(g, b.row, b.col) ? nearest(g, b.row, b.col) : [b.row, b.col];
+  const who = g.duo ? b.by : undefined;
+  const to = whyNotStop(g, b.row, b.col, who) ? nearest(g, b.row, b.col, who) : [b.row, b.col];
   if (!to) {
     // There is not a square left in the yard for her, so she goes home, as she would if she had been sent.
     const back = refundOf(b, g);
@@ -90,10 +96,11 @@ function stop(g: Game, b: Bird) {
   [b.row, b.col] = to;
   b.cd = sec(BREATH);
   b.act = 999;
-  b.legs = trotRest(g, b);
+  // On a night with a fence anybody may be in the air, having been handed over it: see together/fence.ts.
+  if (b.kind === "fidget") b.legs = trotRest(g, b);
   g.birds.push(b);
   tread(g, b.row, b.col);
-  credit(g, b, "helped");
+  if (b.kind === "fidget") credit(g, b, "helped");
   g.events.push({ type: "trotted", row: b.row, col: b.col });
 }
 
@@ -113,5 +120,10 @@ export function trotAt({ bird, row, col, t, dur }: Trot): { row: number; col: nu
   const k = Math.min(1, t / dur);
   // She gets going and pulls up again.
   const s = k * k * (3 - 2 * k);
+  if (isFar(row) !== isFar(bird.row)) {
+    // In at the pop-hole of the lane she was in, and out at that of the one she wants.
+    const gone = s * (inside(col) + inside(bird.col)) - inside(col);
+    return gone < 0 ? { row, col: -gone + BACK_WALL - 0.5, k } : { row: bird.row, col: gone + BACK_WALL - 0.5, k };
+  }
   return { row: row + (bird.row - row) * s, col: col + (bird.col - col) * s, k };
 }

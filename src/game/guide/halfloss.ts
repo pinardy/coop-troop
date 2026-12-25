@@ -20,6 +20,10 @@ export function halfLoss(g: Game, who: RaiderId, has: (k: FlockId) => boolean): 
         : `Run him into ${has("tom") ? "Tom" : "a fence"} and it all comes off.`);
     case "stilts":
       return `Half beaten, Stilts marks two squares, and takes the second if the first is empty. Shoo whoever is on them both${has("tom") ? ", unless it is Tom," : ""} and her beak sticks. Hit her then.`;
+    case "percival":
+      return "Half beaten, Percival's tail dazzles the lanes either side of him as well. " + (has("rusty")
+        ? "Rusty's crow shuts it, so keep his power for that."
+        : has("pepper") ? "Keep a Pepper for when it is open. She does half as much again to him." : "Hit him hard while it is going up and it never opens.");
     default: return "";
   }
 }

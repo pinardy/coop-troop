@@ -1,13 +1,14 @@
 import type { Bird, Game } from "../core/types";
 import { type Mods, costOf, modsFor } from "../core/stats";
 import { FLOCK } from "./flock";
-import { HZ, rowsOf } from "../core/grid";
+import { HZ, isLane } from "../core/grid";
 import { spentOn, spoil } from "../core/doings";
 import { ribbonsOff } from "../nights/boons";
 import { loftOff, ribbonBox } from "../nights/farm";
 import { freeRibbon, hisBales, spendRibbon } from "../nights/pedlar";
 import { READY } from "../core/numbers";
 import { birdAt } from "../core/ground";
+import { mayAt } from "../nights/duo";
 import { firstPower } from "./powers";
 import { RANKS, rankMods } from "./ranks";
 
@@ -32,7 +33,7 @@ export const promotePrice = (g: Game, b: Bird) => freeRibbon(g) ? 0 : Math.round
 
 /** Why a bird cannot be promoted, or "" when she can: there is no corn on a belt night, some are used up in one go, once is all, or it costs too much. */
 export function whyNotPromote(g: Game, b: Bird): "" | "over" | "belt" | "once" | "done" | "corn" {
-  if (g.status !== "playing" || b.hp <= 0 || g.nests) return "over";
+  if (g.status !== "playing" || b.hp <= 0 || g.nests || !mayAt(g, b.row, b.col)) return "over";
   if (g.belt) return "belt";
   if (!RANKS[b.kind]) return "once";
   if (b.rank) return "done";
@@ -71,7 +72,7 @@ export function rebuildPrice(g: Game): number {
 
 /** Why a bale cannot be built back up, or "" when it can. A raider whose nose is past the grass is standing where it goes. */
 export function whyNotRebuild(g: Game, row: number): "" | "over" | "belt" | "standing" | "raider" | "corn" {
-  if (g.status !== "playing" || row < 0 || row >= rowsOf(g.level) || g.level.hard || g.nests) return "over";
+  if (g.status !== "playing" || !isLane(g.level, row) || g.level.hard || g.nests || !mayAt(g, row, 0)) return "over";
   if (g.belt) return "belt";
   if (g.bales[row].state !== "gone") return "standing";
   if (g.raiders.some((r) => r.row === row && r.kind !== "magpie" && r.hp > 0 && r.x < 0)) return "raider";

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
-  levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
-  type Level, type ToolId, type TrickId, type WeatherId,
+  DEALT, DUO_NIGHTS, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_SPECIALS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, SUMMER, clockWords,
+  levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById,
+  readVisitor, visited, visitorFor, type VisitorId, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
+  type FriendId, type Level, type ToolId, type TrickId, type WeatherId,
 } from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
@@ -12,10 +13,10 @@ import type { Outcome } from "../battle/outcome";
 import { awaitReply, fromAddress, onMoved, sayMoved, whoseNight, type Has } from "./handoff";
 import { Icon } from "../common/Icon";
 import { Page } from "../common/Page";
-import { Stars } from "../pages/Menus";
+import { Stars, signOf } from "../pages/Menus";
 import { many } from "../pages/goals";
 import { Rejoin } from "./Rejoin";
-import { NAME_MOST, flockFor, flockOf, tricksOf, hasTools, type Save } from "../save/save";
+import { DUO_AFTER, NAME_MOST, flockFor, flockOf, friendsOf, hasDuo, tricksOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { useNewTraits } from "../flock/Traits";
 import { useNewChicks } from "../flock/Chicks";
@@ -57,6 +58,16 @@ interface Night {
   weather?: WeatherId;
   /** And whether the pedlar is about. */
   pedlar?: boolean;
+  /** And who drops by. */
+  visitor?: VisitorId;
+}
+/** What the host's device has drawn for a night, or had turned away. */
+type Drawn = Pick<Night, "weather" | "pedlar" | "visitor">;
+
+/** At most two of the three. The weather and the pedlar are drawn as if there were nobody else. */
+function drawFor(level: Level, seed: number): Drawn {
+  const weather = weatherFor(level, seed), pedlar = pedlarFor(level, seed);
+  return { weather, pedlar, visitor: weather && pedlar ? undefined : visitorFor(level, seed) };
 }
 
 export function Together({ save, settings, onName, onHeld, onBack }: {
@@ -74,7 +85,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   const [shaky, setShaky] = useState(false);
   const [night, setNight] = useState<Night | null>(null);
   // Worked out once a night: a fresh one is a fresh yard, and this screen draws itself again when the result is saved.
-  const level = useMemo(() => (night ? versusById(night.id) ?? peddled(weathered(pairLevel(levelById(night.id)), night.weather), night.pedlar) : null), [night]);
+  const level = useMemo(() => (night ? versusById(night.id) ?? visited(peddled(weathered(pairLevel(levelById(night.id)), night.weather), night.pedlar), night.visitor) : null), [night]);
   /** What the host is picking: a night to hold together, or a side in a versus night. And the versus nights won so far, the host's first. */
   const [mode, setMode] = useState<"together" | "versus">("together");
   const [score, setScore] = useState<[number, number]>([0, 0]);
@@ -85,7 +96,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   /** The night on the screen has been held, or was one that never is. Until then another go at it has the same weather, and the pedlar if he was about. */
   const over = useRef(false);
   /** What this player was taking into the night that is up. The night is dealt again when the weather is turned down or the pedlar turned away, and that should not undo it. */
-  const kit = useRef<{ id: number; cards: readonly FlockId[]; tools: readonly ToolId[]; trick: TrickId | null } | null>(null);
+  const kit = useRef<{ id: number; cards: readonly FlockId[]; tools: readonly ToolId[]; trick: TrickId | null; friend: FriendId } | null>(null);
   const now = useRef({ night, gone, stage });
   now.current = { night, gone, stage };
   const link = useRef<NetLink | null>(null);
@@ -160,8 +171,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
       else setError("Could not connect. Check you are both online, then start again with a new invite. The same Wi-Fi is the surest.");
     };
     /** Takes up a night from before, here and on the other device alike: both start again from the same yard. */
-    const carryOn = (id: number, seed: number, kept: Kept | null, weather?: WeatherId, pedlar?: boolean) =>
-      setNight((n) => ({ id, seed, kept, round: (n?.round ?? 0) + 1, weather, pedlar }));
+    const carryOn = (id: number, seed: number, kept: Kept | null, drawn: Drawn) =>
+      setNight((n) => ({ id, seed, kept, round: (n?.round ?? 0) + 1, ...drawn }));
     l.subscribe((m: NetMessage) => {
       if (link.current !== l) return;
       if (m.k !== "bye") alive();
@@ -179,10 +190,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         if (whose !== null) return;
         whose = whoseNight(has(), m.has ?? null, asked);
         if (whose === "mine") {
-          const { id, seed, weather, pedlar } = now.current.night!;
+          const { id, seed, weather, pedlar, visitor } = now.current.night!;
           const { kept } = hold.current!()!;
-          l.send({ k: "back", id, seed, seat: seat.current ? 0 : 1, kept, weather, pedlar });
-          carryOn(id, seed, kept, weather, pedlar);
+          l.send({ k: "back", id, seed, seat: seat.current ? 0 : 1, kept, weather, pedlar, visitor });
+          carryOn(id, seed, kept, { weather, pedlar, visitor });
         } else if (whose === "") {
           setNight(null);
           sit(asked ? 0 : 1);
@@ -191,11 +202,12 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         whose = "";
         sit(m.seat === 0 ? 0 : 1);
         if (!known(m.id) || !Number.isInteger(m.seed)) return setNight(null);
-        carryOn(m.id, m.seed, readKept(m.kept), readWeather(m.weather), m.pedlar === true);
+        carryOn(m.id, m.seed, readKept(m.kept), { weather: readWeather(m.weather), pedlar: m.pedlar === true, visitor: readVisitor(m.visitor) });
         sayMoved(m.seed, seat.current);
       } else if (m.k === "night" && seat.current === 1) {
-        const { id, seed, weather, pedlar } = m;
-        setNight(known(id) && Number.isInteger(seed) ? { id, seed, kept: null, round: 0, weather: readWeather(weather), pedlar: pedlar === true } : null);
+        const { id, seed, weather, pedlar, visitor } = m;
+        const drawn = { weather: readWeather(weather), pedlar: pedlar === true, visitor: readVisitor(visitor) };
+        setNight(known(id) && Number.isInteger(seed) ? { id, seed, kept: null, round: 0, ...drawn } : null);
       }
       else if (m.k === "bye") {
         written.current = false;
@@ -293,15 +305,15 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
     };
   }, []);
 
-  /** Picks a night for both. One the host has held for two may have weather, and the pedlar, unless `as` says how it is to be. */
-  const pick = (id: number, as?: Pick<Night, "weather" | "pedlar">) => {
+  /** Picks a night for both. One the host has held for two may have weather, the pedlar, and somebody dropping by, unless `as` says how it is to be. */
+  const pick = (id: number, as?: Drawn) => {
     play("tap");
     const seed = Math.floor(Math.random() * 0x7fffffff);
     const held = id === ENDLESS.id ? save.pairBest.waves > 0 : !!save.together[id];
-    const { weather, pedlar }: Pick<Night, "weather" | "pedlar"> = as ?? (held ? { weather: weatherFor(pairLevel(levelById(id)), seed), pedlar: pedlarFor(pairLevel(levelById(id)), seed) } : {});
+    const drawn = as ?? (held ? drawFor(pairLevel(levelById(id)), seed) : {});
     over.current = false;
-    link.current?.send({ k: "night", id, seed, weather, pedlar });
-    setNight({ id, seed, kept: null, round: 0, weather, pedlar });
+    link.current?.send({ k: "night", id, seed, ...drawn });
+    setNight({ id, seed, kept: null, round: 0, ...drawn });
   };
   const toList = () => {
     if (me === 0) link.current?.send({ k: "night", id: NO_NIGHT, seed: 0 });
@@ -342,8 +354,9 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         settings={settings}
         pair={{
           link: link.current!, me, pal, seed: night.seed, gone, shaky, onStop: writeOff, kept: night.kept, hold, sheet,
-          onCalm: me === 0 && !gone ? () => pick(night.id, { pedlar: night.pedlar }) : undefined,
-          onAlone: me === 0 && !gone ? () => pick(night.id, { weather: night.weather }) : undefined, onKit: (k) => { kit.current = { id: night.id, ...k }; },
+          onCalm: me === 0 && !gone ? () => pick(night.id, { pedlar: night.pedlar, visitor: night.visitor }) : undefined,
+          onAlone: me === 0 && !gone ? () => pick(night.id, { weather: night.weather, visitor: night.visitor }) : undefined,
+          onNobody: me === 0 && !gone ? () => pick(night.id, { weather: night.weather, pedlar: night.pedlar }) : undefined, onKit: (k) => { kit.current = { id: night.id, ...k }; },
           vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) },
         }}
         // In a versus night whoever keeps the coop has the pick of the whole flock, so neither is the better off for what they have held.
@@ -359,6 +372,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         tools={hasTools(save) && !level.versus ? taken?.tools ?? save.tools : undefined}
         trick={taken ? taken.trick : save.trick}
         tricks={tricksOf(save)}
+        friend={taken ? taken.friend : save.friend}
+        friends={friendsOf(save)}
         marks={save.marks}
         featDone={false}
         newHats={news.fresh}
@@ -378,19 +393,19 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
           onHeld(night.id, o);
         }}
         onNext={() => pick(night.id + 1)}
-        onAgain={() => pick(night.id, over.current ? undefined : { weather: night.weather, pedlar: night.pedlar })}
+        onAgain={() => pick(night.id, over.current ? undefined : { weather: night.weather, pedlar: night.pedlar, visitor: night.visitor })}
         onExit={toList}
       />
     );
   }
 
   const { pairBest } = save;
-  const nights = (list: readonly Level[]) => (
+  const nights = (list: readonly Level[], sign?: ReactNode) => (
     <ol className="pair-nights">
       {list.map((l) => (
         <li key={l.id}>
-          <button className={`night puzzle at-${l.time}`} onClick={() => pick(l.id)}>
-            <span className="night-no">{l.id}</span>
+          <button className={`night puzzle at-${l.time}`} title={l.special ? signOf(l).line : undefined} onClick={() => pick(l.id)}>
+            <span className="night-no">{sign ?? (l.special ? <Icon name={signOf(l).icon} /> : l.id)}</span>
             <span className="night-name">{l.name}</span>
             <Stars n={save.together[l.id] ?? 0} label={`${nightLabel(l)}: ${save.together[l.id] ?? 0} of 3 stars for two`} />
           </button>
@@ -407,7 +422,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         {stage === "choose" && (
           <>
             <p>
-              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, the boss rush, or the night with no end. You
+              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, the summer, those off the main road, the boss rush, or the night with no end. You
               take four chickens each and have your own corn, share your tools, and a good many more raiders come.
             </p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
@@ -463,6 +478,21 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
                 {nights(HARVEST)}
                 <h3>Spring</h3>
                 {nights(SPRING)}
+                <h3>Summer</h3>
+                {nights(SUMMER)}
+                <h3>Special</h3>
+                {nights(PAIR_SPECIALS)}
+                <h3>Made for two</h3>
+                {hasDuo(save) ? (
+                  <>
+                    <p className="fine">A fence across the yard, and a side each. Nobody holds one of these alone.</p>
+                    {nights(DUO_NIGHTS, <Icon name="pair" />)}
+                  </>
+                ) : (
+                  <p className="fine">
+                    A fence across the yard, and a side each. These open once {DUO_AFTER} nights have been held together: {Object.values(save.together).filter(Boolean).length} so far.
+                  </p>
+                )}
                 <h3>Without stars</h3>
                 <ul className="pair-nights">
                   <li>

@@ -169,13 +169,16 @@ export class TeamView {
     if (keys && rich) cardKey(ctx, box.x + 7, box.y + 5, "C");
     // Beside it, once anyone has a power: whether there can be a joint move yet, filling up as a chicken's own bolt does.
     if (!g.team || !g.tally.promoted) return;
-    const at = { x: x - 20, y: box.y + box.h / 2 };
-    if (!g.team.rest) return drawJoint(ctx, at.x, at.y, 17);
-    oval(ctx, at.x, at.y, 14, 14, "rgba(43,26,18,0.6)");
+    // Up in the tray the flag is beside it, so there it hangs off the corner.
+    const up = y < l.bar;
+    const at = up ? { x: box.x + box.w - 15, y: box.y + box.h + 5 } : { x: x - 20, y: box.y + box.h / 2 };
+    const r = up ? 14 : 17;
+    if (!g.team.rest) return drawJoint(ctx, at.x, at.y, r);
+    oval(ctx, at.x, at.y, r - 3, r - 3, "rgba(43,26,18,0.6)");
     ctx.fillStyle = "rgba(240,194,79,0.75)";
     ctx.beginPath();
     ctx.moveTo(at.x, at.y);
-    ctx.arc(at.x, at.y, 11, -Math.PI / 2, -Math.PI / 2 + (1 - g.team.rest / JOINT_REST) * Math.PI * 2);
+    ctx.arc(at.x, at.y, r - 6, -Math.PI / 2, -Math.PI / 2 + (1 - g.team.rest / JOINT_REST) * Math.PI * 2);
     ctx.fill();
   }
 

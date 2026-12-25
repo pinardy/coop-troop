@@ -20,11 +20,12 @@ export const HARD = { corn: 1, price: 1.1, belt: 1.05 };
 const SWELL: Partial<Record<number, number>> = {
   1: 0.6, 2: 0.3, 3: 0.2, 4: 0.3, 5: 0.1, 6: 0.15, 7: 0.6, 8: 0.5, 9: 0.2, 10: 0.2,
   11: 0.9, 12: 1.1, 13: 0.85, 14: 0.65, 15: 0.1, 16: 1.05, 17: 0.85, 18: 0.4, 19: 0.4, 20: 0.15, 21: 0.9, 22: 0.75, 23: 0.7, 24: 0.45, 25: 0.1,
-  101: 0.15, 102: 0.2, 103: 0.1, 104: 0.25, 105: 0.5, 106: 0.6, 107: 0.35, 108: 0.2, 109: 0.25, 110: 0.25, 111: 0.15, 170: 0.4,
+  26: 0.83, 27: 0.67, 28: 0.4, 29: 0.68, 30: 0.02,
+  101: 0.15, 102: 0.2, 103: 0.1, 104: 0.25, 105: 0.5, 106: 0.6, 107: 0.35, 108: 0.2, 109: 0.25, 110: 0.25, 111: 0.15, 112: 0.02, 113: 0.01, 170: 0.4,
 };
 
 /** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have Slink's own and those with rules all of their own, and nothing else. */
-export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim || !!level.gate) && !level.pair);
+export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends) && !level.pair);
 
 const spending = (level: Level, by: typeof EASY): Partial<Level> =>
   level.belt ? { belt: { ...level.belt, every: level.belt.every * by.belt } } : { startCorn: fives(level.startCorn * by.corn), price: (level.price ?? 1) * by.price };

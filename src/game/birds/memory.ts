@@ -48,6 +48,7 @@ const OWN = -4;
 const PLACES: readonly number[] = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
   101, 102, 103, 104, 0, -1, -2, 160, 150, PUZZLE, OWN, SHOWDOWN_ID, 105, 106, 107, 108, 109, 110, 111, 21, 22, 23, 24, 25,
+  112, 113, 114, 115, 116, 26, 27, 28, 29, 30,
 ];
 
 /** What each is for, as the tally has it, and what that is called: one of it, more of it, and whether it is counted or weighed. */
@@ -72,6 +73,7 @@ const WORK: Record<FlockId, readonly [what: keyof Doings, one: string, more: str
   olive: DAMAGE,
   fidget: DAMAGE,
   brolly: DAMAGE,
+  minty: ["helped", "glass poured", "glasses poured", "them"],
 };
 
 /**
@@ -195,11 +197,15 @@ export function readMemory(from: unknown): Memories {
   return out;
 }
 
-// For a code each chicken is one number, seven letters long, in the order they join. Its parts are these, each with how
+// For a code each chicken is one number, eight letters long, in the order they join. Its parts are these, each with how
 // many values it has room for. The two amounts go as their first three figures and how many noughts come after.
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-const LONG = 7;
-const ROOM = { trait: 4, at: 48, bestNoughts: 4, best: 1000, didNoughts: 5, did: 1000, nights: 1000 };
+const LONG = 8;
+const ROOM = { trait: 4, at: 256, bestNoughts: 4, best: 1000, didNoughts: 5, did: 1000, nights: 1000 };
+/** There was room for fewer places once, in a word a letter shorter. Codes made then are still about, and what tells one is that this mark is not in front. */
+const ROOMY = ".";
+const LONG_ONCE = 7;
+const ROOM_ONCE: typeof ROOM = { ...ROOM, at: 48 };
 type Part = keyof typeof ROOM;
 const PARTS = Object.keys(ROOM) as Part[];
 const noughts = (n: number) => Math.max(0, String(n).length - 3);
@@ -219,18 +225,21 @@ export function packMemory(memory: Memories): string {
     for (let i = 0; i < LONG; i++, n = Math.floor(n / 64)) word += LETTERS[n % 64];
     return word;
   });
-  return words.join("").replace(/A+$/, "");
+  const all = words.join("").replace(/A+$/, "");
+  return all && ROOMY + all;
 }
 
-function unpack(text: string): Record<string, unknown> {
+function unpack(word: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  const now = word.startsWith(ROOMY);
+  const [text, long, room] = now ? [word.slice(1), LONG, ROOM] : [word, LONG_ONCE, ROOM_ONCE];
   FLOCK_ORDER.forEach((k, i) => {
     let n = 0;
-    for (const c of [...text.slice(i * LONG, (i + 1) * LONG)].reverse()) n = n * 64 + Math.max(0, LETTERS.indexOf(c));
+    for (const c of [...text.slice(i * long, (i + 1) * long)].reverse()) n = n * 64 + Math.max(0, LETTERS.indexOf(c));
     const parts = {} as Record<Part, number>;
     for (const p of PARTS) {
-      parts[p] = n % ROOM[p];
-      n = Math.floor(n / ROOM[p]);
+      parts[p] = n % room[p];
+      n = Math.floor(n / room[p]);
     }
     out[k] = { nights: parts.nights, did: parts.did * 10 ** parts.didNoughts, best: parts.best * 10 ** parts.bestNoughts, at: PLACES[parts.at - 1], trait: OFFERS[k][parts.trait - 1] };
   });

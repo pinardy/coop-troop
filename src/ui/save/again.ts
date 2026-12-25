@@ -1,4 +1,4 @@
-import { TOO_LATE, atFlag, takesAgain, type Game, type Level } from "../../game";
+import { TOO_LATE, atFlag, backInPocket, takesAgain, type Game, type Level } from "../../game";
 import { readNight, textOf, type Going, type Night } from "./resume";
 import type { Yard } from "./runs";
 
@@ -48,6 +48,7 @@ export const flagsFor = (yard: Yard, level: Level): Flags | undefined => (takesA
     const before = last.length && g.again === last[0].wave ? flags.filter((f) => f.wave <= last[0].wave - LONGER).slice(0, 1) : [];
     return [...last, ...before].flatMap((f) => {
       const back = readNight(f.text);
+      if (back) backInPocket(back.g, g);
       return back ? [{ ...back, g: { ...back.g, again: f.wave } }] : [];
     });
   },

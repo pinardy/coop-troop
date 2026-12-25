@@ -1,11 +1,16 @@
-import type { FlockId, Game, ToolId, Who } from "../core/types";
+import type { FlockId, Game, RaiderId, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
+import { SHARE_ORDER } from "./shares";
 import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
+import { FRIEND_ORDER } from "../nights/friend";
+import { POCKET_ORDER } from "../nights/pocket";
 import { aimSum } from "../nights/aims";
+import { visitorSum } from "../nights/visitor";
+import { duoSum } from "../nights/duo";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
@@ -31,6 +36,9 @@ const AHEAD = 2;
 const COMPARE = 10;
 const KEEP = 60;
 
+/** Those whose heads down, tails up and tails off are all there is to tell one yard from another by for a while. */
+const SUMMERS: readonly RaiderId[] = ["lizard", "goat", "percival"];
+
 /** Where everyone is and how they are, boiled down to a number. */
 export function fingerprint(g: Game): number {
   return as(g, 0, () => {
@@ -40,17 +48,26 @@ export function fingerprint(g: Game): number {
     mix(g.mate?.corn ?? 0);
     mix(g.seed / 64);
     mix(g.gold);
-    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); if (b.legs) mix(b.legs); if (b.balm) mix(b.balm); }
+    for (const b of g.birds) { mix(b.id); mix(b.hp); mix(b.cd); mix(b.rank); mix(b.power); if (b.legs) mix(b.legs); if (b.balm) mix(b.balm); if (b.sun) mix(b.sun); }
     for (const t of g.trots ?? []) { mix(t.bird.id); mix(t.bird.row * 9 + t.bird.col); mix(t.t); }
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); if (r.haul) mix((r.haul.bird ?? r.haul.tool)!.id); }
+    for (const { round } of g.raiders) if (round) mix(round === "going" ? 2 : 1);
     for (const { wade: w } of g.raiders) if (w) for (const n of [w.row * 9 + w.col, w.wings, ...w.over]) mix(n);
     for (const { half: f } of g.raiders) if (f) for (const n of [f.turn, f.next, f.at, f.on, f.was, f.to]) mix(n);
+    for (const r of g.raiders) if (SUMMERS.includes(r.kind)) { mix(r.windup); mix(r.shift); mix(r.roar); }
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
+    if (g.friend) for (const n of [FRIEND_ORDER.indexOf(g.friend.id), g.friend.x, g.friend.at, g.friend.row, g.friend.t, g.friend.rest, g.friend.prey, g.friend.n]) mix(n);
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
     mix(g.drops.length);
     mix(g.boons.length);
     if (g.team) for (const n of [g.team.rest, g.team.done, ...g.team.given, g.team.call ? g.team.call.id * 2 + g.team.call.who : -1, g.team.call?.left ?? 0]) mix(n);
+    for (const k of SHARE_ORDER) for (const n of g.team?.did?.[k] ?? []) mix(n);
+    if (g.belt) for (const b of [{ cards: g.belt, clock: g.beltClock }, ...(g.mate?.belt ? [g.mate.belt] : [])]) {
+      mix(b.clock);
+      for (const c of b.cards) { mix(c.id); mix(c.x); mix(FLOCK_ORDER.indexOf(c.kind)); }
+    }
+    if (g.level.storm) for (const n of [g.stormClock, ...(g.wet ?? []), -1, ...g.mud.flat()]) mix(n);
     mix(g.marks?.down ?? 0);
     for (const t of g.kit?.out ?? []) { mix(t.id); mix(t.hp); mix(t.way); }
     if (g.harvest) {
@@ -64,12 +81,19 @@ export function fingerprint(g: Game): number {
     if (g.aim) for (const n of aimSum(g.aim)) mix(n);
     if (g.gate) for (const n of [+g.gate.open, g.gate.n, g.gate.t, +g.gate.barred, g.gate.bars]) mix(n);
     if (g.flood) for (const n of [g.flood.seed / 64, g.flood.clock, ...g.flood.under, 7, ...g.flood.coming]) mix(n);
+    if (g.heat) mix(g.heat.shade);
+    for (const r of g.raiders) if (r.sip) mix(r.sip);
     if (g.weather) for (const n of [g.weather.seed / 64, g.weather.n, g.weather.t, g.weather.wave]) mix(n);
+    if (g.visitor) for (const n of visitorSum(g.visitor)) mix(n);
     if (g.siege) {
       for (const d of g.siege.dens) mix(d.hp);
+      mix(g.siege.trips);
+      for (const id of g.siege.tired) mix(id);
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
+    if (g.duo) for (const n of duoSum(g.duo)) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
+    if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.fly?.at ?? -1]) mix(n);
     if (g.pedlar) {
       const { seed, wave, t, turn, offer, struck } = g.pedlar;
       for (const n of [seed / 64, wave, t, turn, ...(offer ?? []).map((id) => BARGAIN_ORDER.indexOf(id)), -1]) mix(n);
@@ -88,13 +112,15 @@ const sound = (c: unknown): c is Cmd => {
     case "place": return FLOCK_ORDER.includes(o.bird as FlockId) && whole("row", "col");
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
     case "tool": return TOOL_ORDER.includes(o.tool as ToolId) && whole("row", "col");
-    case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
-    case "trot": return whole("row", "col", "toRow", "toCol");
+    case "card": return whole("id", "row", "col");
+    case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
+    case "trot": case "pass": return whole("row", "col", "toRow", "toCol");
     case "rebuild": case "dog": case "post": return whole("row");
     case "wave": return whole("n");
     case "bargain": return o.id === null || BARGAIN_ORDER.includes(o.id as BargainId);
     case "give": return whole("n") && (o.n as number) > 0;
-    case "sally": return whole("id");
+    case "sally": return whole("id") && (o.home === undefined || typeof o.home === "boolean");
+    case "pocket": return o.row === undefined || whole("row");
     case "clear": return typeof o.all === "boolean";
     default: return true;
   }
@@ -216,6 +242,8 @@ export function moveIn(g: Game, whole: unknown, who: Who): boolean {
   const { level } = g;
   // A copy, since the one that came may be wanted again.
   as(g, 0, () => Object.assign(g, JSON.parse(JSON.stringify(w)), { level, who: 0, events: [] }));
+  // Whoever is along to help is there in place of the other, so one that is not in that yard is not in this.
+  for (const k of ["dog", "friend"] as const) if (!w![k]) delete g[k];
   sitAs(g, who);
   return true;
 }

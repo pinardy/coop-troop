@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { LiveYard } from "./hand";
+import { pocketSay } from "./pocket";
 import { sendWords } from "./runWords";
 
 /** What the canvas is described by, besides its name. */
@@ -7,12 +8,12 @@ export const SEND_LINE = "send-line";
 /** How often it is looked at again, in milliseconds. What sending pays goes down by the second. */
 const LOOK = 1000;
 
-/** The button that sends the next wave is only painted, so what is on it is kept here for a screen reader. News of a run is read out as it comes. */
+/** The button that sends the next wave is only painted, as the one for the pocket is, so what is on them is kept here for a screen reader. News of a run is read out as it comes. */
 export function SendLine({ yard }: { yard: LiveYard }) {
   const [now, setNow] = useState({ send: "", news: "" });
   useEffect(() => {
     const look = () => {
-      const send = sendWords(yard.g);
+      const send = [sendWords(yard.g), pocketSay(yard.g)].filter(Boolean).join(" ");
       const news = yard.runSaid && performance.now() < yard.runSaid.until ? yard.runSaid.text : "";
       setNow((was) => (was.send === send && was.news === news ? was : { send, news }));
     };

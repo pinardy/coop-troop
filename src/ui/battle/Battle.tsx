@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, teachDog, TOOL_ORDER, weathered, bringChicks, chicksOut,
-  takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId,
-  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, type BargainId, aimRules,
+  FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, takesFriend, bringFriend, TOOL_ORDER, weathered, visited, bringChicks, chicksOut,
+  takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId, type FriendId,
+  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, type BargainId, aimRules, checkPocket, fillPocket, takesPocket, type PocketId,
 } from "../../game";
 import { holdMusic, startMusic } from "../../audio/music";
 import { play, unlockAudio } from "../../audio/sounds";
@@ -22,7 +22,8 @@ import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import { ChicksHereCtx } from "../flock/chicksHere";
 import type { Flags } from "../save/again";
 import type { Going, Night } from "../save/resume";
-import type { FarmHere } from "../save/save";
+import { fenceLabel } from "./duoWords";
+import type { FarmHere, Shelf } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
 import type { TraitTold } from "../flock/Traits";
 import "../../styles/resume.css";
@@ -44,7 +45,10 @@ export interface SandYard {
   begin(g: Game): void;
   show(at: SandAt): ReactNode;
 }
-export type Swapped = "" | "raiders" | "tools";
+export type Swapped = "" | "raiders" | "rest" | "tools";
+/** The raiders are too many for one tray, so they come in two goes. */
+const HALF = Math.ceil(RAIDER_ORDER.length / 2);
+const GOES: Partial<Record<Swapped, readonly RaiderId[]>> = { raiders: RAIDER_ORDER.slice(0, HALF), rest: RAIDER_ORDER.slice(HALF) };
 export interface SandAt {
   yard: LiveYard;
   hand: ReturnType<typeof handFor>;
@@ -60,6 +64,12 @@ export interface SandAt {
   onStart(): void;
   onExit(): void;
 }
+
+/** Who faces what, for a reader of the screen. */
+const WHO_FACES = {
+  one: "Chickens on the left hold off raiders coming from the right.",
+  ends: "The henhouse is in the middle. Chickens at each end of a lane hold off raiders coming from the hedge there, on the left and on the right.",
+};
 
 interface Props extends Before {
   level: Level;
@@ -101,6 +111,14 @@ interface Props extends Before {
   trick?: TrickId | null;
   tricks?: readonly TrickId[];
   onTrick?(id: TrickId | null): void;
+  /** Who came along to help last time, who there is, and what to do when another is picked. */
+  friend?: FriendId;
+  friends?: readonly FriendId[];
+  onFriend?(id: FriendId): void;
+  /** What is on the shelf for the pocket and what was picked last time, for anyone playing one of the game's own nights alone, and what to do when another is picked or one is used. */
+  pocket?: { on: PocketId | null; shelf: Shelf };
+  onPocket?(id: PocketId | null): void;
+  onUsed?(id: PocketId): void;
   /** The marks seen before tonight, which need no telling about. */
   marks?: readonly MarkId[];
   /** It has been held before, so it may have weather this time: see weather.ts. */
@@ -135,9 +153,10 @@ interface Props extends Before {
 
 export function Battle({
   level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [],
-  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, rival, auto, fast,
+  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, pocket,
+  onPocket, onUsed, marks, held = false, rival, auto, fast,
   slow,
-  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
+  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -158,16 +177,17 @@ export function Battle({
   /** It has only just been gone back to. */
   const [fresh, setFresh] = useState(false);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick });
+  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick, newFriend });
   /** The most cards that can be taken. The sandbox has room for everybody. */
   const mostIn = (level: Level) => (sand ? flock.length : mostCards(level, pair));
   const most = mostIn(level);
-  const pack = packOf(level, pair) ?? (swapped === "raiders" ? RAIDER_ORDER : undefined);
+  const pack = packOf(level, pair) ?? GOES[swapped];
   const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
   /** The tools taken along. */
   const [packed, setPacked] = useState<readonly ToolId[]>(from ? from.tools ?? [] : pair ? pair.kept?.tools[pair.me] ?? (tools ?? []).slice(0, PAIR_TOOLS) : tools ?? []);
   const [mine, setMine] = useState<TrickId | null>(asked && tricks.includes(asked) ? asked : null);
+  const [mate, setMate] = useState<FriendId>(friends.includes(wanted) ? wanted : "fern");
   const met = useRef(new Set<RaiderId>(from?.met ?? pair?.kept?.met)).current;
 
   // The rest of it is filled in just below.
@@ -176,26 +196,34 @@ export function Battle({
     play("fight");
     setPhase("play");
   };
-  const { other, ready, quiet, setQuiet, heard, flipReady } = usePairing(pair, { yard, phase, cards: loadout, tools: packed, trick: mine, most, met, onBegin: begin });
+  const { other, ready, quiet, setQuiet, heard, flipReady } = usePairing(pair, { yard, phase, cards: loadout, tools: packed, trick: mine, friend: mate, most, met, onBegin: begin });
   /** The tools on the tray. With two, whatever either has brought is there for both. In the sandbox all of them are to hand, on a tray of their own. */
   const kit: ToolId[] = !takesTools(level) ? [] : sand ? (swapped === "tools" ? [...TOOL_ORDER] : []) : TOOL_ORDER.filter((k) => packed.includes(k) || other.tools.includes(k));
   /** Fern's trick for tonight. With two it is the one who invited that has the say. */
   const trick = pair?.me ? other.trick : mine;
+  /** And the same for who comes along. */
+  const friend = pair?.me ? other.friend : mate;
   /** The other player has only just come back, and the pause is so that both can find their feet. */
   const reunited = useRef(!!pair?.kept);
   // What the loop and the listeners need of the latest render.
-  const live = useRef({ onDone, onFast, onKeep, flags, loadout, slow, hard, packed });
-  live.current = { onDone, onFast, onKeep, flags, loadout, slow, hard, packed };
+  const live = useRef({ onDone, onFast, onKeep, onUsed, keep: () => {}, flags, loadout, slow, hard, packed });
+  live.current = { ...live.current, onDone, onFast, onKeep, onUsed, flags, loadout, slow, hard, packed };
   const [hand] = useState(() => handFor(yard, {
     showPause: (on) => setPhase(on ? "paused" : "play"),
     onFast: (on) => live.current.onFast(on),
     showLook: ({ row, col }) => pair!.link.send({ k: "look", s: pair!.seed, row, col }),
+    // The night is written down again at once, so that it cannot be left and come back to with the thing still in the pocket.
+    onUsed: (id) => {
+      live.current.onUsed?.(id);
+      live.current.keep();
+    },
   }));
 
   const tray = { flock: loadout, pack, tools: kit };
   // A new night, or the same one again.
   useMemo(() => {
     openYard(yard, { level, run, from: run === 0 ? from : back, pair, sand, flock: { upgrades, second, both, traits, chicks }, tray, fast, best: before.best, marks });
+    if (run === 0 && from) checkPocket(yard.g, pocket?.shelf ?? {});
     if (run > 0) met.clear();
     if (!back && !(run === 0 && from)) flags?.forget();
     back?.met.forEach((k) => met.add(k));
@@ -208,8 +236,11 @@ export function Battle({
   yard.ui.featDone = before.featDone;
   if (sand) yard.ui.pack = pack;
   yard.g.autoCollect = auto;
-  // Until the night begins. In the sandbox she does whatever she was last asked to.
-  if (phase === "brief") teachDog(yard.g, trick);
+  // Until the night begins. The sandbox sees to who is there itself.
+  if (phase === "brief" && !sand) bringFriend(yard.g, friend, trick);
+  // One a night, and only while there is one on the shelf.
+  const filled = pocket && takesPocket(level) ? { shelf: pocket.shelf, on: pocket.on && pocket.shelf[pocket.on] ? pocket.on : null } : undefined;
+  if (phase === "brief") fillPocket(yard.g, filled?.on);
   if (phase === "brief" && takesTraits(level)) bringChicks(yard.g, traits, chicksOut(chicks));
 
   useEffect(() => {
@@ -234,6 +265,7 @@ export function Battle({
     const { hard, loadout, packed } = live.current;
     return { g: yard.g, hard, handicaps: yard.g.level.handicaps, loadout, tools: [...packed], met: [...met] };
   };
+  live.current.keep = keep;
   // It is written as it starts and whenever it stops, and by the loop every few seconds between.
   useEffect(keep, [phase]);
   useStepAway(() => {
@@ -341,7 +373,8 @@ export function Battle({
         onPointerLeave={hand.leave}
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
         aria-describedby={sand ? undefined : SEND_LINE}
-        aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. Chickens on the left hold off raiders coming from the right.${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
+        aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. ${
+          WHO_FACES[level.ends ? "ends" : "one"]}${pair ? fenceLabel(g, pair.me, pair.pal) : ""}${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
       />
 
       {phase === "play" && !sand && <SendLine yard={yard} />}
@@ -370,12 +403,23 @@ export function Battle({
           caller={pair
             ? level.pedlar && { on: true, onFlip: pair.onAlone }
             : night.calls ? { on: !night.turned, onFlip: () => { play("tap"); night.flipCaller(); } } : undefined}
+          guest={pair
+            ? level.visitor && { id: level.visitor, on: true, onFlip: pair.onNobody }
+            : night.guest && visited(level, night.guest).visitor && { id: night.guest, on: !night.shooed, onFlip: () => { play("tap"); night.flipGuest(); } }}
           onTool={togglePacked}
-          trick={takesTrick(level) && (tricks.length > 0 || trick) ? { on: trick, open: tricks } : undefined}
+          friend={takesFriend(level) && (friends.length > 1 || friend !== "fern") ? { on: friend, open: friends } : undefined}
+          onFriend={(id) => {
+            play("tap");
+            setMate(id);
+            onFriend?.(id);
+          }}
+          trick={takesTrick(level) && friend === "fern" && (tricks.length > 0 || trick) ? { on: trick, open: tricks } : undefined}
           onTrick={(id) => {
             setMine(id);
             onTrick?.(id);
           }}
+          pocket={filled}
+          onPocket={(id) => { play("tap"); onPocket?.(id); }}
           onToggle={toggle}
           onTake={(cards) => { play("tap"); setLoadout(cards); }}
           onDifficulty={(d) => change(d, handicaps)}

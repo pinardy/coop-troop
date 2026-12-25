@@ -1,4 +1,4 @@
-import { RUN_STEP, RUN_TOLD, canCallEarly, earlyBonus, nextWave, runMore, runOf, type Game, type RunEnds } from "../../game";
+import { RUN_STEP, RUN_TOLD, canCallEarly, earlyBonus, nextWave, runMore, runOf, sideWords, type Game, type RunEnds } from "../../game";
 import { store, stored } from "../save/store";
 import type { LiveYard } from "./hand";
 
@@ -40,7 +40,7 @@ export function tellRun(yard: LiveYard, now: number) {
 export function sendWords(g: Game): string {
   if (g.status !== "playing" || !nextWave(g)) return "";
   const n = runOf(g)?.n ?? 0;
-  const run = n > 1 ? ` ${n} in a row so far.` : "";
+  const run = `${n > 1 ? ` ${n} in a row so far.` : ""}${g.ends ? ` ${sideWords(g)}` : ""}`;
   if (!canCallEarly(g)) return `They are on their way.${run}`;
   if (g.belt) return "Space sends for the next wave, and one more card.";
   const [all, more] = [earlyBonus(g), runMore(g)];

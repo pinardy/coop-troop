@@ -1,6 +1,6 @@
 import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
-import { COLS, HZ, ROWS } from "../../game/core/grid";
+import { HZ, ROWS } from "../../game/core/grid";
 import { nightLabel } from "../../game/nights/levels";
 import { isBig, isBoss } from "../../game/raiders/basics";
 import { RIVAL_PLANS } from "../../game/raiders/rival";
@@ -11,6 +11,7 @@ import { isStill } from "../../game/puzzles/stand";
 import { isOut } from "../../game/puzzles/sandbox";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
+import { byEnd } from "../../game/nights/ends";
 import { ROUNDS, clockWords, rushTime } from "../../game/nights/rush";
 import { densLeft } from "../../game/nights/siege";
 import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
@@ -32,11 +33,16 @@ import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
 import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
+import { hasPocket, pocketButton } from "../yard/pocket";
+import { drawPassButton, passShows } from "../yard/duo";
+import { passIn } from "../../game/nights/duo";
 import { overSigns } from "./focus";
 import { drawFloodSign } from "../yard/flood";
+import { drawHeatSign } from "../yard/heat";
 import { drawColdSign } from "../yard/snow";
 import { drawTool } from "../yard/tools";
 import { drawWeatherSign } from "../yard/weather";
+import { drawVisitorSign } from "../yard/visitor";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
 import { drawCorn, drawGoldCob, drawHeart, drawStar, fillRound, oval, roundRect } from "../yard/things";
@@ -78,7 +84,8 @@ const SHOO = 1;
 const EARLY = 2;
 const SPEED = 3;
 const LOOK = 4;
-const CARDS = 5;
+const PASS = 5;
+const CARDS = 6;
 
 /** How big a bird is drawn on a card. */
 const SIZE = { chick: 0.78, hen: 0.55, rooster: 0.46 };
@@ -149,6 +156,7 @@ export class Hud {
       const rest = !ui.looks?.may(ui.looks.me, performance.now());
       tray.piece(LOOK, r, ui.looking ? "on" : rest ? "rest" : "off", (pen) => drawLookButton(pen, r, !!ui.looking, rest));
     }
+    if (l.pass) tray.piece(PASS, l.pass, passShows(g, ui), (pen) => drawPassButton(pen, l.pass!, !!ui.passing, passIn(g), ui.keys));
     const cards = cardsIn(g, l, ui);
     // One that is shaking its head is drawn live, and so is a picked bird, since she moves.
     const shaking = (c: Card) => this.nope?.kind === (c.bird ?? c.raider ?? c.tool);
@@ -180,6 +188,7 @@ export class Hud {
     if (inRow) this.run.draw(ctx, g, l);
     if (g.level.farm) drawBell(ctx, g, l);
     if (g.gold > 0) goldButton(ctx, l, g.gold, !!ui.gilding, clock);
+    if (hasPocket(g)) pocketButton(ctx, l, g, !!ui.pocketing, ui.keys);
     bossBar(ctx, g, l);
     nightBar(ctx, g, l);
     if (g.boons.length) this.held.show(ctx, g.boons, l, k);
@@ -187,11 +196,13 @@ export class Hud {
     if (g.pedlar?.struck.length) this.struck.show(ctx, g, l, k);
     this.feat.draw(ctx, g, l, k, !!ui.featDone);
     // The plate with the other's corn stands where the name does, which then goes under the bar.
-    byTheBar(ctx, g, nameOf(g, ui, l), l.give ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (l.give ? 22 : -1), "right");
+    const plate = !!l.give && l.give.y > l.bar;
+    byTheBar(ctx, g, nameOf(g, ui, l), plate ? l.meter.x + l.meter.w : l.meter.x - 14, l.meter.y + l.meter.h + (plate ? 22 : -1), "right");
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock)));
+    const ground = () => drawHeatSign(ctx, g, l, drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock))));
+    const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawVisitorSign(ctx, g, l, clock, ground());
     const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
     if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
@@ -470,7 +481,7 @@ function goldButton(ctx: Ctx, l: Layout, n: number, on: boolean, clock: number) 
   text(ctx, String(n), r.x + r.w - 15, r.y + r.h - 8, 23, on ? CREAM : INK, "center", 700, 0);
 }
 
-const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink: "#e0402f", boreas: "#a9c6dc", tusker: "#8d7466", stilts: "#7f97a8" };
+const BOSS_BAR: Partial<Record<RaiderId, string>> = { reynard: "#c9582c", slink: "#e0402f", boreas: "#a9c6dc", tusker: "#8d7466", stilts: "#7f97a8", percival: "#1f7f9c" };
 /** A name at the end of one of the two bars. Cream would be lost on snow, so in winter it has a plate behind it. */
 function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: "left" | "right") {
   if (isCold(g.level)) {
@@ -528,12 +539,15 @@ function nightBar(ctx: Ctx, g: Game, l: Layout) {
     ctx.fillStyle = CREAM;
     ctx.fillRect(x - 1.5, m.y - 16, 3, m.h + 14);
     ctx.fillStyle = g.wave > i ? CREAM_DEEP : STRAW;
-    ctx.beginPath();
-    ctx.moveTo(x + 1, m.y - 17);
-    ctx.lineTo(x + 17, m.y - 11);
-    ctx.lineTo(x + 1, m.y - 5);
-    ctx.closePath();
-    ctx.fill();
+    // It flies to the right, and to the left as well for one that is by both ends of the yard.
+    for (const way of g.ends && byEnd(w).far ? [1, -1] : [1]) {
+      ctx.beginPath();
+      ctx.moveTo(x + way, m.y - 17);
+      ctx.lineTo(x + 17 * way, m.y - 11);
+      ctx.lineTo(x + way, m.y - 5);
+      ctx.closePath();
+      ctx.fill();
+    }
   });
   oval(ctx, m.x + m.w * (1 - done), m.y + m.h / 2, 11, 11, "#e2742f");
   oval(ctx, m.x + m.w * (1 - done) - 4, m.y + m.h / 2 + 2, 5, 3.4, CREAM);
@@ -543,7 +557,7 @@ function nightBar(ctx: Ctx, g: Game, l: Layout) {
 function nameOf(g: Game, ui: Ui, l: Layout): string {
   const { level } = g;
   const name = nightLabel(level);
-  if (ui.pal && g.mate && !l.give) return `${name} · ${ui.pal} has ${g.mate.corn}`;
+  if (ui.pal && g.mate && !l.give && !g.belt) return `${name} · ${ui.pal} has ${g.mate.corn}`;
   if (level.easy) return `${name}, easy`;
   if (level.rush) return ui.best ? `${name}, best ${clockWords(ui.best)}` : name;
   // The rest have no bales because of what they are, and not because anyone asked for it harder.
@@ -558,7 +572,7 @@ function advice(ctx: Ctx, g: Game, l: Layout, ui: Ui, edge: number, from: number
   const y = Math.min(BAR_H + 30, l.fy - 6);
   ctx.font = fontOf(600, 22);
   const w = ctx.measureText(line).width + 36;
-  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * l.cell) / 2));
+  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (l.cols * l.cell) / 2));
   fillRound(ctx, x - w / 2, y - 23, w, 32, 16, "rgba(43,26,18,0.82)");
   text(ctx, line, x, y, 22, CREAM, "center", 600, 0);
 }

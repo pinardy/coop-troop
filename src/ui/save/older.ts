@@ -1,5 +1,5 @@
 import {
-  DEALT, FLOCK_ORDER, isHarvestYard, newDog, newFlood, newHarvest, newKit, newMarks, newPopcorn, newRun, noDoings, takesDog, takesMarks, takesRun, takesTools, type Level,
+  DEALT, FLOCK_ORDER, isHarvestYard, newDog, newFlood, newHarvest, newHeat, newKit, newMarks, newPopcorn, newRun, noDoings, takesDog, takesMarks, takesRun, takesTools, type Level,
 } from "../../game";
 import { isThing, type Loose } from "./fits";
 
@@ -33,14 +33,16 @@ function partsSince(g: Loose, level: Level): Loose {
     ...(g.pop === undefined && { pop: newPopcorn(level, seed) }),
     // The tools have all still to be put out.
     ...(g.kit === undefined && takesTools(level) && { kit: newKit() }),
-    // The dog is at home and ready.
-    ...(g.dog === undefined && takesDog(level) && { dog: newDog() }),
+    // The dog is at home and ready, unless somebody came in her place.
+    ...(g.dog === undefined && g.friend === undefined && takesDog(level) && { dog: newDog() }),
     // Nobody who had come by then had a mark, and none of those still to come in a night worked out ahead.
     ...(g.marks === undefined && takesMarks(level) && { marks: newMarks() }),
     // Tall corn on a night that has been given some since has all still to be trodden down.
     ...(g.harvest === undefined && isHarvestYard(level) && { harvest: newHarvest(level, seed) }),
     // A river on a night that has been given one since is still to come up.
     ...(g.flood === undefined && level.flood && { flood: newFlood(level, seed) }),
+    // The sun on a night that has been given some since has done nobody any harm yet.
+    ...(g.heat === undefined && level.heat && { heat: newHeat(level, seed) }),
     // However many waves had been sent early by then, a run begins with the next.
     ...(g.run === undefined && takesRun(level) && { run: newRun() }),
     // Nobody had counted what each chicken does. Whoever is there already starts from nothing, though how many of each have come is known.

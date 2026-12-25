@@ -52,7 +52,7 @@ const into = (n: number) => (g: Game) => g.wave === n && g.waveClock > 20 * HZ;
 
 describe("the yard at a flag", () => {
   const kinds: [number, Partial<Tonight>][] = [
-    [10, {}], [14, { diff: "hard" }], [8, { diff: "easy" }], [9, { rival: { plan: "sack", row: 1 } }], [12, { weather: "wind" }], [101, {}], [105, {}], [106, {}], [108, {}], [110, {}],
+    [10, {}], [14, { diff: "hard" }], [8, { diff: "easy" }], [9, { rival: { plan: "sack", row: 1 } }], [12, { weather: "wind" }], [101, {}], [105, {}], [106, {}], [108, {}], [110, {}], [113, {}],
   ];
   for (const [id, how] of kinds) it(`is just as it was, and goes on just as it did: ${levelById(id).name}`, () => {
     const { g, flags, level } = begin(id, how);

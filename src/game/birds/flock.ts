@@ -157,12 +157,20 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     colors: { body: "#8fa6bf", belly: "#dfe6ea", wing: "#6f89a5", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#6f89a5", eye: INK },
     look: { comb: 0.8, wattle: 0.8, tail: "tuft", wellies: LEAF },
   },
+  minty: {
+    id: "minty", name: "Minty", breed: "hen", role: "Lemonade", size: 1,
+    tip: "Minty keeps the squares round her cool. Raiders in her lane stop for a glass.",
+    blurb: "Pours for anybody, and does not ask who they are. The heat does nothing to a chicken in the eight squares round her. Each raider on foot that comes up her lane stops once for a glass, and stands there pulling a face over it. She has not been told about sugar.",
+    cost: 75, recharge: 10, hp: 180,
+    colors: { body: "#c5e3bd", belly: "#a3cc9c", wing: "#8fbf8c", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#5f9a63", eye: INK },
+    look: { comb: 0.8, wattle: 0.8, tail: "tuft", jug: true },
+  },
 };
 
 /** The order they join in, which is the order of the cards. */
 export const FLOCK_ORDER: readonly FlockId[] = [
   "goldie", "henrietta", "tom", "shelly", "pepper", "clover", "puddles", "rusty", "pip", "ziggy", "duke", "dot", "ember", "flo", "maggie", "dolly",
-  "olive", "fidget", "brolly",
+  "olive", "fidget", "brolly", "minty",
 ];
 
 /**

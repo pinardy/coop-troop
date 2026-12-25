@@ -1,5 +1,5 @@
-import { COLS, FLOCK, birdAt, toolAt, whyNotGo, whyNotStop, type Act, type Bird } from "../../game";
-import { CELL, cellAt } from "../../render/layout";
+import { FLOCK, birdAt, otherEnd, toolAt, whyNotGo, whyNotStop, type Act, type Bird } from "../../game";
+import { CELL, cellAt, endOf, turnedTo, type Layout } from "../../render/layout";
 import { inHand, restLeft } from "../../render/yard/trot";
 import { play } from "../../audio/sounds";
 import type { LiveYard } from "./hand";
@@ -9,6 +9,13 @@ import type { LiveYard } from "./hand";
 // her in hand, the arrows move the square that is pointed at, and Enter sends her to it.
 
 type Cell = { row: number; col: number };
+
+/** The square next to one, as it looks on the screen: at the far end of a yard with two that is the other way about, and past the henhouse is the other end. */
+function stepped(l: Layout, { row, col }: Cell, down: number, right: number): Cell {
+  const to = col + (l.turned ? -right : right);
+  if (to < 0 && l.mid) return { row: otherEnd(row), col: 0 };
+  return { row: Math.max(l.first, Math.min(l.first + l.rows - 1, row + down)), col: Math.max(0, Math.min(l.cols - 1, to)) };
+}
 
 /** Why she cannot stop somewhere, where it takes saying. */
 const NO_STOP: Partial<Record<ReturnType<typeof whyNotStop>, string>> = {
@@ -95,8 +102,8 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
     point({ row: b.row, col: b.col });
   };
   const point = ({ row, col }: Cell) => {
-    const l = yard.layout;
-    yard.ui.pointer = { x: l.fx + (col + 0.5) * CELL, y: l.fy + (row + 0.5) * CELL };
+    const l = endOf(yard.layout, row);
+    yard.ui.pointer = turnedTo(l, { x: l.fx + (col + 0.5) * CELL, y: l.fy + (row + 0.5) * CELL });
   };
 
   /** A key, if it is one of hers. Says whether it was. */
@@ -109,7 +116,7 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
     const { pointer } = yard.ui, l = yard.layout;
     const on = (pointer && cellAt(l, pointer.x, pointer.y)) ?? held()!;
     const step = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k];
-    if (step) point({ row: Math.max(0, Math.min(l.rows - 1, on.row + step[0])), col: Math.max(0, Math.min(COLS - 1, on.col + step[1])) });
+    if (step) point(stepped(endOf(l, on.row), on, step[0], step[1]));
     else if (k === "enter") sendTo(on);
     else return false;
     return true;

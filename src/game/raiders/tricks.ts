@@ -1,5 +1,5 @@
 import type { Game, Raider, RaiderId } from "../core/types";
-import { ENTRY } from "../core/numbers";
+import { entryOf } from "../core/numbers";
 import { makeRaider, HEDGEHOG, NEWT } from "./basics";
 import { follow } from "../nights/crossing";
 import { HZ, sec } from "../core/grid";
@@ -52,7 +52,7 @@ export function spill(g: Game, r: Raider) {
   g.events.push({ type: "split", row: r.row, x: r.x, kind: r.kind });
   for (const n of [0, 1]) {
     // Never past the henhouse end of the grass, where there would be no time to do anything about them.
-    const o = makeRaider(g, kind, r.row, Math.min(ENTRY, Math.max(0.1, r.x) + n * APART));
+    const o = makeRaider(g, kind, r.row, Math.min(entryOf(g.level), Math.max(0.1, r.x) + n * APART));
     o.maxHp = Math.round(o.hp * toughOf(r));
     o.hp = o.maxHp + Math.min(0, r.hp);
     // The honey was on the coat's feet, and they are the same feet.

@@ -129,6 +129,16 @@ const SFX = {
     tone(c, { wave: "triangle", from: 880, to: 1320, at: 0.12, dur: 0.16, gain: 0.08 });
   },
   bell: (c) => bell(c, 0),
+  // A firework going up, a hand bell rung hard, and a yard full of raiders with flour up their noses.
+  fizz: (c) => {
+    noise(c, { dur: 0.6, gain: 0.3, filter: 900, type: "bandpass", sweepTo: 4200 });
+    tone(c, { from: 500, to: 2100, dur: 0.6, gain: 0.07 });
+  },
+  supper: (c) => [0, 0.11, 0.22, 0.33, 0.44, 0.55].forEach((at, i) => tone(c, { wave: "triangle", from: i % 2 ? 1480 : 1240, at, dur: 0.3, gain: 0.1 })),
+  sneeze: (c) => [0, 0.16, 0.27].forEach((at, i) => {
+    tone(c, { wave: "sawtooth", from: 240 + i * 70, to: 330 + i * 70, at, dur: 0.1, gain: 0.05 });
+    noise(c, { at: at + 0.1, dur: 0.16, gain: 0.2, filter: 3200, type: "highpass" });
+  }),
   bell3: (c) => [0, 0.22, 0.44].forEach((at) => bell(c, at, 0.17)),
   peck: (c) => {
     noise(c, { dur: 0.06, gain: 0.3, filter: 2600, type: "bandpass" });
@@ -390,6 +400,17 @@ const SFX = {
     tone(c, { from: 190, to: 95, dur: 0.12, gain: 0.2 });
     tone(c, { wave: "triangle", from: 1500, at: 0.02, dur: 0.03, gain: 0.05 });
   },
+  // A glass filling, which goes up as it does, and a lump of ice.
+  pour: (c) => {
+    [420, 520, 640, 780, 940].forEach((f, i) => tone(c, { from: f, to: f * 1.25, at: i * 0.045, dur: 0.05, gain: 0.05 }));
+    noise(c, { dur: 0.22, gain: 0.04, filter: 2400, sweepTo: 4200, type: "bandpass" });
+    tone(c, { wave: "triangle", from: 2600, to: 2300, at: 0.27, dur: 0.07, gain: 0.05 });
+  },
+  // Somebody who has had enough of the sun: all the breath going out of her.
+  phew: (c) => {
+    noise(c, { dur: 0.34, gain: 0.07, filter: 1500, sweepTo: 500, type: "bandpass" });
+    tone(c, { from: 520, to: 250, at: 0.04, dur: 0.26, gain: 0.05 });
+  },
   rain: (c) => {
     noise(c, { dur: 0.98, gain: 0.16, filter: 3200, type: "highpass" });
     noise(c, { at: 0.1, dur: 0.6, gain: 0.3, filter: 260, sweepTo: 90 });
@@ -399,6 +420,36 @@ const SFX = {
     noise(c, { dur: 0.16, gain: 0.07, filter: 4200, type: "highpass" });
     noise(c, { at: 0.03, dur: 0.05, gain: 0.1, filter: 1600, type: "bandpass" });
   },
+  // Gladys: up a little, and then a long way down. And her bell, a tin one, and a cob going the way of all cobs.
+  moo: (c) => {
+    tone(c, { wave: "sawtooth", from: 128, to: 176, dur: 0.24, gain: 0.05 });
+    tone(c, { wave: "sawtooth", from: 176, to: 104, at: 0.22, dur: 0.75, gain: 0.06 });
+    tone(c, { from: 130, to: 178, dur: 0.24, gain: 0.16 });
+    tone(c, { from: 178, to: 102, at: 0.22, dur: 0.78, gain: 0.18 });
+  },
+  cowbell: (c) => {
+    for (const [at, f] of [[0, 610], [0.21, 560], [0.5, 610]]) {
+      tone(c, { wave: "triangle", from: f, to: f * 0.99, at, dur: 0.2, gain: 0.07 });
+      tone(c, { from: f * 1.52, to: f * 1.5, at, dur: 0.12, gain: 0.045 });
+    }
+  },
+  munch: (c) => [0, 0.16, 0.32].forEach((at, i) => noise(c, { at, dur: 0.09, gain: 0.2, filter: 900 + i * 160, sweepTo: 500, type: "bandpass" })),
+  // Something thrown, coming to a stop against a cow.
+  pat: (c) => {
+    tone(c, { from: 170, to: 84, dur: 0.1, gain: 0.16 });
+    noise(c, { dur: 0.05, gain: 0.1, filter: 700, type: "bandpass" });
+  },
+  // Mrs Tidmarsh, settling in: not a word of it is meant for anyone. A barn owl put out says so a good deal louder.
+  hoot: (c) => {
+    tone(c, { from: 392, to: 370, dur: 0.3, gain: 0.1 });
+    tone(c, { from: 380, to: 392, at: 0.52, dur: 0.12, gain: 0.07 });
+    tone(c, { from: 396, to: 352, at: 0.7, dur: 0.55, gain: 0.1 });
+  },
+  screech: (c) => {
+    noise(c, { dur: 0.42, gain: 0.13, filter: 2300, sweepTo: 3300, type: "bandpass" });
+    tone(c, { wave: "sawtooth", from: 1500, to: 1150, dur: 0.36, gain: 0.022 });
+  },
+  wings: (c) => [0, 0.17, 0.34].forEach((at) => noise(c, { at, dur: 0.14, gain: 0.1, filter: 520, sweepTo: 240, type: "bandpass" })),
   // Fern: two barks, deeper than a fox's, and the whistle that sends her.
   bark: (c) => {
     for (const [at, f] of [[0, 430], [0.2, 480]]) {
@@ -410,6 +461,28 @@ const SFX = {
   whistle: (c) => {
     tone(c, { from: 1500, to: 2300, dur: 0.13, gain: 0.07 });
     tone(c, { from: 2300, to: 1700, at: 0.14, dur: 0.16, gain: 0.07 });
+  },
+  // Mildred: once is enough. And what she thinks of everybody else.
+  honk: (c) => {
+    for (const [at, f] of [[0, 330], [0.19, 300]]) {
+      tone(c, { wave: "sawtooth", from: f, to: f * 1.25, at, dur: 0.06, gain: 0.09 });
+      tone(c, { wave: "sawtooth", from: f * 1.25, to: f * 0.72, at: at + 0.05, dur: 0.1, gain: 0.11 });
+      noise(c, { at, dur: 0.14, gain: 0.12, filter: 1500, type: "bandpass" });
+    }
+  },
+  gooseHiss: (c) => noise(c, { dur: 0.42, gain: 0.09, filter: 3800, sweepTo: 5200, type: "bandpass" }),
+  // Tibbs, asking; saying that he will; and in the middle of it.
+  meow: (c) => {
+    tone(c, { wave: "triangle", from: 560, to: 880, dur: 0.13, gain: 0.13 });
+    tone(c, { wave: "triangle", from: 880, to: 470, at: 0.12, dur: 0.24, gain: 0.13 });
+  },
+  mrrp: (c) => {
+    for (let i = 0; i < 5; i++) tone(c, { wave: "triangle", from: 340 + i * 42, to: 380 + i * 48, at: i * 0.03, dur: 0.028, gain: 0.12 });
+  },
+  yowl: (c) => {
+    tone(c, { wave: "sawtooth", from: 720, to: 1150, dur: 0.09, gain: 0.05 });
+    tone(c, { wave: "sawtooth", from: 1150, to: 520, at: 0.08, dur: 0.16, gain: 0.06 });
+    noise(c, { at: 0.02, dur: 0.16, gain: 0.14, filter: 2600, sweepTo: 1200, type: "bandpass" });
   },
   // Somebody pushing through tall corn: dry leaves, twice.
   rustle: (c) => {
@@ -446,6 +519,26 @@ const SFX = {
   kraak: (c) => {
     for (let i = 0; i < 8; i++) tone(c, { wave: "sawtooth", from: 330 - i * 14, to: 225 - i * 9, at: i * 0.032, dur: 0.04, gain: 0.085 });
     noise(c, { dur: 0.3, gain: 0.14, filter: 1300, sweepTo: 700, type: "bandpass" });
+  },
+  // A lizard, off without its tail: small feet on dry ground.
+  scuttle: (c) => {
+    for (let i = 0; i < 7; i++) noise(c, { at: 0.05 + i * 0.045, dur: 0.02, gain: 0.13 - i * 0.012, filter: 3200 + (i % 2) * 900, type: "bandpass" });
+  },
+  // A goat, about to put its head down.
+  bleat: (c) => {
+    for (let i = 0; i < 7; i++) tone(c, { wave: "sawtooth", from: i % 2 ? 330 : 390, to: i % 2 ? 300 : 360, at: i * 0.045, dur: 0.05, gain: 0.06 });
+    noise(c, { at: 0.02, dur: 0.3, gain: 0.05, filter: 1500, type: "bandpass" });
+  },
+  // Percival shaking his tail out: a hundred quills against each other, faster and faster.
+  rattle: (c) => {
+    for (let i = 0; i < 22; i++) noise(c, { at: 1.5 * (1 - Math.pow(1 - i / 22, 1.6)), dur: 0.03, gain: 0.05 + i * 0.004, filter: 2600 + (i % 3) * 700, type: "bandpass" });
+    tone(c, { wave: "sawtooth", from: 620, to: 930, at: 0.1, dur: 0.2, gain: 0.05 });
+    tone(c, { wave: "sawtooth", from: 930, to: 560, at: 0.3, dur: 0.34, gain: 0.05 });
+  },
+  // And there it is.
+  tada: (c) => {
+    for (const [at, f, dur] of [[0, 523, 0.12], [0.13, 784, 0.4], [0.13, 1047, 0.4]]) tone(c, { wave: "triangle", from: f, to: f, at, dur, gain: 0.1 });
+    noise(c, { dur: 0.36, gain: 0.12, filter: 700, sweepTo: 3000, type: "bandpass" });
   },
   tap: (c) => tone(c, { from: 520, to: 300, dur: 0.07, gain: 0.14 }),
   pick: (c) => {

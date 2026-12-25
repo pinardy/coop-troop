@@ -1,8 +1,11 @@
 import type { Game } from "../../game/core/types";
 import { nextWave, waveGap } from "../../game/core/engine";
-import { COLS, HZ, ROWS, sec } from "../../game/core/grid";
+import { heldBack } from "../../game/nights/pocket";
+import { hasPocket, pocketRow } from "./pocket";
+import { HZ, ROWS, isFar, sec } from "../../game/core/grid";
 import { isCold } from "../../game/nights/cold";
 import { isHarvestYard } from "../../game/nights/harvest";
+import { isSummerYard } from "../../game/nights/levels";
 import { denUp } from "../../game/nights/siege";
 import { isStill } from "../../game/puzzles/stand";
 import { STRAW } from "../../palette";
@@ -36,9 +39,11 @@ export function stirring(g: Game): boolean[] {
     if (!due(s.at)) break;
     if (s.kind !== "slink" || !out) lanes[s.row] = true;
   }
+  // And whoever has gone round, and is about to look in at the other end.
+  if (g.ends) for (const r of g.raiders) if (r.round === "going" && !r.fleeing) lanes[r.row] = true;
   // In the sandbox nobody comes on the clock.
   if (g.queue.length || g.sand) return lanes;
-  const start = sec(waveGap(g));
+  const start = sec(waveGap(g)) + heldBack(g);
   if (due(start)) for (const s of nextWave(g)?.spawns ?? []) if (due(start + s.at)) lanes[s.row] = true;
   return lanes;
 }
@@ -108,15 +113,16 @@ export class Hedge {
   /** `copy` puts a kept picture on the screen at a place in the yard's units. False if there was no room to keep it. */
   draw(ctx: Ctx, g: Game, l: Layout, clock: number, copy: (x: number, y: number, what: Subject) => boolean) {
     if (!this.shown.some(Boolean)) return;
-    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level), !!g.level.flood);
+    const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level), !!g.level.flood, isSummerYard(g.level));
     const moves = lively();
     // On the edge of the leaves, or as near as there is room for.
-    const edge = Math.min(l.sw - 34, l.fx + COLS * CELL + 104);
+    const edge = Math.min(l.sw - 34, l.fx + l.cols * CELL + 104);
     this.shown.forEach((shown, row) => {
-      if (!shown) return;
-      // The golden cobs in hand are in front of the last lane's hedge, so there it is a tuft on this side of them.
+      // Each end of the yard sees to its own.
+      if (!shown || isFar(row) !== !!l.turned) return;
+      // The golden cobs in hand are in front of the last lane's hedge, so there it is a tuft on this side of them. What is in the pocket is over them.
       const door = !!denUp(g, row);
-      const x = door ? doorX(l) : row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : edge;
+      const x = door ? doorX(l) : row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : row === pocketRow(l) && hasPocket(g) ? l.pocket.x - 40 : edge;
       const y = l.fy + row * CELL + (door ? 72 : 50);
       const shut = moves && (clock + row * 31) % 74 < 6;
       ctx.globalAlpha = moves ? shown : 1;

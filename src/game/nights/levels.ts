@@ -186,11 +186,59 @@ export const SPRING: readonly Level[] = [
     flood: { lanes: [0, 1, 2, 3, 4], every: 28, lasts: 13, wide: 2 }, challenge: { kind: "maxBirds", n: 46 },
   },
 ];
+/**
+ * And five in the heat of the summer, for whoever has held the spring: there is only so much shade, and it creeps. See
+ * heat.ts. In the morning it shrinks, in the evening it grows, and by night there is no sun to mind.
+ */
+export const SUMMER: readonly Level[] = [
+  {
+    id: 26, name: "Too hot to lay", line: "Not a cloud. Everybody has gone round to the shady side of the barn, and there is less of it than there was.", time: "day",
+    startCorn: 225, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 34, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.4, 0.1], magpie: [0.15, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], hedgehog: [0.15, 0.3] }, unlock: "minty",
+    heat: { from: 5, to: 3 }, challenge: { kind: "early", n: 3 },
+  },
+  {
+    id: 27, name: "Sunny side up", line: "Something has been lying on the wall all morning, warming up. There is shade under the plum trees, if you can get to it first.", time: "day",
+    startCorn: 250, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 33, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.3, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], raccoon: [0.2, 0.2], coat: [0.15, 0.3], lizard: [0.45, 0.1] }, meet: "lizard",
+    heat: { from: 3, to: 2, trees: [[0, 4], [1, 4], [1, 5], [3, 5], [4, 4], [4, 5]] }, challenge: { kind: "maxBirds", n: 38 },
+  },
+  {
+    id: 28, name: "Long shadows", line: "By teatime the shade is on its way back. So is somebody with horns, who does not go round things.", time: "dusk",
+    startCorn: 250, sky: 10, lull: 28, gap: 26, waves: 13, from: 1.5, to: 37, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6],
+      lizard: [0.3, 0.1], goat: [0.35, 0.2],
+    }, meet: "goat",
+    terrain: { mud: [[1, 5], [3, 5]] }, heat: { from: 1, to: 6 }, challenge: { kind: "without", birds: ["tom"] },
+  },
+  {
+    id: 29, name: "The shortest night", line: "Too warm to sleep, and hardly worth it. They have noticed that as well, and are not waiting about.", time: "night",
+    startCorn: 300, sky: 9, lull: 26, gap: 20, waves: 14, from: 1.5, to: 28, bigEvery: 5,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.5, 0.05], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], toad: [0.2, 0.3], raccoon: [0.2, 0.15],
+      wolf: [0.06, 0.6], lizard: [0.3, 0.1], goat: [0.3, 0.2],
+    },
+    terrain: { fog: 7 }, challenge: { kind: "maxBirds", n: 44 },
+  },
+  {
+    id: 30, name: "High noon", line: "The sun is right overhead, and the barn has hardly any shade left to its name. Somebody has dressed for it.", time: "day",
+    startCorn: 300, sky: 11, lull: 28, gap: 26, waves: 14, from: 2, to: 38, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], hedgehog: [0.12, 0.3], coat: [0.15, 0.3], wolf: [0.06, 0.6],
+      raccoon: [0.2, 0.15], lizard: [0.4, 0.05], goat: [0.3, 0.2],
+    },
+    heat: { from: 5, to: 1 }, boss: "percival", halfway: true, challenge: { kind: "maxBirds", n: 48 },
+  },
+];
 /** Every night that goes by a number, in order. */
-export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST, ...SPRING];
+export const ROAD: readonly Level[] = [...LEVELS, ...WINTER, ...HARVEST, ...SPRING, ...SUMMER];
 export const isWinter = (id: number) => WINTER.some((l) => l.id === id);
 export const isHarvest = (id: number) => HARVEST.some((l) => l.id === id);
 export const isSpring = (id: number) => SPRING.some((l) => l.id === id);
+export const isSummer = (id: number) => SUMMER.some((l) => l.id === id);
+/** Whether a yard looks as it does in the summer. One of those nights has no sun in it, being a night. */
+export const isSummerYard = (l: Level) => !!l.heat || (isSummer(l.id) && !l.own);
 
 /** The night that does not end: raids grow until something gets through. */
 export const ENDLESS: Level = {
@@ -261,6 +309,47 @@ const SIEGE_NIGHTS: readonly Level[] = [
   },
 ];
 
+/** Those they come from both ends on: see ends.ts. */
+const ENDS_NIGHTS: readonly Level[] = [
+  {
+    id: 112, name: "Round the back", line: "The henhouse has a back to it. It has taken them until now to go and look.", time: "dusk", special: true, after: 12,
+    startCorn: 500, sky: 3.5, lull: 28, gap: 31, waves: 12, from: 1.5, to: 30, bigEvery: 5,
+    pool: { fox: [1, 0], bucket: [0.4, 0.15], weasel: [0.4, 0.15], hawk: [0.25, 0.35], badger: [0.35, 0.4] },
+    ends: { from: 7 }, challenge: { kind: "maxBirds", n: 50 },
+  },
+  {
+    id: 113, name: "Both ends at once", line: "A badger who has had enough of one end goes round and tries the other.", time: "night", special: true, after: 22,
+    startCorn: 450, sky: 3.2, lull: 28, gap: 31, waves: 13, from: 1.5, to: 40, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.45, 0.1], hawk: [0.25, 0.2], badger: [0.45, 0.25], mole: [0.2, 0.3], coat: [0.15, 0.4], hedgehog: [0.12, 0.45], wolf: [0.05, 0.7],
+    },
+    ends: { from: 5, mix: 0.4, turns: ["badger"] }, challenge: { kind: "without", birds: ["pepper"] },
+  },
+];
+
+/** Nights that only two can hold: see duo.ts. */
+export const DUO_NIGHTS: readonly Level[] = [
+  {
+    id: 114, name: "Good fences", line: "Two lanes are yours and two are theirs. The raiders pick on one side at a time, and the corn falls on the other.", time: "dusk", special: true, after: 10,
+    startCorn: 200, sky: 5, lull: 28, gap: 26, waves: 12, from: 2, to: 55, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.3], hawk: [0.2, 0.35] },
+    duo: { yard: ["aaaaaaaaa", "aaaaaaaaa", ".........", "bbbbbbbbb", "bbbbbbbbb"], leans: 3 },
+  },
+  {
+    id: 115, name: "Room and board", line: "All of the corn is by the henhouse, and all of the raiders are by the hedge. One of you has each.", time: "day", special: true, after: 12,
+    startCorn: 200, sky: 5, lull: 28, gap: 26, waves: 12, from: 2, to: 24, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.3], wolf: [0.06, 0.6] },
+    duo: { yard: ["aaaabbbbb", "aaaabbbbb", "aaaabbbbb", "aaaabbbbb", "aaaabbbbb"], turns: true, barren: true },
+  },
+  {
+    id: 116, name: "It takes two", line: "Bruin goes over a fence as if it was not there. He cannot abide the bell, but it has two ropes, and one of you has each.",
+    time: "night", special: true, after: 15, startCorn: 225, sky: 5, lull: 28, gap: 26, waves: 12, from: 2, to: 62, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.4, 0.25], hawk: [0.25, 0.35], wolf: [0.08, 0.55] },
+    boss: "bruin",
+    duo: { yard: ["aaaaaaaaa", "aaaaaaaaa", "aaaabbbbb", "bbbbbbbbb", "bbbbbbbbb"], bell: true },
+  },
+];
+
 /** Nights off the main road, each with a rule of its own. */
 export const SPECIALS: readonly Level[] = [
   {
@@ -292,7 +381,7 @@ export const SPECIALS: readonly Level[] = [
     terrain: { cross: [[0, 5], [3, 5]] },
     challenge: { kind: "without", birds: ["pepper", "shelly"] },
   },
-  ...AIM_NIGHTS, ...GATE_NIGHTS, ...SIEGE_NIGHTS,
+  ...AIM_NIGHTS, ...GATE_NIGHTS, ...SIEGE_NIGHTS, ...ENDS_NIGHTS,
 ];
 
 /** What a night is called in passing: its number, or its name if it has none. */

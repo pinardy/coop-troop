@@ -72,7 +72,7 @@ it("holds together with every raider there is coming at once over ice, into fenc
   const g = newGame(level, 3, { upgrades: FLOCK_ORDER });
   const kinds: RaiderId[] = [
     "fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "reynard", "bruin", "boreas",
-    "raccoon", "tusker", "otter", "toad", "stilts",
+    "raccoon", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival",
   ];
   for (let i = 0; i < 150 * HZ && g.status === "playing"; i++) {
     if (i % 90 === 0) spawn(g, kinds[(i / 90) % kinds.length], (i / 90) % ROWS);

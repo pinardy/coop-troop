@@ -31,7 +31,7 @@ export function drawBent(ctx: Ctx, g: Game, l: Layout, clock: number, blow: numb
   if (!blow) return;
   const { terrain, cold, time } = g.level;
   const wet = (row: number, col: number) => !!terrain?.pond?.includes(row) || g.mud.some(([r, c]) => r === row && c === col) || !!terrain?.ice?.some(([r, c]) => r === row && c === col);
-  ctx.strokeStyle = cold ? "rgba(120,150,175,0.75)" : g.harvest ? "rgba(140,104,44,0.8)" : time === "day" ? "rgba(52,122,58,0.8)" : "rgba(28,70,48,0.8)";
+  ctx.strokeStyle = cold ? "rgba(120,150,175,0.75)" : g.harvest ? "rgba(140,104,44,0.8)" : g.heat ? "rgba(112,122,48,0.85)" : time === "day" ? "rgba(52,122,58,0.8)" : "rgba(28,70,48,0.8)";
   ctx.lineWidth = 2.6;
   ctx.lineCap = "round";
   ctx.beginPath();

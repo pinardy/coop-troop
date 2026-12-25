@@ -5,19 +5,22 @@ import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
 import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
-import { HZ, ROWS } from "../game/core/grid";
+import { ACROSS, COLS, HZ, ROWS, isFar } from "../game/core/grid";
+import type { PocketId } from "../game/nights/pocket";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
 import { inWater } from "../game/raiders/spring";
+import type { Dropped } from "./yard/summer";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
 import { halfEffect } from "./halfeffects";
+import { cowEffect, owlEffect } from "./visitoreffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
-import { CELL, standX, standY, type Layout } from "./layout";
+import { CELL, standX, standY, turnedTo, type Layout } from "./layout";
 import { denX } from "./yard/dens";
 import type { Particles } from "./yard/particles";
 
@@ -67,6 +70,7 @@ export interface Show {
   runs: Flyer[];
   flyers: Flyer[];
   pails: Pail[];
+  tails: Dropped[];
   /** Says something in large letters across the yard. */
   say(words: string): void;
   /** Shakes the yard. */
@@ -152,7 +156,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     return "cheep";
   },
   collect: (e, { l, P, x, y, flyers }) => {
-    flyers.push({ x, y, t: 0 });
+    flyers.push(turnedTo(l, { x, y, t: 0 }));
     if (e.pop) {
       P.shards(x, y - 6, [CREAM, CREAM_DEEP], 9, 4);
       P.stars(x, y - 6, STRAW, 7);
@@ -265,6 +269,21 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(x - 34, y - 64, GOLD, 4);
     return "ready";
   },
+  pass: (e, { l, g, P, x, y }) => {
+    P.feathers(x, y - 34, CREAM, 5);
+    P.dust(x, y, CREAM_DEEP, 6);
+    // Only for whoever she has come to: the other knows.
+    if (e.who !== g.who) P.word(standX(l, e.to[1]), standY(l, e.to[0]) - 96, "Yours!", STRAW, 26);
+    return "flap";
+  },
+  bell: (e, { g, say, jolt, P, l }) => {
+    if (!e.rung) return e.who === g.who ? "bell3" : "call";
+    const x = l.fx + (COLS * CELL) / 2, y = l.fy + (l.rows * CELL) / 2;
+    for (let i = 0; i < 4; i++) P.ring(x, y, 170 + i * 150, i % 2 ? CREAM : GOLD, 2.4, 24 + i * 7);
+    say("Dong!");
+    jolt(5);
+    return "joint";
+  },
   give: (e, { hear }) => hear(e),
   call: (e, { hear }) => hear(e),
   joint: (e, { say, jolt, hear }) => {
@@ -331,7 +350,8 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, "Run over", CREAM, 24);
     return "dizzy";
   },
-  deal: () => "tick",
+  // The other's belt is not heard, as it is not seen.
+  deal: (e, { g }) => (e.who === undefined || e.who === g.who ? "tick" : undefined),
   mud: (_, { P, x, y }) => {
     P.drops(x, y - 30, "#80593a", 9);
     P.ring(x, y - 26, 40, "#946c47");
@@ -446,6 +466,15 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.drops(x + 66, y - 44, "#cfe9f2", 7);
     return "brolly";
   },
+  wilt: (_, { P, x, y }) => {
+    P.word(x + 40, y - 92, "Phew!", STRAW, 24);
+    P.drops(x + 40, y - 74, "#bfe6f5", 3);
+    return "phew";
+  },
+  pour: (_, { P, x, y }) => {
+    P.drops(x + 20, y - 46, "#f6e27a", 6);
+    return "pour";
+  },
   cloudburst: (e, { l, P, jolt }) => {
     for (const row of e.rows) for (let i = 0; i < 9; i++) P.drops(l.fx + (0.5 + i) * CELL, standY(l, row) - 60, "#7cc4e6", 4);
     jolt(5);
@@ -468,6 +497,35 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   dogUp: (_, { l, P, y }) => {
     P.stars(l.fx - 24, y - 44, STRAW, 4);
     return "ready";
+  },
+  friendGo: (e, { l, P, y }) => {
+    P.dust(l.fx - 18, y + 4, CREAM_DEEP, 4);
+    return e.id === "goose" ? "gooseHiss" : "mrrp";
+  },
+  friendUp: (e, { l, P, y }) => {
+    // She is on guard whatever happens, and needs no more than a glint to say so.
+    P.stars(l.fx - 24, y - 44, STRAW, e.id === "goose" ? 2 : 4);
+    if (e.id === "cat") return "ready";
+  },
+  honk: (e, { l, P, x }) => {
+    const from = l.fx - 4, y = standY(l, e.row) - 54, to = standY(l, e.to);
+    for (let i = 0; i < 3; i++) P.ring(from + 30 + i * 24, y, 24 + i * 22, i % 2 ? CREAM : STRAW, 6 + i, 18 + i * 4);
+    P.word(from + 40, y - 26, "Honk!", STRAW, 24);
+    // And whoever it was has been seen.
+    P.ring(x + 34, to - 40, 46, STRAW, 0, 22);
+    P.word(x + 34, to - 84, "!", STRAW, 34);
+    return "honk";
+  },
+  gooseHiss: (_, { l, P, x, y }) => {
+    P.word(l.fx + 40, y - 70, "Hssss", CREAM, 20);
+    P.dust(x + 30, y - 8, CREAM_DEEP, 5);
+    return "gooseHiss";
+  },
+  pounce: (e, { P, x, y }) => {
+    P.dust(x + 26, y, CREAM_DEEP, e.how === "feet" ? 4 : 9);
+    P.word(x + 10, y - 74, e.how === "off" ? "Mine!" : e.how === "over" ? "Got you!" : "Mrow?", e.how === "feet" ? CREAM : STRAW, 22);
+    if (e.how !== "feet") P.shards(x + 28, y - 30, ["#8b8791", "#a8683c", CREAM], 6);
+    return e.how === "off" ? ["yowl", "thump"] : e.how === "over" ? "yowl" : "meow";
   },
   rustle: (_, { P, x, y }) => {
     // Bits of leaf off the tops, whoever it is.
@@ -576,6 +634,40 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     jolt(6);
     return ["kraak", "splash"];
   },
+  tailOff: (_, { P, x, y, tails }) => {
+    tails.push({ x: x + 62, y, t: 0 });
+    P.dust(x + 40, y, CREAM_DEEP, 9);
+    P.word(x + 50, y - 58, "Only its tail!", CREAM, 22);
+    return ["pop", "scuttle"];
+  },
+  butt: (e, { l, P, x, y, jolt }) => {
+    P.spark(x + 14, y - 34, 14);
+    P.dust(x + 30, y, CREAM_DEEP, 7);
+    if (e.into === "back") for (const i of [0, 1, 2]) P.ring(standX(l, e.col - 1) + 34 - i * 14, y - 24, 18 + i * 5, CREAM, -2, 12 + i * 3);
+    if (e.into === "tom") {
+      P.stars(x + 40, y - 70, STRAW, 10);
+      P.word(x + 40, y - 104, "Clonk!", STRAW, 26);
+    }
+    jolt(e.into === "tom" ? 6 : 4);
+    return e.into === "tom" ? ["clank", "dizzy"] : "wallop";
+  },
+  tail: (e, { P, x, y, announce, jolt }) => {
+    if (e.what === "open") {
+      announce("percival");
+      for (let i = 0; i < 4; i++) P.ring(x + 90, y - 60, 90 + i * 56, i % 2 ? "#27b0c4" : STRAW, -1, 24 + i * 6);
+      P.stars(x + 60, y - 120, STRAW, 12);
+      P.word(x + 60, y - 176, "Ta-da!", STRAW, 28);
+      jolt(4);
+      return ["tada", "gust"];
+    }
+    if (e.what === "wet") {
+      P.drops(x + 110, y - 40, "#cfe9f2", 12);
+      P.word(x + 60, y - 150, "Soggy!", CREAM, 24);
+      return "splash";
+    }
+    P.dust(x + 120, y, CREAM_DEEP, 6);
+    return "flap";
+  },
   slink: (e, { g, P, x, y, say, runs }) => {
     if (e.what === "comes") say(`Slink, ${COMES[e.plan]}!`);
     else if (e.what === "beaten") {
@@ -626,21 +718,64 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     if (e.what === "open") jolt(6);
     return e.what === "open" ? ["crack", "thump"] : e.what === "held" ? ["thump", "ready"] : e.what === "shut" ? "clank" : ["bell3", "clank"];
   },
+  bothEnds: (_, { say, jolt }) => {
+    say("They have come round the back!");
+    jolt(6);
+    return ["bell3", "thump"];
+  },
+  goesRound: (_, { P, x, y }) => {
+    P.dust(x + 20, y, SOIL, 8);
+    P.word(x + 30, y - 84, "Round the back!", CREAM, 24);
+    return ["growl", "dirt"];
+  },
   halfway: (e, at) => halfEffect(e, at),
-  won: (_, { l, P }) => {
-    for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
+  won: (_, { l: end, P }) => {
+    const l = end.whole ?? end;
+    for (let i = 0; i < 8; i++) P.stars(l.fx + ((0.5 + i * 1.1) * l.cols * CELL) / COLS, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
   },
   lost: (_, { jolt }) => jolt(10),
   // The sheet it was picked on has its own sound.
   boon: () => {},
   // Not a bell: that would be raiders.
+  cow: (e, at) => cowEffect(e, at),
+  owl: (e, at) => owlEffect(e, at),
   pedlar: () => "gift",
   bargain: (e, { l, P }) => {
     if (!e.id) return;
     // Whatever it was changes wings where he is standing.
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
+  pocket: (e, at) => pocketEffect(e.id, at),
+  firework: (_, { P, x, y, jolt }) => {
+    P.boom(x - 40, y - 40, 70, STRAW, false);
+    for (const [i, c] of [STRAW, CREAM, "#ee8f3b", BARN].entries()) P.stars(x - 80 + i * 30, y - 70 + (i % 2) * 50, c, 7);
+    jolt(6);
+    return "bigBoom";
+  },
 };
+
+/** Something out of a pocket. A firework is seen going by, so there is only the sound of it. */
+function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue {
+  switch (id) {
+    case "firework": return "fizz";
+    case "bell":
+      say("Supper time!");
+      for (let row = 0; row < l.rows; row++) P.ring(l.fx + COLS * CELL - 20, l.fy + (row + 0.5) * CELL, 30, STRAW);
+      return "supper";
+    case "lolly":
+      say("Lollies!");
+      for (const b of g.birds) P.stars(standX(l, b.col), standY(l, b.row) - 60, STRAW, 4);
+      return "power";
+    case "flour":
+      say("Atishoo!");
+      for (let row = 0; row < l.rows; row++) for (let col = 1; col < COLS; col += 2) P.dust(standX(l, col), standY(l, row) - 40, CREAM, 5);
+      for (const r of g.raiders) P.dust(l.fx + r.x * CELL + 30, standY(l, r.row) - 40, CREAM, 6);
+      return "sneeze";
+  }
+}
+
+/** Whether it was at the far end of a yard with a hedge at either end. */
+export const isAway = (e: GameEvent): boolean => ("row" in e ? isFar(e.row) : "y" in e && e.y > ACROSS - 2);
 
 /** Shows something that has happened, and returns the sounds for it. */
 export function effectOf(e: GameEvent, show: Show): Cue[] {

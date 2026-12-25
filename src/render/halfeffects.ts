@@ -24,6 +24,7 @@ const TURNS: Partial<Record<RaiderId, [line: string, cue: Cue]>> = {
   boreas: ["Boreas calls the winter in!", "growl"],
   tusker: ["Tusker wants a mud bath!", "snort"],
   stilts: ["Stilts has her eye on two!", "kraak"],
+  percival: ["Percival wants a bigger audience!", "bell3"],
 };
 
 export function halfEffect({ what, kind }: { what: HalfNews; kind: RaiderId }, { P, say, jolt, x, y }: At): Cue | Cue[] | void {

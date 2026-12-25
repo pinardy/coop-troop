@@ -13,7 +13,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const BOSSES: [number, RaiderId][] = [[5, "reynard"], [10, "bruin"], [15, "boreas"], [20, "tusker"], [25, "stilts"]];
+const BOSSES: [number, RaiderId][] = [[5, "reynard"], [10, "bruin"], [15, "boreas"], [20, "tusker"], [25, "stilts"], [30, "percival"]];
 const whole = ({ level, ...rest }: Game) => JSON.stringify([level, { ...rest, events: [] }]);
 const on = (g: Game, ticks: number) => {
   for (let i = 0; i < ticks; i++) step(g);

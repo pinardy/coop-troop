@@ -1,19 +1,25 @@
 import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
-  ROAD, isWinter, isHarvest, isSpring, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
-  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
-  feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap,
-  spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
-  type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
+  ROAD, isWinter, isHarvest, isSpring, isSummer, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
+  toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
+  feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
+  feelsHeat, isHot, keptCool, shadeIn, shadeNext, sunIn, WILTS_AFTER,
+  spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, endsWords, ENDS_TIP, laneName, whyNotSally,
+  type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { OLD_WAYS, fusses } from "../../game/birds/helpers";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
+import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
+import { shareWords } from "./pairWords";
+import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
+import { pocketHint } from "./pocket";
+import { nearPost, visitorWords } from "./visitorWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
@@ -44,6 +50,8 @@ export interface Lesson {
   power?: boolean;
   /** Fern: the tick there was first somebody close for her to see to tonight, or -1, and whether the player has ever sent her. */
   dog?: { from: number; learnt: boolean };
+  /** Whoever has come in her place: the tick the first of them was on the grass tonight, or -1. Those the player has sent before want no telling about. */
+  friend?: { from: number; learnt: Partial<Record<FriendId, boolean>> };
   /** The marks there is nothing more to say about, and the one the line is about now, with the tick it goes at. */
   marks?: MarkId[];
   mark?: { id: MarkId; kind: RaiderId; until: number } | null;
@@ -107,8 +115,6 @@ export function meetMark(g: Game, lesson: Lesson) {
   lesson.mark = { id: r.mark!, kind: r.kind, until: g.tick + MARK_FOR };
 }
 
-/** Where it is kept that Fern has been sent once. It is a thing about the player and no part of a save: without it she is only explained again. */
-export const DOG_LEARNT = "coop-troop/fern";
 /** How near a raider is when that is first worth saying, in squares, and ticks it is said for. */
 const DOG_NEAR = 4;
 const DOG_LESSON = 14 * HZ;
@@ -129,6 +135,8 @@ function gateWords(g: Game): string {
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
 export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
+  // It is gone once it is used, so how that is done comes before anything else.
+  if (ui.pocketing && g.pocket) return pocketHint(g.pocket.id);
   const feat = featWords(g, lesson);
   if (feat) return feat;
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
@@ -142,16 +150,14 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     return `Tap a chicken to send her back for ${isStill(g) ? "all" : sport ? "at least half" : "half"} her corn.`;
   }
   if (ui.dogging) {
-    const trick = g.dog?.trick;
-    return `${ui.dragging ? "Let go in" : "Tap"} a lane. ` + (trick === "herd"
-      ? "Fern sends the nearest raider out of it."
-      : trick === "guard" ? "Fern barks at the nearest raider in it, or waits there." : "Fern barks at the nearest raider in it.");
+    return handWords(g, !!ui.dragging);
   }
   if (ui.wheeling) {
     const b = inBarrow(g);
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";
     return `${ui.dragging ? "Let go in" : "Tap"} a lane to wheel ${b ? FLOCK[b.kind].name : "it"} there.${more}`;
   }
+  if (ui.passing) return fenceWords(g, ui);
   if (ui.trotting) {
     const b = g.birds.find((o) => o.id === ui.trotting);
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap her again to promote." : "";
@@ -173,10 +179,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (g.eggs?.length && !ui.selected && g.eggs.length > g.level.eggs!.from + 6 && !g.raiders.length) return "Tap an egg to crack it. The speckled ones have a chicken in.";
   if (ui.selected) {
     // She can be in hand before she can go down, when her number was pressed with another bird held.
-    const { name } = FLOCK[ui.selected], tip = (!fusses(g.level) && OLD_WAYS[ui.selected]) || FLOCK[ui.selected].tip;
+    const { name } = FLOCK[ui.selected], tip = (!fusses(g.level) && OLD_WAYS[ui.selected]) || (g.ends && ENDS_TIP[ui.selected]) || FLOCK[ui.selected].tip;
     if (!g.belt && g.recharge[ui.selected] > 0) return `${name} is not ready yet.`;
     if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
-    return ui.pairs || `${tip} Tap a square.`;
+    return (g.visitor && ui.pointer && nearPost(g, cellAt(l, ui.pointer.x, ui.pointer.y))) || ui.pairs || `${tip} Tap a square.`;
   }
   if (ui.tool) {
     const { name, tip } = TOOLS[ui.tool];
@@ -185,12 +191,18 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     return `${tip} Tap a square.`;
   }
   const playing = g.status === "playing";
+  const side = g.duo && !ui.focus && sideWords(g, ui);
+  if (side) return side;
   const aim = playing && g.aim && !ui.focus && aimHint(g, ui.keys);
   if (aim) return aim;
   if (playing && !ui.focus && pedlarWords(g)) return pedlarWords(g);
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
   if (playing && g.gate && !ui.focus) {
     const words = gateWords(g);
+    if (words) return words;
+  }
+  if (playing && g.ends && !ui.focus) {
+    const words = endsWords(g);
     if (words) return words;
   }
   if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
@@ -204,6 +216,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (playing && lesson.dog && !lesson.dog.learnt && !ui.focus && wantsDog(g)) {
     if (lesson.dog.from < 0) lesson.dog.from = g.tick;
     if (g.tick - lesson.dog.from < DOG_LESSON) return "Fern can help. Tap the dog, then the lane they are in.";
+  }
+  if (playing && g.friend && lesson.friend && !lesson.friend.learnt[g.friend.id] && !ui.focus && g.wave > 0) {
+    if (lesson.friend.from < 0) lesson.friend.from = g.tick;
+    if (g.tick - lesson.friend.from < DOG_LESSON) return lessonWords(g);
   }
   // With the mouse on a promoted bird, or a finger held on her: what a tap would do.
   const on = playing && ui.pointer && !ui.focus && !ui.pack && g.tally.promoted ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
@@ -229,8 +245,16 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const line = floodWords(g, ui.flock);
     if (line) return line;
   }
+  if (playing && !ui.focus && g.heat) {
+    const line = heatWords(g, ui.flock);
+    if (line) return line;
+  }
   if (playing && !ui.focus && g.weather) {
     const line = weatherWords(g);
+    if (line) return line;
+  }
+  if (playing && !ui.focus && g.visitor) {
+    const line = visitorWords(g, g.visitor);
     if (line) return line;
   }
   if (playing && g.level.id < 5 && g.drops.some((d) => d.pop)) return "Popcorn! Tap it before it goes off.";
@@ -247,6 +271,17 @@ function coldWords(g: Game, hand: readonly FlockId[]): string {
   if (!n) return "";
   const who = `${n} ${n === 1 ? "chicken" : "chickens"}`;
   return on ? `${who} cold, and a third slower.${hand.includes("ember") ? " They are warm beside Ember." : ""}` : `A cold snap is coming. It will slow ${who}.`;
+}
+
+/** Who is wilting, or is about to, and what there is to be done about it, or what the shade is up to. */
+function heatWords(g: Game, hand: readonly FlockId[]): string {
+  const hot = g.birds.filter((b) => isHot(g, b)).length;
+  const help = hand.includes("minty") ? "They stay cool beside Minty." : "Shade or water helps.";
+  if (hot) return `${hot} ${hot === 1 ? "chicken" : "chickens"} wilting, and at half pace. ${help}`;
+  const soon = g.birds.filter((b) => feelsHeat(b) && sunIn(b) > 0.5 && !keptCool(g, b.row, b.col)).length;
+  if (soon) return `${soon} ${soon === 1 ? "chicken" : "chickens"} will wilt soon in this sun. ${help}`;
+  if (!shadeNext(g)) return "";
+  return g.queue.length || g.wave < 1 ? "" : `The shade goes ${shadeNext(g) < 0 ? "back" : "out"} to ${shadeIn(g.level, g.wave + 1)} squares with the next wave.`;
 }
 
 /** What the river means for whoever is standing where it is, or where it is going, or "" while it is down. */
@@ -329,14 +364,21 @@ function firstNight(g: Game): string {
 
 // ---- On the sheets ----
 
-/** What to say about the ground, before the night starts. */
-export function groundNotes(level: Level): string[] {
+/** How far the shade goes on a night, and which way. */
+function shadeNote(level: Level): string {
+  const [from, to] = [shadeIn(level, 1), shadeIn(level, level.waves)];
+  const trees = level.heat!.trees?.length ? " Trees shade a few more." : "";
+  return `The barn shades ${from} ${from === 1 ? "square" : "squares"} of each lane to begin with, and ${to} by the end.${trees}`;
+}
+
+/** What to say about the ground, before the night starts. `fern` is whether it is she who comes along. */
+export function groundNotes(level: Level, fern = true): string[] {
   const t = level.terrain ?? {};
   const notes: string[] = [];
   if (t.pond?.length && t.frozen) notes.push(`${t.pond.length > 1 ? "Frozen ponds" : "A frozen pond"}: any chicken can stand on it, and it is ice from end to end.`);
   else if (t.pond?.length) notes.push(`${t.pond.length > 1 ? "Flooded lanes" : "A flooded lane"}: only Puddles can go on water.`);
   if (level.stand) notes.push("Nothing moves until you press Go. No corn falls, there are no bales, and the raids are the same every time.");
-  if (level.id === 2) notes.push("Fern the sheepdog starts tonight. Tap her, then a lane: whoever is nearest on foot backs off for a moment.");
+  if (level.id === 2 && fern) notes.push("Fern the sheepdog starts tonight. Tap her, then a lane: whoever is nearest on foot backs off for a moment.");
   if (level.belt && !level.eggs) notes.push("Every card is free. Send a wave early and the next card comes at once.");
   if (level.gate) notes.push(`Past the last lane is a paddock, with a bale of its own. The gate there rattles for ${RATTLE} seconds, then opens. Tap it to bar it once, for corn.`);
   if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");
@@ -345,19 +387,27 @@ export function groundNotes(level: Level): string[] {
   if (t.stalks?.length) notes.push("Tall corn: nobody can throw at a raider in it unless she is close, or has a lantern. Set a chicken down on it to tread it flat.");
   if (level.fires) notes.push(`Fires: a dry square smokes for ${SMOULDER} seconds, then burns whoever is on it, and may light tall corn beside it. Nothing burns near Puddles or a sprinkler.`);
   if (level.flood) notes.push(`The river: ${level.flood.lanes.length < ROWS ? "some lanes flood" : "any lane may flood"} for a while, with a warning. Everyone there is at half pace unless Brolly is near. Only she and Puddles can go in.`);
+  if (level.heat) notes.push(`The sun: a chicken who throws or scratches wilts after ${WILTS_AFTER} seconds in it, and is at half pace until she is out of it. ${shadeNote(level)}`);
   if (t.mud?.length) notes.push("Mud: no chicken stands in it, and raiders wade.");
   if (t.cross?.length)
     notes.push("Paths that cross: half way along, raiders on foot change lanes with the one beside them. Two earths show which path goes where. Tap a raider to be told where it comes out.");
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.aim) notes.push(aimRules(level.aim.kind));
+  notes.push(...fenceNotes(level));
   if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.siege) {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
     notes.push("Tap a chicken in a lane with one to send her at it. She runs home when she has had enough, and then needs a rest.");
     if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
   }
+  if (level.ends) {
+    notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);
+    notes.push("Everyone faces the hedge at her own end. Olive covers both: she throws over the roof as well, at less than half weight.");
+    if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once.");
+  }
   if (level.pedlar) notes.push(`${PEDLAR} calls tonight with his cart: two bargains between two waves, each with a catch.`);
+  if (level.visitor) notes.push(VISITORS[level.visitor].line);
   if (level.own && level.hard) notes.push("No bales: the first raider through ends it.");
   return notes;
 }
@@ -373,13 +423,15 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.eggs) return "Crack the eggs";
   if (level.den) return "The foxes' turn";
   if (level.versus) return "Versus";
+  if (level.duo) return "Made for two";
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
   if (level.rush) return `Against the clock${two}`;
-  if (pair) return `Night ${level.id}${two}`;
+  if (pair) return level.special ? `Off the main road${two}` : `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
   if (level.special) return "A night off the main road";
+  if (isSummer(level.id)) return `Summer: night ${level.id} of ${ROAD.length}`;
   if (isSpring(level.id)) return `Spring: night ${level.id} of ${ROAD.length}`;
   return isHarvest(level.id) ? `Harvest: night ${level.id} of ${ROAD.length}` : isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
 }
@@ -448,7 +500,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
 export function againLine(g: Game, hard: boolean, fresh: boolean): string {
   const worth = `one star at most${hard ? ", and no gold medal" : ""}.`;
   if (!fresh) return `Gone back to wave ${g.again}. A win is worth ${worth}`;
-  const left = Math.max(0, Math.round(waveGap(g) - g.waveClock / HZ));
+  const left = Math.max(0, Math.round(waveGap(g) + (heldBack(g) - g.waveClock) / HZ));
   return `The yard is as it was, with ${g.called ? "the raid already sent for" : `${left} seconds in hand`}. A win from here is worth ${worth}`;
 }
 
@@ -458,7 +510,7 @@ export function teamWords({ pair }: Pick<About, "pair">, g: Game): string {
   const { done, given } = g.team;
   const [mine, theirs] = pair.me ? [given[1], given[0]] : given;
   const gave = [mine && `you gave ${pair.pal} ${mine} corn`, theirs && `${pair.pal} gave you ${theirs}${mine ? "" : " corn"}`].filter(Boolean).join(", and ");
-  return [done && `${done} joint ${done === 1 ? "move" : "moves"} between you.`, gave && `${gave[0].toUpperCase()}${gave.slice(1)}.`].filter(Boolean).join(" ");
+  return [shareWords(pair, g), overWords(g), done && `${done} joint ${done === 1 ? "move" : "moves"} between you.`, gave && `${gave[0].toUpperCase()}${gave.slice(1)}.`].filter(Boolean).join(" ");
 }
 
 /** The top of the sheet for a night that was lost. */

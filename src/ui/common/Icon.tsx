@@ -273,6 +273,15 @@ const PICTURES = {
       <circle cx="12.9" cy="17.4" r="1.2" fill={GOLD} />
     </>
   ),
+  /** A henhouse with an arrow at it from either side. */
+  ends: (
+    <>
+      <path d="M8 21.6V11h8v10.6z" fill={RED} />
+      <path d="M6 11.8l6-6.2 6 6.2" {...line(BODY, 2.6)} />
+      <path d="M10.2 21.6v-4a1.8 1.8 0 0 1 3.6 0v4z" fill={INK} />
+      <path d="M.6 14.4h2.6v-2.6l4 4.2-4 4.2v-2.6H.6zM23.4 14.4h-2.6v-2.6l-4 4.2 4 4.2v-2.6h2.6z" fill={GOLD} />
+    </>
+  ),
   /** Five bars and a brace, between two posts. */
   gate: (
     <>
@@ -286,6 +295,14 @@ const PICTURES = {
       <path d="M12 12v10.6M12 22.4c-.6-4.2-2.6-6.4-6.4-7M12 22.4c.6-4.2 2.6-6.4 6.4-7" {...line(BODY, 2.3)} />
       {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} transform={`rotate(${a} 12 8.4)`} d="M12 8.4C9.4 6 9.8 3 12 .8c2.2 2.2 2.6 5.2 0 7.6z" fill={GOLD} />)}
       <circle cx="12" cy="8.4" r="2.9" fill={RED} />
+    </>
+  ),
+  /** The sun, with a slice of lemon in the middle of it. */
+  summer: (
+    <>
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} transform={`rotate(${a} 12 12)`} d="M12 .6l2.4 4.6H9.6z" fill={GOLD} />)}
+      <circle cx="12" cy="12" r="6.2" fill={GOLD} />
+      <path d="M12 7.6v8.8M8.2 9.8l7.6 4.4M15.8 9.8l-7.6 4.4" {...line(RED, 1.6)} />
     </>
   ),
   /** Two paths that cross, one over the other. */

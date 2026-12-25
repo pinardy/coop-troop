@@ -1,16 +1,19 @@
 import type { Bird, Game, Raider, Spawn } from "../core/types";
-import { COLS, HZ, lanesOf, rowsOf, sec } from "../core/grid";
+import { COLS, HZ, colsOf, isLane, lanesOf, rowsOf, sec } from "../core/grid";
 import { HEADS_UP, headsUp } from "./harvest";
 import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS, SHELLY_DIG, THROWS } from "../core/numbers";
 import { credit, spoil } from "../core/doings";
 import { BLAZE, BONFIRE, burn } from "../birds/ember";
 import { cloudburst } from "../birds/brolly";
+import { gardenParty } from "../birds/minty";
+import { coolAll } from "./heat";
 import { charm, matron, pullOff, tinned } from "../birds/helpers";
 import { birdAt, groundFor } from "../core/ground";
 import { dropCorn } from "../core/corn";
 import { hurt, loose, settle, wake } from "../core/yard";
 import { goldAt } from "./plan";
+import { mayAt } from "./duo";
 
 // Golden cobs. One raider in every third wave has one on it, and a chicken given one does one big thing,
 // once: her signature shot from Cluck & Cover, or as near as a yard allows.
@@ -22,6 +25,7 @@ export const GOLDEN_NAME: Record<Bird["kind"], string> = {
   goldie: "Golden goose", henrietta: "Sunday brunch", tom: "Barn door", shelly: "Shell scatter", pepper: "", clover: "Honey flood",
   puddles: "Duck and drake", rusty: "Wake-up call", pip: "Chirp chain", ziggy: "Quill volley", duke: "Hayloft drop", dot: "Dust devil", ember: "Bonfire",
   flo: "Matron's orders", maggie: "Scrap heap", dolly: "Belle of the ball", olive: "The whole jar", fidget: "Egg and spoon race", brolly: "Cloudburst",
+  minty: "Garden party",
 };
 export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   goldie: "Six cobs of corn, at once.",
@@ -43,6 +47,7 @@ export const GOLDEN_LINE: Record<Bird["kind"], string> = {
   olive: "Eight big olives back down her lane and the lanes either side.",
   fidget: "Five big eggs down every lane, and she can be sent off again at once.",
   brolly: "Rain on every raider in the yard. They are washed back up their lanes, and any flood goes down.",
+  minty: "Every raider on foot in the yard stops for a long glass, and nobody feels the heat for a while.",
 };
 
 /** The spawns of a wave that is starting, with a golden cob on one of them if it is time for one. It takes no luck, so it changes nothing else about the night. */
@@ -53,14 +58,14 @@ export function carrier(g: Game, spawns: readonly Spawn[]): Spawn[] {
 
 /** The cob falls where whoever had it was seen off. */
 export function dropGold(g: Game, r: Raider) {
-  const x = Math.max(0.4, Math.min(COLS - 0.4, r.x + 0.3));
+  const x = Math.max(0.4, Math.min(colsOf(g.level) - 0.4, r.x + 0.3));
   Object.assign(dropCorn(g, x, r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ), { gold: true, value: 0, life: GOLD_LIES });
   g.events.push({ type: "goldDrop", x, y: r.row + 0.5 });
 }
 
 /** Why a bird cannot have a golden cob, or "" when she can. */
 export function whyNotGild(g: Game, b: Bird): "" | "over" | "none" | "going" | "busy" {
-  if (g.status !== "playing" || b.hp <= 0) return "over";
+  if (g.status !== "playing" || b.hp <= 0 || !mayAt(g, b.row, b.col)) return "over";
   if (g.gold <= 0) return "none";
   if (b.kind === "pepper") return "going";
   return b.fury > 0 || b.proof > 0 ? "busy" : "";
@@ -163,6 +168,10 @@ export function gild(g: Game, row: number, col: number): boolean {
     case "brolly":
       cloudburst(g, b, about);
       break;
+    case "minty":
+      gardenParty(g, b, about);
+      coolAll(g);
+      break;
   }
   return true;
 }
@@ -178,6 +187,6 @@ export function barrage(g: Game, b: Bird) {
   b.cd = sec(THROWS[b.kind]!.every);
   // A Fidget's go down every lane, and Pip's and Olive's down the lanes either side as well.
   const rows = b.kind === "fidget" ? lanesOf(g.level) : b.kind === "pip" || b.kind === "olive" ? [b.row, b.row - 1, b.row + 1] : [b.row];
-  for (const row of rows) if (row >= 0 && row < rowsOf(g.level)) loose(g, b, BIG_EGG, row, b.kind === "olive" ? { back: true } : {});
+  for (const row of rows) if (isLane(g.level, row)) loose(g, b, BIG_EGG, row, b.kind === "olive" ? { back: true } : {});
 }
 
