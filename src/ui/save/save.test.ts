@@ -159,7 +159,7 @@ describe("winter in the save", () => {
     const one = readSave({ stars: { ...each(road, 3), 11: 1 } });
     expect([held(one), reach(one), winterWaits(one)]).toEqual([11, 12, false]);
     const all = readSave({ stars: each(ROAD.map((l) => l.id), 1) });
-    expect([held(all), reach(all), furthest(all)]).toEqual([25, 25, 25]);
+    expect([held(all), reach(all), furthest(all)]).toEqual([30, 30, 30]);
     // Somebody who has skipped one of the ten has that to hold first.
     const gap = readSave({ stars: { ...each(road, 1), 4: 0 } });
     expect([reach(gap), winterWaits(gap)]).toEqual([4, false]);

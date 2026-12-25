@@ -79,7 +79,7 @@ describe("after the harvest", () => {
   const upTo = (n: number) => readSave({ stars: Object.fromEntries(ROAD.filter((l) => l.id <= n).map((l) => [l.id, 2])), met: ["fox"] });
   it("tells whoever has held all twenty that spring is here, until a night of it is held", () => {
     expect([15, 19, 20, 21, 25].map((n) => springWaits(upTo(n)))).toEqual([false, false, true, false, false]);
-    expect([reach(upTo(20)), reach(upTo(25))]).toEqual([21, 25]);
+    expect([reach(upTo(20)), reach(upTo(25))]).toEqual([21, 26]);
     // Whoever skipped a night is still to go back for it.
     const { 4: _, ...rest } = upTo(20).stars;
     expect(springWaits(readSave({ stars: rest }))).toBe(false);

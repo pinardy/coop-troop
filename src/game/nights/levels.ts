@@ -199,7 +199,7 @@ export const SUMMER: readonly Level[] = [
   },
   {
     id: 27, name: "Sunny side up", line: "Something has been lying on the wall all morning, warming up. There is shade under the plum trees, if you can get to it first.", time: "day",
-    startCorn: 250, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 36, bigEvery: 4,
+    startCorn: 250, sky: 9, lull: 28, gap: 26, waves: 12, from: 1.5, to: 35, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.3, 0.1], hawk: [0.25, 0.2], badger: [0.35, 0.2], raccoon: [0.2, 0.2], coat: [0.15, 0.3], lizard: [0.45, 0.1] }, meet: "lizard",
     heat: { from: 3, to: 2, trees: [[0, 4], [1, 4], [1, 5], [3, 5], [4, 4], [4, 5]] }, challenge: { kind: "maxBirds", n: 38 },
   },
@@ -214,7 +214,7 @@ export const SUMMER: readonly Level[] = [
   },
   {
     id: 29, name: "The shortest night", line: "Too warm to sleep, and hardly worth it. They have noticed that as well, and are not waiting about.", time: "night",
-    startCorn: 300, sky: 9, lull: 26, gap: 20, waves: 15, from: 1.5, to: 31, bigEvery: 5,
+    startCorn: 300, sky: 9, lull: 26, gap: 20, waves: 15, from: 1.5, to: 30, bigEvery: 5,
     pool: {
       fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.5, 0.05], hawk: [0.3, 0.15], badger: [0.35, 0.2], mole: [0.2, 0.2], coat: [0.15, 0.3], toad: [0.2, 0.3], raccoon: [0.2, 0.15],
       wolf: [0.06, 0.6], lizard: [0.3, 0.1], goat: [0.3, 0.2],
@@ -223,7 +223,7 @@ export const SUMMER: readonly Level[] = [
   },
   {
     id: 30, name: "High noon", line: "The sun is right overhead, and the barn has hardly any shade left to its name. Somebody has dressed for it.", time: "day",
-    startCorn: 275, sky: 11, lull: 28, gap: 26, waves: 14, from: 2, to: 43, bigEvery: 4,
+    startCorn: 275, sky: 11, lull: 28, gap: 26, waves: 14, from: 2, to: 45, bigEvery: 4,
     pool: {
       fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], hedgehog: [0.12, 0.3], coat: [0.15, 0.3], wolf: [0.06, 0.6],
       raccoon: [0.2, 0.15], lizard: [0.4, 0.05], goat: [0.3, 0.2],
