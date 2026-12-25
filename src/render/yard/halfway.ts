@@ -86,7 +86,7 @@ function numbered(ctx: Ctx, l: Layout, row: number, col: number, n: number) {
 }
 
 /** What goes on the grass, under everybody's feet. */
-export function markHalfway(ctx: Ctx, g: Game, l: Layout, clock: number) {
+export function markHalfway(ctx: Ctx, g: Game, l: Layout) {
   for (const r of g.raiders) {
     if (!isHalf(r) || r.hp <= 0) continue;
     const { at, to } = r.half;
@@ -94,7 +94,6 @@ export function markHalfway(ctx: Ctx, g: Game, l: Layout, clock: number) {
       for (let row = 0; row < rowsOf(g.level); row++) for (let col = 0; col < COLS; col++)
         if (bySham(r, row, col) && !groundFor(g, "goldie", row, col)) beside(ctx, l, row, col);
     }
-    if (r.kind === "bruin" && at > 0) scent(ctx, g, l, r, clock);
     if (r.kind === "tusker" && at > 0) {
       const u = Math.min(1, at / 30);
       oval(ctx, l.fx + r.x * CELL + 88, standY(l, r.row) - 2, 116 * u, 20 * u, CLOD.edge);
@@ -120,6 +119,8 @@ export function overHalfway(ctx: Ctx, g: Game, l: Layout, clock: number) {
       const bob = lively() ? Math.sin(clock * 0.09) * 4 : 0;
       text(ctx, "?", x + 34, y - 74 + bob, 46, CREAM, "center", 700, 5);
     }
+    // Up here because of the fog, which he is as often in as not.
+    if (r.kind === "bruin" && r.half.at > 0) scent(ctx, g, l, r, clock);
     // The snow comes to him from all round while his head goes back.
     if (r.kind === "boreas" && r.windup > 0 && g.level.cold) for (let i = 0; i < 9; i++) {
       const u = lively() ? ((clock * 0.018 + i / 9) % 1) : i / 9;
