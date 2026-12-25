@@ -21,7 +21,7 @@ export const beside = (row: number): number[] => (row === PADDOCK ? [] : [row - 
 /** Where whoever a raider calls for comes out: one down the lane either side of its own, or down its own where there is none it could go to. */
 export const eitherSide = (row: number): number[] => [row - 1, row + 1].map((r) => (beside(row).includes(r) ? r : row));
 /** A night that is won in a way of its own, or has a lane more than the rest. Extras made for ordinary nights leave these alone. */
-export const ownRules = (level: Pick<Level, "aim" | "gate" | "siege">) => !!level.aim || !!level.gate || !!level.siege;
+export const ownRules = (level: Pick<Level, "aim" | "gate" | "siege" | "ends" | "duo">) => !!level.aim || !!level.gate || !!level.siege || !!level.ends || !!level.duo;
 
 export const isPond = (level: Level, row: number) => !!level.terrain?.pond?.includes(row);
 /** A pond that has not frozen over, which only Puddles can stand on. */

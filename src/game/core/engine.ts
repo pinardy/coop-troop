@@ -37,6 +37,12 @@ import { aimLeft, aimStars, aimStep, atAim, goesOff, newAim } from "../nights/ai
 import { WADING, bobbing, driedBy, floodStep, isWading, newFlood } from "../nights/flood";
 import { gateStep, newGate } from "../nights/gate";
 import { cameByItself, endRun, growRun, newRun, runBonus, takesRun } from "../nights/earlyrun";
+import { duoStep, newDuo } from "../nights/duo";
+import { endsStep, newEnds } from "../nights/ends";
+import { friendStep } from "../nights/friend";
+import { heatStep, newHeat } from "../nights/heat";
+import { pocketStep } from "../nights/pocket";
+import { newVisitor, visitorStep } from "../nights/visitor";
 import { holdsUp, isAsking, isDry, newPedlar, noBonus, pedlarStep } from "../nights/pedlar";
 import { blastDens, newSiege, outThere, siegeStep } from "../nights/siege";
 import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
@@ -150,6 +156,10 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.siege) g.siege = newSiege(g);
   if (level.flood) g.flood = newFlood(level, seed);
   if (level.pedlar) g.pedlar = newPedlar(level, seed);
+  if (level.heat) g.heat = newHeat(level, seed);
+  if (level.ends) g.ends = newEnds(level, seed);
+  if (level.visitor) g.visitor = newVisitor(level, seed);
+  if (level.duo) g.duo = newDuo(level, seed);
   if (takesRun(level)) g.run = newRun();
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
@@ -888,6 +898,8 @@ export function step(g: Game) {
   // A last stand waits to be set out. The flock settles in, and nothing else happens.
   if (isStill(g)) return birds(g);
   if (g.pedlar) pedlarStep(g);
+  if (g.pocket) pocketStep(g);
+  if (g.ends) endsStep(g);
   if (isAsking(g)) return;
   if (g.gate) gateStep(g);
   waves(g);
@@ -903,9 +915,13 @@ export function step(g: Game) {
   if (g.weather) weatherStep(g);
   // Nor does the river come up.
   if (g.flood && (!g.sand || isOut(g))) floodStep(g);
+  if (g.heat) heatStep(g);
+  if (g.visitor) visitorStep(g);
+  if (g.duo) duoStep(g);
   sightStep(g);
   if (g.barrow) barrowStep(g);
   if (g.dog) dogStep(g);
+  if (g.friend) friendStep(g);
   if (g.trots) trotStep(g);
   birds(g);
   shots(g);

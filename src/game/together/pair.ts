@@ -1,6 +1,6 @@
 import type { Game, Level, RaiderId, FlockId, BoonId, ToolId, Who } from "../core/types";
 import { callEarly, collectNear, place, shoo } from "../core/engine";
-import { ENDLESS, ROAD, isHarvest, isSpring, isWinter } from "../nights/levels";
+import { DUO_NIGHTS, ENDLESS, ROAD, isHarvest, isSpring, isSummer, isWinter } from "../nights/levels";
 import { RUSH } from "../nights/rush";
 import { wheel } from "../nights/barrow";
 import { fetchBasket } from "../nights/basket";
@@ -123,7 +123,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
 export const PAIR_CARDS = 4;
 
 /** What there is for two to hold together: every night on the road, the boss rush, and the night with no end. */
-export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
+export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...DUO_NIGHTS, RUSH, ENDLESS];
 
 /**
  * A night for two: the same raiders, and more of them. In the winter and at harvest, by when they know each other, more
@@ -131,7 +131,7 @@ export const PAIR_NIGHTS: readonly Level[] = [...ROAD, RUSH, ENDLESS];
  */
 export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level) });
 /** Tusker is handful enough without as many as that behind him. */
-const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) ? 2.3 : 1.75);
+const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) || isSummer(level.id) ? 2.3 : 1.75);
 
 /** Stands a flock in a new yard, as far as the ground there allows. */
 export function layOut(g: Game, flock: readonly Laid[]) {

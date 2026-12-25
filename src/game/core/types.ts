@@ -8,6 +8,12 @@ import type { Gate, GateRule } from "../nights/gate";
 import type { HandicapId } from "../nights/handicaps";
 import type { Harvest } from "../nights/harvest";
 import type { BargainId, Pedlar } from "../nights/pedlar";
+import type { Duo, DuoRule } from "../nights/duo";
+import type { Ends, EndsRule } from "../nights/ends";
+import type { Friend } from "../nights/friend";
+import type { Heat, HeatRule } from "../nights/heat";
+import type { Pocket } from "../nights/pocket";
+import type { Visitor, VisitorId } from "../nights/visitor";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
 import type { Siege, SiegeRule } from "../nights/siege";
@@ -570,6 +576,14 @@ export interface Level {
   flood?: FloodRule;
   /** The pedlar calls tonight: see pedlar.ts. */
   pedlar?: true;
+  /** The sun is out, and there is only so much shade: see heat.ts. */
+  heat?: HeatRule;
+  /** They come from both ends of the yard, with the henhouse in the middle: see ends.ts. */
+  ends?: EndsRule;
+  /** Somebody drops by tonight who is on nobody's side: see visitor.ts. */
+  visitor?: VisitorId;
+  /** Half of the yard is each player's: see duo.ts. */
+  duo?: DuoRule;
   /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
   halfway?: true;
 }
@@ -813,6 +827,18 @@ export interface Game {
   flood?: Flood;
   /** Only on a night the pedlar calls: see pedlar.ts. */
   pedlar?: Pedlar;
+  /** Only on a night with the sun out: see heat.ts. */
+  heat?: Heat;
+  /** Only on a night they come from both ends: see ends.ts. */
+  ends?: Ends;
+  /** Whoever came along in Fern's place, if somebody did: see friend.ts. */
+  friend?: Friend;
+  /** What there is in a pocket tonight, if anything: see pocket.ts. */
+  pocket?: Pocket;
+  /** Only on a night somebody drops by: see visitor.ts. */
+  visitor?: Visitor;
+  /** Only on a night made for two: see duo.ts. */
+  duo?: Duo;
   /** The flagged wave this night was gone back to after it had been lost, if it was: see again.ts. */
   again?: number;
   /** Only on a night where waves sent early in a row are worth more and more: see earlyrun.ts. */
