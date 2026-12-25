@@ -2,7 +2,7 @@ import type { Game, Raider } from "../core/types";
 import { next } from "../core/rng";
 import { CLOSE, ENTRY } from "../core/numbers";
 import { lantern } from "../core/sight";
-import { makeRaider, OTTER, STOAT, SLEDGE, BOREAS, hush, isDucked, isSwimming } from "./basics";
+import { makeRaider, OTTER, STOAT, SLEDGE, BOREAS, PERCIVAL, hush, isDucked, isShowing, isSwimming } from "./basics";
 import { spawn } from "../core/yard";
 import { follow } from "../nights/crossing";
 import { ROWS, beside, sec } from "../core/grid";
@@ -38,6 +38,7 @@ export function quickness(g: Game, r: Raider): number {
   let q = (r.keen ? BOREAS.hurry : 1) * hurry(r) * (isMoonlit(g) ? MOONLIT : 1);
   if (isSwimming(r) && !r.eating) q *= isDucked(r) ? OTTER.swim : OTTER.up;
   if (r.kind === "lizard" && !r.eating) q *= basking(g, r);
+  if (isShowing(r)) q *= PERCIVAL.strut;
   if (r.kind === "sledge" && !r.eating) {
     q *= 1 - ((1 - SLEDGE.from) * r.shift) / sec(SLEDGE.run);
     if (g.level.terrain?.ice?.some(([row, col]) => row === r.row && col === Math.floor(r.x))) q *= SLEDGE.ice;
