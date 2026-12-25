@@ -42,8 +42,7 @@ const OUT = 8.5;
 export const STRENGTH: Partial<Record<RaiderId, { hard: number; other: number }>> = {
   bruin: { hard: 0.95, other: 1 },
   boreas: { hard: 0.87, other: 1 },
-  // Whoever gets as far as him on Hard has taught the flock a thing or two, so there is more of him.
-  percival: { hard: 1.03, other: 1 },
+  percival: { hard: 0.95, other: 1 },
 };
 
 export const SHAM = {

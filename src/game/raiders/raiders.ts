@@ -125,7 +125,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
   percival: {
     id: "percival", name: "Percival",
     blurb: "A peacock, and he knows it. He stops, shakes out his tail and opens it, and nobody in his lane can look at him to throw. Boots from the next lane, blasts, powers and golden cobs still get him, and do half as much again. Rusty's crow shuts it, and so does Fern. He keeps it shut in the wet, and soon gives up beside Dolly. On his own night, once half beaten, it dazzles the lanes either side as well.",
-    hp: 9800, armor: 0, speed: 0.14, bite: 55, biteEvery: 0.5, weight: 0, give: 0.3,
+    hp: 10600, armor: 0, speed: 0.14, bite: 55, biteEvery: 0.5, weight: 0, give: 0.3,
   },
 };
 
