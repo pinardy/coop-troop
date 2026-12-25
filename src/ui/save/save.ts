@@ -608,7 +608,7 @@ const likes = ({ diff }: Save, level: Level, o: Outcome): Difficulty => (!hasHar
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
   const { id, daily } = level;
   const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
-  const any = afterAny(isStarred(level) ? { ...seen, diff: likes(seen, level, o) } : seen, o);
+  const any = afterAny(isStarred(level) && !level.fete ? { ...seen, diff: likes(seen, level, o) } : seen, o);
   const save = afterBarn(afterHeld(afterHandicaps(any, id, o), level, o), level, o);
   const now = run + (o.won ? 1 : 0);
   const of = BESTS[id];
