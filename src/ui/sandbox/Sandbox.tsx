@@ -148,7 +148,8 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
   };
   const swap = (what: Swapped) => {
     play("tap");
-    onTray(tray === what ? "" : what);
+    // Half of the raiders, then the other half, and then the flock again.
+    onTray(what === "raiders" && tray === "raiders" ? "rest" : tray === what || (what === "raiders" && tray === "rest") ? "" : what);
   };
   const tools = takesTools(g.level);
   const keys = useRef({ turn, swap, tools });
@@ -167,6 +168,7 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
+  const sending = tray === "raiders" || tray === "rest";
   const can = canCallEarly(g);
   /** A button that has been tapped lets go of the keyboard, or the space bar would press it again as well as sending a wave. */
   const tap = (run: () => void) => (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -183,7 +185,9 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
         </button>
         <button className="ghost sand-turn" aria-label="The wave after" disabled={s.pick >= waves} onClick={tap(() => turn(1))}>+</button>
         <button className="sand-send" disabled={!can} onClick={tap(() => does({ k: "early" }))}><Icon name="play" />{can ? "Send them" : "On their way"}</button>
-        <button className={tray === "raiders" ? "chip on" : "chip"} aria-pressed={tray === "raiders"} onClick={tap(() => swap("raiders"))}><Icon name="raiders" />One at a time</button>
+        <button className={sending ? "chip on" : "chip"} aria-pressed={sending} onClick={tap(() => swap("raiders"))}>
+          <Icon name="raiders" />{tray === "raiders" ? "The other raiders" : tray === "rest" ? "Back to the flock" : "One at a time"}
+        </button>
         {tools && <button className={tray === "tools" ? "chip on" : "chip"} aria-pressed={tray === "tools"} onClick={tap(() => swap("tools"))}>Tools</button>}
         <span className="sand-gap" />
         <button className="chip" disabled={!isOut(g)} onClick={tap(() => does({ k: "clear", all: false }))}><Icon name="bin" />Clear raiders</button>

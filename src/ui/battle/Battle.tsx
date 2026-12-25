@@ -45,7 +45,10 @@ export interface SandYard {
   begin(g: Game): void;
   show(at: SandAt): ReactNode;
 }
-export type Swapped = "" | "raiders" | "tools";
+export type Swapped = "" | "raiders" | "rest" | "tools";
+/** The raiders are too many for one tray, so they come in two goes. */
+const HALF = Math.ceil(RAIDER_ORDER.length / 2);
+const GOES: Partial<Record<Swapped, readonly RaiderId[]>> = { raiders: RAIDER_ORDER.slice(0, HALF), rest: RAIDER_ORDER.slice(HALF) };
 export interface SandAt {
   yard: LiveYard;
   hand: ReturnType<typeof handFor>;
@@ -171,7 +174,7 @@ export function Battle({
   /** The most cards that can be taken. The sandbox has room for everybody. */
   const mostIn = (level: Level) => (sand ? flock.length : mostCards(level, pair));
   const most = mostIn(level);
-  const pack = packOf(level, pair) ?? (swapped === "raiders" ? RAIDER_ORDER : undefined);
+  const pack = packOf(level, pair) ?? GOES[swapped];
   const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
   /** The tools taken along. */
