@@ -5,7 +5,8 @@ import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
 import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
-import { HZ, ROWS } from "../game/core/grid";
+import { COLS, HZ, ROWS } from "../game/core/grid";
+import type { PocketId } from "../game/nights/pocket";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
@@ -669,7 +670,34 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     // Whatever it was changes wings where he is standing.
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
+  pocket: (e, at) => pocketEffect(e.id, at),
+  firework: (_, { P, x, y, jolt }) => {
+    P.boom(x - 40, y - 40, 70, STRAW, false);
+    for (const [i, c] of [STRAW, CREAM, "#ee8f3b", BARN].entries()) P.stars(x - 80 + i * 30, y - 70 + (i % 2) * 50, c, 7);
+    jolt(6);
+    return "bigBoom";
+  },
 };
+
+/** Something out of a pocket. A firework is seen going by, so there is only the sound of it. */
+function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue {
+  switch (id) {
+    case "firework": return "fizz";
+    case "bell":
+      say("Supper time!");
+      for (let row = 0; row < l.rows; row++) P.ring(l.fx + COLS * CELL - 20, l.fy + (row + 0.5) * CELL, 30, STRAW);
+      return "supper";
+    case "lolly":
+      say("Lollies!");
+      for (const b of g.birds) P.stars(standX(l, b.col), standY(l, b.row) - 60, STRAW, 4);
+      return "power";
+    case "flour":
+      say("Atishoo!");
+      for (let row = 0; row < l.rows; row++) for (let col = 1; col < COLS; col += 2) P.dust(standX(l, col), standY(l, row) - 40, CREAM, 5);
+      for (const r of g.raiders) P.dust(l.fx + r.x * CELL + 30, standY(l, r.row) - 40, CREAM, 6);
+      return "sneeze";
+  }
+}
 
 /** Shows something that has happened, and returns the sounds for it. */
 export function effectOf(e: GameEvent, show: Show): Cue[] {

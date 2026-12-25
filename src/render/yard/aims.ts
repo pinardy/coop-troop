@@ -22,10 +22,13 @@ const WOOD = "#8a5a35";
 const WOOD_DEEP = "#5f3a20";
 /** How big a chick on her way home is drawn. */
 const SMALL = 0.62;
-/** Where the signpost stands, at the very edge of the grass, and where in the last lane while there are golden cobs in hand: they lie over the end of it. */
+/**
+ * Where the signpost stands, at the very edge of the grass, and where in the last lane while there are golden cobs in hand:
+ * they lie over the end of it, as what is in the pocket does over the lane before.
+ */
 const POST_X = COLS * CELL + 4;
 const BY_THE_COBS = 78;
-const postX = (g: Game, row: number) => POST_X - (g.gold > 0 && row === ROWS - 1 ? BY_THE_COBS : 0);
+const postX = (g: Game, row: number) => POST_X - ((g.gold > 0 && row === ROWS - 1) || (row === ROWS - 2 && g.pocket?.used === 0) ? BY_THE_COBS : 0);
 
 /** On the grass, under everybody's feet. */
 export function drawAimUnder(ctx: Ctx, g: Game, l: Layout, clock: number) {

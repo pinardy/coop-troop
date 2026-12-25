@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import {
   FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, takesFriend, bringFriend, TOOL_ORDER, weathered, bringChicks, chicksOut,
   takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId, type FriendId,
-  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, type BargainId, aimRules,
+  type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, type BargainId, aimRules, checkPocket, fillPocket, takesPocket, type PocketId,
 } from "../../game";
 import { holdMusic, startMusic } from "../../audio/music";
 import { play, unlockAudio } from "../../audio/sounds";
@@ -22,7 +22,7 @@ import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import { ChicksHereCtx } from "../flock/chicksHere";
 import type { Flags } from "../save/again";
 import type { Going, Night } from "../save/resume";
-import type { FarmHere } from "../save/save";
+import type { FarmHere, Shelf } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
 import type { TraitTold } from "../flock/Traits";
 import "../../styles/resume.css";
@@ -105,6 +105,10 @@ interface Props extends Before {
   friend?: FriendId;
   friends?: readonly FriendId[];
   onFriend?(id: FriendId): void;
+  /** What is on the shelf for the pocket and what was picked last time, for anyone playing one of the game's own nights alone, and what to do when another is picked or one is used. */
+  pocket?: { on: PocketId | null; shelf: Shelf };
+  onPocket?(id: PocketId | null): void;
+  onUsed?(id: PocketId): void;
   /** The marks seen before tonight, which need no telling about. */
   marks?: readonly MarkId[];
   /** It has been held before, so it may have weather this time: see weather.ts. */
@@ -139,7 +143,7 @@ interface Props extends Before {
 
 export function Battle({
   level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [],
-  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, marks, held = false, rival, auto, fast,
+  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, pocket, onPocket, onUsed, marks, held = false, rival, auto, fast,
   slow,
   best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
@@ -191,18 +195,24 @@ export function Battle({
   /** The other player has only just come back, and the pause is so that both can find their feet. */
   const reunited = useRef(!!pair?.kept);
   // What the loop and the listeners need of the latest render.
-  const live = useRef({ onDone, onFast, onKeep, flags, loadout, slow, hard, packed });
-  live.current = { onDone, onFast, onKeep, flags, loadout, slow, hard, packed };
+  const live = useRef({ onDone, onFast, onKeep, onUsed, keep: () => {}, flags, loadout, slow, hard, packed });
+  live.current = { ...live.current, onDone, onFast, onKeep, onUsed, flags, loadout, slow, hard, packed };
   const [hand] = useState(() => handFor(yard, {
     showPause: (on) => setPhase(on ? "paused" : "play"),
     onFast: (on) => live.current.onFast(on),
     showLook: ({ row, col }) => pair!.link.send({ k: "look", s: pair!.seed, row, col }),
+    // The night is written down again at once, so that it cannot be left and come back to with the thing still in the pocket.
+    onUsed: (id) => {
+      live.current.onUsed?.(id);
+      live.current.keep();
+    },
   }));
 
   const tray = { flock: loadout, pack, tools: kit };
   // A new night, or the same one again.
   useMemo(() => {
     openYard(yard, { level, run, from: run === 0 ? from : back, pair, sand, flock: { upgrades, second, both, traits, chicks }, tray, fast, best: before.best, marks });
+    if (run === 0 && from) checkPocket(yard.g, pocket?.shelf ?? {});
     if (run > 0) met.clear();
     if (!back && !(run === 0 && from)) flags?.forget();
     back?.met.forEach((k) => met.add(k));
@@ -217,6 +227,9 @@ export function Battle({
   yard.g.autoCollect = auto;
   // Until the night begins. The sandbox sees to who is there itself.
   if (phase === "brief" && !sand) bringFriend(yard.g, friend, trick);
+  // One a night, and only while there is one on the shelf.
+  const filled = pocket && takesPocket(level) ? { shelf: pocket.shelf, on: pocket.on && pocket.shelf[pocket.on] ? pocket.on : null } : undefined;
+  if (phase === "brief") fillPocket(yard.g, filled?.on);
   if (phase === "brief" && takesTraits(level)) bringChicks(yard.g, traits, chicksOut(chicks));
 
   useEffect(() => {
@@ -241,6 +254,7 @@ export function Battle({
     const { hard, loadout, packed } = live.current;
     return { g: yard.g, hard, handicaps: yard.g.level.handicaps, loadout, tools: [...packed], met: [...met] };
   };
+  live.current.keep = keep;
   // It is written as it starts and whenever it stops, and by the loop every few seconds between.
   useEffect(keep, [phase]);
   useStepAway(() => {
@@ -389,6 +403,8 @@ export function Battle({
             setMine(id);
             onTrick?.(id);
           }}
+          pocket={filled}
+          onPocket={(id) => { play("tap"); onPocket?.(id); }}
           onToggle={toggle}
           onTake={(cards) => { play("tap"); setLoadout(cards); }}
           onDifficulty={(d) => change(d, handicaps)}

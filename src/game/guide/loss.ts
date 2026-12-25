@@ -12,6 +12,7 @@ import { THROWS, throwsAhead } from "../core/numbers";
 import { densLeft } from "../nights/siege";
 import { isFlooded, isSodden } from "../nights/flood";
 import { FULL_BY } from "../nights/swell";
+import type { PocketId } from "../nights/pocket";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
 
@@ -113,6 +114,16 @@ const strongBeside = (g: Game, row: number): number | undefined => {
   return [row - 1, row + 1].find((r) => r >= 0 && n(r) >= Math.max(3, n(row) * 2) && !g.birds.some((b) => b.row === r && b.kind === "dolly"));
 };
 
+/** What was still in the pocket, and what it would have done about it. */
+function pocketLoss(id: PocketId, who: RaiderId, lane: string): string {
+  switch (id) {
+    case "firework": return `There was a firework in your pocket. It would have ${isBoss(who) || who === "slink" ? `given ${named(who)} a fright` : `cleared ${lane}`}.`;
+    case "bell": return "There was a supper bell in your pocket. Ring it between two raids that come too close together.";
+    case "lolly": return "There were lollies in your pocket. They make every card and power ready at once.";
+    case "flour": return "There was a bag of flour in your pocket. It stops everybody in the yard for a few seconds.";
+  }
+}
+
 /** One line of advice that follows from what happened. The first that fits is the one, so the plainest mistakes come first. `hand` is the cards there were. */
 export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   const { tally } = g;
@@ -165,6 +176,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
+  if (g.pocket && !g.pocket.used) return pocketLoss(g.pocket.id, who, lane);
   if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
   if (who === "mole") {
     if (has("olive")) return "Moles come up behind the throwers. Olive throws that way, so stand her a few squares out in any lane they make for.";

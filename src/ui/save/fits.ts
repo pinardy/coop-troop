@@ -1,7 +1,7 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
-  newWeather, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES, HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
+  newWeather, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES, HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, FIREWORK, withChicks,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
@@ -105,6 +105,14 @@ function fitsTrots(list: unknown, birds: Game["birds"]): boolean {
   if (!allOf(list, ok)) return false;
   const all = [...birds, ...(list as NonNullable<Game["trots"]>).map((t) => t.bird)].map((b) => b.row * COLS + b.col);
   return !list.length || new Set(all).size === all.length;
+}
+
+/** What was in the pocket, whether it has been used, and where a firework has got to if one is on its way. */
+function fitsPocket(level: Level, p: unknown, wave: number): boolean {
+  if (!like(p, { id: "", used: 0 }) || !readPocket(p.id) || !whole(p.used, 0, wave) || (p.paid !== undefined && p.paid !== true)) return false;
+  const f = p.fly;
+  return f === undefined || (p.id === "firework" && (p.used as number) > 0 && like(f, { row: 0, at: 0, past: [] }) && whole(f.row, 0, rowsOf(level) - 1)
+    && (f.at as number) >= FIREWORK.from && (f.at as number) <= FIREWORK.to && allOf(f.past, (id) => whole(id, 0, LOTS)));
 }
 
 // ---- What has been counted ----
@@ -270,6 +278,7 @@ export function fits(x: unknown, level: Level): x is Game {
     && fitsTraits(x.traits, level) && fitsChicks(x.chicks, x.traits, level)
     && fitsTally(x.tally)
     && (x.again === undefined || (takesAgain(level) && whole(x.again, 2, (x.wave as number) + 1)))
+    && (x.pocket === undefined || (takesPocket(level) && fitsPocket(level, x.pocket, x.wave as number)))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
     && allOf(x.mud, isSquare) && (x.wet === null || isSquare(x.wet))
     && allOf(x.clear, Number.isFinite) && x.clear.length === lanes

@@ -3,7 +3,7 @@ import {
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, isSpring, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
-  feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap,
+  feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
   type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
@@ -15,6 +15,7 @@ import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { pedlarWords } from "./pedlarWords";
+import { pocketHint } from "./pocket";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
 // What a night says: the line under the tray while it is played, and on the sheets whatever goes by the kind of night it is.
@@ -130,6 +131,8 @@ function gateWords(g: Game): string {
 
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
 export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
+  // It is gone once it is used, so how that is done comes before anything else.
+  if (ui.pocketing && g.pocket) return pocketHint(g.pocket.id);
   const feat = featWords(g, lesson);
   if (feat) return feat;
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
@@ -450,7 +453,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
 export function againLine(g: Game, hard: boolean, fresh: boolean): string {
   const worth = `one star at most${hard ? ", and no gold medal" : ""}.`;
   if (!fresh) return `Gone back to wave ${g.again}. A win is worth ${worth}`;
-  const left = Math.max(0, Math.round(waveGap(g) - g.waveClock / HZ));
+  const left = Math.max(0, Math.round(waveGap(g) + (heldBack(g) - g.waveClock) / HZ));
   return `The yard is as it was, with ${g.called ? "the raid already sent for" : `${left} seconds in hand`}. A win from here is worth ${worth}`;
 }
 

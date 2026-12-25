@@ -2,7 +2,7 @@ import {
   FLOCK, HZ, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
   promotePrice, rebuildPrice, rowsOf, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
   whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
-  type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
+  type Game, type Lockstep, type PocketId, type RaiderId, type Tool, type ToolId,
 } from "../../game";
 import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
@@ -15,6 +15,7 @@ import type { Stage, Ui } from "../../render/scene";
 import { play, unlockAudio } from "../../audio/sounds";
 import { store } from "../save/store";
 import { aimKey, aimTap, type Meant } from "./aims";
+import { pocketHand } from "./pocket";
 import { trotHand } from "./trot";
 import { LEARNT, busyWords, staysWords } from "./friendWords";
 import type { Lesson } from "./words";
@@ -50,8 +51,8 @@ type Point = { x: number; y: number };
 type Cell = { row: number; col: number };
 
 /** What is in hand, of which there is only ever one thing. */
-const holding = ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling, dogging, trotting }: Ui) => ({
-  selected, beltPick, sending, tool, shooing, gilding, looking, wheeling, dogging, trotting,
+const holding = ({ selected, beltPick, sending, tool, shooing, gilding, looking, wheeling, dogging, pocketing, trotting }: Ui) => ({
+  selected, beltPick, sending, tool, shooing, gilding, looking, wheeling, dogging, pocketing, trotting,
 });
 
 /** A finger that is down, or a mouse button. */
@@ -102,12 +103,14 @@ const NO_ROOM: Partial<Record<ReturnType<typeof whyNot>, string>> = {
 };
 
 /** `yard` is filled in and kept up to date by whoever has the yard on the screen. */
-export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
+export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = () => {} }: {
   /** For one player. With two, pausing goes by turns like everything else. */
   showPause(on: boolean): void;
   onFast(fast: boolean): void;
   /** Tells the other player to look at a square. */
   showLook(at: Cell): void;
+  /** What was in the pocket has been used. */
+  onUsed?(id: PocketId): void;
 }) {
   let pressed: Press | null = null;
   let undone = 0;
@@ -137,11 +140,13 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
 
   const dropAll = () => {
     Object.assign(yard.ui, {
-      selected: null, beltPick: null, sending: null, tool: null, shooing: false, gilding: false, looking: false, wheeling: false, dogging: false, trotting: null, focus: null, detail: null,
+      selected: null, beltPick: null, sending: null, tool: null, shooing: false, gilding: false, looking: false, wheeling: false, dogging: false, pocketing: false,
+      trotting: null, focus: null, detail: null,
     });
     yard.peek = null;
   };
   const fidget = trotHand(yard, { does, tell, dropAll });
+  const pocket = pocketHand(yard, { does, tell, dropAll, onUsed });
   /** Takes Shoo or the golden cob in hand, or puts it back. */
   const take = (tool: "shooing" | "gilding") => {
     const on = !yard.ui[tool];
@@ -509,6 +514,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       changeSpeed();
     } else if (over(l.early, 4)) sendEarly();
     else if (g.gold > 0 && over(l.gold, 4)) take("gilding");
+    else if (pocket.on(l, press.x, press.y)) pocket.take();
     else if (over(l.shoo, 4) && !g.nests && !raiding()) {
       if (ui.shooing || !takeBack()) take("shooing");
     } else if (l.gate && over(l.gate, 0) && !cornNear(g, ...onGrass(press), 0.3)) barIt();
@@ -537,6 +543,10 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       ui.looking = false;
       if (cell) showLane(cell);
       return;
+    }
+    if (ui.pocketing) {
+      pickUp(...onGrass(press), 0.62);
+      return pocket.press(press.x, press.y);
     }
     if ((g.dog || g.friend) && ui.dogging && !onHelper(g, l, press.x, press.y)) {
       // Any part of a lane will do, and corn that happens to be under the finger is picked up as well.
@@ -601,7 +611,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   /** A mouse resting on a card asks about it. Once one has answered, the next does so at once. */
   const hover = (p: Point) => {
     const { ui } = yard;
-    const idle = !ui.selected && !ui.tool && !ui.sending && !ui.shooing && !ui.gilding && !ui.dogging;
+    const idle = !ui.selected && !ui.tool && !ui.sending && !ui.shooing && !ui.gilding && !ui.dogging && !ui.pocketing;
     const card = idle ? cardAt(yard.g, yard.layout, ui, p.x, p.y) : null;
     const open = ui.detail?.kind === "card" && ui.detail.hover ? ui.detail : null;
     if (!card) {
@@ -775,7 +785,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       else if (ui.flock[i]) pickBird(ui.flock[i]);
       return;
     }
-    if (fidget.key(k)) e.preventDefault();
+    if (pocket.key(k) || fidget.key(k)) e.preventDefault();
     else if (k === "s" && !g.nests && !raiding()) take("shooing");
     else if (k === "z") takeBack();
     else if (k === "g" && g.gold > 0) take("gilding");

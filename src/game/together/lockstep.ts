@@ -6,6 +6,7 @@ import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
 import { FRIEND_ORDER } from "../nights/friend";
+import { POCKET_ORDER } from "../nights/pocket";
 import { aimSum } from "../nights/aims";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
 
@@ -72,6 +73,7 @@ export function fingerprint(g: Game): number {
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
+    if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.fly?.at ?? -1]) mix(n);
     if (g.pedlar) {
       const { seed, wave, t, turn, offer, struck } = g.pedlar;
       for (const n of [seed / 64, wave, t, turn, ...(offer ?? []).map((id) => BARGAIN_ORDER.indexOf(id)), -1]) mix(n);
@@ -97,6 +99,7 @@ const sound = (c: unknown): c is Cmd => {
     case "bargain": return o.id === null || BARGAIN_ORDER.includes(o.id as BargainId);
     case "give": return whole("n") && (o.n as number) > 0;
     case "sally": return whole("id");
+    case "pocket": return o.row === undefined || whole("row");
     case "clear": return typeof o.all === "boolean";
     default: return true;
   }

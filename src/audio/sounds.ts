@@ -129,6 +129,16 @@ const SFX = {
     tone(c, { wave: "triangle", from: 880, to: 1320, at: 0.12, dur: 0.16, gain: 0.08 });
   },
   bell: (c) => bell(c, 0),
+  // A firework going up, a hand bell rung hard, and a yard full of raiders with flour up their noses.
+  fizz: (c) => {
+    noise(c, { dur: 0.6, gain: 0.3, filter: 900, type: "bandpass", sweepTo: 4200 });
+    tone(c, { from: 500, to: 2100, dur: 0.6, gain: 0.07 });
+  },
+  supper: (c) => [0, 0.11, 0.22, 0.33, 0.44, 0.55].forEach((at, i) => tone(c, { wave: "triangle", from: i % 2 ? 1480 : 1240, at, dur: 0.3, gain: 0.1 })),
+  sneeze: (c) => [0, 0.16, 0.27].forEach((at, i) => {
+    tone(c, { wave: "sawtooth", from: 240 + i * 70, to: 330 + i * 70, at, dur: 0.1, gain: 0.05 });
+    noise(c, { at: at + 0.1, dur: 0.16, gain: 0.2, filter: 3200, type: "highpass" });
+  }),
   bell3: (c) => [0, 0.22, 0.44].forEach((at) => bell(c, at, 0.17)),
   peck: (c) => {
     noise(c, { dur: 0.06, gain: 0.3, filter: 2600, type: "bandpass" });

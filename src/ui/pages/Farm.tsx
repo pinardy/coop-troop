@@ -1,9 +1,10 @@
 import { useRef } from "react";
-import { BARN_LEAST, BARN_MOST, PERKS, PERK_ORDER, nextStep, KEEPSAKES, keepsakes, type Farm, type PerkId } from "../../game";
+import { BARN_LEAST, BARN_MOST, PERKS, PERK_ORDER, nextStep, POCKETS, POCKET_MOST, POCKET_ORDER, KEEPSAKES, keepsakes, type Farm, type PerkId, type PocketId } from "../../game";
 import { drawFarm, FARM_H, FARM_W } from "../../render/farmyard";
 import { Icon } from "../common/Icon";
 import { sharpness, usePainted } from "../common/Picture";
-import { canBuild, inBarn, type Save } from "../save/save";
+import { PocketPicture } from "../battle/PocketSheet";
+import { canBuild, canStock, inBarn, onShelf, type Save } from "../save/save";
 import { Page } from "../common/Page";
 import { Switch } from "./Settings";
 import "../../styles/farm.css";
@@ -52,6 +53,28 @@ function Perk({ id, save, onBuild, onUnbuild }: { id: PerkId; save: Save; onBuil
   );
 }
 
+/** One thing for the pocket: what it does, how many there are on the shelf, and the two buttons. */
+function Shelved({ id, save, onStock, onUnstock }: { id: PocketId; save: Save; onStock(id: PocketId): void; onUnstock(id: PocketId): void }) {
+  const { name, a, line, cost } = POCKETS[id];
+  const n = onShelf(save, id);
+  return (
+    <li className={n ? "perk shelf on" : "perk shelf"}>
+      <PocketPicture id={id} size={44} />
+      <div>
+        <h3>
+          {name}
+          <span className="pips" role="img" aria-label={`${n} of ${POCKET_MOST} on the shelf`}>{Array.from({ length: POCKET_MOST }, (_, i) => <i key={i} className={i < n ? "on" : ""} />)}</span>
+        </h3>
+        <p>{line}</p>
+      </div>
+      <div className="perk-ways">
+        {n < POCKET_MOST && <button disabled={!canStock(save, id)} aria-label={`Buy ${a}, for ${cost} corn`} onClick={() => onStock(id)}><Icon name="corn" />{cost}</button>}
+        {n > 0 && <button className="ghost" aria-label={`Take back ${a}, for ${cost} corn`} onClick={() => onUnstock(id)}>Take back</button>}
+      </div>
+    </li>
+  );
+}
+
 /** How often Slink has been beaten, for whoever has beaten him, and when there will be more to show for it. */
 function slinkWords(beaten: number, fox: boolean): string {
   if (fox) return " Slink works here now.";
@@ -59,10 +82,35 @@ function slinkWords(beaten: number, fox: boolean): string {
   return ` Slink has been beaten ${beaten === 1 ? "once" : beaten === 2 ? "twice" : `${beaten} times`}.${next ? ` At ${next.at} he leaves something here.` : ""}`;
 }
 
-export function FarmPage({ save, onBuild, onUnbuild, onUse, onBack }: { save: Save; onBuild(id: PerkId): void; onUnbuild(id: PerkId): void; onUse(on: boolean): void; onBack(): void }) {
+export function FarmPage({ save, onBuild, onUnbuild, onStock, onUnstock, onUse, onBack }: {
+  save: Save;
+  onBuild(id: PerkId): void;
+  onUnbuild(id: PerkId): void;
+  /** Something for the pocket is bought, or taken back. */
+  onStock(id: PocketId): void;
+  onUnstock(id: PocketId): void;
+  onUse(on: boolean): void;
+  onBack(): void;
+}) {
   const { gift, farm } = save.barn;
   const none = !Object.keys(farm).length;
   const beaten = save.rival?.beaten ?? 0;
+  // Once there is nothing left to build, the shelf is what anybody comes for.
+  const done = PERK_ORDER.every((id) => !nextStep(farm, id));
+  const perks = (
+    <ul className="perks">
+      {PERK_ORDER.map((id) => <Perk key={id} id={id} save={save} onBuild={onBuild} onUnbuild={onUnbuild} />)}
+    </ul>
+  );
+  const shelf = (
+    <section className="shelf-part">
+      <h3>For your pocket</h3>
+      <p className="fine">One a night, picked under Extras, for nights with stars on Easy or Normal. Used once, and then it is gone.</p>
+      <ul className="perks shelves">
+        {POCKET_ORDER.map((id) => <Shelved key={id} id={id} save={save} onStock={onStock} onUnstock={onUnstock} />)}
+      </ul>
+    </section>
+  );
   return (
     <Page title="The farm" icon="farm" back="Back" onBack={onBack} aside={<p className="tally" role="status"><Icon name="corn" />{inBarn(save)} in the barn</p>}>
       <div className="farm">
@@ -79,9 +127,9 @@ export function FarmPage({ save, onBuild, onUnbuild, onUse, onBack }: { save: Sa
             on={save.farming} onFlip={() => onUse(!save.farming)}
           />
         </div>
-        <ul className="perks">
-          {PERK_ORDER.map((id) => <Perk key={id} id={id} save={save} onBuild={onBuild} onUnbuild={onUnbuild} />)}
-        </ul>
+        <div className="farm-goods">
+          {done ? <>{shelf}{perks}</> : <>{perks}{shelf}</>}
+        </div>
       </div>
     </Page>
   );

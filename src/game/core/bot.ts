@@ -12,6 +12,7 @@ import { knackOf, sally, whyNotSally } from "../nights/siege";
 import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { CAT, GOOSE, friendReady, honksAt, isSneaking, sendHelper, trips } from "../nights/friend";
+import { pocketBot } from "../nights/pocketbot";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
@@ -83,6 +84,8 @@ export interface BotOptions {
   powers?: boolean;
   /** Send Fern down whichever lane is worst off, as soon as she would do some good there, or whoever is along in her place to where they would. It leaves them where they are otherwise. */
   dog?: boolean;
+  /** Use whatever is in the pocket, once a lane is going wrong. It is left there otherwise. */
+  pocket?: boolean;
   /** Send nobody up the lanes at the dens. It does otherwise, as there is no holding such a night without. */
   stay?: boolean;
   /** Hold the lanes and leave alone whatever else there is to do tonight. */
@@ -224,6 +227,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   if (g.aim && !opts.aimless && aimBot(g, power)) return;
   if (opts.dog) (g.friend ? friendBot : dogBot)(g, worstFirst(g, power, lanes));
+  if (opts.pocket && g.pocket && !g.pocket.used) pocketBot(g, worstFirst(g, power, lanes));
 
   for (const r of g.raiders) if (r.wade) dodge(g, r);
   for (const r of g.raiders) if (r.kind === "reynard" && r.half && (r.half.at || r.half.on) && unmask(g, r, can)) return;
