@@ -1,7 +1,7 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
 import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, SECOND_YEAR, farmSteps, WAY_STEPS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
 import { packHeldWith, packLineups } from "./lineups";
-import { PUZZLE_YARDS, STARRED, held, readSave, secondHeld, type Save } from "./save";
+import { PUZZLE_YARDS, STARRED, held, packStars, readSave, secondHeld, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
 
@@ -25,6 +25,7 @@ const unpaired = (k: keyof Save, x: unknown) => (k === "pairBest" || k === "week
 /** What is kept as a short word or a few, and is left out if there is nothing in it. */
 const PACKS: { [K in keyof Save]?: (x: Save[K]) => unknown } = {
   memory: packMemory, nest: packNest, rival: (x) => x && packRival(x), lineups: packLineups, heldWith: packHeldWith,
+  year2: packStars("year2"), dates: packStars("dates"), led: packStars("led"),
 };
 const packed = <K extends keyof Save>(save: Save, k: K): unknown => (PACKS[k] ? PACKS[k](save[k]) : save[k]);
 

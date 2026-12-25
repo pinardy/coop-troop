@@ -233,9 +233,9 @@ export function readSave(from?: unknown): Save {
     farming: o.farming !== false,
     rival: readRival(o.rival),
     showdown: Math.min(7, count(o.showdown)),
-    year2: readStars(o.year2, SECOND_YEAR.map((l) => wasNight(l.id))),
-    dates: readStars(o.dates, CALENDAR.map((l) => l.id)),
-    led: readStars(o.led, LEAD_YARDS.map((l) => l.id)),
+    year2: readStars(o.year2, ROWS_OF_STARS.year2),
+    dates: readStars(o.dates, ROWS_OF_STARS.dates),
+    led: readStars(o.led, ROWS_OF_STARS.led),
     week: { nights: Math.min(WEEK_NIGHTS, count(o.week?.nights)), bales: Math.min(WEEK_NIGHTS * ROWS, count(o.week?.bales)) },
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
@@ -243,9 +243,15 @@ export function readSave(from?: unknown): Save {
   return { ...save, upgrades, second: fitSecond(save.second, upgrades), both: fitBoth(save.both, upgrades, earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
 }
 
-/** Stars, from 1 to 3, for whichever of `ids` have any. */
+/** What each of these has stars for, in the order they go into a code. Any more of them belong at the end, or the codes there are would be read wrong. */
+const ROWS_OF_STARS = { year2: SECOND_YEAR.map((l) => wasNight(l.id)), dates: CALENDAR.map((l) => l.id), led: LEAD_YARDS.map((l) => l.id) };
+
+/** The stars of one of them as a figure for each, or nothing if there are none: a good deal shorter to send. */
+export const packStars = (k: keyof typeof ROWS_OF_STARS) => (stars: Record<number, number>) => ROWS_OF_STARS[k].map((id) => stars[id] ?? 0).join("").replace(/0+$/, "");
+
+/** Stars, from 1 to 3, for whichever of `ids` have any: by number, or as `packStars` leaves them. */
 function readStars(from: unknown, ids: readonly number[]): Record<number, number> {
-  const kept = (from && typeof from === "object" ? from : {}) as Record<number, unknown>;
+  const kept = (typeof from === "string" ? Object.fromEntries(ids.map((id, i) => [id, from[i]])) : from && typeof from === "object" ? from : {}) as Record<number, unknown>;
   return Object.fromEntries(ids.flatMap((id) => (Number(kept[id]) >= 1 && Number(kept[id]) <= 3 ? [[id, Math.floor(Number(kept[id]))]] : [])));
 }
 

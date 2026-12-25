@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLOCK_ORDER, OFFERS, RAIDER_ORDER } from "../../game";
+import { CALENDAR, FLOCK_ORDER, LEAD_YARDS, OFFERS, RAIDER_ORDER, ROAD } from "../../game";
 import { STARRED, readSave, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
@@ -15,6 +15,8 @@ const full = readSave({
     chicks: FLOCK_ORDER.slice(9, 12).map((kind, i) => ({ kind, traits: [OFFERS[kind][0], OFFERS[kind][1]], name: 9 + i * 8, age: 1 + i, along: i > 0 })),
   },
   rival: { birds: { goldie: 61, henrietta: 47, tom: 33, ziggy: 21, rusty: 9 }, lanes: [31, 52, 63, 47, 28], beaten: 117, foiled: "spade", came: true },
+  year2: Object.fromEntries(ROAD.map((l) => [l.id, 3])), dates: Object.fromEntries(CALENDAR.map((l) => [l.id, 3])), led: Object.fromEntries(LEAD_YARDS.map((l) => [l.id, 3])),
+  week: { nights: 7, bales: 33 },
 });
 const fresh = readSave({ sfx: false, music: false, auto: true, slow: false, fast: true, name: "Here" });
 
@@ -22,7 +24,7 @@ describe("a save as a code", () => {
   it("comes back the same, with the settings of the device it comes to", async () => {
     const code = await codeOf(full);
     console.log(`a full save is ${code.length} letters, and a new one ${(await codeOf(readSave({}))).length}`);
-    expect(code.length).toBeLessThan(1200);
+    expect(code.length).toBeLessThan(1300);
     expect(await readCode(code, fresh)).toEqual({ ...full, sfx: false, music: false, auto: true, slow: false, fast: true });
     // One with no name in it leaves the name here alone.
     expect(((await readCode(await codeOf({ ...full, name: "" }), fresh)) as Save).name).toBe("Here");
@@ -32,6 +34,13 @@ describe("a save as a code", () => {
     const here = readSave({ buzz: false, large: true });
     const got = (await readCode(await codeOf(readSave({ stars: { 1: 3 }, buzz: true, large: false })), here)) as Save;
     expect(got).toMatchObject({ stars: { 1: 3 }, buzz: false, large: true });
+  });
+
+  it("keeps which nights the stars are for, where only some have any", async () => {
+    const some = { year2: { 2: 1, 17: 3 }, dates: { 803: 2 }, led: { 707: 1 } };
+    expect(await readCode(await codeOf(readSave(some)), fresh)).toMatchObject(some);
+    // By number is how a device keeps them, and is read as well.
+    expect(readSave({ year2: "0309x" }).year2).toEqual({ 2: 3 });
   });
 
   it("does not mind what a message does to it", async () => {
@@ -65,7 +74,7 @@ describe("a save as a code", () => {
     const lines = compare(fresh, full);
     expect(lines[0]).toEqual({ what: "Nights held", here: 0, there: 30, of: 30 });
     expect(lines[1]).toEqual({ what: "Stars", here: 0, there: STARRED.length * 3, of: STARRED.length * 3 });
-    expect(lines.length).toBe(11);
+    expect(lines.length).toBe(13);
     // With nothing done on either side there is still something to look at.
     expect(compare(fresh, fresh).map((l) => l.what)).toEqual(["Nights held", "Stars"]);
   });
