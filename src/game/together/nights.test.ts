@@ -98,7 +98,7 @@ describe("boons for two", () => {
 
 describe("tools for two", () => {
   it("are to be had where they are for one, and never in a versus night", () => {
-    expect(PAIR_NIGHTS.filter((l) => takesTools(pairLevel(l))).map((l) => l.id)).toEqual([...ROAD, ...SPECIALS.filter((l) => !l.belt && !l.ends), ...DUO_NIGHTS, ENDLESS].map((l) => l.id));
+    expect(PAIR_NIGHTS.filter((l) => takesTools(pairLevel(l))).map((l) => l.id)).toEqual([...ROAD, ...SPECIALS.filter((l) => !l.belt && !l.ends), ENDLESS].map((l) => l.id));
     expect(takesTools(versusLevel(0))).toBe(false);
   });
 
