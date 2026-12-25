@@ -122,7 +122,7 @@ describe("the sun", () => {
   it("starts again with the shade it had when the sandbox is cleared", () => {
     const g = newGame(sandboxLevel(levelById(26)), 1);
     g.heat!.shade = 1;
-    expect(clearSand(g)).toBe(true);
+    expect(clearSand(g, true)).toBe(true);
     expect(g.heat!.shade).toBe(5);
   });
 
