@@ -25,7 +25,8 @@ const SWELL: Partial<Record<number, number>> = {
 };
 
 /** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have Slink's own and those with rules all of their own, and nothing else. */
-export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends) && !level.pair);
+export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined })
+  || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends || !!level.fete) && !level.pair);
 
 const spending = (level: Level, by: typeof EASY): Partial<Level> =>
   level.belt ? { belt: { ...level.belt, every: level.belt.every * by.belt } } : { startCorn: fives(level.startCorn * by.corn), price: (level.price ?? 1) * by.price };
@@ -39,5 +40,10 @@ export const hardLevel = (level: Level): Level => {
   return { ...level, ...spending(level, HARD), hard: true, swell: SWELL[level.id] ?? 1, challenge: undefined, from: level.from * more, to: level.to * more };
 };
 
+/** Which of the three a night can be played at. One that comes round with the calendar is for whoever turns up on the day, so it has no Hard. */
+export const difficultiesOf = (level: Level): readonly Difficulty[] => (!hasDifficulty(level) ? [] : level.fete ? ["easy", "normal"] : DIFFICULTIES);
+/** The nearest to a difficulty that a night has. */
+export const nearestTo = (level: Level, d: Difficulty): Difficulty => (d === "hard" && level.fete ? "normal" : d);
+
 /** A night at a difficulty. One that has none, and any at Normal, is the night as it was. */
-export const atDifficulty = (level: Level, d: Difficulty): Level => (d === "normal" || !hasDifficulty(level) ? level : d === "easy" ? easyLevel(level) : hardLevel(level));
+export const atDifficulty = (level: Level, d: Difficulty): Level => (nearestTo(level, d) === "normal" || !hasDifficulty(level) ? level : d === "easy" ? easyLevel(level) : hardLevel(level));

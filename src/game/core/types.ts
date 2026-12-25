@@ -24,6 +24,7 @@ import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
+import type { Fete, FeteId, FeteNews, Treat } from "../nights/fete";
 import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
 import type { Wade } from "../raiders/basics";
@@ -269,6 +270,8 @@ export interface Raider {
   wade?: Wade;
   /** What a boss has had going on since half its health went, on a night where that changes anything: see raiders/halfway.ts. */
   half?: Half;
+  /** Come as a ghost: 0 with the sheet on, the number of the chicken it is going through, or -1 once it is off. See nights/fete.ts. */
+  sheet?: number;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -348,6 +351,9 @@ export interface Corn {
   pop?: boolean;
   /** Who scratched it up. Corn from the sky is nobody's. */
   by?: { id: number; kind: FlockId };
+  /** Not corn at all but something the day has brought, and for a pancake, ticks of eating left in it: see nights/fete.ts. */
+  treat?: Treat;
+  left?: number;
 }
 
 /** An egg on the grass, in a yard of them, and who is in it. */
@@ -611,6 +617,8 @@ export interface Level {
   duo?: DuoRule;
   /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
   halfway?: true;
+  /** What there is about a night that comes round with the calendar: see fete.ts. */
+  fete?: FeteId;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -656,7 +664,7 @@ export type GameEvent =
   | { type: "blast"; row: number; x: number; size: number }
   | { type: "crow"; row: number; col: number }
   | { type: "lay"; x: number; y: number }
-  | { type: "collect"; x: number; y: number; value: number; pop?: boolean }
+  | { type: "collect"; x: number; y: number; value: number; pop?: boolean; treat?: Treat }
   | { type: "place"; row: number; col: number; kind: FlockId }
   | { type: "shoo"; row: number; col: number; back: number }
   | { type: "undo"; row: number; col: number; back: number }
@@ -777,6 +785,7 @@ export type GameEvent =
   | { type: "tailOff"; row: number; x: number }
   | { type: "butt"; row: number; col: number; into: "back" | "stay" | "tom" }
   | { type: "tail"; what: "open" | "shut" | "wet"; row: number; x: number }
+  | { type: "fete"; what: FeteNews; row: number; x: number; n?: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -913,4 +922,6 @@ export interface Game {
     calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>>;
     guest?: Partial<Record<FlockId, number>>
   };
+  /** Only on a night that comes round with the calendar: see fete.ts. */
+  fete?: Fete;
 }

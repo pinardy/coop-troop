@@ -6,6 +6,7 @@ import {
   type FlockId, type HatId, type Level, type TraitId, type Nest,
 } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
+import { CalendarNights } from "./CalendarNights";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
 import { FullButton } from "../common/FullButton";
@@ -13,11 +14,12 @@ import { useEscape } from "../common/hooks";
 import { Icon, type IconName } from "../common/Icon";
 import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
+import { Stars } from "../common/Stars";
 import { many } from "./goals";
 import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
 import {
   HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, springWaits,
-  summerWaits, traitsWaiting,
+  summerWaits, traitsWaiting, dateWaits,
 } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
@@ -71,18 +73,20 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
   /** There is something new to be told about, once the ten are held, and again once the winter, the harvest and the spring are. */
   const fresh = winterWaits(save) ? <NewDot />
     : harvestWaits(save) ? <NewDot of="harvest" /> : springWaits(save) ? <NewDot of="spring" /> : summerWaits(save) && <NewDot of="summer" />;
+  /** And while there is a night on that comes round with the calendar, and it has not been held. A group shows only one mark, and a new season's goes first. */
+  const fete = dateWaits(save, todayKey()) && <NewDot of="fete" />;
   const traits = traitsWaiting(save).length;
   const spend = <>{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}{traits > 0 && <TraitDot n={traits} />}</>;
   const place = (at: Place, icon: IconName, name: string, mark?: ReactNode) => <button className="ghost" onClick={() => onOpen(at)}><Icon name={icon} />{name}{mark}</button>;
   /** What is in each group, and the mark on its button. That is there for as long as the group is shut, and then it is on the place it is about. */
   const groups: Record<Group, { name: string; icon: IconName; mark: ReactNode; places: ReactNode }> = {
     play: {
-      name: "More to play", icon: "nights", mark: fresh,
+      name: "More to play", icon: "nights", mark: fresh || fete,
       places: (
         <>
           {place("nights", "nights", "Nights", fresh)}
           {place("daily", "daily", "Daily yard", save.daily?.key === todayKey() && save.daily.won ? " ✓" : "")}
-          {place("special", "cross", "Special nights")}
+          {place("special", "cross", "Special nights", fete)}
           {place("puzzles", "puzzles", "Puzzles")}
           {place("together", "pair", "Two players")}
         </>
@@ -138,14 +142,9 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
 }
 
 /** Beside winter, until a night of it has been held by someone who has held the ten, and then beside the harvest, the spring and the summer. */
-const NewDot = ({ of = "" }: { of?: string }) => <span className={`new-dot ${of}`}>New</span>;
+const NewDot = ({ of = "" }: { of?: string }) => <span className={`new-dot ${of}`}>{of === "fete" ? "On now" : "New"}</span>;
 
-/** Three stars, as many of them lit as there are. */
-export const Stars = ({ n, label = `${n} of 3 stars` }: { n: number; label?: string }) => (
-  <span className="stars small" aria-label={label}>
-    {[1, 2, 3].map((i) => <span key={i} className={i <= n ? "on" : ""}>★</span>)}
-  </span>
-);
+export { Stars };
 
 /** The marks by a night: whether its challenge has been met, and the medals it has been held for. */
 function Marks({ save, level: { id, challenge } }: { save: Save; level: Level }) {
@@ -265,6 +264,7 @@ function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
   const left = showdownIn(save);
   return (
     <>
+      <CalendarNights save={save} today={today} onPick={onPick} />
       <h3 className="specials-head">A rule of their own</h3>
       <div className="specials two">
         {SPECIALS.map((level) => {

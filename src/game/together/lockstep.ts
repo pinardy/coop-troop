@@ -9,6 +9,7 @@ import { TRICK_ORDER } from "../nights/dog";
 import { FRIEND_ORDER } from "../nights/friend";
 import { POCKET_ORDER } from "../nights/pocket";
 import { aimSum } from "../nights/aims";
+import { feteSum } from "../nights/fete";
 import { visitorSum } from "../nights/visitor";
 import { duoSum } from "../nights/duo";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
@@ -92,6 +93,7 @@ export function fingerprint(g: Game): number {
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
     if (g.duo) for (const n of duoSum(g.duo)) mix(n);
+    if (g.fete) for (const n of feteSum(g)) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
     if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.fly?.at ?? -1]) mix(n);
     if (g.pedlar) {

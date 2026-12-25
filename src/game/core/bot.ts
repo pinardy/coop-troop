@@ -13,6 +13,7 @@ import { knackOf, sally, whyNotSally } from "../nights/siege";
 import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { CAT, GOOSE, friendReady, honksAt, isSneaking, sendHelper, trips } from "../nights/friend";
+import { botWants } from "../nights/fete";
 import { pocketBot } from "../nights/pocketbot";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
@@ -209,7 +210,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     strike(g, typeof opts.bargain === "function" ? opts.bargain(offer) : offer[opts.bargain ?? -1] ?? null);
     return;
   }
-  for (const d of [...g.drops]) if (d.landed && d.life < 600 && (!d.pop || opts.popcorn)) collect(g, d.id);
+  for (const d of [...g.drops]) if (d.landed && (d.treat ? g.tick % 20 === 0 && botWants(g, d) : d.life < 600 && (!d.pop || opts.popcorn))) collect(g, d.id);
   if (g.tick % 20 !== 0) return;
   if (g.eggs?.length) crackOne(g);
   if (opts.gate === "bar") barGate(g);

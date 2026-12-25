@@ -16,6 +16,7 @@ import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { shareWords } from "./pairWords";
+import { feteHint, feteNotes } from "./feteWords";
 import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
 import { pocketHint } from "./pocket";
@@ -233,6 +234,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const line = coldWords(g, ui.flock);
     if (line) return line;
   }
+  if (playing && !ui.focus && g.fete) {
+    const line = feteHint(g, ui);
+    if (line) return line;
+  }
   if (playing && !ui.focus && g.harvest) {
     const line = fireWords(g, ui.flock);
     if (line) return line;
@@ -394,7 +399,7 @@ export function groundNotes(level: Level, fern = true): string[] {
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.aim) notes.push(aimRules(level.aim.kind));
-  notes.push(...fenceNotes(level));
+  notes.push(...fenceNotes(level), ...feteNotes(level));
   if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.siege) {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
@@ -430,6 +435,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (pair) return level.special ? `Off the main road${two}` : `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
+  if (level.fete) return "A night by the calendar";
   if (level.special) return "A night off the main road";
   if (isSummer(level.id)) return `Summer: night ${level.id} of ${ROAD.length}`;
   if (isSpring(level.id)) return `Spring: night ${level.id} of ${ROAD.length}`;
@@ -490,6 +496,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (level.eggs) return streak !== undefined ? "The next one is worse." : "All cracked, and nothing got through.";
   if (own && level.hard) return "No bales, and nothing got through.";
   if (own) return r.stars === 3 ? "Every bale still standing." : `${FEW[r.bales]} of the five bales still standing.`;
+  if (level.fete) return "It stays open to you now, whatever the date: it is on the Special tab.";
   if (!level.daily) return "";
   const { best } = before;
   const beside = r.score <= best ? `. Best today ${best.toLocaleString()}` : best > 0 ? `, up from ${best.toLocaleString()}` : "";

@@ -16,6 +16,7 @@ import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
 import { halfEffect } from "./halfeffects";
+import { feteEffect, treatTaken } from "./feteeffects";
 import { cowEffect, owlEffect } from "./visitoreffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
@@ -156,6 +157,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     return "cheep";
   },
   collect: (e, { l, P, x, y, flyers }) => {
+    if (e.treat) return treatTaken(e, { l, P, x, y });
     flyers.push(turnedTo(l, { x, y, t: 0 }));
     if (e.pop) {
       P.shards(x, y - 6, [CREAM, CREAM_DEEP], 9, 4);
@@ -746,6 +748,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
   pocket: (e, at) => pocketEffect(e.id, at),
+  fete: (e, at) => feteEffect(e, at),
   firework: (_, { P, x, y, jolt }) => {
     P.boom(x - 40, y - 40, 70, STRAW, false);
     for (const [i, c] of [STRAW, CREAM, "#ee8f3b", BARN].entries()) P.stars(x - 80 + i * 30, y - 70 + (i % 2) * 50, c, 7);

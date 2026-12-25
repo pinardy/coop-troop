@@ -2,7 +2,7 @@ import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, SUN_MOST, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
   newVisitor, newWeather, CUD, GATE_OUT, STAYS_MOST, hasPostOn, isWater, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES,
-  HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, FIREWORK, withChicks, BACK_WALL, colsOf, isLane, newEnds,
+  HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, FIREWORK, withChicks, BACK_WALL, colsOf, isLane, newEnds, newFete, TREATS, FETES,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
@@ -86,9 +86,12 @@ function fitsHalf({ kind, half, maxHp }: Loose, level: Level): boolean {
     && whole(half.at, 0, 1e3) && whole(half.on, 0, 1e4) && whole(half.to, -1, COLS - 1) && (half.was as number) >= 0 && (half.was as number) <= (maxHp as number);
 }
 
+/** Whether it came as a ghost, which is only for the night that has any. */
+const fitsSheet = ({ sheet }: Loose, level: Level) => sheet === undefined || (level.fete === "sheets" && whole(sheet, -1, LOTS));
+
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
   like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen", "sip") && isMark(r.mark)
-  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level)
+  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level) && fitsSheet(r, level)
   && (r.round === undefined || (!!level.ends?.turns?.includes(r.kind as RaiderId) && among(["going", "been"])(r.round)));
 
 const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
@@ -99,9 +102,15 @@ const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: []
 const fitsLob: Check = (l) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
 const fitsShot: Check = (s) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && fitsLob(s.lob)
   && [s.back, s.over].every((o) => o === undefined || o === true);
+/** Something of the day's to be tapped, which there is only on a day that has it, and on a square of the grass. */
+function fitsTreat({ treat, left, restY, x }: Loose): boolean {
+  if (treat === undefined) return left === undefined;
+  return !!ground.fete && among(TREATS)(treat) && ground.fete === `${treat}s` && isRow(Math.floor(restY as number)) && (x as number) >= 0 && (x as number) <= COLS
+    && (treat === "pancake" ? whole(left, 0, 1e4) : left === undefined);
+}
 const fitsCorn: Check = (d) => like(
   d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }
-) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
+) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind))) && fitsTreat(d);
 const fitsBale: Check = (b) => like(b, BALE) && among(["ready", "rolling", "gone"])(b.state);
 
 /** Fidgets on their way, each to a square nobody else is on or bound for. There is no list until one has been sent. */
@@ -229,6 +238,14 @@ function fitsVisitor(v: unknown, level: Level): boolean {
 /** No more in a row than the most there have been, and no more of those than waves sent early. */
 const fitsRun = (r: unknown, { early }: Loose) => like(r, newRun()) && whole(early, 0, LOTS) && whole(r.best, 0, early as number) && whole(r.n, 0, r.best as number) && whole(r.paid, 0, LOTS);
 
+/** What the day has brought: things on squares, none more than there is of it, and for the sun, in lanes there are. */
+function fitsFete(f: unknown, level: Level): boolean {
+  if (!like(f, newFete(level, 1)) || !FETES.includes(level.fete!)) return false;
+  const lane: Check = (n) => (level.fete === "sun" ? isRow(n) : n === -1);
+  return whole(f.seed, ...SEED) && whole(f.n, 0, LOTS) && whole(f.clock, -1, LOTS) && whole(f.had, 0, LOTS) && lane(f.at) && lane(f.then)
+    && allOf(f.things, (t) => like(t, { id: 0, row: 0, col: 0, t: 0, hp: 0 }) && onGrass(t) && whole(t.t, 0, LOTS) && (t.hp as number) >= 0) && f.things.length <= lanes * COLS;
+}
+
 /** The river in none but the lanes it goes into, and not on its way into some while it is still in others. */
 function fitsFlood(f: unknown, level: Level): boolean {
   if (!like(f, newFlood(level, 1))) return false;
@@ -271,6 +288,7 @@ const SOME = {
   pedlar: (x, level) => fitsPedlar(x.pedlar, level),
   visitor: (x, level) => fitsVisitor(x.visitor, level),
   flood: (x, level) => fitsFlood(x.flood, level),
+  fete: (x, level) => fitsFete(x.fete, level),
   run: (x) => fitsRun(x.run, x.tally as Loose),
   heat: (x, _, model) => like(x.heat, model.heat!) && (x.heat.shade as number) >= 0 && (x.heat.shade as number) <= COLS,
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),

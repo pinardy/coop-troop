@@ -21,6 +21,7 @@ import { aimLoss } from "./aims";
 import { COW, cowLane, cowOut } from "../nights/cow";
 import { OWL, owlOf, tooNear } from "../nights/owl";
 import { endsLoss, sideName } from "./ends";
+import { feteLoss } from "./feteloss";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
 // doing about it. It goes by what the yard recorded and nothing else.
@@ -194,6 +195,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
   if (g.pocket && !g.pocket.used) return pocketLoss(g.pocket.id, who, lane);
+  const day = g.fete ? feteLoss(g, row, lane, has) : "";
+  if (day) return day;
   if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
   const cow = cowOut(g);
   if (cow && throwing && cowLane(cow) === row)

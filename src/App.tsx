@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
+  DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, nearestTo, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
   type FriendId, type TrickId, type ToolId, type FlockId, type PocketId,
 } from "./game";
 import { startMusic } from "./audio/music";
@@ -368,10 +368,10 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
       money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
-      featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
+      featDone: !!save.feats[id], medals: hasDifficulty(level) && !level.fete ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
       marks: save.marks, tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id), trick: save.trick, tricks: tricksOf(save), newTrick: teaches(save, id),
       friend: save.friend, friends: friendsOf(save), newFriend: befriends(save, id),
-      held: id > 0 ? !!save.stars[id] : save.endless > 0,
+      held: id > 0 ? !!save.stars[id] || !!save.dates[id] : save.endless > 0,
     };
   });
   const { money, ...night } = start;
@@ -390,7 +390,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
       newChicks={chicks.fresh}
       rival={save.rival}
       settings={settings}
-      first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
+      first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? nearestTo(start.level, save.diff) : at.hard ? "hard" : "normal"}
       streak={at.streak}
       kept={at.bales}
       auto={save.auto}
