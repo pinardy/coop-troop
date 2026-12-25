@@ -8,6 +8,7 @@ import { drawMark } from "../figures/marks";
 import { BAR_H, type Layout } from "../layout";
 import { text } from "../text";
 import { fillRound, oval } from "../yard/things";
+import { drawHouse, drawWay, sidesOf } from "./sides";
 import { Kept } from "./tray";
 
 // Who is in the next wave: a tab hanging off the tray under "Send them", with a face for each kind
@@ -23,6 +24,15 @@ const PITCH = 47;
 const WORD = 52;
 const FLAG = 24;
 const PAD = 9;
+/** The room for the arrow that says which end of the yard they come in at. */
+const ARROW = 30;
+/** And for the henhouse between those from the one end and those from the other. */
+const HOUSE = 28;
+
+interface Side {
+  who: ReturnType<typeof whoComes>;
+  way?: -1 | 1;
+}
 
 /** The middle of each face and how much of the animal round it to show, in the measure it is drawn in. */
 const FACE: Record<RaiderId, [x: number, y: number, r: number]> = {
@@ -62,15 +72,16 @@ export class Coming {
   draw(ctx: Ctx, g: Game, l: Layout, k: number): number {
     const wave = g.status === "playing" ? nextWave(g) : null;
     if (!wave) return l.sw;
-    const who = whoComes(wave);
-    if (this.picture.stale(`${who.map((w) => `${w.kind}${w.n}${w.mark ?? ""}`).join(" ")} ${wave.big}`, l, k)) this.paint(who, wave.big, l, k);
+    const sides: Side[] = g.ends ? sidesOf(wave) : [{ who: whoComes(wave) }];
+    const said = sides.map((s) => `${s.way ?? ""}${s.who.map((w) => `${w.kind}${w.n}${w.mark ?? ""}`).join(" ")}`).join("|");
+    if (this.picture.stale(`${said} ${wave.big}`, l, k)) this.paint(sides, wave.big, l, k);
     this.picture.show(ctx, this.x, this.y);
     return this.left;
   }
 
-  private paint(who: readonly { kind: RaiderId; n: number; mark?: MarkId }[], big: boolean, l: Layout, k: number) {
+  private paint(sides: readonly Side[], big: boolean, l: Layout, k: number) {
     const right = l.pause.x + l.pause.w;
-    const full = PAD * 2 + WORD + (big ? FLAG : 0) + who.length * PITCH;
+    const full = PAD * 2 + WORD + (big ? FLAG : 0) + sides.reduce((n, s) => n + s.who.length * PITCH + (s.way ? ARROW : 0), 0) + (sides.length - 1) * HOUSE;
     // From the right-hand end of the tray as far as Shoo. Nine kinds at once on a narrow stage are drawn a little smaller.
     const z = Math.min(1, (right - (l.tab ?? l.shoo.x + l.shoo.w) - 10) / full);
     this.left = right - full * z;
@@ -96,14 +107,22 @@ export class Coming {
       pen.fill();
       x += FLAG;
     }
-    for (const { kind, n, mark } of who) {
-      face(pen, kind, x + PITCH / 2 - 2, 0, mark);
-      if (n > 1) {
-        const wide = n > 9 ? 12 : 9.5;
-        oval(pen, x + PITCH - 9, 11, wide, 9.5, INK);
-        text(pen, String(n), x + PITCH - 9, 17.5, 19, CREAM, "center", 700, 0);
+    for (const [i, { who, way }] of sides.entries()) {
+      if (i) drawHouse(pen, x + HOUSE / 2 - 1, 0);
+      if (i) x += HOUSE;
+      if (way === -1) drawWay(pen, x + ARROW / 2 - 3, 0, 1, 1);
+      if (way === -1) x += ARROW;
+      for (const { kind, n, mark } of who) {
+        face(pen, kind, x + PITCH / 2 - 2, 0, mark);
+        if (n > 1) {
+          const wide = n > 9 ? 12 : 9.5;
+          oval(pen, x + PITCH - 9, 11, wide, 9.5, INK);
+          text(pen, String(n), x + PITCH - 9, 17.5, 19, CREAM, "center", 700, 0);
+        }
+        x += PITCH;
       }
-      x += PITCH;
+      if (way === 1) drawWay(pen, x + ARROW / 2, 0, -1, 1);
+      if (way === 1) x += ARROW;
     }
   }
 }

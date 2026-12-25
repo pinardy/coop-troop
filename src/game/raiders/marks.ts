@@ -3,7 +3,7 @@ import { cobValue, dropCorn } from "../core/corn";
 import { fork, next } from "../core/rng";
 import { throwsAhead } from "../core/numbers";
 import { goldAt, makeWave } from "../nights/plan";
-import { COLS, HZ, ROWS, beside, isWater } from "../core/grid";
+import { HZ, ROWS, beside, colsOf, isWater } from "../core/grid";
 import { isBoss } from "./basics";
 import { RAIDERS } from "./raiders";
 
@@ -220,7 +220,7 @@ export const bountyOf = (g: Game) => COBS * cobValue(g);
 
 /** It has been seen off, and the corn falls where it was. It is corn like any other from there on, to be picked up or taken by a magpie. */
 export function dropBounty(g: Game, r: Raider) {
-  const x = Math.max(0.6, Math.min(COLS - 0.6, r.x + 0.3));
+  const x = Math.max(0.6, Math.min(colsOf(g.level) - 0.6, r.x + 0.3));
   for (let i = 0; i < COBS; i++) dropCorn(g, x + (i - (COBS - 1) / 2) * 0.42, r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ);
   g.marks ??= newMarks();
   g.marks.down++;

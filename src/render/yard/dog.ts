@@ -1,10 +1,10 @@
 import { DOG, cowFirst, dogReady, hasCob, herdsTo, quarry, restOf, whyNotDog, type Dog, type TrickId } from "../../game/nights/dog";
 import { bendAt } from "../../game/nights/crossing";
-import { COLS, isWater, lanesOf } from "../../game/core/grid";
+import { isWater, lanesOf } from "../../game/core/grid";
 import { isFlooded } from "../../game/core/ground";
 import type { Game } from "../../game/core/types";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW } from "../../palette";
-import { CELL, type Layout } from "../layout";
+import { CELL, endOf, rowsIn, turnedTo, type Layout } from "../layout";
 import { lively } from "./snow";
 import { drawRipple, fillRound, oval } from "./things";
 
@@ -236,23 +236,26 @@ export function paw(ctx: Ctx, x: number, y: number, z: number, fill: string) {
 }
 
 /** Whether a point is on her, while she is at home. */
-export function onDog(g: Game, l: Layout, x: number, y: number): boolean {
+export function onDog(g: Game, l: Layout, px: number, y: number): boolean {
   const d = g.dog;
   if (!d || d.doing !== "home") return false;
-  const top = l.fy + d.row * CELL;
+  const end = endOf(l, d.row);
+  const x = turnedTo(end, { x: px, y }).x;
+  const top = end.fy + d.row * CELL;
   return x >= l.fx + ROOM.left && x <= l.fx + ROOM.right && y >= top && y < top + CELL;
 }
 
 /** The lane under a point, from the henhouse wall to the hedge, or -1. */
 export function laneAt(l: Layout, x: number, y: number): number {
+  if (l.far && x < l.mid!) return laneAt(l.far, 2 * l.mid! - x, y);
   const row = Math.floor((y - l.fy) / CELL);
-  return row >= 0 && row < l.rows && x >= l.fx - 106 && x <= l.fx + (COLS + 0.6) * CELL ? row : -1;
+  return row >= l.first && row < l.first + l.rows && x >= l.fx - 106 && x <= l.fx + (l.cols + 0.6) * CELL ? row : -1;
 }
 
 /** With her in hand: every lane with somebody in it for her is lit as far as she would go, and the one pointed at more so, with a ring round whoever it would be. */
 export function markDog(ctx: Ctx, g: Game, l: Layout, over: number, clock: number) {
   const from = l.fx - 106;
-  for (let row = 0; row < l.rows; row++) {
+  for (const row of rowsIn(l)) {
     const why = whyNotDog(g, row);
     if (why && row !== over) continue;
     const y = l.fy + row * CELL;

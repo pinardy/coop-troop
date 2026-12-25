@@ -1,9 +1,8 @@
 import type { FlockId, Game } from "../../game/core/types";
-import { COLS } from "../../game/core/grid";
 import { groundFor } from "../../game/core/ground";
 import { givesTo, linksAt } from "../../game/birds/neighbours";
 import { INK, STRAW } from "../../palette";
-import { CELL, type Layout } from "../layout";
+import { CELL, rowsIn, type Layout } from "../layout";
 
 // What the yard shows of neighbours (see game/birds/neighbours.ts): with a bird in hand, the squares where she would
 // do something for a neighbour or have something done for her, and on a bird already out, a mark that she is getting it.
@@ -35,18 +34,18 @@ function corners(ctx: Ctx, x: number, y: number, a: number) {
 export function markPairs(ctx: Ctx, g: Game, l: Layout, kind: FlockId, hover: { row: number; col: number } | null, clock: number) {
   const pulse = 0.62 + Math.sin(clock * 0.1) * 0.14;
   const at = hover && !groundFor(g, kind, hover.row, hover.col) ? hover : null;
-  for (let row = 0; row < l.rows; row++) for (let col = 0; col < COLS; col++) {
+  for (const row of rowsIn(l)) for (let col = 0; col < l.cols; col++) {
     if ((at?.row === row && at.col === col) || groundFor(g, kind, row, col) || !linksAt(g, kind, row, col).length) continue;
     corners(ctx, l.fx + col * CELL, l.fy + row * CELL, pulse);
   }
-  if (!at) return;
+  if (!at || !rowsIn(l).includes(at.row)) return;
   const links = linksAt(g, kind, at.row, at.col);
   const x = l.fx + at.col * CELL, y = l.fy + at.row * CELL;
   ctx.lineWidth = 4;
   ctx.setLineDash([7, 9]);
   ctx.strokeStyle = `${LINE}0.5)`;
   for (const [row, col] of givesTo(kind, at.row, at.col)) {
-    if (row < 0 || row >= l.rows || col < 0 || col >= COLS || links.some((o) => o.row === row && o.col === col)) continue;
+    if (row < l.first || row >= l.first + l.rows || col < 0 || col >= l.cols || links.some((o) => o.row === row && o.col === col)) continue;
     ctx.strokeRect(l.fx + col * CELL + 6, l.fy + row * CELL + 6, CELL - 12, CELL - 12);
   }
   ctx.setLineDash([]);

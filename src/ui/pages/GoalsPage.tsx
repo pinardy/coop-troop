@@ -21,7 +21,7 @@ const RUN_PICTURE: Record<Run["id"], IconName> = { daily: "daily", endless: "end
 /** The nights off the main road go by their signs on the Nights page, having no numbers. */
 const SIGN: Record<number, IconName> = {
   101: "market", 102: "storm", 103: "barrow", 104: "cross", 105: "signpost", 106: "lantern", 107: "eggbasket", 108: "gate", 109: "gate",
-  110: "den", 111: "den", 114: "pair", 115: "pair", 116: "pair",
+  110: "den", 111: "den", 114: "pair", 115: "pair", 116: "pair", 112: "ends", 113: "ends",
 };
 
 /** Whoever a night is known for: the one who leads it, the one first met there, or the worst of those who come. */

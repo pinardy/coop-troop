@@ -15,8 +15,23 @@ export function fontOf(weight: number, size: number): string {
   return f;
 }
 
+/** Whether what is being drawn is at the end of the yard that is turned round (see layout.ts), and so whether its words have to be turned back. */
+let turned = false;
+export const turnWords = (on: boolean) => void (turned = on);
+const OTHER: Partial<Record<CanvasTextAlign, CanvasTextAlign>> = { left: "right", right: "left" };
+
 /** Draws a line of text. `shadow` is how far below the ink-coloured copy sits; 0 for none. */
 export function text(ctx: Ctx, s: string, x: number, y: number, size: number, fill: string, align: CanvasTextAlign = "center", weight = 700, shadow = 2) {
+  if (turned) {
+    turned = false;
+    ctx.save();
+    ctx.translate(x, 0);
+    ctx.scale(-1, 1);
+    text(ctx, s, 0, y, size, fill, OTHER[align] ?? align, weight, shadow);
+    ctx.restore();
+    turned = true;
+    return;
+  }
   ctx.font = fontOf(weight, size);
   ctx.textAlign = align;
   ctx.textBaseline = "alphabetic";

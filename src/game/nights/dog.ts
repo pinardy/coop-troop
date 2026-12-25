@@ -1,7 +1,7 @@
 import type { Game, Level, Raider } from "../core/types";
-import { HZ, isWater, rowsOf, sec } from "../core/grid";
+import { HZ, isFar, isLane, isWater, otherEnd, sec } from "../core/grid";
 import { hasDifficulty } from "./difficulty";
-import { USED_TO, throwsAhead } from "../core/numbers";
+import { BACK_WALL, USED_TO, throwsAhead } from "../core/numbers";
 import { dropCorn } from "../core/corn";
 import { wake } from "../core/yard";
 import { isBig, isStubborn } from "../raiders/basics";
@@ -113,7 +113,7 @@ export function cowFirst(g: Game, row: number): Cow | undefined {
 export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "rest" | "nobody" {
   const d = g.dog;
   if (!d || g.status !== "playing") return "over";
-  if (!Number.isInteger(row) || row < 0 || row >= rowsOf(g.level)) return "off";
+  if (!Number.isInteger(row) || !isLane(g.level, row)) return "off";
   if (d.doing !== "home") return "out";
   if (d.rest > 0) return "rest";
   // On guard she can be moved to any lane, to wait there.
@@ -127,7 +127,7 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
 export function herdsTo(g: Game, r: Raider): number | null {
   if (r.herded || r.haul) return null;
   const good = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);
-  const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < rowsOf(g.level) && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
+  const lanes = [r.row - 1, r.row + 1].filter((row) => isLane(g.level, row) && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
   return lanes.length ? lanes.reduce((a, b) => (good(b) > good(a) ? b : a)) : null;
 }
 
@@ -175,6 +175,12 @@ export function dogStep(g: Game) {
     d.doing = "home";
     // She puts it down where it can be picked up like any other.
     if (cob) dropCorn(g, 0.35, d.row + 0.5, d.row + 0.78, 0.4 / HZ, -1 / HZ);
+  } else if (isFar(d.row) !== isFar(d.at)) {
+    // In at one pop-hole and out at the one behind it: see ends.ts.
+    d.x -= DOG.run / sec(1);
+    if (d.x <= BACK_WALL) Object.assign(d, { at: otherEnd(d.at), x: BACK_WALL });
+  } else if (d.x < DOG.home) {
+    d.x = Math.min(DOG.home, d.x + DOG.run / sec(1));
   } else if (d.at !== d.row) {
     // Along the henhouse first, and then out.
     const left = d.row - d.at;

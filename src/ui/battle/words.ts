@@ -4,7 +4,7 @@ import {
   ROAD, isWinter, isHarvest, isSpring, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
-  spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
+  spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, endsWords, ENDS_TIP, laneName, whyNotSally,
   type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { OLD_WAYS, fusses } from "../../game/birds/helpers";
@@ -178,7 +178,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (g.eggs?.length && !ui.selected && g.eggs.length > g.level.eggs!.from + 6 && !g.raiders.length) return "Tap an egg to crack it. The speckled ones have a chicken in.";
   if (ui.selected) {
     // She can be in hand before she can go down, when her number was pressed with another bird held.
-    const { name } = FLOCK[ui.selected], tip = (!fusses(g.level) && OLD_WAYS[ui.selected]) || FLOCK[ui.selected].tip;
+    const { name } = FLOCK[ui.selected], tip = (!fusses(g.level) && OLD_WAYS[ui.selected]) || (g.ends && ENDS_TIP[ui.selected]) || FLOCK[ui.selected].tip;
     if (!g.belt && g.recharge[ui.selected] > 0) return `${name} is not ready yet.`;
     if (!g.belt && g.corn < costOf(g, ui.selected)) return `${name} costs ${costOf(g, ui.selected)} corn. Not enough yet.`;
     return (g.visitor && ui.pointer && nearPost(g, cellAt(l, ui.pointer.x, ui.pointer.y))) || ui.pairs || `${tip} Tap a square.`;
@@ -198,6 +198,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
   if (playing && g.gate && !ui.focus) {
     const words = gateWords(g);
+    if (words) return words;
+  }
+  if (playing && g.ends && !ui.focus) {
+    const words = endsWords(g);
     if (words) return words;
   }
   if (g.sand) return ui.focus ? "" : sandWords(g, g.sand);
@@ -372,6 +376,11 @@ export function groundNotes(level: Level, fern = true): string[] {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
     notes.push("Tap a chicken in a lane with one to send her at it. She runs home when she has had enough, and then needs a rest.");
     if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
+  }
+  if (level.ends) {
+    notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);
+    notes.push("Everyone faces the hedge at her own end. Olive covers both: she throws over the roof as well, at less than half weight.");
+    if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once.");
   }
   if (level.pedlar) notes.push(`${PEDLAR} calls tonight with his cart: two bargains between two waves, each with a catch.`);
   if (level.visitor) notes.push(VISITORS[level.visitor].line);

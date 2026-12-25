@@ -30,10 +30,10 @@ function nearlyDue(g: Game, left = 60) {
 }
 
 describe("the nights there may be something in a pocket", () => {
-  it("are those with stars, on Easy and Normal", () => {
+  it("are those with stars, on Easy and Normal, but for the ones with a hedge at either end", () => {
     for (const l of [...ROAD, ...SPECIALS]) {
-      expect(takesPocket(tonight(l, { diff: "normal" })), l.name).toBe(!l.stand);
-      expect(takesPocket(tonight(l, { diff: "easy" })), l.name).toBe(!l.stand);
+      expect(takesPocket(tonight(l, { diff: "normal" })), l.name).toBe(!l.stand && !l.ends);
+      expect(takesPocket(tonight(l, { diff: "easy" })), l.name).toBe(!l.stand && !l.ends);
       expect(takesPocket(tonight(l, { diff: "hard" })), l.name).toBe(false);
     }
     expect(takesPocket(tonight(levelById(5), { diff: "normal", handicaps: [Object.keys(HANDICAPS)[0] as HandicapId] }))).toBe(false);

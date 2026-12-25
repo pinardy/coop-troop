@@ -1,0 +1,14 @@
+/* The nights with a hedge at either end, in the list of special ones. See ends.ts. */
+.night-special.ends {
+  color: var(--cream);
+  background: linear-gradient(90deg, #2c5a45, #7d2f26 50%, #2c5a45);
+}
+
+.night-special.ends .stars {
+  color: rgba(255, 246, 227, 0.25);
+}
+
+.night-special.ends :is(.stars, .feat) .on,
+.night-special.ends .feat.on {
+  color: var(--straw);
+}

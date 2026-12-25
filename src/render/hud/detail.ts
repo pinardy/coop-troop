@@ -5,8 +5,9 @@ import { FLOCK } from "../../game/birds/flock";
 import { TROT_REST } from "../../game/birds/fidget";
 import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY, fusses, gawpsAt } from "../../game/birds/helpers";
 import { bendOf, endsIn } from "../../game/nights/crossing";
+import { ENDS_TIP } from "../../game/guide/ends";
 import { laneName } from "../../game/guide/loss";
-import { ROWS } from "../../game/core/grid";
+import { ROWS, downYard } from "../../game/core/grid";
 import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
 import { sendPrice } from "../../game/together/versus";
 import { RAIDERS } from "../../game/raiders/raiders";
@@ -26,7 +27,7 @@ import { dealWith, thiefLines, type Tip } from "./advice";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
 import { hopHeight, raiderHeight, raiderLength } from "../figures/critters";
-import { BAR_H, CELL, inRect, signsOf, standY, type Layout } from "../layout";
+import { BAR_H, CELL, endOf, inRect, signsOf, standY, turnedTo, type Layout } from "../layout";
 import type { Ui } from "../scene";
 import { fontOf, text } from "../text";
 import { drawCorn, drawHeart, drawStar, fillRound } from "../yard/things";
@@ -179,9 +180,9 @@ const aloft = (r: Raider) => (r.flying ? (r.kind === "hawk" ? 63 : 57) : hopHeig
 const THUMB = 35;
 
 /** The middle of a raider, as it is drawn. */
-const middle = (g: Game, l: Layout, r: Raider) => ({
+const middle = (g: Game, l: Layout, r: Raider) => turnedTo(endOf(l, r.row), {
   x: l.fx + r.x * l.cell + (r.fleeing ? -1 : 1) * (raiderLength(r.kind) / 2) * (l.cell / CELL),
-  y: standY(l, r.row) + bendOf(g.level.terrain, r) * l.cell - (aloft(r) + (r.under ? 6 : raiderHeight(r.kind) / 2)) * (l.cell / CELL),
+  y: standY(endOf(l, r.row), r.row) + bendOf(g.level.terrain, r) * l.cell - (aloft(r) + (r.under ? 6 : raiderHeight(r.kind) / 2)) * (l.cell / CELL),
 });
 
 /** The raider under a point: the nearest, if there are several. Not one that is lost in the fog. */
@@ -267,6 +268,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
       const [about] = lines;
       lines.splice(0, 2, ...markLines(g, r, hand), ...(r.kind === "fox" ? [] : [about]));
     }
+    if (g.level.ends?.turns?.includes(r.kind)) lines.splice(1, 1, r.round ? "It has been round to this end already, and will not go again." : "Half beaten, it goes out and round to the other end.");
     if (gawpsAt(g, r)) lines.splice(r.mark ? lines.length : 1, 1, "It is staring at Dolly. Throws do half as much again.");
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
@@ -296,7 +298,8 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
   const price = g.belt ? null : costOf(g, bird);
   const facts = [g.belt ? "Free" : `Ready again in ${Math.round(rechargeOf(g, bird))} s`, `Health ${hpOf(g, bird)}`];
   // A small Maggie is slower with her magnet as well.
-  const lines = [doesWhat(g, bird), ((fusses(g.level) && FUSSED[bird]) || JOB[bird]).replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
+  const job = (g.ends && ENDS_TIP[bird]) || (fusses(g.level) && FUSSED[bird]) || JOB[bird];
+  const lines = [doesWhat(g, bird), job.replace(`every ${MAGGIE_EVERY} seconds`, `every ${secs(MAGGIE_EVERY * modsFor(g, bird).pace)} seconds`)];
   return {
     ...blank, key: `${bird} ${price} ${facts.join()} ${lines.join()} ${stars.join()} ${hearts.join()} ${chick?.name}`, w: 410,
     title: chick ? chickName(chick) : def.name, side: chick ? chickIs(bird, chick.size) : def.role, price, facts, lines, stars, hearts,
@@ -349,10 +352,11 @@ export class DetailView {
       if (this.about !== d.id) this.x = tip - w / 2;
       this.about = d.id;
       this.x = Math.max(EDGE, Math.min(most, Math.max(tip - w + 34, Math.min(tip - 34, this.x))));
-      const above = standY(l, r.row) - (aloft(r) + raiderHeight(r.kind)) * (l.cell / CELL) - 26 - h;
+      const end = endOf(l, r.row);
+      const above = standY(end, r.row) - (aloft(r) + raiderHeight(r.kind)) * (l.cell / CELL) - 26 - h;
       // Under it in the top lanes, where there is no room above, and never over its own lane.
-      under = r.row < ROWS - 2 && above < BAR_H + 40;
-      y = under ? l.fy + (r.row + 1) * l.cell + 14 : Math.max(BAR_H + 6, above);
+      under = downYard(r.row) < ROWS - 2 && above < BAR_H + 40;
+      y = under ? end.fy + (r.row + 1) * l.cell + 14 : Math.max(BAR_H + 6, above);
     }
     const x = Math.round(this.x * k) / k;
     y = Math.round(y * k) / k;

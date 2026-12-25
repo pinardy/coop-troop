@@ -31,8 +31,8 @@ describe("who comes along", () => {
     expect(g.dog!.trick).toBe("herd");
   });
 
-  it("can only be somebody else where Fern may do a trick, so nowhere that everybody sets out level", () => {
-    for (const l of [...ROAD, ...SPECIALS]) expect(takesFriend(l), l.name).toBe(takesDog(l));
+  it("can only be somebody else where Fern may do a trick, so nowhere that everybody sets out level, nor with a hedge at either end", () => {
+    for (const l of [...ROAD, ...SPECIALS]) expect(takesFriend(l), l.name).toBe(takesDog(l) && !l.ends);
     for (const l of [ENDLESS, pairLevel(LEVELS[4]), sandboxLevel(LEVELS[4]), atDifficulty(LEVELS[6], "hard")]) expect(takesFriend(l), l.name).toBe(true);
     for (const l of [LEVELS[0], dailyLevel("2027-01-05"), RUSH, wayYard(newWay(3)), versusLevel(0), { ...LEVELS[4], own: true }, ...PUZZLE_YARDS]) {
       const g = newGame(l, 1);

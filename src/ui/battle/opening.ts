@@ -84,7 +84,7 @@ export function openYard(yard: LiveYard, { level, run, from, pair, sand, flock: 
 /** Where everything goes, with so many on the tray. The sandbox has the tools on a tray of their own. */
 export function layoutOf(level: Level, w: number, h: number, { flock, pack, tools }: Opening["tray"], pair: Pair | undefined, sand: boolean): Layout {
   // With a belt there is no corn to give, so there is no plate for it.
-  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level) && !level.belt, rowsOf(level));
+  const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level) && !level.belt, rowsOf(level), !!level.ends);
   if (level.belt) return pair ? forPair(beltLayout(l, level.belt.holds)) : beltLayout(l, level.belt.holds);
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
   if (pair) {

@@ -29,6 +29,7 @@ import "../../styles/harvest.css";
 import "../../styles/aims.css";
 import "../../styles/rush.css";
 import "../../styles/siege.css";
+import "../../styles/ends.css";
 import "../../styles/gate.css";
 import "../../styles/spring.css";
 
@@ -168,6 +169,7 @@ export function signOf(level: Level): { look: string; icon: IconName; line: stri
     case "lantern": return { look: "lantern", icon: "lantern", line: "Keep one lantern burning in the fog." };
     case "basket": return { look: "basket", icon: "eggbasket", line: "Thieves carry the eggs off the wrong way." };
   }
+  if (level.ends) return { look: "ends", icon: "ends", line: level.ends.turns ? "Both hedges, and badgers who change their minds." : "A hedge at either end, and they use both." };
   if (level.siege) return { look: "siege", icon: "den", line: level.siege.mends ? "Three dens, and builders in all of them." : "Three dens in the hedge, to be knocked down." };
   return { look: "market", icon: "market", line: "No corn. Cards come along a belt." };
 }

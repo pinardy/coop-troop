@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ENDLESS, FLOCK_ORDER, LEVELS, MARKS, MARKS_FROM, MARK_ORDER, ROAD, RUSH, SPECIALS, STAND_YARDS, EGG_YARDS, DEN_YARDS, VS_ID, atDifficulty,
+  ACROSS, ENDLESS, FLOCK_ORDER, LEVELS, MARKS, MARKS_FROM, MARK_ORDER, ROAD, RUSH, SPECIALS, STAND_YARDS, EGG_YARDS, DEN_YARDS, VS_ID, atDifficulty,
   basketYard, bountyOf, carrier, dailyLevel, dealtLevel, draftYard, endlessWave, fingerprint, longNight, makePlan, makeWave, newDraft, newGame,
   pairLevel, pickLoadout, pickWave, placeTool, sandboxLevel, sneaksTo, step, takesMarks, versusById, wake, whoComes, collect, hurt, type Game,
   type Level, type MarkId, type RaiderId, type Spawn, type Wave,
@@ -10,6 +10,8 @@ import { Two, botIdeas, put, raider, run, ticks, yard } from "../testkit";
 const LATER = ROAD.filter((l) => l.id >= 4);
 const SEEDS = Array.from({ length: 24 }, (_, i) => (i + 1) * 7919);
 const bare = (w: Wave): Wave => ({ ...w, spawns: w.spawns.map(({ mark: _, ...s }) => s) });
+/** The same, with whoever comes by the far end put in the same lane at the near one. */
+const folded = (w: Wave): Wave => ({ ...w, spawns: w.spawns.map((s) => ({ ...s, row: s.row % ACROSS })) });
 const marked = (plan: Wave[]) => plan.flatMap((w, i) => w.spawns.flatMap((s) => (s.mark ? [{ ...s, wave: i + 1 }] : [])));
 const one = (g: Game, mark: MarkId, kind: RaiderId = "fox", row = 2, x = 7) => raider(g, kind, row, x, { mark });
 
@@ -19,7 +21,8 @@ describe("who is marked", () => {
       const plan = newGame(l, seed).plan.map(bare);
       // Whoever comes out of a den comes on top of the raid there would have been.
       if (l.siege) makePlan(l, seed).forEach((w, i) => expect(plan[i].spawns).toEqual(expect.arrayContaining(w.spawns)));
-      else expect(plan).toEqual(makePlan(l, seed));
+      // And with a hedge at either end it is the same raid, but for which end some of it comes by.
+      else expect(l.ends ? plan.map(folded) : plan).toEqual(makePlan(l, seed));
     }
     for (const seed of SEEDS) {
       const a = { seed }, b = { seed };

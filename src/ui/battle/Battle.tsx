@@ -65,6 +65,12 @@ export interface SandAt {
   onExit(): void;
 }
 
+/** Who faces what, for a reader of the screen. */
+const WHO_FACES = {
+  one: "Chickens on the left hold off raiders coming from the right.",
+  ends: "The henhouse is in the middle. Chickens at each end of a lane hold off raiders coming from the hedge there, on the left and on the right.",
+};
+
 interface Props extends Before {
   level: Level;
   /** The difficulty offered to begin with, on a night that has them. */
@@ -366,7 +372,8 @@ export function Battle({
         onPointerLeave={hand.leave}
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
         aria-describedby={sand ? undefined : SEND_LINE}
-        aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. Chickens on the left hold off raiders coming from the right.${pair ? fenceLabel(g, pair.me, pair.pal) : ""}${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
+        aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. ${
+          WHO_FACES[level.ends ? "ends" : "one"]}${pair ? fenceLabel(g, pair.me, pair.pal) : ""}${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
       />
 
       {phase === "play" && !sand && <SendLine yard={yard} />}

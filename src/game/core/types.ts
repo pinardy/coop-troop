@@ -246,6 +246,8 @@ export interface Raider {
   /** What is different about it, if it is a marked one, and whether that is over: its cushion is off, or it has changed lanes. */
   mark?: MarkId;
   spent?: boolean;
+  /** It has had enough of one end: on its way round to the other, and then there. See nights/ends.ts. */
+  round?: "going" | "been";
   /** Slink on his own night: what he has come with this time, and in the last raid, which of his tricks he is at, from 0. See raiders/showdown.ts. */
   plan?: RivalPlan;
   grand?: number;
@@ -314,6 +316,8 @@ export interface Shot {
   thrower?: FlockId;
   /** Thrown towards the henhouse, over a shoulder: see birds/olive.ts. */
   back?: true;
+  /** It has been over the roof, and is coming down at the other end: see nights/ends.ts. */
+  over?: true;
 }
 
 export interface Corn {
@@ -724,6 +728,8 @@ export type GameEvent =
   /** A chicken handed over the fence, by whom and to which square; and a rope pulled, or both of them. */
   | { type: "pass"; who: Who; row: number; col: number; to: [row: number, col: number]; kind: FlockId }
   | { type: "bell"; who: Who; rung: boolean }
+  | { type: "bothEnds" }
+  | { type: "goesRound"; row: number; x: number; kind: RaiderId }
   | { type: "madeOff"; row: number; x: number }
   | { type: "charge"; row: number; x: number }
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" | "cow" }

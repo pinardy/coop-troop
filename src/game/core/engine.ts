@@ -4,7 +4,7 @@ import { emberStep, quickened } from "../birds/ember";
 import { coveredFrom, snapStep } from "../birds/brolly";
 import { coldStep, numb, skids, slides, slips, warmedBy } from "../nights/cold";
 import { RAIDERS } from "../raiders/raiders";
-import { COLS, HZ, NOWHERE, ROWS, beside, fogFrom, rowsOf, sec } from "./grid";
+import { HZ, NOWHERE, ROWS, beside, colsOf, fogFrom, isFar, isLane, lanesOf, rowsOf, sec } from "./grid";
 import { makePlan, seedFor } from "../nights/plan";
 import { between, next } from "./rng";
 import { barrowStep, newBarrow } from "../nights/barrow";
@@ -15,9 +15,9 @@ import { popcornStep, newPopcorn } from "../nights/popcorn";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
 import { GOLD_LIES, barrage, carrier, dropGold } from "../nights/golden";
 import { MEND, MEND_EVERY, THORNY } from "../birds/grow";
-import { RALLY_TICKS, BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, PAST, THROWS, USED_TO, BOOT_REACH, throwsAhead } from "./numbers";
+import { RALLY_TICKS, BACK_WALL, BLAST, READY, RUSTY_EVERY, SHELLY_DIG, PAST, THROWS, USED_TO, BOOT_REACH, entryOf, throwsAhead } from "./numbers";
 import { powerStep } from "../birds/powers";
-import { BACK_WALL, slip, throwBack } from "../birds/olive";
+import { slip, throwBack } from "../birds/olive";
 import { trotStep } from "../birds/fidget";
 import { DOLLY_REACH, lure, magnet, nurse, plastered, tinTakes, unwary } from "../birds/helpers";
 import { earlyRest, emptyPockets, inCompany, readTraits, takesTraits, type Traits } from "../birds/traits";
@@ -38,7 +38,7 @@ import { WADING, bobbing, driedBy, floodStep, isWading, newFlood } from "../nigh
 import { gateStep, newGate } from "../nights/gate";
 import { cameByItself, endRun, growRun, newRun, runBonus, takesRun } from "../nights/earlyrun";
 import { cornOf, duoStep, mayAt, newDuo, skyAt } from "../nights/duo";
-import { endsStep, newEnds } from "../nights/ends";
+import { endsStep, fromBothEnds, goesRound, newEnds, overRoof, skyHere } from "../nights/ends";
 import { friendStep } from "../nights/friend";
 import { heatStep, newHeat } from "../nights/heat";
 import { heldBack, pocketStep } from "../nights/pocket";
@@ -118,14 +118,15 @@ const IN_HAND = 10;
 
 export function newGame(level: Level, seed: number, opts: { upgrades?: readonly FlockId[]; second?: readonly FlockId[]; both?: readonly FlockId[]; traits?: Traits; chicks?: Chicks } = {}): Game {
   const recharge = Object.fromEntries(FLOCK_ORDER.map((id) => [id, 0])) as Record<FlockId, number>;
-  const lanes = <T>(fill: () => T) => Array.from({ length: rowsOf(level) }, fill);
+  const lanes = <T>(fill: (row: number) => T) => Array.from({ length: rowsOf(level) }, (_, row) => fill(row));
   const chicks = takesTraits(level) ? readChicks(opts.chicks) : {};
   const g: Game = {
     level, seed: seedFor(level, seed), tick: 0, nextId: 1, status: "playing", lostRow: -1, lostTo: null,
     corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge }, ...(level.belt && { belt: newOwnBelt() }) } : null,
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
-    bales: lanes(() => ({ ...READY, state: level.hard || level.den ? "gone" : "ready" })),
-    plan: markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [],
+    // A number that no lane has (see `isLane`) has no bale either.
+    bales: lanes((row) => ({ ...READY, state: level.hard || level.den || !isLane(level, row) ? "gone" : "ready" })),
+    plan: fromBothEnds(level, markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), seed), wave: 0, waveClock: 0, queue: [],
     called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     upgrades: level.daily || level.stand ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
@@ -329,7 +330,8 @@ function sky(g: Game) {
   if (g.level.sky <= 0 || isDry(g)) return;
   if (--g.skyClock > 0) return;
   g.skyClock = sec(g.level.sky * between(g, 0.85, 1.15));
-  const x = between(g, 0.7, COLS - 0.7), y = between(g, 0.7, rowsOf(g.level) - 0.5);
+  if (g.ends) return skyHere(g);
+  const x = between(g, 0.7, colsOf(g.level) - 0.7), y = between(g, 0.7, rowsOf(g.level) - 0.5);
   const at = g.duo ? skyAt(g, x, y) : [x, y];
   dropCorn(g, at[0], -1.1, at[1], 0, 1.25 / HZ);
 }
@@ -385,7 +387,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   const special = b.rank === 2;
   // And so is the second upgrade, for some.
   const second = hasSecond(g, b.kind);
-  const sides = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => row >= 0 && row < rowsOf(g.level)) : [];
+  const sides = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => isLane(g.level, row)) : [];
   const aim = target(g, b.row, b.col, kind === "boot") ?? sides.map((row) => target(g, row, b.col)).find(Boolean);
   if (!aim) return;
   credit(g, litBy(g, b, aim), "helped");
@@ -529,7 +531,7 @@ function strike(g: Game, s: Shot, r: Raider) {
   else if (s.heavy && !isStubborn(r) && r.knock <= 0 && !r.flying && r.landAt === null) {
     r.knock = sec(KNOCK_EVERY);
     const was = r.x;
-    r.x = Math.min(ENTRY, r.x + KNOCK * RAIDERS[r.kind].give);
+    r.x = Math.min(entryOf(g.level), r.x + KNOCK * RAIDERS[r.kind].give);
     follow(g, r, was);
     skids(g, r);
   }
@@ -565,7 +567,7 @@ function shots(g: Game) {
     }
     const to = s.back ? -1 : 1;
     s.x += (to * SHOT_SPEED[s.kind] * gust(g, to)) / HZ;
-    if (s.x > ENTRY + 0.4 || s.x < BACK_WALL) return false;
+    if (s.x > entryOf(g.level) + 0.4 || (s.x < BACK_WALL && !overRoof(g, s))) return false;
     // The nearest raider the shot has reached, and not already gone through.
     let struck: Raider | null = null;
     for (const r of g.raiders) {
@@ -582,7 +584,7 @@ function shots(g: Game) {
       return true;
     }
     // A skimmed stone skips on, with less behind it. So does an olive, if it is the great one.
-    if (s.hit.length > (s.kind === "stone" ? s.skips ?? 1 : s.back ? s.skips ?? 0 : 0)) return false;
+    if (s.hit.length > (s.kind === "stone" ? s.skips ?? 1 : s.back || s.over ? s.skips ?? 0 : 0)) return false;
     s.dmg *= s.keep ?? SKIP;
     return true;
   });
@@ -594,13 +596,13 @@ function magpie(g: Game, r: Raider, stuck: number) {
   r.stride++;
   if (r.fleeing) {
     r.x += pace * 1.5;
-    if (r.x > ENTRY + 0.9) r.fled = true;
+    if (r.x > entryOf(g.level) + 0.9) r.fled = true;
     return;
   }
   let best: Corn | null = null;
   let near = Infinity;
   for (const d of g.drops) {
-    if (!d.landed || d.gold || d.pop) continue;
+    if (!d.landed || d.gold || d.pop || isFar(Math.floor(d.y)) !== isFar(r.row)) continue;
     const far = Math.abs(d.x - r.x) + Math.abs(d.y - 0.75 - r.row) * 1.2;
     if (far < near) {
       near = far;
@@ -747,6 +749,7 @@ function raiders(g: Game) {
     comeRound(r);
     springStep(g, r);
     if (r.half) halfStep(g, r);
+    if (g.ends && goesRound(g, r)) continue;
     const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
     if (r.thick > 0) r.thick--;
@@ -765,7 +768,7 @@ function raiders(g: Game) {
         skids(g, r);
         const d = Math.min(r.push, 0.07);
         r.push -= d;
-        r.x = Math.min(ENTRY, r.x + d);
+        r.x = Math.min(entryOf(g.level), r.x + d);
         r.landAt = null;
         if (r.push <= 0) delete r.skid;
       } else r.daze--;
@@ -821,11 +824,11 @@ function bales(g: Game) {
         g.events.push({ type: "blast", row, x: r.x, size: 0 });
       }
     }
-    if (b.x > ENTRY + 1.2) b.state = "gone";
+    if (b.x > entryOf(g.level) + 1.2) b.state = "gone";
   });
   if (g.level.easy) g.bales.forEach((b, row) => {
     // The first one a lane spends is put back for nothing. Like one that is paid for, it guards the lane and is not counted.
-    if (b.state !== "gone" || b.rebuilt) return;
+    if (b.state !== "gone" || b.rebuilt || !isLane(g.level, row)) return;
     g.bales[row] = { ...READY, rebuilt: 1 };
     g.events.push({ type: "rebuild", row });
   });
@@ -887,7 +890,7 @@ function sweep(g: Game) {
     if (r.mark) dropBounty(g, r);
     if (r.kind === "slink") slinkDown(g, r);
     // What a magpie was carrying falls where it was hit.
-    if (r.loot > 0) dropCorn(g, Math.max(0.3, Math.min(COLS - 0.3, r.x + 0.3)), r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ);
+    if (r.loot > 0) dropCorn(g, Math.max(0.3, Math.min(colsOf(g.level) - 0.3, r.x + 0.3)), r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ);
     g.events.push({ type: "raiderDown", row: r.row, x: r.x, kind: r.kind, flying: r.flying });
     spill(g, r);
     tumble(g, r);
@@ -908,10 +911,10 @@ export function step(g: Game) {
   if (isStill(g)) return birds(g);
   if (g.pedlar) pedlarStep(g);
   if (g.pocket) pocketStep(g);
-  if (g.ends) endsStep(g);
   if (isAsking(g)) return;
   if (g.gate) gateStep(g);
   waves(g);
+  if (g.ends) endsStep(g);
   if (g.offer) return;
   sky(g);
   if (g.pop) popcornStep(g);
@@ -962,7 +965,7 @@ export function stars(g: Game): number {
   if (g.level.easy || g.again) return 1;
   if (g.aim) return aimStars(g.aim);
   const left = keptBales(g);
-  const all = rowsOf(g.level);
+  const all = lanesOf(g.level).length;
   return left === all ? 3 : left >= all - 2 ? 2 : 1;
 }
 
