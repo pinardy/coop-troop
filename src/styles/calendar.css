@@ -1,0 +1,129 @@
+/* The nights that come round with the calendar: the one that is on has a picture and most of a row, and the ones held before a small card each. */
+.calendar {
+  margin-bottom: 0.8em;
+}
+
+.fete-now {
+  display: grid;
+  grid-template-columns: minmax(9em, 15em) minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  min-height: 7.2em;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.9em;
+  text-align: left;
+  color: var(--ink);
+  background: var(--cream);
+  box-shadow: 0 0.22em 0 rgba(20, 8, 2, 0.45), inset 0 0 0 0.18em var(--straw);
+}
+
+.fete-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Out of the way of how tall the row is, or it would be as tall as the canvas was last time. */
+.fete-now .fete-picture {
+  height: 0;
+  min-height: 100%;
+}
+
+.fete-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.22em;
+  padding: 0.5em 0.9em;
+  min-width: 0;
+}
+
+.fete-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.fete-line {
+  font-size: 0.88em;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.fete-until {
+  font-size: max(0.8em, 11px);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--barn-deep);
+}
+
+.fetes-held {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5em 0.65em;
+  margin-top: 0.5em;
+}
+
+.fete-held {
+  display: grid;
+  grid-template-columns: 3.6em minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.55em;
+  min-height: 40px;
+  padding: 0 0.5em 0 0;
+  overflow: hidden;
+  border-radius: 0.7em;
+  text-align: left;
+  font-size: 0.86em;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+  background: var(--cream-deep);
+  box-shadow: 0 0.2em 0 rgba(20, 8, 2, 0.45);
+}
+
+.fete-held .fete-picture {
+  grid-row: 1 / 3;
+  height: 3.4em;
+}
+
+.fete-held > span:not(.stars) {
+  align-self: end;
+}
+
+.fete-held .stars {
+  align-self: start;
+  font-size: 0.8em;
+}
+
+.calendar .stars {
+  color: rgba(43, 26, 18, 0.25);
+}
+
+.calendar .stars .on {
+  color: var(--straw);
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+.fete-next {
+  margin: 0.45em 0 0;
+  font-size: 0.88em;
+  line-height: 1.3;
+}
+
+.new-dot.fete {
+  background: var(--straw);
+}
+
+@media (max-width: 760px) {
+  .fetes-held {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

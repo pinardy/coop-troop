@@ -37,7 +37,8 @@ import { CELL, cellAt, grassTop, rowsIn, signsOf, standX, standY, turnedTo, type
 import { face } from "./hud/coming";
 import { Hedge } from "./yard/hedge";
 import { Mist } from "./yard/mist";
-import { Pictures } from "./pictures";
+import { Pictures, type Subject } from "./pictures";
+import { drawFeteLane, drawFeteOver, drawFeteUnder, drawPinched, drawRibbon, drawSheet, drawTreat } from "./yard/fete";
 import { PAIL, effectOf, isAway, type Flyer, type Gone, type Pail, type Show } from "./effects";
 import type { Cue } from "./cues";
 import { signs } from "./signs";
@@ -379,6 +380,7 @@ export class Stage {
     if (g.aim) drawAimUnder(ctx, g, l, this.clock);
     if (g.harvest) drawCut(ctx, g, l);
     if (g.harvest) drawEmbers(ctx, g, l, this.clock);
+    if (g.fete) drawFeteUnder(ctx, g, l, this.clock);
     drawBent(ctx, g, l, this.clock, this.blow);
     this.river.draw(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
@@ -409,6 +411,7 @@ export class Stage {
         drawEgg(ctx, standX(l, e.col), y, e.sure, t < 40 ? Math.sin(t * 0.5) * 0.1 * (1 - t / 40) : 0);
       }
       this.glow(ctx, g, l, row);
+      if (g.fete) drawFeteLane(ctx, g, l, row, this.still(ctx));
       if (g.visitor) drawVisitorPost(ctx, g, l, row, this.clock);
       if (g.harvest) {
         drawTallCorn(ctx, g, l, row, this.clock, false);
@@ -499,7 +502,8 @@ export class Stage {
     if (ui.focus && !l.mid) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
     drawCaller(ctx, g, l);
     if (g.visitor) drawVisitorOver(ctx, g, l, this.clock, ui.hud, !!(ui.selected || ui.tool));
-    for (const d of g.drops) this.drop(ctx, l, d, g.tick);
+    if (g.fete) drawFeteOver(ctx, g, l, this.clock);
+    for (const d of g.drops) this.drop(ctx, l, d, g.tick, g.level.fete === "snowmen");
     if (g.level.storm) drawRain(ctx, l, this.clock);
     if (isCold(g.level)) {
       drawChill(ctx, l, this.chill);
@@ -527,7 +531,8 @@ export class Stage {
   }
 
   /** Corn on the grass, or on its way there. It flickers when it is about to go. */
-  private drop(ctx: Ctx, l: Layout, d: Corn, tick: number) {
+  private drop(ctx: Ctx, l: Layout, d: Corn, tick: number, wrapped = false) {
+    if (d.treat) return drawTreat(ctx, l, d, tick, this.clock, this.still(ctx));
     const x = l.fx + d.x * CELL;
     const y = l.fy + d.y * CELL;
     if (d.pop) {
@@ -552,6 +557,8 @@ export class Stage {
       const cob = (pen: Ctx) => {
         glow(pen, 0, 0);
         drawCorn(pen, 0, 0, 19, tilt);
+        // At Midwinter it is all presents.
+        if (wrapped) drawRibbon(pen, 0, 0);
       };
       if (this.blow || !this.copy(ctx, x, y - 6 + bob, (px, py) => this.pictures.show(ctx, px, py, { key: "cob", room: COB_ROOM, at: rock, many: ROCKS, draw: cob }), false)) {
         glow(ctx, x, y - 6 + bob);
@@ -831,6 +838,11 @@ export class Stage {
     return shown;
   }
 
+  /** The same, for a file of its own that has things standing still to draw. */
+  private still(ctx: Ctx) {
+    return (x: number, y: number, what: Subject) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what));
+  }
+
   /** A bale waiting at the end of a lane. */
   private bale(ctx: Ctx, x: number, y: number) {
     const draw = (pen: Ctx) => drawBale(pen, 0, 0, 30, 0);
@@ -957,8 +969,10 @@ export class Stage {
       ...(r.wade && { does: r.wade.does, far: stabAt(r), out: neckOut(r), dash: Math.abs(want - y) > 8 && !r.windup && !r.daze }),
       look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r), ...summerPose(r, this.fans),
     });
+    drawSheet(ctx, r, tick + r.id * 13);
     ctx.restore();
     if (g.aim) drawCarried(ctx, g, l, r, y, tick + r.id * 7);
+    if (r.loot) drawPinched(ctx, g, r, mid + 10, y - raiderHeight(r.kind) - 6);
     if (r.haul) this.haul(ctx, g, r.haul, mid, y - raiderHeight(r.kind) - 4, tick + r.id * 7);
     if (wet && !ducked) drawRipple(ctx, mid, y - 4, len * 0.8, tick + r.id * 7);
     if (isSipping(r)) drawGlass(ctx, x - 2, y - raiderHeight(r.kind) * 0.42);

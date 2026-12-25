@@ -14,6 +14,8 @@ export const isMud = (g: Game, row: number, col: number) => g.mud.some(([r, c]) 
 export const isFlooded = (g: Game, row: number): boolean => !!g.flood?.under.includes(row);
 
 export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
+/** Whether something of the day's is on a square that nobody can stand there with, which is a snowman. A star's mark is no such thing. See nights/fete.ts. */
+export const stoodOn = (g: Game, row: number, col: number): boolean => !!g.fete?.things.some((t) => t.hp > 0 && t.row === row && t.col === col);
 export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
 
 /**
@@ -29,7 +31,7 @@ export function groundFor(g: Game, kind: FlockId, row: number, col: number, who:
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
   if (isFlooded(g, row) && kind !== "puddles" && kind !== "brolly") return "water";
-  if (birdAt(g, row, col) || toolAt(g, row, col) || (g.aim && isLamp(g, row, col)) || g.trots?.some((t) => t.bird.row === row && t.bird.col === col)) return "taken";
+  if (birdAt(g, row, col) || toolAt(g, row, col) || (g.aim && isLamp(g, row, col)) || stoodOn(g, row, col) || g.trots?.some((t) => t.bird.row === row && t.bird.col === col)) return "taken";
   if (g.visitor && cowOn(g, row, col)) return "cow";
   if (g.harvest && kind !== "ember" && isBurning(g, row, col)) return "fire";
   if (barrow?.col === col && (barrow.at !== barrow.to || barrow.row !== row)) return "rail";

@@ -427,6 +427,26 @@ const DRAWN: Record<HatId, Drawn> = {
       shape(ctx, POT_DEEP, () => ctx.rect(-0.7, -0.48, 1.4, 0.07));
     },
   },
+  pumpkin: {
+    tall: 1.05,
+    room: [-1.05, 1.05, 0.24],
+    draw(ctx) {
+      // The top half of one, scooped out, with the edge left in points and the stalk still on.
+      for (const [x, w, fill] of [[-0.62, 0.42, "#c9591f"], [0.62, 0.42, "#c9591f"], [-0.32, 0.46, "#e0742b"], [0.32, 0.46, "#e0742b"], [0, 0.42, "#f08a38"]] as const) shape(ctx, fill, () => {
+        ctx.ellipse(x, 0.04, w, 0.82, 0, Math.PI, 0);
+        ctx.lineTo(x + w * 0.5, 0.22);
+        ctx.lineTo(x, 0.02);
+        ctx.lineTo(x - w * 0.5, 0.22);
+      });
+      ctx.strokeStyle = "#5f7a3a";
+      ctx.lineWidth = 0.17;
+      ctx.beginPath();
+      ctx.moveTo(0, -0.74);
+      ctx.quadraticCurveTo(-0.02, -0.96, -0.2, -1.0);
+      ctx.stroke();
+      oval(ctx, "#7fa04a", 0.3, -0.76, 0.28, 0.12);
+    },
+  },
 };
 
 /** How much is left to see of a comb of this height under a hat, or of a chick's fluff, whose comb is 0. */

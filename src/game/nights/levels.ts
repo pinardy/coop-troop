@@ -243,7 +243,9 @@ export const isHarvest = among(HARVEST);
 export const isSpring = among(SPRING);
 export const isSummer = among(SUMMER);
 /** Whether a yard looks as it does in the summer. One of those nights has no sun in it, being a night, and in the second year it has snowed on one. */
-export const isSummerYard = (l: Level) => !!l.heat || (isSummer(l.id) && !l.own && !l.cold);
+export const isSummerYard = (l: Level) => !!l.heat || (isSummer(l.id) && !l.own && !l.cold) || l.fete === "sun";
+/** Whether a yard looks as it does in the spring: the river is about, or it is that time of the year. */
+export const isSpringYard = (l: Level) => !!l.flood || l.fete === "eggs" || l.fete === "band";
 
 /** The night that does not end: raids grow until something gets through. */
 export const ENDLESS: Level = {

@@ -1,4 +1,4 @@
-import { DIFFICULTIES, DIFFICULTY_NAMES, hasHard, type Difficulty, type Level } from "../../game";
+import { DIFFICULTIES, DIFFICULTY_NAMES, difficultiesOf, hasHard, type Difficulty, type Level } from "../../game";
 import type { Medals } from "../save/save";
 import "../../styles/difficulty.css";
 
@@ -16,17 +16,17 @@ export function MedalRow({ medals }: { medals: Medals }) {
   return <span className="medals" role="img" title={words} aria-label={words}>{DIFFICULTIES.map((d) => <Medal key={d} of={d} won={medals[d]} />)}</span>;
 }
 
-/** The three to choose from before a night, each with its medal. The second year has no Hard, and no medals: what there is of those is all in the first. */
-export function DifficultyPick({ level, on, medals, onPick }: { level: Level; on: Difficulty; medals: Medals; onPick(d: Difficulty): void }) {
-  const metal = hasHard(level);
+/** What there is to choose from before a night, each with its medal. Where there is no Hard there are no medals either, only stars. */
+export function DifficultyPick({ level, on, medals, onPick }: { level: Level; on: Difficulty; medals?: Medals; onPick(d: Difficulty): void }) {
+  const won = hasHard(level) ? medals : undefined;
   return (
     <div className="difficulty" role="group" aria-label="Difficulty">
-      {DIFFICULTIES.filter((d) => metal || d !== "hard").map((d) => (
+      {difficultiesOf(level).map((d) => (
         <button
           key={d} className={d === on ? "chip on" : "chip"} aria-pressed={d === on}
-          aria-label={`${DIFFICULTY_NAMES[d]}${metal && medals[d] ? `, held, ${METAL[d].toLowerCase()} medal won` : ""}`} onClick={() => onPick(d)}
+          aria-label={`${DIFFICULTY_NAMES[d]}${won?.[d] ? `, held, ${METAL[d].toLowerCase()} medal won` : ""}`} onClick={() => onPick(d)}
         >
-          {metal && <Medal of={d} won={medals[d]} />}{DIFFICULTY_NAMES[d]}
+          {won && <Medal of={d} won={won[d]} />}{DIFFICULTY_NAMES[d]}
         </button>
       ))}
     </div>

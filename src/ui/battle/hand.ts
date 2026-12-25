@@ -1,5 +1,5 @@
 import {
-  FLOCK, HZ, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
+  FLOCK, HZ, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, handiest, isBarrowAt, isStill,
   promotePrice, rebuildPrice, rowsOf, isLane, sendPrice, mostOut, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, COW, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
   whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
   type Game, type Lockstep, type PocketId, type RaiderId, type Tool, type ToolId,
@@ -825,6 +825,11 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
     else if (k === "z") takeBack();
     else if (k === "g" && g.gold > 0) take("gilding");
     else if (k === "l" && ui.looks) takeFlag();
+    else if (k === "t" && g.fete) {
+      const d = handiest(g);
+      // Its middle and hardly any more, so that it is that one and no other.
+      if (d) pickUp(d.x, d.y, 0.05);
+    }
     else if (k === "d" && (g.dog || g.friend)) takeDog();
     else if (k === "r" && g.siege) sendKey();
     else if (k === "b" && g.gate) barIt();

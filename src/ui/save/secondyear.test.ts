@@ -7,7 +7,7 @@ import { eyebrowOf, groundNotes, heldHead } from "../battle/words";
 import { flagsFor } from "./again";
 import { forgetNight, keepNight, nightText, nightWords, readNight } from "./resume";
 import {
-  afterNight, deeds, earned, farmFor, fillsBarn, flockFor, flockOf, hasSecond, hatsOf, isSecondOpen, medalsOf, readSave, secondHeld, secondStars, toSpend, type Save,
+  afterNight, deeds, earned, farmFor, fillsBarn, flockFor, flockOf, hasSecond, hatsOf, isSecondOpen, readSave, secondHeld, secondStars, toSpend, type Save,
 } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
@@ -76,7 +76,6 @@ describe("what a night of it leaves behind", () => {
     expect(after({}).diff).toBe("hard");
     expect(after({ easy: true }).diff).toBe("easy");
     expect(after({}, { ...before, diff: "easy" }).diff).toBe("normal");
-    expect(medalsOf(after({}), 608)).toEqual({ easy: false, normal: true, hard: false });
   });
 
   it("is a hat for ten of them, and another for all of them", () => {

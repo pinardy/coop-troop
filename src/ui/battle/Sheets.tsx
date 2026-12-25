@@ -5,6 +5,7 @@ import {
   type RaiderId, type ToolId, type PocketId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
+import { feteTally } from "./feteWords";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import type { Extras } from "./extras";
 import { ExtrasChip, ExtrasSheet } from "./ExtrasSheet";
@@ -326,7 +327,7 @@ export function Brief({
           </div>
         )}
         {own?.extra}
-        {medals && <DifficultyPick level={level} on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
+        {(medals || level.second || level.fete) && <DifficultyPick level={level} on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
         {(tools || friend || trick || handicaps || sky || caller || pocket || guest || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || (!!pair && !level.belt)) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
@@ -356,6 +357,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", on Hard" : level.easy ? ", on Easy" : ""}</p>
       {!!game.again && <p>{againLine(game, hard, fresh)}</p>}
       {game.aim && <p>{aimSoFar(game)}</p>}
+      {game.wave > 0 && feteTally(game) && <p className="fine">{feteTally(game)}</p>}
       <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
@@ -400,7 +402,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
   /** What was won besides the stars. */
   const lines = (
     <>
-      {medals && !level.second && !medals[played] && <MedalNews of={played} />}
+      {medals && !medals[played] && <MedalNews of={played} />}
       {level.challenge && (
         <ChallengeLine
           word={feat ? "Challenge met" : featDone ? "Challenge already met" : game.again ? "Challenge not counted" : "Challenge missed"}
@@ -441,6 +443,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
           </p>
         )}
         {level.second?.was === ROAD.length && <p className="fine">There is no third year. The foxes have asked.</p>}
+        {feteTally(game) && <p className="fine">{feteTally(game)}</p>}
         {bestRun(game) && <p className="fine">{bestRun(game)}</p>}
         {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}
         {pocketWords(game, true) && <p className="fine">{pocketWords(game, true)}</p>}

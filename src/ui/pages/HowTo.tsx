@@ -498,6 +498,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Dens: send her out, or call her home", "Her, then the button", "", <Key>R</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Bar the gate", "Tap it", "", <Key>B</Key>],
+  ["Take what the day brings", "Tap it", "", <Key>T</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
   ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],

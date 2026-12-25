@@ -3,7 +3,7 @@ import type { FlockId } from "../core/types";
 // Hats for the flock, won by doing what the goals ask. They are looks and nothing else: no rule reads them.
 // Which have been won is worked out from what has been done and never written down, so it cannot drift.
 
-export type HatId = "straw" | "cap" | "bobble" | "daisies" | "nightcap" | "party" | "nest" | "ears" | "wizard" | "topper" | "crown" | "bucket" | "acorn" | "sapling";
+export type HatId = "straw" | "cap" | "bobble" | "daisies" | "nightcap" | "party" | "nest" | "ears" | "wizard" | "topper" | "crown" | "bucket" | "acorn" | "sapling" | "pumpkin";
 /** What a bird has on. Only a bird somebody has chosen for is in it, so "none" is a hat taken off and not a hat never given. */
 export type Worn = Partial<Record<FlockId, HatId | "none">>;
 
@@ -31,6 +31,8 @@ export interface Deeds {
   /** Nights of the second year held, and how many there are. */
   second: number;
   nightsAgain: number;
+  /** Nights held of those that come round with the calendar. */
+  dates: number;
 }
 
 export interface Hat {
@@ -57,6 +59,7 @@ export const HATS: readonly Hat[] = [
   { id: "bucket", name: "Fox's bucket", how: "All ten nights on Hard", far: (d) => [d.roadHard, d.nights] },
   { id: "acorn", name: "Acorn cup", how: "Hold 10 nights of the second year", far: (d) => [d.second, 10] },
   { id: "sapling", name: "Flowerpot", how: "Hold the whole second year", far: (d) => [d.second, d.nightsAgain] },
+  { id: "pumpkin", name: "Pumpkin", how: "Hold 4 different nights by the calendar", far: (d) => [d.dates, 4] },
 ];
 
 export const hatById = (id: HatId): Hat => HATS.find((h) => h.id === id)!;

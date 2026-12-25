@@ -1,5 +1,5 @@
 import {
-  DAILY_ID, DRAFT_NAME, DRAFT_YARDS, LOADOUT, LONG_NAME, RAIDER_ORDER, RUSH_ID, SECOND_YEAR, SHOWDOWN_ID, WAY_STEPS, WINDING_NAME, draftPicking, isStill,
+  CALENDAR, DAILY_ID, DRAFT_NAME, DRAFT_YARDS, LOADOUT, LONG_NAME, RAIDER_ORDER, RUSH_ID, SECOND_YEAR, SHOWDOWN_ID, WAY_STEPS, WINDING_NAME, draftPicking, isStill,
   morePerches, newGame, nightLabel, readActs, readFarm, readRivalAt, readTools, readWeather, readVisitor, todayKey, tonight, wayPlace, type FlockId, type Game,
   type HandicapId, type RaiderId, type ToolId, type Way,
 } from "../../game";
@@ -96,7 +96,7 @@ export function waitingNight(): Night | null {
 }
 
 /** Every yard there could be a night of. */
-const YARDS = [0, DAILY_ID, ...Object.keys(RUNS).map(Number), RUSH_ID, SHOWDOWN_ID, ...[...STARRED, ...PUZZLE_YARDS, ...SECOND_YEAR].map((l) => l.id)];
+const YARDS = [0, DAILY_ID, ...Object.keys(RUNS).map(Number), RUSH_ID, SHOWDOWN_ID, ...[...STARRED, ...PUZZLE_YARDS, ...SECOND_YEAR, ...CALENDAR].map((l) => l.id)];
 
 /** Makes a night out of what was kept, or nothing at all if any of it is not as it should be. */
 export function readNight(text: string, today = todayKey()): Night | null {
