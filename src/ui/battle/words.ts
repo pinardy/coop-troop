@@ -202,7 +202,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const words = gateWords(g);
     if (words) return words;
   }
-  if (playing && g.ends && !ui.focus) {
+  if (playing && g.ends && !g.duo && !ui.focus) {
     const words = endsWords(g);
     if (words) return words;
   }
@@ -406,7 +406,11 @@ export function groundNotes(level: Level, fern = true): string[] {
     notes.push("Tap a chicken in a lane with one to send her at it. She runs home when she has had enough, and then needs a rest.");
     if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
   }
-  if (level.ends) {
+  // With an end each most of that has been said already.
+  if (level.ends && level.duo) {
+    notes.push("Olive helps at the other end as well: she throws over the roof, at less than a third of her weight.");
+    if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once. Give them a shout.");
+  } else if (level.ends) {
     notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);
     notes.push("Everyone faces the hedge at her own end. Olive covers both: she throws over the roof as well, at less than half weight.");
     if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once.");
@@ -428,7 +432,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.eggs) return "Crack the eggs";
   if (level.den) return "The foxes' turn";
   if (level.versus) return "Versus";
-  if (level.duo) return "Made for two";
+  if (level.duo && !level.ends) return "Made for two";
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
   if (level.rush) return `Against the clock${two}`;

@@ -90,9 +90,9 @@ const THUMB = 41;
 const PLATE = 62;
 
 export function makeLayout(w: number, h: number, cards: number, tools = 0, two = false, rows = ROWS, ends = false): Layout {
-  // Over six lanes the plate that two have is up in the tray, so nothing is kept clear for it: see pairlayout.ts.
+  // Over six lanes the plate that two have is up in the tray, so nothing is kept clear for it: see pairlayout.ts. With an end each it is under the henhouse, and only the yard makes room for it.
   const l = fiveLanes(w, h, cards, tools, two && rows <= ROWS);
-  if (ends) return twoEnds(l);
+  if (ends) return twoEnds(l, two);
   return rows > ROWS ? sixLanes(l, rows) : l;
 }
 
@@ -166,13 +166,15 @@ function sixLanes(l: Layout, rows: number): Layout {
 /** Squares from the middle of the henhouse to the grass, and what room a hedge wants past it, in the yard's units. */
 const INDOORS = -BACK_WALL;
 const HEDGE = 122;
+/** How wide the plate under the henhouse is, in the tray's. */
+const GIVE = 174;
 
 /** `l` with a hedge at either end: the tray keeps its size, and the two ends and the henhouse between them are made to fit across. */
-function twoEnds(l: Layout): Layout {
+function twoEnds(l: Layout, two: boolean): Layout {
   const cols = colsOf({ ends: { from: 1 } });
   const around = BAR_H + OVER + UNDER;
   const half = (INDOORS + cols) * CELL;
-  const foot = l.give ? Math.max(PLATE, THUMB / l.u) - UNDER : 0;
+  const foot = two ? Math.max(PLATE, THUMB / l.u) - UNDER : 0;
   const u = Math.min(l.u, l.w / (2 * (half + HEDGE)), (l.h - (around + foot) * l.u) / (ROWS * CELL));
   const z = l.u / u;
   const sw = l.w / u, sh = l.h / u;
@@ -186,7 +188,7 @@ function twoEnds(l: Layout): Layout {
     ...l, ...at, fx: fx / z, fy: fy / z, mid: mid / z, cell,
     meter: { ...l.meter, x: end - l.meter.w, y: bottom + 8 },
     gold: { ...l.gold, x: Math.min(l.sw - 98, end + 14), y: bottom - l.gold.h + 6 },
-    ...(l.give && { give: { ...l.give, x: mid / z - l.give.w / 2, y: bottom } }),
+    ...(two && { give: { x: mid / z - GIVE / 2, y: bottom, w: GIVE, h: Math.min(foot + UNDER, l.sh - bottom) } }),
   });
   signs.pocket = { ...signs.gold, y: signs.gold.y - OVER_GOLD };
   const big = (r: Rect): Rect => ({ x: r.x * z, y: r.y * z, w: r.w * z, h: r.h * z });
@@ -199,7 +201,7 @@ function twoEnds(l: Layout): Layout {
 }
 
 /** Has a layout of one end know of the other, and of the whole. */
-function ends(l: Layout): Layout {
+export function ends(l: Layout): Layout {
   const first = otherEnd(0);
   const left = 2 * l.mid! - l.fx - l.cols * l.cell;
   return {

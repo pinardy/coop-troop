@@ -1,6 +1,6 @@
 import type { Bird, Corn, FlockId, Game, Raider, RaiderId, Shot, Tool, ToolId } from "../game/core/types";
 import { RAIDERS } from "../game/raiders/raiders";
-import { COLS, HZ, isWater } from "../game/core/grid";
+import { COLS, HZ, isFar, isWater } from "../game/core/grid";
 import { STILTS, charging, hasLeaves, hopOf, isBig, isDucked, isHopping, isReeling, isSwimming, windupOf } from "../game/raiders/basics";
 import { scheme } from "../game/raiders/bosses";
 import { birdAt, groundFor, toolAt, inBarrow } from "../game/core/ground";
@@ -262,6 +262,7 @@ export class Stage {
       jolt: (size) => this.jolt(size),
       announce: (kind) => this.announce(kind),
       hear: (e) => this.hud.team.hear(e, g, l, this.near.particles),
+      at: (row) => (l.far && isFar(row) ? { l: l.far, P: this.far.particles } : { l, P: this.near.particles }),
     };
     const away: Show | null = l.far ? { ...show, l: l.far, P: this.far.particles, ...this.far } : null;
     return [...signs(g, l, this.near.particles, this.unseen), ...(away ? signs(g, away.l, away.P, this.unseen) : []), ...g.events.flatMap((e) => effectOf(e, away && isAway(e) ? away : show))];

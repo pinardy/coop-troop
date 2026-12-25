@@ -17,6 +17,7 @@ export function shareNotes(level: Level): string[] {
   if (railOf(level.terrain) >= 0) notes.push("There is one wheelbarrow between you, and either of you can wheel it.");
   if (level.gate) notes.push("Either of you can bar the gate, out of your own corn.");
   if (level.siege) notes.push(`Either of you can send any chicken at a den, or call her back. ${NUMBERS[mostOut(level)]} can be out at once.`);
+  if (level.ends) notes.push("Fern is between you: either of you can send her down any lane, and she goes through the henhouse to get to it.");
   return notes;
 }
 

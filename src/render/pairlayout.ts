@@ -1,6 +1,7 @@
 import { ROWS } from "../game/core/grid";
 import { lookRect } from "./yard/ping";
-import type { Layout, Rect } from "./layout";
+import { passRect } from "./yard/duo";
+import { ends, type Layout, type Rect } from "./layout";
 
 // Where the two buttons go that only two playing have: the flag, and the plate with the other's corn on it.
 
@@ -8,6 +9,8 @@ import type { Layout, Rect } from "./layout";
 const PLATE_MIN = 118;
 const PLATE_MAX = 174;
 const GAP = 8;
+
+const times = ({ x, y, w, h }: Rect, z: number): Rect => ({ x: x * z, y: y * z, w: w * z, h: h * z });
 
 /** The tray with its cards stood closer by so much each, and whatever comes after them moved up. */
 function closer(l: Layout, by: number): Layout {
@@ -25,11 +28,25 @@ function plateInTray(l: Layout, look: Rect): Rect {
   return { x, y: 5, w: Math.min(PLATE_MAX, l.early.x - GAP - x), h: 76 };
 }
 
+/** On a yard with two ends the plate is at the foot of it, and the tray has the flag and the button to send a chicken through the henhouse. The cards stand closer if they must. */
+function forTwoEnds(l: Layout): Layout {
+  const was = l.signs!, z = was.u / l.u;
+  const over = passRect(lookRect(was)).x + was.shoo.w + GAP - was.early.x;
+  const tight = over > 0 && was.cards.length ? closer(was, over / was.cards.length) : was;
+  const look = lookRect(tight), pass = passRect(look);
+  const { cards, shoo, tools, tab } = tight;
+  return ends({
+    ...l, cards: cards.map((r) => times(r, z)), shoo: times(shoo, z), look: times(look, z), pass: times(pass, z),
+    ...(tools && { tools: tools.map((r) => times(r, z)) }), ...(tab !== undefined && { tab: tab * z }), signs: ends({ ...tight, look, pass }),
+  });
+}
+
 /** `l` with a flag past Shoo and, over six lanes, the plate past the flag. On a wide stage it stands in the tray, which has the room there with four cards, or finds it. */
 export function forPair(l: Layout): Layout {
+  if (l.mid) return forTwoEnds(l);
   if (l.rows <= ROWS || !l.signs) return { ...l, look: lookRect(l) };
   const z = l.signs.u / l.u;
-  const big = (r: Rect): Rect => ({ x: r.x * z, y: r.y * z, w: r.w * z, h: r.h * z });
+  const big = (r: Rect) => times(r, z);
   const short = PLATE_MIN - plateInTray(l.signs, lookRect(l.signs)).w;
   const signs = short > 0 && l.cards.length ? closer(l.signs, short / l.cards.length) : l.signs;
   const look = lookRect(signs);

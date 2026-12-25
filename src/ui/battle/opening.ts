@@ -89,7 +89,7 @@ export function layoutOf(level: Level, w: number, h: number, { flock, pack, tool
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
   if (pair) {
     const both = level.versus && pack ? { ...l, look: l.shoo } : forPair(l);
-    if (level.duo && both.look) both.pass = passRect(both.look);
+    if (level.duo && both.look && !both.mid) both.pass = passRect(both.look);
     if (level.duo?.bell && both.give) both.bell = bellRect(both.give);
     return both;
   }
