@@ -201,6 +201,8 @@ export const PERCIVAL = {
   /** Seconds it is open for, and how much of that he bothers with when everybody is looking at a Dolly. */
   open: 5,
   upstaged: 0.4,
+  /** How much of his pace he has behind it. It is a strut, and not to be hurried. */
+  strut: 0.5,
   /** How much more whatever does reach him does while it is open. */
   soft: 1.5,
 };

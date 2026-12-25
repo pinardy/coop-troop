@@ -1,4 +1,4 @@
-import type { FlockId, Game, ToolId, Who } from "../core/types";
+import type { FlockId, Game, RaiderId, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
 import { step } from "../core/engine";
@@ -31,6 +31,9 @@ const AHEAD = 2;
 const COMPARE = 10;
 const KEEP = 60;
 
+/** Those whose heads down, tails up and tails off are all there is to tell one yard from another by for a while. */
+const SUMMERS: readonly RaiderId[] = ["lizard", "goat", "percival"];
+
 /** Where everyone is and how they are, boiled down to a number. */
 export function fingerprint(g: Game): number {
   return as(g, 0, () => {
@@ -45,6 +48,7 @@ export function fingerprint(g: Game): number {
     for (const r of g.raiders) { mix(r.id); mix(r.x); mix(r.hp); mix(r.row); if (r.mark) mix(MARK_ORDER.indexOf(r.mark) + (r.spent ? 9 : 1)); if (r.haul) mix((r.haul.bird ?? r.haul.tool)!.id); }
     for (const { wade: w } of g.raiders) if (w) for (const n of [w.row * 9 + w.col, w.wings, ...w.over]) mix(n);
     for (const { half: f } of g.raiders) if (f) for (const n of [f.turn, f.next, f.at, f.on, f.was, f.to]) mix(n);
+    for (const r of g.raiders) if (SUMMERS.includes(r.kind)) { mix(r.windup); mix(r.shift); mix(r.roar); }
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
