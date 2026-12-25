@@ -106,7 +106,7 @@ export const sendPrice = (g: Game, kind: RaiderId) => (g.sand ? 0 : (g.vs ? VS_P
 export const cannotSend = (g: Game, kind: RaiderId, row: number, col: number): boolean => !!(g.vs ? whyNotRaid(g, kind, row) : g.sand ? whyNotLet(g, kind, row) : whyNotSend(g, kind, row, col));
 
 /** Whether a player may do something at all: the den sends raiders and nothing else, and the keeper does everything but. */
-export const vsMay = (g: Game, a: Act, who: Who) => a.k !== "sally" && a.k !== "bar" && a.k !== "pocket" && (a.k === "send") === (who === raiderOf(g));
+export const vsMay = (g: Game, a: Act, who: Who) => a.k !== "sally" && a.k !== "bar" && a.k !== "pocket" && a.k !== "pass" && a.k !== "pull" && (a.k === "send") === (who === raiderOf(g));
 
 /** The den's corn coming in, and whether the night is over: see the top of the page. Getting into the henhouse is the engine's business. */
 export function versusStep(g: Game) {

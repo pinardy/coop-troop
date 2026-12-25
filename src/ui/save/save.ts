@@ -1,7 +1,7 @@
 import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
-  WINTER, HARVEST, SPRING, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
+  WINTER, HARVEST, SPRING, DUO_NIGHTS, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
   readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
   type TraitId, type Nest, type RivalRecord,
@@ -14,6 +14,10 @@ import { store, stored } from "./store";
 
 /** The nights that go by stars, and the yards that are puzzles. */
 export const STARRED: readonly Level[] = [...ROAD, ...SPECIALS];
+/** Nights held together before those that are made for two can be picked. */
+export const DUO_AFTER = 5;
+/** Whether they can. */
+export const hasDuo = (save: Save) => Object.values(save.together).filter(Boolean).length >= DUO_AFTER;
 export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
 
 /** The nights whose number is theirs alone and where the player picks the cards, so that it is worth remembering what each was held with. */
@@ -160,6 +164,7 @@ export function readSave(from?: unknown): Save {
       stars[id] = 1;
     }
   }
+  for (const { id } of DUO_NIGHTS) if (starsIn(o.together?.[id])) together[id] = starsIn(o.together?.[id]);
   const handicaps = readBests(o.handicaps, stars);
   const count = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.floor(n as number)) : 0);
   // Whoever has a time has seen them all off, and nobody else has.

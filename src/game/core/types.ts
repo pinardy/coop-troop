@@ -721,6 +721,9 @@ export type GameEvent =
   | { type: "lift"; row: number; col: number }
   | { type: "letGo"; row: number; col: number }
   | { type: "trot" | "trotted"; row: number; col: number }
+  /** A chicken handed over the fence, by whom and to which square; and a rope pulled, or both of them. */
+  | { type: "pass"; who: Who; row: number; col: number; to: [row: number, col: number]; kind: FlockId }
+  | { type: "bell"; who: Who; rung: boolean }
   | { type: "madeOff"; row: number; x: number }
   | { type: "charge"; row: number; x: number }
   | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" | "cow" }

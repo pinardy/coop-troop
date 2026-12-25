@@ -4,6 +4,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { weighted, next, between, fork } from "../core/rng";
 import { HZ, PADDOCK, ROWS, isPond, sec } from "../core/grid";
 import { withGate } from "./gate";
+import { withLean } from "./duo";
 import { standPlan } from "../puzzles/stand";
 import { rushPlan } from "./rush";
 import { swollen } from "./swell";
@@ -133,5 +134,5 @@ export function makePlan(level: Level, seed: number): Wave[] {
   const box = { seed: from ^ 0x51f15e };
   const plan: Wave[] = [];
   for (let i = 0; i < level.waves; i++) plan.push(makeWave(level, i, box));
-  return withGate(level, plan, from);
+  return withLean(level, withGate(level, plan, from), from);
 }

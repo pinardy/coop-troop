@@ -21,7 +21,7 @@ function hold(g: Game, end = () => false): Game {
 }
 
 describe("the nights there are for two", () => {
-  it("are every night on the road, those off it that are not from both ends, the boss rush and the endless night", () => {
+  it("are every night on the road, those off it that are not from both ends, those made for two, the boss rush and the endless night", () => {
     expect(PAIR_NIGHTS.map((l) => l.id)).toEqual([...ROAD, ...SPECIALS.filter((l) => !l.ends), ...DUO_NIGHTS, RUSH, ENDLESS].map((l) => l.id));
     expect(HANDS.every((h) => h.length < LOADOUT)).toBe(true);
   });

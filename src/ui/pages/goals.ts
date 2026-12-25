@@ -1,8 +1,8 @@
 import {
-  LEVELS, BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, PAIR_SPECIALS, ROAD, ROUNDS, RUSH,
+  LEVELS, BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DUO_NIGHTS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, PAIR_SPECIALS, ROAD, ROUNDS, RUSH,
   RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, aimGoal, challengeText, clockWords, handicapMost, nightLabel, type Level,
 } from "../../game";
-import { STARRED, showdownWaits, streakOn, type Save } from "../save/save";
+import { DUO_AFTER, STARRED, hasDuo, showdownWaits, streakOn, type Save } from "../save/save";
 
 // Everything there is to do, how much of it is done, and what to do next. All of it is worked out from the save.
 
@@ -80,9 +80,10 @@ export function goalRows(save: Save): GoalRow[] {
   const hard = STARRED.map((l): Goal => ({
     id: l.id, line: `Hold ${nightLabel(l)} on Hard`, done: !!save.hard[l.id], shut: "", start: { level: l.id, hard: true },
   }));
-  const together = [...ROAD, ...PAIR_SPECIALS].map((l): Goal => {
+  const together = [...ROAD, ...PAIR_SPECIALS, ...DUO_NIGHTS].map((l): Goal => {
     const n = save.together[l.id] ?? 0;
-    return { id: l.id, line: `Hold ${nightLabel(l)} with someone`, done: n > 0, stars: n, shut: "", start: { level: null } };
+    const shut = l.duo && !hasDuo(save) ? `Hold ${DUO_AFTER} other nights with someone first` : "";
+    return { id: l.id, line: `Hold ${nightLabel(l)} with someone`, done: n > 0, stars: n, shut, start: { level: null } };
   });
   const yards = (list: readonly Level[], name: string) => list.map((l): Goal => ({
     id: l.id, line: `${name}: ${l.name}`, done: save.puzzles.includes(l.id), shut: "", start: { level: l.id },

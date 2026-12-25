@@ -1,5 +1,6 @@
-import type { Game, Bird, Tool, FlockId } from "./types";
+import type { Game, Bird, Tool, FlockId, Who } from "./types";
 import { COLS, isWater, rowsOf, sec } from "./grid";
+import { isBarren, mayAt, wantsCorn } from "../nights/duo";
 import type { Fire } from "../nights/harvest";
 import { isLamp } from "../nights/lamp";
 import { cowOn } from "../nights/cow";
@@ -15,11 +16,16 @@ export const isFlooded = (g: Game, row: number): boolean => !!g.flood?.under.inc
 export const birdAt = (g: Game, row: number, col: number): Bird | undefined => g.birds.find((b) => b.row === row && b.col === col);
 export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g.kit?.out.find((t) => t.row === row && t.col === col);
 
-/** Why no bird, or not this one, can stand on a square: off the grass, in mud, in water, in a fire, under a cow, on the rail and not in a barrow that stands still, or someone is there or on her way. */
-export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" | "cow" {
+/**
+ * Why no bird, or not this one, can stand on a square: off the grass, in mud, in water, in a fire, under a cow, on the rail and not in a barrow that stands still, or someone
+ * is there or on her way. With a fence across the yard, `who` may only have her on their own side, and a Goldie only where there is corn.
+ */
+export function groundFor(g: Game, kind: FlockId, row: number, col: number, who: Who = g.who): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" | "cow" | "fence" | "barren" {
   const { barrow } = g;
   if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
   if (row < 0 || row >= rowsOf(g.level) || col < 0 || col >= COLS) return "off";
+  if (g.duo && !mayAt(g, row, col, who)) return "fence";
+  if (g.duo && wantsCorn(kind) && isBarren(g, row, col)) return "barren";
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
   if (isFlooded(g, row) && kind !== "puddles" && kind !== "brolly") return "water";

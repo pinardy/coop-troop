@@ -15,6 +15,7 @@ import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { shareWords } from "./pairWords";
+import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
 import { pocketHint } from "./pocket";
 import { nearPost, visitorWords } from "./visitorWords";
@@ -155,6 +156,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap the barrow again to promote." : "";
     return `${ui.dragging ? "Let go in" : "Tap"} a lane to wheel ${b ? FLOCK[b.kind].name : "it"} there.${more}`;
   }
+  if (ui.passing) return fenceWords(g, ui);
   if (ui.trotting) {
     const b = g.birds.find((o) => o.id === ui.trotting);
     const more = b && !ui.dragging && ["", "corn"].includes(whyNotPromote(g, b)) ? " Tap her again to promote." : "";
@@ -188,6 +190,8 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     return `${tip} Tap a square.`;
   }
   const playing = g.status === "playing";
+  const side = g.duo && !ui.focus && sideWords(g, ui);
+  if (side) return side;
   const aim = playing && g.aim && !ui.focus && aimHint(g, ui.keys);
   if (aim) return aim;
   if (playing && !ui.focus && pedlarWords(g)) return pedlarWords(g);
@@ -362,6 +366,7 @@ export function groundNotes(level: Level, fern = true): string[] {
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.aim) notes.push(aimRules(level.aim.kind));
+  notes.push(...fenceNotes(level));
   if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.siege) {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
@@ -385,6 +390,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.eggs) return "Crack the eggs";
   if (level.den) return "The foxes' turn";
   if (level.versus) return "Versus";
+  if (level.duo) return "Made for two";
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
   if (level.rush) return `Against the clock${two}`;
@@ -470,7 +476,7 @@ export function teamWords({ pair }: Pick<About, "pair">, g: Game): string {
   const { done, given } = g.team;
   const [mine, theirs] = pair.me ? [given[1], given[0]] : given;
   const gave = [mine && `you gave ${pair.pal} ${mine} corn`, theirs && `${pair.pal} gave you ${theirs}${mine ? "" : " corn"}`].filter(Boolean).join(", and ");
-  return [shareWords(pair, g), done && `${done} joint ${done === 1 ? "move" : "moves"} between you.`, gave && `${gave[0].toUpperCase()}${gave.slice(1)}.`].filter(Boolean).join(" ");
+  return [shareWords(pair, g), overWords(g), done && `${done} joint ${done === 1 ? "move" : "moves"} between you.`, gave && `${gave[0].toUpperCase()}${gave.slice(1)}.`].filter(Boolean).join(" ");
 }
 
 /** The top of the sheet for a night that was lost. */

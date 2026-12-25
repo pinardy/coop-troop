@@ -24,6 +24,7 @@ import { undo } from "../core/undo";
 import { oddForTwo, PAIR_SPECIALS } from "./oddnights";
 import { noteShare } from "./shares";
 import { give } from "./team";
+import { pass, pull } from "./fence";
 import { raid, vsMay } from "./versus";
 
 // Everything a player can do to a yard, as plain data, and what it takes for two of them to do it to the same
@@ -57,7 +58,9 @@ export type Act =
   | { k: "oil" }
   | { k: "basket" }
   | { k: "pocket"; row?: number }
-  | { k: "trot"; row: number; col: number; toRow: number; toCol: number };
+  | { k: "trot"; row: number; col: number; toRow: number; toCol: number }
+  | { k: "pass"; row: number; col: number; toRow: number; toCol: number }
+  | { k: "pull" };
 
 /** Runs something as one of the players: while it runs, `corn` and `recharge` are theirs. With one playing it is just run. */
 export function as<T>(g: Game, who: Who, run: () => T): T {
@@ -119,6 +122,8 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "basket": return fetchBasket(g);
       case "pocket": return usePocket(g, a.row);
       case "trot": return trot(g, a.row, a.col, a.toRow, a.toCol);
+      case "pass": return pass(g, a.row, a.col, a.toRow, a.toCol);
+      case "pull": return pull(g);
       default: return false;
     }
   });
@@ -136,7 +141,10 @@ export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...PAIR_SPECIALS, ...DUO_
  * A night for two: the same raiders, and more of them. In the winter and at harvest, by when they know each other, more
  * again. The rush has rounds of its own for two, the endless night grows faster, and those off the road are done one by one.
  */
-export const pairLevel = (level: Level): Level => ({ ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level), ...oddForTwo(level) });
+export const pairLevel = (level: Level): Level => (level.duo
+  // One made for two is the size it was made.
+  ? { ...level, pair: true }
+  : { ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level), ...oddForTwo(level) });
 /** Tusker is handful enough without as many as that behind him. */
 const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) || isSummer(level.id) ? 2.3 : 1.75);
 

@@ -51,6 +51,8 @@ import { drawCaller } from "./yard/pedlar";
 import { drawPopcorn } from "./yard/popcorn";
 import { drawAimLane, drawAimUnder, drawCarried } from "./yard/aims";
 import { LampFog } from "./yard/lampfog";
+import { drawLean, drawYardBell, inPass, lightMine, markPass } from "./yard/duo";
+import { whyNotLand } from "../game/together/fence";
 import { drawRest, drawTrot, inHand, laneOf, markTrots } from "./yard/trot";
 import { laneAt, yardDog } from "./yard/dog";
 import { helperInHand, markHelper, markPrey, yardFriend } from "./yard/friend";
@@ -126,6 +128,8 @@ export interface Ui {
   pocketing?: boolean;
   /** The Fidget in hand, by her number, waiting for a square: see yard/trot.ts. While she is dragged, `dragging` too. */
   trotting?: number | null;
+  /** On a night with a fence, handing somebody over it is what is in hand: her number, or `ANYONE` until one is picked: see yard/duo.ts. */
+  passing?: number | null;
   /** With two playing, the other one. */
   pal?: string;
   /** The raider or the card there is a panel up about. */
@@ -401,6 +405,7 @@ export class Stage {
     if (g.siege) drawDens(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     // Over the fog, which is as thick there as anywhere.
     if (ui.hud) this.hedge.draw(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
+    if (g.level.duo?.leans && ui.hud) drawLean(ctx, g, l, this.clock);
     if (g.gate && l.gate) asSign(ctx, l, (s) => drawGate(ctx, g, s, this.clock, ui.hud));
     if (fog) drawReach(ctx, l, this.reached, true);
     if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
@@ -427,6 +432,7 @@ export class Stage {
 
     ctx.setTransform(k, 0, 0, k, 0, 0);
     this.callOut(ctx, l);
+    if (ui.hud) drawYardBell(ctx, g, l, g.who, this.clock, ui.keys);
     if (ui.hud) asSign(ctx, l, (s, z) => this.hud.draw(ctx, g, s, ui, k * z, this.clock));
     for (const f of this.flyers) {
       const u = f.t / 26;
@@ -519,7 +525,8 @@ export class Stage {
     if ((ui.selected || ui.tool) && !hover) {
       // Nothing pointed at yet (a finger is up): light the whole grid a little, to say "somewhere here".
       ctx.fillStyle = `rgba(255,246,227,${0.07 + Math.sin(this.clock * 0.1) * 0.03})`;
-      ctx.fillRect(l.fx, l.fy, COLS * CELL, l.rows * CELL);
+      if (g.duo) lightMine(ctx, g, l);
+      else ctx.fillRect(l.fx, l.fy, COLS * CELL, l.rows * CELL);
     }
     if (g.barrow) {
       // Dragged, it is only how far down the rail the finger is that counts.
@@ -531,6 +538,7 @@ export class Stage {
       this.reached = markTrots(ctx, g, l, inHand(g, ui.trotting), hover, this.clock);
       drawReach(ctx, l, this.reached, false);
     }
+    if (g.duo && ui.passing) markPass(ctx, g, l, ui.passing, hover, this.clock);
     if ((g.dog || g.friend) && ui.dogging) markHelper(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (g.pocket && ui.pocketing) markPocket(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (ui.gilding) {
@@ -617,6 +625,7 @@ export class Stage {
       ctx.restore();
     }
     if (ui.trotting && ui.pointer && (hover || ui.dragging)) return this.sending(ctx, g, l, ui.pointer, hover, inHand(g, ui.trotting));
+    if (ui.passing && ui.pointer) return this.passing(ctx, g, l, ui.pointer, hover, inPass(g, ui.passing), ui.dragging);
     if (ui.dogging && ui.dragging && ui.pointer) return helperInHand(ctx, g, ui.pointer, this.clock);
     if (ui.tool && ui.pointer) {
       const fits = hover && !whyNotTool(g, ui.tool, hover.row, hover.col);
@@ -653,6 +662,21 @@ export class Stage {
     else ctx.translate(at.x, at.y + 30);
     ctx.scale(size, size);
     drawChicken(ctx, drawnIn(g, b.kind), idlePose(this.clock, 3), undefined, b.rank);
+    ctx.restore();
+  }
+
+  /** Whoever is being handed over the fence, see-through, on the square she would come down in. */
+  private passing(ctx: Ctx, g: Game, l: Layout, at: { x: number; y: number }, hover: { row: number; col: number } | null, b: Bird | null, dragging: boolean) {
+    const free = b && hover && !whyNotLand(g, b, hover.row, hover.col);
+    if (!b || (!free && !dragging)) return;
+    const def = drawnIn(g, b.kind);
+    const size = BIRD * def.size * (b.rank ? PROUD : 1);
+    ctx.save();
+    ctx.globalAlpha = free ? 0.6 : 0.85;
+    if (free) ctx.translate(standX(l, hover.col), standY(l, hover.row));
+    else ctx.translate(at.x, at.y + 30);
+    ctx.scale(size, size);
+    drawChicken(ctx, def, idlePose(this.clock, 3), undefined, b.rank);
     ctx.restore();
   }
 

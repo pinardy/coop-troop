@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASKET_ID, DAILY_ID, DEN_YARDS, EGG_YARDS, LEVELS, PAIR_SPECIALS, ROAD, ROUNDS, RUSH_ID, WINDING_ID, handicapMost } from "../../game";
+import { BASKET_ID, DAILY_ID, DEN_YARDS, DUO_NIGHTS, EGG_YARDS, LEVELS, PAIR_SPECIALS, ROAD, ROUNDS, RUSH_ID, WINDING_ID, handicapMost } from "../../game";
 import { allDone, goalRows, nextGoal, runs, withinReach } from "./goals";
 import { STARRED, readSave, type Save } from "../save/save";
 
@@ -16,14 +16,16 @@ describe("goals", () => {
   it("counts what is done of each kind", () => {
     const s = save({ stars: { 1: 3, 2: 2, 3: 1 }, feats: { 1: true }, hard: { 1: true }, together: { 1: 2 }, puzzles: [201] });
     expect(goalRows(s).map((r) => [r.id, r.have, r.want])).toEqual([
-      ["stars", 6, all.length * 3], ["feats", 1, all.length], ["hard", 1, all.length], ["together", 1, ROAD.length + PAIR_SPECIALS.length], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 313],
+      ["stars", 6, all.length * 3], ["feats", 1, all.length], ["hard", 1, all.length], ["together", 1, ROAD.length + PAIR_SPECIALS.length + DUO_NIGHTS.length], ["eggs", 1, 5], ["den", 0, 6], ["handicaps", 0, 313],
     ]);
   });
 
-  it("shuts nothing, Hard included", () => {
+  it("shuts nothing, Hard included, but the nights made for two", () => {
     const s = save({ stars: { 1: 3, 2: 2 } });
     const shut = (id: string) => row(s, id).goals.map((g) => g.shut);
-    for (const id of ["stars", "feats", "hard", "together", "eggs", "den"]) expect(shut(id).every((why) => why === "")).toBe(true);
+    for (const id of ["stars", "feats", "hard", "eggs", "den"]) expect(shut(id).every((why) => why === "")).toBe(true);
+    // Those made for two come after a few of the rest.
+    expect(shut("together").filter(Boolean)).toHaveLength(DUO_NIGHTS.length);
     expect(runs(s, TODAY).every((r) => r.shut === "")).toBe(true);
   });
 
@@ -147,7 +149,7 @@ describe("three within reach", () => {
   it("are runs to do better at once everything is done, and that is said", () => {
     const s = { ...alone, ...ran };
     expect(withinReach(s, TODAY).map((r) => r.run)).toEqual(["endless", "daily", "draft"]);
-    expect([save(), starred, s, { ...s, together: each([...ROAD, ...PAIR_SPECIALS].map((l) => l.id), 1) }].map(allDone)).toEqual(["", "", "alone", "all"]);
+    expect([save(), starred, s, { ...s, together: each([...ROAD, ...PAIR_SPECIALS, ...DUO_NIGHTS].map((l) => l.id), 1) }].map(allDone)).toEqual(["", "", "alone", "all"]);
     // Ten nights is as long as the long night gets.
     expect(withinReach({ ...s, long: { nights: LEVELS.length, bales: 40 } }, TODAY).some((r) => r.run === "long")).toBe(false);
   });

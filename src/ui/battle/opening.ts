@@ -8,6 +8,7 @@ import { CELL, makeLayout, type Layout } from "../../render/layout";
 import { Stage } from "../../render/scene";
 import { forPair } from "../../render/pairlayout";
 import { Looks } from "../../render/yard/ping";
+import { bellRect, passRect } from "../../render/yard/duo";
 import type { Night } from "../save/resume";
 import { stored } from "../save/store";
 import type { SandYard } from "./Battle";
@@ -86,7 +87,12 @@ export function layoutOf(level: Level, w: number, h: number, { flock, pack, tool
   const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level) && !level.belt, rowsOf(level));
   if (level.belt) return pair ? forPair(beltLayout(l, level.belt.holds)) : beltLayout(l, level.belt.holds);
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
-  if (pair) return level.versus && pack ? { ...l, look: l.shoo } : forPair(l);
+  if (pair) {
+    const both = level.versus && pack ? { ...l, look: l.shoo } : forPair(l);
+    if (level.duo && both.look) both.pass = passRect(both.look);
+    if (level.duo?.bell && both.give) both.bell = bellRect(both.give);
+    return both;
+  }
   // A den is there to be seen, so the pocket goes to the end of a lane that has none.
   const free = level.siege ? [3, 2, 1, 0].find((row) => !level.siege!.dens.includes(row)) : undefined;
   if (free !== undefined) l.pocket = { ...l.pocket, y: l.fy + free * CELL + 5 };

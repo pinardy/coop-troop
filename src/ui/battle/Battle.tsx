@@ -22,6 +22,7 @@ import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import { ChicksHereCtx } from "../flock/chicksHere";
 import type { Flags } from "../save/again";
 import type { Going, Night } from "../save/resume";
+import { fenceLabel } from "./duoWords";
 import type { FarmHere, Shelf } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
 import type { TraitTold } from "../flock/Traits";
@@ -362,7 +363,7 @@ export function Battle({
         onPointerLeave={hand.leave}
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
         aria-describedby={sand ? undefined : SEND_LINE}
-        aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. Chickens on the left hold off raiders coming from the right.${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
+        aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. Chickens on the left hold off raiders coming from the right.${pair ? fenceLabel(g, pair.me, pair.pal) : ""}${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
       />
 
       {phase === "play" && !sand && <SendLine yard={yard} />}

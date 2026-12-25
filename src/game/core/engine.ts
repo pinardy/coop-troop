@@ -37,7 +37,7 @@ import { aimLeft, aimStars, aimStep, atAim, goesOff, newAim } from "../nights/ai
 import { WADING, bobbing, driedBy, floodStep, isWading, newFlood } from "../nights/flood";
 import { gateStep, newGate } from "../nights/gate";
 import { cameByItself, endRun, growRun, newRun, runBonus, takesRun } from "../nights/earlyrun";
-import { duoStep, newDuo } from "../nights/duo";
+import { cornOf, duoStep, mayAt, newDuo, skyAt } from "../nights/duo";
 import { endsStep, newEnds } from "../nights/ends";
 import { friendStep } from "../nights/friend";
 import { heatStep, newHeat } from "../nights/heat";
@@ -59,7 +59,7 @@ import { blowClear, hearsFog, seesTo, sightStep } from "./sight";
 import { isStill } from "../puzzles/stand";
 import { getsIn, isOut, openSand, sandStep } from "../puzzles/sandbox";
 import { biteOn, costOf, modsFor, rechargeOf, withNeighbours, type Mods, refundOf } from "./stats";
-import { cobValue, dropCorn, pay } from "./corn";
+import { cobValue, dropCorn, pay, payFor } from "./corn";
 import { stormStep } from "../nights/storm";
 import { atTool, newKit, shooTool, spook, takesTools, toolStep, trample } from "../nights/tools";
 import { newTeam, teamStep, teamsUp } from "../together/team";
@@ -161,7 +161,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.heat) g.heat = newHeat(level, seed);
   if (level.ends) g.ends = newEnds(level, seed);
   if (level.visitor) g.visitor = newVisitor(level, seed);
-  if (level.duo) g.duo = newDuo(level, seed);
+  if (level.duo) g.duo = newDuo(level, seedFor(level, seed));
   if (takesRun(level)) g.run = newRun();
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
@@ -169,7 +169,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
 }
 
 /** Why a bird cannot be called out here, or "" when it can. The ground is checked first, then the card. */
-export function whyNot(g: Game, kind: FlockId, row: number, col: number): "" | "corn" | "recharge" | "taken" | "off" | "mud" | "water" | "rail" | "fire" | "still" | "cow" {
+export function whyNot(g: Game, kind: FlockId, row: number, col: number): "" | "corn" | "recharge" | "taken" | "off" | "mud" | "water" | "rail" | "fire" | "fence" | "barren" | "still" | "cow" {
   const ground = groundFor(g, kind, row, col);
   if (ground) return ground;
   // She would go off with nobody there.
@@ -193,7 +193,7 @@ export function place(g: Game, kind: FlockId, row: number, col: number): boolean
 export function shoo(g: Game, row: number, col: number): boolean {
   const b = birdAt(g, row, col);
   if (!b) return shooTool(g, row, col);
-  if (g.status !== "playing" || g.nests) return false;
+  if (g.status !== "playing" || g.nests || !mayAt(g, row, col)) return false;
   g.birds.splice(g.birds.indexOf(b), 1);
   const back = refundOf(b, g);
   if (g.mate && b.by !== g.who) g.mate.corn += back;
@@ -204,16 +204,17 @@ export function shoo(g: Game, row: number, col: number): boolean {
 }
 
 /** Whether there is anything to pick up within `radius` cells of a tap. */
-export const cornNear = (g: Game, x: number, y: number, radius: number) => g.drops.some((d) => Math.hypot(d.x - x, d.y - y) <= radius);
+export const cornNear = (g: Game, x: number, y: number, radius: number) => g.drops.some((d) => Math.hypot(d.x - x, d.y - y) <= radius && (cornOf(g, d) ?? g.who) === g.who);
 
 /** Picks up one piece of corn. */
 export function collect(g: Game, id: number): boolean {
   const i = g.drops.findIndex((d) => d.id === id);
   if (i < 0) return false;
   const d = g.drops[i];
+  if ((cornOf(g, d) ?? g.who) !== g.who) return false;
   g.drops.splice(i, 1);
   if (d.gold) g.gold++;
-  pay(g, d.value);
+  payFor(g, d);
   g.tally.corn += d.value;
   credit(g, d.by, "earned", d.value);
   g.events.push({ type: "collect", x: d.x, y: d.y, value: d.value, ...(d.pop && { pop: true }) });
@@ -328,7 +329,9 @@ function sky(g: Game) {
   if (g.level.sky <= 0 || isDry(g)) return;
   if (--g.skyClock > 0) return;
   g.skyClock = sec(g.level.sky * between(g, 0.85, 1.15));
-  dropCorn(g, between(g, 0.7, COLS - 0.7), -1.1, between(g, 0.7, rowsOf(g.level) - 0.5), 0, 1.25 / HZ);
+  const x = between(g, 0.7, COLS - 0.7), y = between(g, 0.7, rowsOf(g.level) - 0.5);
+  const at = g.duo ? skyAt(g, x, y) : [x, y];
+  dropCorn(g, at[0], -1.1, at[1], 0, 1.25 / HZ);
 }
 
 function blast(g: Game, row: number, x: number, reachX: number, rows: number, dmg: number, size: number, by: Doer) {

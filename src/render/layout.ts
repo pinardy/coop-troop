@@ -47,6 +47,10 @@ export interface Layout {
   pocket: Rect;
   /** With two playing, the button that plants a flag for the other: see ping.ts. */
   look?: Rect;
+  /** On a night with a fence, the button to hand a chicken over it with: see yard/duo.ts. */
+  pass?: Rect;
+  /** And the bell with two ropes, on the night that has one. */
+  bell?: Rect;
   /** And at the foot of the yard, the plate that says what corn the other has, which is tapped to give them some: see hud/team.ts. */
   give?: Rect;
   /** The belt, on a night that has one: see belt.ts. */

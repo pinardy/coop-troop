@@ -91,5 +91,6 @@ export * from "./together/versus";
 export * from "./together/team";
 export * from "./together/shares";
 export * from "./together/oddnights";
+export * from "./together/fence";
 export * from "./guide/tutorial";
 export { botStep, pickLoadout, type BotOptions } from "./core/bot";
