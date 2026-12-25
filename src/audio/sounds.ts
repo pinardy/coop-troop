@@ -411,6 +411,28 @@ const SFX = {
     tone(c, { from: 1500, to: 2300, dur: 0.13, gain: 0.07 });
     tone(c, { from: 2300, to: 1700, at: 0.14, dur: 0.16, gain: 0.07 });
   },
+  // Mildred: once is enough. And what she thinks of everybody else.
+  honk: (c) => {
+    for (const [at, f] of [[0, 330], [0.19, 300]]) {
+      tone(c, { wave: "sawtooth", from: f, to: f * 1.25, at, dur: 0.06, gain: 0.09 });
+      tone(c, { wave: "sawtooth", from: f * 1.25, to: f * 0.72, at: at + 0.05, dur: 0.1, gain: 0.11 });
+      noise(c, { at, dur: 0.14, gain: 0.12, filter: 1500, type: "bandpass" });
+    }
+  },
+  gooseHiss: (c) => noise(c, { dur: 0.42, gain: 0.09, filter: 3800, sweepTo: 5200, type: "bandpass" }),
+  // Tibbs, asking; saying that he will; and in the middle of it.
+  meow: (c) => {
+    tone(c, { wave: "triangle", from: 560, to: 880, dur: 0.13, gain: 0.13 });
+    tone(c, { wave: "triangle", from: 880, to: 470, at: 0.12, dur: 0.24, gain: 0.13 });
+  },
+  mrrp: (c) => {
+    for (let i = 0; i < 5; i++) tone(c, { wave: "triangle", from: 340 + i * 42, to: 380 + i * 48, at: i * 0.03, dur: 0.028, gain: 0.12 });
+  },
+  yowl: (c) => {
+    tone(c, { wave: "sawtooth", from: 720, to: 1150, dur: 0.09, gain: 0.05 });
+    tone(c, { wave: "sawtooth", from: 1150, to: 520, at: 0.08, dur: 0.16, gain: 0.06 });
+    noise(c, { at: 0.02, dur: 0.16, gain: 0.14, filter: 2600, sweepTo: 1200, type: "bandpass" });
+  },
   // Somebody pushing through tall corn: dry leaves, twice.
   rustle: (c) => {
     noise(c, { dur: 0.13, gain: 0.05, filter: 3400, sweepTo: 5600, type: "bandpass" });

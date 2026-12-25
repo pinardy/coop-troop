@@ -52,7 +52,8 @@ import { drawPopcorn } from "./yard/popcorn";
 import { drawAimLane, drawAimUnder, drawCarried } from "./yard/aims";
 import { LampFog } from "./yard/lampfog";
 import { drawRest, drawTrot, inHand, laneOf, markTrots } from "./yard/trot";
-import { dogInHand, laneAt, markDog, yardDog } from "./yard/dog";
+import { laneAt, yardDog } from "./yard/dog";
+import { helperInHand, markHelper, markPrey, yardFriend } from "./yard/friend";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawGawping, drawPlaster } from "./yard/fuss";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
@@ -117,7 +118,7 @@ export interface Ui {
   slow?: boolean;
   /** The wheelbarrow is in hand, waiting for a lane. While it is dragged, `dragging` too. */
   wheeling?: boolean;
-  /** Fern is in hand, waiting for a lane. While she is dragged, `dragging` too. */
+  /** Fern, or whoever is along in her place, is in hand, waiting for a lane. While she is dragged, `dragging` too. */
   dogging?: boolean;
   /** The Fidget in hand, by her number, waiting for a square: see yard/trot.ts. While she is dragged, `dragging` too. */
   trotting?: number | null;
@@ -294,6 +295,7 @@ export class Stage {
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
     markSpring(ctx, g, l, this.clock);
+    if (g.friend && ui.hud) markPrey(ctx, g, l, this.clock);
     if (g.level.halfway) markHalfway(ctx, g, l);
     if (g.siege) for (const s of g.siege.out) if (!birdAt(g, s.bird.row, s.from)) markAway(ctx, l, s);
     if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
@@ -336,6 +338,7 @@ export class Stage {
       if (g.trots) for (const t of g.trots) if (laneOf(t) === row) drawTrot(ctx, g, l, t, BIRD * (t.bird.rank ? PROUD : 1), tick);
       if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
       if (g.dog && Math.round(g.dog.at) === row) yardDog(ctx, g, l, !!ui.dogging, ui.hud, this.clock);
+      if (g.friend && Math.round(g.friend.at) === row) yardFriend(ctx, g, l, !!ui.dogging, ui.hud, this.clock);
       if (g.aim) drawAimLane(ctx, g, l, row, this.clock);
       // Furthest back first, so the one in front is drawn over the one behind.
       const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
@@ -519,7 +522,7 @@ export class Stage {
       this.reached = markTrots(ctx, g, l, inHand(g, ui.trotting), hover, this.clock);
       drawReach(ctx, l, this.reached, false);
     }
-    if (g.dog && ui.dogging) markDog(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
+    if ((g.dog || g.friend) && ui.dogging) markHelper(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (ui.gilding) {
       // Everyone who could have it, lit.
       ctx.fillStyle = `rgba(255,210,74,${0.3 + Math.sin(this.clock * 0.12) * 0.1})`;
@@ -604,7 +607,7 @@ export class Stage {
       ctx.restore();
     }
     if (ui.trotting && ui.pointer && (hover || ui.dragging)) return this.sending(ctx, g, l, ui.pointer, hover, inHand(g, ui.trotting));
-    if (ui.dogging && ui.dragging && ui.pointer) return dogInHand(ctx, ui.pointer, this.clock);
+    if (ui.dogging && ui.dragging && ui.pointer) return helperInHand(ctx, g, ui.pointer, this.clock);
     if (ui.tool && ui.pointer) {
       const fits = hover && !whyNotTool(g, ui.tool, hover.row, hover.col);
       if (!fits && !ui.dragging) return;

@@ -21,6 +21,7 @@ import { chick, drawLamp } from "../../render/yard/aims";
 import { drawShutGate } from "../../render/yard/gate";
 import { drawPlaster, drawSmitten } from "../../render/yard/fuss";
 import { drawTool } from "../../render/yard/tools";
+import { drawFriend } from "../../render/yard/friend";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
 import { Icon } from "../common/Icon";
@@ -272,6 +273,13 @@ const YOURS: [string, string, Draw][] = [
     ctx.scale(1.3, 1.3);
     drawDog(ctx, { how: "alert", t: 0 });
   }],
+  ["Mildred and Tibbs", "From nights 9 and 14, in Fern's place. Pick under Extras. She honks at sneaks, he hunts the small ones.", (ctx) => {
+    ctx.translate(-4, 8);
+    ctx.scale(0.64, 0.64);
+    drawFriend(ctx, "goose");
+    ctx.translate(66, 46);
+    drawFriend(ctx, "cat");
+  }],
   ["Olive and Fidget", "Olive throws behind her, at what has got past. Tap Fidget, then a square, and she trots there.", (ctx) => {
     hen(ctx, "olive", 34, 92, 0.6);
     hen(ctx, "fidget", 76, 97, 0.6);
@@ -460,7 +468,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Shoo", "Shoo, then her", "", <Key>S</Key>],
   ["Undo", "The same button", "", <Key>Z</Key>],
   ["Give a golden cob", "The cob, then her", "", <Key>G</Key>],
-  ["Send Fern", "Her, then a lane. Or drag", "", <Key>D</Key>],
+  ["Send Fern, or whoever helps", "Them, then a lane. Or drag", "", <Key>D</Key>],
   ["Move Fidget", "Her, then a square. Or drag", "", <><Key>M</Key>, then <Key>Enter</Key></>],
   ["Turn the signpost", "Tap the hedge end of a lane", "", <><Key>↑</Key> <Key>↓</Key></>],
   ["Fill the lantern, fetch the basket", "Tap it", "", <Key>O</Key>],

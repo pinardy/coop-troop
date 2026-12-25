@@ -14,7 +14,7 @@ import { fine } from "./canvas";
 import type { LiveYard } from "./hand";
 import { takesCards } from "./outcome";
 import type { Pair } from "./usePairing";
-import { DOG_LEARNT } from "./words";
+import { LEARNT } from "./friendWords";
 
 // Setting a yard up before anything moves in it: which cards there are to start with, the yard itself, and where all of it goes on the screen.
 
@@ -73,7 +73,8 @@ export function openYard(yard: LiveYard, { level, run, from, pair, sand, flock: 
   };
   // The early nights teach what there is to do.
   yard.lesson = {
-    from: -1, learnt: !!from?.g.tally.promoted, gold: level.id < 5, power: level.id < 5, dog: { from: -1, learnt: stored(DOG_LEARNT) !== null },
+    from: -1, learnt: !!from?.g.tally.promoted, gold: level.id < 5, power: level.id < 5, dog: { from: -1, learnt: stored(LEARNT.fern) !== null },
+    friend: { from: -1, learnt: { goose: stored(LEARNT.goose) !== null, cat: stored(LEARNT.cat) !== null } },
     marks: [...(yard.lesson?.marks ?? marks ?? []), ...(g.marks?.met ?? [])], mark: null,
   };
 }

@@ -1,4 +1,4 @@
-import { PEDLAR, TOOLS, TRICKS, WEATHER, chickName, handicapPoints, type Chick, type HandicapId, type ToolId, type TrickId, type WeatherId } from "../../game";
+import { FRIENDS, PEDLAR, TOOLS, TRICKS, WEATHER, chickName, handicapPoints, type Chick, type FriendId, type HandicapId, type ToolId, type TrickId, type WeatherId } from "../../game";
 import { HANDICAP_SIGN } from "./HandicapSheet";
 
 // Extras: whatever a night may have beyond the cards and the difficulty. The sheet before a night shows on one button
@@ -8,6 +8,8 @@ import { HANDICAP_SIGN } from "./HandicapSheet";
 export interface Extras {
   /** The tools going along. */
   tools?: readonly ToolId[];
+  /** Who comes along to help, and who there is so far. */
+  friend?: { on: FriendId; open: readonly FriendId[] };
   /** What Fern will do tonight, and what she has learnt. */
   trick?: { on: TrickId | null; open: readonly TrickId[] };
   /** The chicks out of the nest there are to take, each in place of the grown one of her kind. */
@@ -20,7 +22,7 @@ export interface Extras {
   caller?: { on: boolean };
 }
 
-export type PartId = "tools" | "trick" | "chicks" | "handicaps" | "weather" | "pedlar";
+export type PartId = "tools" | "friend" | "trick" | "chicks" | "handicaps" | "weather" | "pedlar";
 export interface Part {
   id: PartId;
   name: string;
@@ -36,9 +38,10 @@ const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 export const skyName = (id: WeatherId) => capital(WEATHER[id].name.replace(/^a /, ""));
 
 /** The parts there are tonight, in the order they are shown. */
-export function partsOf({ tools, trick, chicks, handicaps, sky, caller }: Extras): Part[] {
+export function partsOf({ tools, friend, trick, chicks, handicaps, sky, caller }: Extras): Part[] {
   const out: Part[] = [];
   if (tools) out.push({ id: "tools", name: "Tools", word: capital(tools.map((k) => TOOLS[k].name.toLowerCase()).join(" and ") || "none"), on: tools.length > 0 });
+  if (friend) out.push({ id: "friend", name: "Helper", word: `${FRIENDS[friend.on].name} ${FRIENDS[friend.on].what}`, on: friend.on !== "fern" });
   if (trick) out.push({ id: "trick", name: "Fern's trick", word: trick.on ? TRICKS[trick.on].name : "None", on: !!trick.on });
   if (chicks) {
     const along = chicks.filter((c) => c.along);

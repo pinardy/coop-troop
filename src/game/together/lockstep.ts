@@ -5,6 +5,7 @@ import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
+import { FRIEND_ORDER } from "../nights/friend";
 import { aimSum } from "../nights/aims";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
 
@@ -46,6 +47,7 @@ export function fingerprint(g: Game): number {
     for (const { wade: w } of g.raiders) if (w) for (const n of [w.row * 9 + w.col, w.wings, ...w.over]) mix(n);
     for (const { half: f } of g.raiders) if (f) for (const n of [f.turn, f.next, f.at, f.on, f.was, f.to]) mix(n);
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
+    if (g.friend) for (const n of [FRIEND_ORDER.indexOf(g.friend.id), g.friend.x, g.friend.at, g.friend.row, g.friend.t, g.friend.rest, g.friend.prey, g.friend.n]) mix(n);
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }
     mix(g.shots.length);
     mix(g.drops.length);
@@ -216,6 +218,8 @@ export function moveIn(g: Game, whole: unknown, who: Who): boolean {
   const { level } = g;
   // A copy, since the one that came may be wanted again.
   as(g, 0, () => Object.assign(g, JSON.parse(JSON.stringify(w)), { level, who: 0, events: [] }));
+  // Whoever is along to help is there in place of the other, so one that is not in that yard is not in this.
+  for (const k of ["dog", "friend"] as const) if (!w![k]) delete g[k];
   sitAs(g, who);
   return true;
 }

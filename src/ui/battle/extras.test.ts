@@ -6,8 +6,11 @@ describe("extras before a night", () => {
   it("have only the parts the night takes, in one order", () => {
     expect(partsOf({})).toEqual([]);
     expect(partsOf({ handicaps: { on: [], open: ["fog"], best: 0 } }).map((p) => p.id)).toEqual(["handicaps"]);
-    const all = partsOf({ sky: { id: "wind", on: true }, caller: { on: true }, handicaps: { on: [], open: [], best: 0 }, trick: { on: null, open: [] }, tools: [] });
-    expect(all.map((p) => p.id)).toEqual(["tools", "trick", "handicaps", "weather", "pedlar"]);
+    const all = partsOf({
+      sky: { id: "wind", on: true }, caller: { on: true }, handicaps: { on: [], open: [], best: 0 }, trick: { on: null, open: [] },
+      friend: { on: "fern", open: ["fern", "goose"] }, tools: [],
+    });
+    expect(all.map((p) => p.id)).toEqual(["tools", "friend", "trick", "handicaps", "weather", "pedlar"]);
     expect(partsOf({ caller: { on: false } })).toEqual([{ id: "pedlar", name: "Pedlar", word: "Turned away", on: false }]);
   });
 
@@ -19,6 +22,12 @@ describe("extras before a night", () => {
     expect(parts.map((p) => p.word)).toEqual(["Fence and scarecrow", "Herd", "✚ 4", "Clear moon"]);
     expect(parts.every((p) => p.on)).toBe(true);
     expect(extrasLabel(parts)).toBe("Extras: Tools, Fence and scarecrow; Fern's trick, Herd; Handicaps, worth 4; Weather, Clear moon");
+  });
+
+  it("name whoever comes along to help, and Fern is nothing out of the way", () => {
+    const helper = (on: "fern" | "goose" | "cat") => partsOf({ friend: { on, open: ["fern", "goose", "cat"] } })[0];
+    expect(helper("goose")).toEqual({ id: "friend", name: "Helper", word: "Mildred the goose", on: true });
+    expect([helper("cat").word, helper("fern").on]).toEqual(["Tibbs the barn cat", false]);
   });
 
   it("have the chicks there are by name, and only those who go along", () => {

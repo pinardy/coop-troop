@@ -691,6 +691,12 @@ export type GameEvent =
   | { type: "dogOff"; row: number }
   | { type: "bark"; row: number; x: number }
   | { type: "dogUp"; row: number }
+  /** Whoever is along in her place: sent to a lane, ready again, and what each of them does. See friend.ts. */
+  | { type: "friendGo"; row: number; id: Friend["id"] }
+  | { type: "friendUp"; row: number; id: Friend["id"] }
+  | { type: "honk"; row: number; x: number; to: number }
+  | { type: "gooseHiss"; row: number; x: number; to: number }
+  | { type: "pounce"; row: number; x: number; how: "over" | "off" | "feet" }
   | { type: "unpad"; row: number; x: number }
   | { type: "sneak"; row: number; x: number; from: number }
   | { type: "bounty"; row: number; x: number }

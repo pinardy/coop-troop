@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
   levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
-  type Level, type ToolId, type TrickId, type WeatherId,
+  type FriendId, type Level, type ToolId, type TrickId, type WeatherId,
 } from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
@@ -15,7 +15,7 @@ import { Page } from "../common/Page";
 import { Stars } from "../pages/Menus";
 import { many } from "../pages/goals";
 import { Rejoin } from "./Rejoin";
-import { NAME_MOST, flockFor, flockOf, tricksOf, hasTools, type Save } from "../save/save";
+import { NAME_MOST, flockFor, flockOf, friendsOf, tricksOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { useNewTraits } from "../flock/Traits";
 import { useNewChicks } from "../flock/Chicks";
@@ -85,7 +85,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   /** The night on the screen has been held, or was one that never is. Until then another go at it has the same weather, and the pedlar if he was about. */
   const over = useRef(false);
   /** What this player was taking into the night that is up. The night is dealt again when the weather is turned down or the pedlar turned away, and that should not undo it. */
-  const kit = useRef<{ id: number; cards: readonly FlockId[]; tools: readonly ToolId[]; trick: TrickId | null } | null>(null);
+  const kit = useRef<{ id: number; cards: readonly FlockId[]; tools: readonly ToolId[]; trick: TrickId | null; friend: FriendId } | null>(null);
   const now = useRef({ night, gone, stage });
   now.current = { night, gone, stage };
   const link = useRef<NetLink | null>(null);
@@ -359,6 +359,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         tools={hasTools(save) && !level.versus ? taken?.tools ?? save.tools : undefined}
         trick={taken ? taken.trick : save.trick}
         tricks={tricksOf(save)}
+        friend={taken ? taken.friend : save.friend}
+        friends={friendsOf(save)}
         marks={save.marks}
         featDone={false}
         newHats={news.fresh}

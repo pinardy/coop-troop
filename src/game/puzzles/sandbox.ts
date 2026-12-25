@@ -11,6 +11,7 @@ import { READY } from "../core/numbers";
 import { spawn } from "../core/yard";
 import { fork } from "../core/rng";
 import { newDog } from "../nights/dog";
+import { newFriend } from "../nights/friend";
 import { newKit } from "../nights/tools";
 import { newHarvest } from "../nights/harvest";
 import { newFlood } from "../nights/flood";
@@ -127,6 +128,7 @@ export function clearSand(g: Game, all: boolean): boolean {
   g.clear = nobody();
   g.barrow = newBarrow(g.level);
   if (g.dog) g.dog = { ...newDog(), ...(g.dog.trick && { trick: g.dog.trick }) };
+  if (g.friend) g.friend = newFriend(g.friend.id);
   if (g.harvest) g.harvest = newHarvest(g.level, g.sand!.seed);
   if (g.flood) g.flood = newFlood(g.level, g.sand!.seed);
   return true;

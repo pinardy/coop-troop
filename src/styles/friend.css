@@ -1,0 +1,10 @@
+/* Who comes along to help: the three cards on the panel of extras. */
+.tool-grid.friends .tool {
+  gap: 0.25em;
+  justify-content: flex-start;
+}
+
+.tool-grid.friends em {
+  font-style: normal;
+  font-weight: 400;
+}

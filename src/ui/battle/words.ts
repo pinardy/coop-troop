@@ -5,12 +5,13 @@ import {
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
-  type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
+  type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { OLD_WAYS, fusses } from "../../game/birds/helpers";
 import { cellAt, type Layout } from "../../render/layout";
 import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
+import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { pedlarWords } from "./pedlarWords";
@@ -44,6 +45,8 @@ export interface Lesson {
   power?: boolean;
   /** Fern: the tick there was first somebody close for her to see to tonight, or -1, and whether the player has ever sent her. */
   dog?: { from: number; learnt: boolean };
+  /** Whoever has come in her place: the tick the first of them was on the grass tonight, or -1. Those the player has sent before want no telling about. */
+  friend?: { from: number; learnt: Partial<Record<FriendId, boolean>> };
   /** The marks there is nothing more to say about, and the one the line is about now, with the tick it goes at. */
   marks?: MarkId[];
   mark?: { id: MarkId; kind: RaiderId; until: number } | null;
@@ -107,8 +110,6 @@ export function meetMark(g: Game, lesson: Lesson) {
   lesson.mark = { id: r.mark!, kind: r.kind, until: g.tick + MARK_FOR };
 }
 
-/** Where it is kept that Fern has been sent once. It is a thing about the player and no part of a save: without it she is only explained again. */
-export const DOG_LEARNT = "coop-troop/fern";
 /** How near a raider is when that is first worth saying, in squares, and ticks it is said for. */
 const DOG_NEAR = 4;
 const DOG_LESSON = 14 * HZ;
@@ -142,10 +143,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     return `Tap a chicken to send her back for ${isStill(g) ? "all" : sport ? "at least half" : "half"} her corn.`;
   }
   if (ui.dogging) {
-    const trick = g.dog?.trick;
-    return `${ui.dragging ? "Let go in" : "Tap"} a lane. ` + (trick === "herd"
-      ? "Fern sends the nearest raider out of it."
-      : trick === "guard" ? "Fern barks at the nearest raider in it, or waits there." : "Fern barks at the nearest raider in it.");
+    return handWords(g, !!ui.dragging);
   }
   if (ui.wheeling) {
     const b = inBarrow(g);
@@ -204,6 +202,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (playing && lesson.dog && !lesson.dog.learnt && !ui.focus && wantsDog(g)) {
     if (lesson.dog.from < 0) lesson.dog.from = g.tick;
     if (g.tick - lesson.dog.from < DOG_LESSON) return "Fern can help. Tap the dog, then the lane they are in.";
+  }
+  if (playing && g.friend && lesson.friend && !lesson.friend.learnt[g.friend.id] && !ui.focus && g.wave > 0) {
+    if (lesson.friend.from < 0) lesson.friend.from = g.tick;
+    if (g.tick - lesson.friend.from < DOG_LESSON) return lessonWords(g);
   }
   // With the mouse on a promoted bird, or a finger held on her: what a tap would do.
   const on = playing && ui.pointer && !ui.focus && !ui.pack && g.tally.promoted ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
@@ -329,14 +331,14 @@ function firstNight(g: Game): string {
 
 // ---- On the sheets ----
 
-/** What to say about the ground, before the night starts. */
-export function groundNotes(level: Level): string[] {
+/** What to say about the ground, before the night starts. `fern` is whether it is she who comes along. */
+export function groundNotes(level: Level, fern = true): string[] {
   const t = level.terrain ?? {};
   const notes: string[] = [];
   if (t.pond?.length && t.frozen) notes.push(`${t.pond.length > 1 ? "Frozen ponds" : "A frozen pond"}: any chicken can stand on it, and it is ice from end to end.`);
   else if (t.pond?.length) notes.push(`${t.pond.length > 1 ? "Flooded lanes" : "A flooded lane"}: only Puddles can go on water.`);
   if (level.stand) notes.push("Nothing moves until you press Go. No corn falls, there are no bales, and the raids are the same every time.");
-  if (level.id === 2) notes.push("Fern the sheepdog starts tonight. Tap her, then a lane: whoever is nearest on foot backs off for a moment.");
+  if (level.id === 2 && fern) notes.push("Fern the sheepdog starts tonight. Tap her, then a lane: whoever is nearest on foot backs off for a moment.");
   if (level.belt && !level.eggs) notes.push("Every card is free. Send a wave early and the next card comes at once.");
   if (level.gate) notes.push(`Past the last lane is a paddock, with a bale of its own. The gate there rattles for ${RATTLE} seconds, then opens. Tap it to bar it once, for corn.`);
   if (level.storm) notes.push("Rain: mud takes a square at a time, and a wet patch shows which is next. A chicken keeps the square she stands on dry.");

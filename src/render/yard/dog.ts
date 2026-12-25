@@ -17,7 +17,7 @@ const COAT = "#3d2f2c";
 const COAT_LIT = "#59463f";
 const TONGUE = "#e58a8a";
 /** Room to tap her in, round her place in front of the bales. */
-const ROOM = { left: -66, right: 10 };
+export const ROOM = { left: -66, right: 10 };
 
 export interface DogPose {
   how: "sit" | "alert" | "lie" | "run" | "bark";
@@ -230,7 +230,7 @@ export function yardDog(ctx: Ctx, g: Game, l: Layout, held: boolean, hud: boolea
   }
 }
 
-function paw(ctx: Ctx, x: number, y: number, z: number, fill: string) {
+export function paw(ctx: Ctx, x: number, y: number, z: number, fill: string) {
   oval(ctx, x, y + 3 * z, 5 * z, 4 * z, fill);
   for (const [dx, dy] of [[-6, -1], [-2.2, -5], [2.2, -5], [6, -1]]) oval(ctx, x + dx * z, y + dy * z, 1.8 * z, 2.3 * z, fill);
 }

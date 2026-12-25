@@ -33,8 +33,8 @@ function partsSince(g: Loose, level: Level): Loose {
     ...(g.pop === undefined && { pop: newPopcorn(level, seed) }),
     // The tools have all still to be put out.
     ...(g.kit === undefined && takesTools(level) && { kit: newKit() }),
-    // The dog is at home and ready.
-    ...(g.dog === undefined && takesDog(level) && { dog: newDog() }),
+    // The dog is at home and ready, unless somebody came in her place.
+    ...(g.dog === undefined && g.friend === undefined && takesDog(level) && { dog: newDog() }),
     // Nobody who had come by then had a mark, and none of those still to come in a night worked out ahead.
     ...(g.marks === undefined && takesMarks(level) && { marks: newMarks() }),
     // Tall corn on a night that has been given some since has all still to be trodden down.

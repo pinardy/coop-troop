@@ -1,4 +1,4 @@
-import { HZ, as, isAsking, birdAt, dogReady, isBoss, isCold, isHarvestYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
+import { HZ, as, isAsking, birdAt, helperReady, isBoss, isCold, isHarvestYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
 import { cardAt } from "../../render/hud/detail";
@@ -163,7 +163,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     // Eaten, or sent by the other player.
     if (ui.trotting && !inHand(g, ui.trotting)) ui.trotting = null;
     // With two, the other may have sent her first.
-    if (!dogReady(g)) ui.dogging = false;
+    if (!helperReady(g)) ui.dogging = false;
     const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     const bird = under ? birdAt(g, under.row, under.col) : undefined;
     ui.shoos = bird ?? null;

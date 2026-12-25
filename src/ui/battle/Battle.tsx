@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, teachDog, TOOL_ORDER, weathered, bringChicks, chicksOut,
-  takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId,
+  FLOCK_ORDER, RAIDER_ORDER, handicapsFor, PAIR_TOOLS, boonPicker, takesTools, takesTrick, takesFriend, bringFriend, TOOL_ORDER, weathered, bringChicks, chicksOut,
+  takesTraits, type BoonId, type Difficulty, type FlockId, type HandicapId, type HatId, type Level, type RaiderId, type Game, type TrickId, type FriendId,
   type ToolId, type MarkId, type Traits, type Chick, type RivalRecord, type BargainId, aimRules,
 } from "../../game";
 import { holdMusic, startMusic } from "../../audio/music";
@@ -101,6 +101,10 @@ interface Props extends Before {
   trick?: TrickId | null;
   tricks?: readonly TrickId[];
   onTrick?(id: TrickId | null): void;
+  /** Who came along to help last time, who there is, and what to do when another is picked. */
+  friend?: FriendId;
+  friends?: readonly FriendId[];
+  onFriend?(id: FriendId): void;
   /** The marks seen before tonight, which need no telling about. */
   marks?: readonly MarkId[];
   /** It has been held before, so it may have weather this time: see weather.ts. */
@@ -135,9 +139,9 @@ interface Props extends Before {
 
 export function Battle({
   level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [],
-  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, rival, auto, fast,
+  onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, marks, held = false, rival, auto, fast,
   slow,
-  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
+  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -158,7 +162,7 @@ export function Battle({
   /** It has only just been gone back to. */
   const [fresh, setFresh] = useState(false);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick });
+  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick, newFriend });
   /** The most cards that can be taken. The sandbox has room for everybody. */
   const mostIn = (level: Level) => (sand ? flock.length : mostCards(level, pair));
   const most = mostIn(level);
@@ -168,6 +172,7 @@ export function Battle({
   /** The tools taken along. */
   const [packed, setPacked] = useState<readonly ToolId[]>(from ? from.tools ?? [] : pair ? pair.kept?.tools[pair.me] ?? (tools ?? []).slice(0, PAIR_TOOLS) : tools ?? []);
   const [mine, setMine] = useState<TrickId | null>(asked && tricks.includes(asked) ? asked : null);
+  const [mate, setMate] = useState<FriendId>(friends.includes(wanted) ? wanted : "fern");
   const met = useRef(new Set<RaiderId>(from?.met ?? pair?.kept?.met)).current;
 
   // The rest of it is filled in just below.
@@ -176,11 +181,13 @@ export function Battle({
     play("fight");
     setPhase("play");
   };
-  const { other, ready, quiet, setQuiet, heard, flipReady } = usePairing(pair, { yard, phase, cards: loadout, tools: packed, trick: mine, most, met, onBegin: begin });
+  const { other, ready, quiet, setQuiet, heard, flipReady } = usePairing(pair, { yard, phase, cards: loadout, tools: packed, trick: mine, friend: mate, most, met, onBegin: begin });
   /** The tools on the tray. With two, whatever either has brought is there for both. In the sandbox all of them are to hand, on a tray of their own. */
   const kit: ToolId[] = !takesTools(level) ? [] : sand ? (swapped === "tools" ? [...TOOL_ORDER] : []) : TOOL_ORDER.filter((k) => packed.includes(k) || other.tools.includes(k));
   /** Fern's trick for tonight. With two it is the one who invited that has the say. */
   const trick = pair?.me ? other.trick : mine;
+  /** And the same for who comes along. */
+  const friend = pair?.me ? other.friend : mate;
   /** The other player has only just come back, and the pause is so that both can find their feet. */
   const reunited = useRef(!!pair?.kept);
   // What the loop and the listeners need of the latest render.
@@ -208,8 +215,8 @@ export function Battle({
   yard.ui.featDone = before.featDone;
   if (sand) yard.ui.pack = pack;
   yard.g.autoCollect = auto;
-  // Until the night begins. In the sandbox she does whatever she was last asked to.
-  if (phase === "brief") teachDog(yard.g, trick);
+  // Until the night begins. The sandbox sees to who is there itself.
+  if (phase === "brief" && !sand) bringFriend(yard.g, friend, trick);
   if (phase === "brief" && takesTraits(level)) bringChicks(yard.g, traits, chicksOut(chicks));
 
   useEffect(() => {
@@ -371,7 +378,13 @@ export function Battle({
             ? level.pedlar && { on: true, onFlip: pair.onAlone }
             : night.calls ? { on: !night.turned, onFlip: () => { play("tap"); night.flipCaller(); } } : undefined}
           onTool={togglePacked}
-          trick={takesTrick(level) && (tricks.length > 0 || trick) ? { on: trick, open: tricks } : undefined}
+          friend={takesFriend(level) && (friends.length > 1 || friend !== "fern") ? { on: friend, open: friends } : undefined}
+          onFriend={(id) => {
+            play("tap");
+            setMate(id);
+            onFriend?.(id);
+          }}
+          trick={takesTrick(level) && friend === "fern" && (tricks.length > 0 || trick) ? { on: trick, open: tricks } : undefined}
           onTrick={(id) => {
             setMine(id);
             onTrick?.(id);

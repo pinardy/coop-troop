@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes,
-  markedName, weatherKinds, weathered, WEATHER, traitsOf, type Act, type Game, type Level,
+  markedName, weatherKinds, weathered, WEATHER, traitsOf, FRIENDS, FRIEND_ORDER, bringFriend, takesFriend, whoHelps, type Act, type Game, type Level,
 } from "../../game";
 import { play } from "../../audio/sounds";
 import { Battle, type SandAt, type Swapped } from "../battle/Battle";
@@ -29,9 +29,9 @@ export function Sandbox({ save, settings, onFast, onExit }: {
   onExit(): void;
 }) {
   const [setup, setSetup] = useState(readSetup);
-  const { from, bare, weather } = setup;
+  const { from, bare, weather, friend = "fern" } = setup;
   const source = SAND_YARDS.find((l) => l.id === from)!;
-  const level = useMemo(() => weathered(sandboxLevel(source), weather), [from, bare, weather]);
+  const level = useMemo(() => weathered(sandboxLevel(source), weather), [from, bare, weather, friend]);
   /** What there is to pick from here. The night as it is comes first. */
   const skies = [undefined, ...weatherKinds(level)];
   const game = useRef<Game | null>(null);
@@ -84,6 +84,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
       sand={{
         height: STRIP,
         begin(g) {
+          bringFriend(g, friend);
           layOut(g, setup.flock);
           standTools(g, setup.tools);
           // The one before may have had more waves than this one.
@@ -96,6 +97,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
             {at.choosing && <Choose
               at={at} source={source} bare={bare} upgraded={upgraded} onBare={better ? () => change({ bare: !bare }) : undefined}
               onSky={skies.length > 1 ? () => change({ weather: skies[(skies.indexOf(level.weather) + 1) % skies.length] }) : undefined}
+              onFriend={takesFriend(level) ? () => change({ friend: FRIEND_ORDER[(FRIEND_ORDER.indexOf(friend) + 1) % FRIEND_ORDER.length] }) : undefined}
               onPick={(id) => change({ from: id })}
             />}
           </>
@@ -190,8 +192,8 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
 }
 
 /** Which night, and which wave of it. */
-function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: {
-  at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onPick(id: number): void
+function Choose({ at, source, bare, upgraded, onBare, onSky, onFriend, onPick }: {
+  at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onFriend?: () => void; onPick(id: number): void
 }) {
   const { yard: { g }, hand, phase, onStart, onExit } = at;
   const does = useDoes(at);
@@ -250,6 +252,7 @@ function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: {
           {onSky && <button
             className={g.level.weather ? "chip on" : "chip"} title="With every wave you send" onClick={onSky}
           >Weather: {g.level.weather ? WEATHER[g.level.weather].name : "none"}</button>}
+          {onFriend && <button className={g.friend ? "chip on" : "chip"} title={FRIENDS[whoHelps(g) ?? "fern"].line} onClick={onFriend}>Helper: {FRIENDS[whoHelps(g) ?? "fern"].name}</button>}
           <button onClick={begun ? () => hand.pause(false) : onStart} autoFocus><Icon name="play" />{begun ? "Carry on" : "Start"}</button>
         </div>
       </div>

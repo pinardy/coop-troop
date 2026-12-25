@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
-  WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
+  WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type FriendId, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
@@ -32,6 +32,8 @@ import { GuestWaits } from "../together/Rejoin";
 import { shareText } from "./share";
 import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
+import { FriendNews } from "./FriendSheet";
+import { alongWords } from "./friendWords";
 import { TrickNews } from "./TrickSheet";
 import { TraitMark, TraitNews, type TraitTold } from "../flock/Traits";
 import { ToolNews, ToolPicture } from "./ToolSheet";
@@ -63,6 +65,8 @@ export interface Before {
   newTools?: boolean;
   /** And what it would teach Fern. */
   newTrick?: TrickId | null;
+  /** Or whoever else it would bring to help. */
+  newFriend?: FriendId | null;
 }
 
 /** What every sheet is told. */
@@ -136,8 +140,8 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
 }
 
 export function Brief({
-  about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, caller, onToggle,
-  onTake, onDifficulty, onHandicap, onTool, onTrick, onStart, onExit,
+  about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, friend, trick, sky, caller, onToggle,
+  onTake, onDifficulty, onHandicap, onTool, onFriend, onTrick, onStart, onExit,
 }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
   flock: readonly FlockId[];
@@ -158,6 +162,9 @@ export function Brief({
   /** The tools that are going along, where there are any to be had. */
   tools?: readonly ToolId[];
   onTool?(id: ToolId): void;
+  /** Who comes along to help, and who there is. */
+  friend?: { on: FriendId; open: readonly FriendId[] };
+  onFriend?(id: FriendId): void;
   /** What Fern will do tonight, and what she has learnt. */
   trick?: { on: TrickId | null; open: readonly TrickId[] };
   onTrick?(id: TrickId | null): void;
@@ -193,7 +200,7 @@ export function Brief({
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
-  const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
+  const extras = { tools, friend, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
   /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
   const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
   const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway);
@@ -205,7 +212,7 @@ export function Brief({
     return (
       <ExtrasSheet
         game={game} pal={pair?.pal} guest={pair?.me === 1} extras={extras}
-        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onCaller={caller?.onFlip}
+        onTool={(id) => onTool?.(id)} onFriend={(id) => onFriend?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onCaller={caller?.onFlip}
         onAlong={onAlong} loadout={loadout} onDone={() => setOver("")}
       />
     );
@@ -242,7 +249,7 @@ export function Brief({
         )}
         {level.belt && !level.eggs && <Faces word="On the belt:" birds={dealt} />}
         {stranger && <Meet bird={stranger} title={`New: ${FLOCK[stranger].name}`}>{FLOCK[stranger].blurb}</Meet>}
-        {groundNotes(level).map((n) => <p key={n} className="fine ground">{n}</p>)}
+        {groundNotes(level, !game.friend).map((n) => <p key={n} className="fine ground">{n}</p>)}
         {level.challenge && <ChallengeLine word={featDone ? "Challenge met" : "Challenge"} done={featDone}>{challengeText(level.challenge)}</ChallengeLine>}
         {level.endless && best > 0 && <p className="fine">Your best: {best} {best === 1 ? "wave" : "waves"} turned back.</p>}
         {same && (upgraded || farm?.built) && <p className="fine">No upgrades here{farm?.built && ", and nothing from the farm"}: the yard is the same for everyone.</p>}
@@ -305,7 +312,7 @@ export function Brief({
         )}
         {own?.extra}
         {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
-        {(tools || trick || handicaps || sky || caller || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
+        {(tools || friend || trick || handicaps || sky || caller || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || !!pair) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
           {!pair ? "Start" : ready ? `Waiting for ${pair.pal}` : "Ready"}
@@ -337,6 +344,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
       <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
+      {game.friend && !level.sandbox && <p className="fine">{alongWords(game)}</p>}
       <HandicapLine on={level.handicaps} />
       {reunited && <p>The yard is just as it was. Either of you can set it going.</p>}
       <div className="col">
@@ -366,7 +374,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
 }) {
   const { level, hard, streak, own } = about;
   const { stars, feat } = result;
-  const { prize, newTools, newTrick, featDone, medals } = before;
+  const { prize, newTools, newTrick, newFriend, featDone, medals } = before;
   const played: Difficulty = countsAs(hard ? "hard" : level.easy ? "easy" : "normal", game.again);
   const puzzle = isPuzzle(level);
   const line = heldLine(about, result, before, hasNext);
@@ -392,6 +400,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       {prize && <Meet bird={prize} title={`${FLOCK[prize].name} joins the flock`}>{FLOCK[prize].blurb}</Meet>}
       {newTools && <ToolNews />}
       {newTrick && <TrickNews trick={newTrick} />}
+      {newFriend && <FriendNews id={newFriend} />}
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />

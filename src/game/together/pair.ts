@@ -7,7 +7,7 @@ import { fetchBasket } from "../nights/basket";
 import { pointTo } from "../nights/chickline";
 import { fillLamp } from "../nights/lamp";
 import { placeFromBelt } from "../nights/belt";
-import { sendDog } from "../nights/dog";
+import { sendHelper } from "../nights/friend";
 import { takeBoon } from "../nights/boons";
 import { barGate } from "../nights/gate";
 import { strike, type BargainId } from "../nights/pedlar";
@@ -102,7 +102,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "crack": return crack(g, a.id);
       case "send": return g.vs ? raid(g, a.raider, a.row) : g.sand ? letIn(g, a.raider, a.row) : send(g, a.raider, a.row, a.col);
       case "wheel": return wheel(g, a.row);
-      case "dog": return sendDog(g, a.row);
+      case "dog": return sendHelper(g, a.row);
       case "bar": return barGate(g);
       case "boon": return takeBoon(g, a.id);
       case "bargain": return strike(g, a.id);

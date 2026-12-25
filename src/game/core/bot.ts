@@ -11,6 +11,7 @@ import { takeBoon } from "../nights/boons";
 import { knackOf, sally, whyNotSally } from "../nights/siege";
 import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
+import { CAT, GOOSE, friendReady, honksAt, isSneaking, sendHelper, trips } from "../nights/friend";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
 import { doPower } from "../birds/powers";
@@ -80,7 +81,7 @@ export interface BotOptions {
   leave?: readonly FlockId[];
   /** Use every promoted bird's power as soon as it would do something. */
   powers?: boolean;
-  /** Send Fern down whichever lane is worst off, as soon as she would do some good there. It leaves her at home otherwise. */
+  /** Send Fern down whichever lane is worst off, as soon as she would do some good there, or whoever is along in her place to where they would. It leaves them where they are otherwise. */
   dog?: boolean;
   /** Send nobody up the lanes at the dens. It does otherwise, as there is no holding such a night without. */
   stay?: boolean;
@@ -222,7 +223,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (opts.hurry !== undefined && ready && canCallEarly(g) && worstFirst(g, power, lanes).every((n) => n.short <= 0 && n.closest > NEAR && power(n.row) >= opts.hurry!)) callEarly(g);
 
   if (g.aim && !opts.aimless && aimBot(g, power)) return;
-  if (opts.dog) dogBot(g, worstFirst(g, power, lanes));
+  if (opts.dog) (g.friend ? friendBot : dogBot)(g, worstFirst(g, power, lanes));
 
   for (const r of g.raiders) if (r.wade) dodge(g, r);
   for (const r of g.raiders) if (r.kind === "reynard" && r.half && (r.half.at || r.half.on) && unmask(g, r, can)) return;
@@ -467,6 +468,23 @@ function dogBot(g: Game, need: ReturnType<typeof worstFirst>) {
     const r = quarry(g, n.row);
     if (r && (r.eating || r.x < 2 || n.short > 0) && sendDog(g, n.row)) return;
   }
+}
+
+/** Stands the goose where she hears whoever is sneaking up, or failing that in the worst lane, and calls the cat to where he could trip somebody up. */
+function friendBot(g: Game, need: ReturnType<typeof worstFirst>) {
+  const f = g.friend!;
+  if (!friendReady(g)) return;
+  if (f.id === "cat") {
+    for (const n of need) {
+      const r = trips(g, n.row);
+      if (r && (r.eating || r.x < 2 || n.short > 0) && r.x < CAT.reach && sendHelper(g, n.row)) return;
+    }
+    return;
+  }
+  if (f.rest > 0 || honksAt(g, f.row)) return;
+  const coming = g.raiders.filter((r) => r.x <= GOOSE.reach + 1.5 && isSneaking(g, r)).sort((a, b) => a.x - b.x)[0];
+  const row = coming ? coming.row : need.find((n) => n.closest < 2.5 && n.short > 0)?.row ?? f.row;
+  if (Math.abs(row - f.row) > (coming ? 1 : 0)) sendHelper(g, row);
 }
 
 /** What a barrow might be asked to do by the stand-in player: hold something that throws, and go where the birds that stay put are coping worst. Says whether it did anything. */

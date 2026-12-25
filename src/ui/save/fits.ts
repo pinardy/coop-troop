@@ -1,7 +1,7 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
-  newWeather, noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
+  newWeather, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES, HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
@@ -146,6 +146,11 @@ function fitsKit(k: Loose, birds: Game["birds"]): boolean {
 const fitsDog = (d: Loose) => isRow(d.row) && among(["home", "out", "bark", "back"])(d.doing) && (d.at as number) >= 0 && (d.at as number) <= lanes - 1
   && (d.x as number) >= -1 && (d.x as number) <= COLS && whole(d.bark, 0, 1e4) && whole(d.rest, 0, 1e4) && whole(d.runs, 0, LOTS) && (d.trick === undefined || readTrick(d.trick) !== null);
 
+/** And whoever came in her place. She is never anywhere but at home, and he is only out with somebody to be after. */
+const fitsFriend = (f: Loose) => isRow(f.row) && isRow(f.to) && among(f.id === "goose" ? ["home"] : ["home", "stalk", "out", "act", "back"])(f.doing) && among(FRIEND_DOES)(f.did)
+  && (f.at as number) >= 0 && (f.at as number) <= lanes - 1 && (f.x as number) >= HELPER_HOME && (f.x as number) <= COLS
+  && whole(f.t, 0, 1e3) && whole(f.rest, 0, 1e4) && whole(f.prey, 0, LOTS) && whole(f.n, 0, LOTS);
+
 /** Tall corn no more than the night began with, and fires that are on the grass and not yet burnt out. */
 function fitsHarvest(h: unknown, level: Level): boolean {
   if (!like(h, newHarvest(level, 1)) || !allOf(h.stalks, isSquare) || !allOf(h.shown, (n) => whole(n, 0, 1e4)) || h.shown.length !== lanes) return false;
@@ -228,6 +233,7 @@ const SOME = {
   pop: (x, _, model) => like(x.pop, model.pop!) && whole(x.pop.seed, ...SEED) && whole(x.pop.n, 1, LOTS),
   kit: (x) => like(x.kit, newKit()) && fitsKit(x.kit, x.birds as Game["birds"]),
   dog: (x, _, model) => like(x.dog, model.dog!) && fitsDog(x.dog),
+  friend: (x, _, model) => like(x.friend, model.friend!) && fitsFriend(x.friend),
   marks: (x, _, model) => like(x.marks, model.marks!) && allOf(x.marks.met, (k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, LOTS),
   harvest: (x, level) => fitsHarvest(x.harvest, level),
   weather: (x, level) => fitsWeather(x.weather, level),
@@ -249,6 +255,8 @@ const fitsLength = (n: number, { plan, siege }: Game) => (siege ? whole(n, plan.
 export function fits(x: unknown, level: Level): x is Game {
   lanes = rowsOf(level);
   const model = newGame(level, 1);
+  // Somebody may be along in Fern's place, and then she is not.
+  if (isThing(x) && isThing(x.friend) && takesFriend(level)) bringFriend(model, readFriend(x.friend.id));
   if (!like(x, model) || !like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
   const wave = fitsWave(level);
   return among(["playing", "won", "lost"])(x.status)

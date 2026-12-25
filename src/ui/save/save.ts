@@ -2,7 +2,7 @@ import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
   WINTER, HARVEST, SPRING, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
-  readTools, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, type MarkId,
+  readTools, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns, type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type ToolId, type Memories,
   type TraitId, type Nest, type RivalRecord,
 } from "../../game";
@@ -53,6 +53,8 @@ export interface Save {
   tools: ToolId[];
   /** The trick Fern was last asked to do, if any. */
   trick: TrickId | null;
+  /** Who last came along to help. */
+  friend: FriendId;
   sfx: boolean;
   music: boolean;
   /** How loud each is, from 0 to 1, for when it is on. */
@@ -176,6 +178,7 @@ export function readSave(from?: unknown): Save {
     heldWith: readHeldWith(o.heldWith, DEALS_OWN),
     tools: readTools(o.tools),
     trick: readTrick(o.trick),
+    friend: readFriend(o.friend),
     sfx: o.sfx !== false,
     music: o.music !== false,
     sfxVol: volume(o.sfxVol),
@@ -295,6 +298,11 @@ export const opensTools = (save: Save, id: number) => !hasTools(save) && id >= T
 export const tricksOf = (save: Save): TrickId[] => TRICK_ORDER.filter((k) => furthest(save) >= TRICKS[k].after);
 export const teaches = (save: Save, id: number): TrickId
   | null => (id > ROAD.length ? null : [...TRICK_ORDER].reverse().find((k) => id >= TRICKS[k].after && furthest(save) < TRICKS[k].after) ?? null);
+
+/** Who there is to come along and help, which goes by the furthest night held too, and who holding a night would bring. */
+export const friendsOf = (save: Save): FriendId[] => FRIEND_ORDER.filter((k) => furthest(save) >= FRIENDS[k].after);
+export const befriends = (save: Save, id: number): FriendId
+  | null => (id > ROAD.length ? null : [...FRIEND_ORDER].reverse().find((k) => id >= FRIENDS[k].after && furthest(save) < FRIENDS[k].after) ?? null);
 
 /** Goldie and Henrietta, and whoever the first `n` nights bring. */
 const joinedBy = (n: number): FlockId[] => ["goldie", "henrietta", ...ROAD.flatMap((l) => (l.id <= n && l.unlock ? [l.unlock] : []))];

@@ -1,6 +1,6 @@
 import {
-  FLOCK, HZ, isBig, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
-  promotePrice, rebuildPrice, rowsOf, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, RAIDERS, whyNot, whyNotGild, whyNotLet,
+  FLOCK, HZ, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
+  promotePrice, rebuildPrice, rowsOf, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
   whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
   type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
@@ -9,13 +9,15 @@ import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
 import { CARD_KEYS } from "../../render/hud/card";
 import { baleAt, onBubble, onButton, sends, type Focus } from "../../render/hud/focus";
 import { CELL, cellAt, inRect, type Layout } from "../../render/layout";
-import { laneAt, onDog } from "../../render/yard/dog";
+import { laneAt } from "../../render/yard/dog";
+import { onHelper } from "../../render/yard/friend";
 import type { Stage, Ui } from "../../render/scene";
 import { play, unlockAudio } from "../../audio/sounds";
 import { store } from "../save/store";
 import { aimKey, aimTap, type Meant } from "./aims";
 import { trotHand } from "./trot";
-import { DOG_LEARNT, type Lesson } from "./words";
+import { LEARNT, busyWords, staysWords } from "./friendWords";
+import type { Lesson } from "./words";
 
 // What taps, drags, the mouse and keys do to a yard.
 
@@ -310,12 +312,11 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (why === "done") tell("The gate will not open again tonight.");
     play("guard");
   };
-  /** Takes Fern in hand, or puts her back if she is there already. When she cannot be sent it says why. */
+  /** Takes whoever is helping in hand, or puts them back if they are there already. When they cannot be sent it says why. */
   const takeDog = () => {
     const { g, ui } = yard;
-    const d = g.dog!;
-    if (!dogReady(g)) {
-      tell(d.doing !== "home" ? "Fern is out already." : `Fern is getting her breath back: ${Math.ceil(d.rest / HZ)} seconds.`);
+    if (!helperReady(g)) {
+      tell(busyWords(g));
       return play("guard");
     }
     const on = !ui.dogging;
@@ -324,20 +325,22 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     if (on) yard.note.until = 0;
     play("tap");
   };
-  /** Sends her down a lane. If there is nobody there for her she stays in hand, and it says so. */
+  /** Sends them down a lane. If there is nothing there for them they stay in hand, and it says so. */
   const dogTo = (row: number) => {
     const { g, ui } = yard;
-    const why = whyNotDog(g, row);
+    const why = whyNotHelper(g, row);
+    const stays = staysWords(g, row);
     if (!why) does({ k: "dog", row });
-    if (why === "nobody") {
-      const boss = g.raiders.find((r) => r.row === row && isBig(r));
-      tell(boss ? `${RAIDERS[boss.kind].name} takes no notice of a dog.` : "Nobody on foot is near enough there for Fern.");
+    if (stays) {
+      tell(stays);
       return play("guard");
     }
     ui.dogging = false;
     if (why) return;
-    if (yard.lesson.dog) yard.lesson.dog.learnt = true;
-    store(DOG_LEARNT, "1");
+    const who = whoHelps(g)!;
+    if (who !== "fern") yard.lesson.friend = undefined;
+    else if (yard.lesson.dog) yard.lesson.dog.learnt = true;
+    store(LEARNT[who], "1");
   };
   const sendEarly = () => {
     const { g } = yard;
@@ -535,7 +538,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       if (cell) showLane(cell);
       return;
     }
-    if (g.dog && ui.dogging && !onDog(g, l, press.x, press.y)) {
+    if ((g.dog || g.friend) && ui.dogging && !onHelper(g, l, press.x, press.y)) {
       // Any part of a lane will do, and corn that happens to be under the finger is picked up as well.
       const row = laneAt(l, press.x, press.y);
       pickUp(...onGrass(press), 0.62);
@@ -554,14 +557,14 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     // The barrow in hand is no reason not to: a second tap on it is about whoever is in it.
     const ready = !Object.values({ ...holding(ui), wheeling: false }).some(Boolean) && !!readyAt(cell);
     // Corn comes first: it is always safe to tap. Over a button too, or a bird with her power ready, but there it has to be right under the finger.
-    const dog = onDog(g, l, press.x, press.y);
+    const dog = onHelper(g, l, press.x, press.y);
     if (pickUp(...onGrass(press), button || ready || dog ? 0.3 : 0.62)) {
       press.swiping = true;
       return;
     }
     // Fern, unless there is something in hand for her lane. While she rests, a bale to be bought where she sits comes before saying so.
     const about = !!ui.focus && onBubble(l, ui.focus, press.x, press.y);
-    if (dog && !about && !Object.values({ ...holding(ui), dogging: false, wheeling: false }).some(Boolean) && (dogReady(g) || baleAt(g, l, press.x, press.y) < 0)) {
+    if (dog && !about && !Object.values({ ...holding(ui), dogging: false, wheeling: false }).some(Boolean) && (helperReady(g) || baleAt(g, l, press.x, press.y) < 0)) {
       const had = ui.dogging;
       takeDog();
       if (ui.dogging || had) press.dog = "down";
@@ -670,7 +673,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
       // Fern the same, unless she is let go at home.
       if (press.dog === "drag") {
         const row = laneAt(l, p.x, p.y);
-        if (row >= 0 && !onDog(yard.g, l, p.x, p.y)) dogTo(row);
+        if (row >= 0 && !onHelper(yard.g, l, p.x, p.y)) dogTo(row);
         ui.dogging = false;
       }
       // A Fidget is let go on the square she is to go to. Off the grass, or where she stands, nothing has happened.
@@ -777,7 +780,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
     else if (k === "z") takeBack();
     else if (k === "g" && g.gold > 0) take("gilding");
     else if (k === "l" && ui.looks) takeFlag();
-    else if (k === "d" && g.dog) takeDog();
+    else if (k === "d" && (g.dog || g.friend)) takeDog();
     else if (k === "r" && g.siege) sendKey();
     else if (k === "b" && g.gate) barIt();
     else if (k === "c" && yard.layout.give) giveCorn();

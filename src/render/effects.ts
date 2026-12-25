@@ -469,6 +469,35 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(l.fx - 24, y - 44, STRAW, 4);
     return "ready";
   },
+  friendGo: (e, { l, P, y }) => {
+    P.dust(l.fx - 18, y + 4, CREAM_DEEP, 4);
+    return e.id === "goose" ? "gooseHiss" : "mrrp";
+  },
+  friendUp: (e, { l, P, y }) => {
+    // She is on guard whatever happens, and needs no more than a glint to say so.
+    P.stars(l.fx - 24, y - 44, STRAW, e.id === "goose" ? 2 : 4);
+    if (e.id === "cat") return "ready";
+  },
+  honk: (e, { l, P, x }) => {
+    const from = l.fx - 4, y = standY(l, e.row) - 54, to = standY(l, e.to);
+    for (let i = 0; i < 3; i++) P.ring(from + 30 + i * 24, y, 24 + i * 22, i % 2 ? CREAM : STRAW, 6 + i, 18 + i * 4);
+    P.word(from + 40, y - 26, "Honk!", STRAW, 24);
+    // And whoever it was has been seen.
+    P.ring(x + 34, to - 40, 46, STRAW, 0, 22);
+    P.word(x + 34, to - 84, "!", STRAW, 34);
+    return "honk";
+  },
+  gooseHiss: (_, { l, P, x, y }) => {
+    P.word(l.fx + 40, y - 70, "Hssss", CREAM, 20);
+    P.dust(x + 30, y - 8, CREAM_DEEP, 5);
+    return "gooseHiss";
+  },
+  pounce: (e, { P, x, y }) => {
+    P.dust(x + 26, y, CREAM_DEEP, e.how === "feet" ? 4 : 9);
+    P.word(x + 10, y - 74, e.how === "off" ? "Mine!" : e.how === "over" ? "Got you!" : "Mrow?", e.how === "feet" ? CREAM : STRAW, 22);
+    if (e.how !== "feet") P.shards(x + 28, y - 30, ["#8b8791", "#a8683c", CREAM], 6);
+    return e.how === "off" ? ["yowl", "thump"] : e.how === "over" ? "yowl" : "meow";
+  },
   rustle: (_, { P, x, y }) => {
     // Bits of leaf off the tops, whoever it is.
     P.shards(x, y - 74, ["#98a53c", "#c9b24a"], 3, 3);
