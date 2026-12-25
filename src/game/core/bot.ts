@@ -8,6 +8,7 @@ import { aimBot } from "../nights/aimbot";
 import { wheel } from "../nights/barrow";
 import { placeFromBelt } from "../nights/belt";
 import { takeBoon } from "../nights/boons";
+import { lanesFrom } from "../nights/duo";
 import { knackOf, sally, whyNotSally } from "../nights/siege";
 import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
@@ -96,6 +97,7 @@ export interface BotOptions {
 const READY_BY = 2;
 /** The lanes it minds: all of them, less one behind a gate that nobody is about to come by. */
 function lanesFor(g: Game, opts: BotOptions): number[] {
+  if (g.duo) return lanesFrom(g, g.who);
   if (!g.gate || g.raiders.some((r) => r.row === PADDOCK)) return lanesOf(g.level).filter((row) => row !== PADDOCK || opts.gate !== "leave");
   const due = g.gate.barred ? null : nextOpening(g);
   return lanesOf(g.level).filter((row) => row !== PADDOCK || (due && opts.gate !== "leave" && g.wave + READY_BY >= due[0]));

@@ -32,6 +32,8 @@ import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
 import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
+import { drawPassButton, passShows } from "../yard/duo";
+import { passIn } from "../../game/nights/duo";
 import { overSigns } from "./focus";
 import { drawFloodSign } from "../yard/flood";
 import { drawColdSign } from "../yard/snow";
@@ -78,7 +80,8 @@ const SHOO = 1;
 const EARLY = 2;
 const SPEED = 3;
 const LOOK = 4;
-const CARDS = 5;
+const PASS = 5;
+const CARDS = 6;
 
 /** How big a bird is drawn on a card. */
 const SIZE = { chick: 0.78, hen: 0.55, rooster: 0.46 };
@@ -149,6 +152,7 @@ export class Hud {
       const rest = !ui.looks?.may(ui.looks.me, performance.now());
       tray.piece(LOOK, r, ui.looking ? "on" : rest ? "rest" : "off", (pen) => drawLookButton(pen, r, !!ui.looking, rest));
     }
+    if (l.pass) tray.piece(PASS, l.pass, passShows(g, ui), (pen) => drawPassButton(pen, l.pass!, !!ui.passing, passIn(g), ui.keys));
     const cards = cardsIn(g, l, ui);
     // One that is shaking its head is drawn live, and so is a picked bird, since she moves.
     const shaking = (c: Card) => this.nope?.kind === (c.bird ?? c.raider ?? c.tool);

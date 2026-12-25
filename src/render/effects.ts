@@ -5,7 +5,7 @@ import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
 import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
-import { HZ, ROWS } from "../game/core/grid";
+import { COLS, HZ, ROWS } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
@@ -264,6 +264,21 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   powerUp: (_, { P, x, y }) => {
     P.stars(x - 34, y - 64, GOLD, 4);
     return "ready";
+  },
+  pass: (e, { l, g, P, x, y }) => {
+    P.feathers(x, y - 34, CREAM, 5);
+    P.dust(x, y, CREAM_DEEP, 6);
+    // Only for whoever she has come to: the other knows.
+    if (e.who !== g.who) P.word(standX(l, e.to[1]), standY(l, e.to[0]) - 96, "Yours!", STRAW, 26);
+    return "flap";
+  },
+  bell: (e, { g, say, jolt, P, l }) => {
+    if (!e.rung) return e.who === g.who ? "bell3" : "call";
+    const x = l.fx + (COLS * CELL) / 2, y = l.fy + (l.rows * CELL) / 2;
+    for (let i = 0; i < 4; i++) P.ring(x, y, 170 + i * 150, i % 2 ? CREAM : GOLD, 2.4, 24 + i * 7);
+    say("Dong!");
+    jolt(5);
+    return "joint";
   },
   give: (e, { hear }) => hear(e),
   call: (e, { hear }) => hear(e),

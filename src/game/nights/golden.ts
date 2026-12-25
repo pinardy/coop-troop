@@ -11,6 +11,7 @@ import { birdAt, groundFor } from "../core/ground";
 import { dropCorn } from "../core/corn";
 import { hurt, loose, settle, wake } from "../core/yard";
 import { goldAt } from "./plan";
+import { mayAt } from "./duo";
 
 // Golden cobs. One raider in every third wave has one on it, and a chicken given one does one big thing,
 // once: her signature shot from Cluck & Cover, or as near as a yard allows.
@@ -60,7 +61,7 @@ export function dropGold(g: Game, r: Raider) {
 
 /** Why a bird cannot have a golden cob, or "" when she can. */
 export function whyNotGild(g: Game, b: Bird): "" | "over" | "none" | "going" | "busy" {
-  if (g.status !== "playing" || b.hp <= 0) return "over";
+  if (g.status !== "playing" || b.hp <= 0 || !mayAt(g, b.row, b.col)) return "over";
   if (g.gold <= 0) return "none";
   if (b.kind === "pepper") return "going";
   return b.fury > 0 || b.proof > 0 ? "busy" : "";

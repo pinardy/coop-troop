@@ -21,6 +21,7 @@ import { chick, drawLamp } from "../../render/yard/aims";
 import { drawShutGate } from "../../render/yard/gate";
 import { drawPlaster, drawSmitten } from "../../render/yard/fuss";
 import { drawTool } from "../../render/yard/tools";
+import { along } from "../../render/yard/duo";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
 import { Icon } from "../common/Icon";
@@ -409,6 +410,11 @@ const NIGHTS: [string, string, Draw][] = [
     hen(ctx, "henrietta", 77, 94, 0.52);
     drawJoint(ctx, 50, 30, 27);
   }],
+  ["Made for two", "Three nights with a fence, and a side each. Drag a chicken over it, and she is theirs to use.", (ctx) => {
+    hen(ctx, "tom", 24, 94, 0.42);
+    hen(ctx, "henrietta", 72, 60, 0.42);
+    along(ctx, 0, 100, 88, 34);
+  }],
   ["Leaving", "The night waits on the title, until you start another.", (ctx) => {
     ctx.fillStyle = BARN;
     roundRect(ctx, 6, 8, 88, 88, 14);
@@ -472,6 +478,8 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],
   ["Two players: flag a lane", "Look, then the lane", "", <Key>L</Key>],
   ["Two players: give corn", "Tap theirs, or hold it", "", <Key>C</Key>],
+  ["Made for two: pass a chicken", "Drag her over", "", <><Key>H</Key>, then <Key>Enter</Key></>],
+  ["Made for two: pull your rope", "Tap the bell", "", <Key>B</Key>],
 ];
 
 const TABS = ["Basics", "Your flock", "Nights", "Neighbours", "Controls"] as const;

@@ -18,6 +18,7 @@ import { BoonList } from "./BoonSheet";
 import { DraftBrief } from "./DraftSheet";
 import { WayBrief } from "./WayStop";
 import { StruckList, type Caller } from "./PedlarSheet";
+import { sidesLine } from "./duoWords";
 import { dealingsWords } from "./pedlarWords";
 import type { Sky } from "./WeatherChoice";
 import { RivalLine, RivalNews, ShowdownBrief, ShowdownNews } from "./RivalLine";
@@ -283,7 +284,7 @@ export function Brief({
               );
             })}
           </div>
-          {pair && <p className="fine">You each have your own corn. Whoever picks a cob up, you both get it.</p>}
+          {pair && <p className="fine">{game.duo ? sidesLine(game, pair.me, pair.pal) : "You each have your own corn. Whoever picks a cob up, you both get it."}</p>}
           {pair && teamsUp(level) && <p className="fine">Tap {pair.pal}'s corn to give some. Use a power right after theirs for a joint move.</p>}
           {dry && <p className="fine warn">No Puddles: nothing of yours can stand in the flooded lane.</p>}
         </div>

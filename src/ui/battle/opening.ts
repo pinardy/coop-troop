@@ -7,6 +7,7 @@ import { sandLayout } from "../../render/hud/sand";
 import { makeLayout, type Layout } from "../../render/layout";
 import { Stage } from "../../render/scene";
 import { Looks, lookRect } from "../../render/yard/ping";
+import { bellRect, passRect } from "../../render/yard/duo";
 import type { Night } from "../save/resume";
 import { stored } from "../save/store";
 import type { SandYard } from "./Battle";
@@ -83,6 +84,8 @@ export function layoutOf(level: Level, w: number, h: number, { flock, pack, tool
   const l = makeLayout(w, h, pack?.length ?? flock.length, sand ? 0 : tools.length, teamsUp(level), rowsOf(level));
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
   if (pair) l.look = level.versus && pack ? l.shoo : lookRect(l);
+  if (level.duo && l.look) l.pass = passRect(l.look);
+  if (level.duo?.bell && l.give) l.bell = bellRect(l.give);
   if (level.belt) return beltLayout(l, level.belt.holds);
   return sand ? sandLayout(l, tools.length || l.cards.length, tools.length > 0) : l;
 }

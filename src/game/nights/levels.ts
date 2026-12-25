@@ -268,7 +268,27 @@ const SIEGE_NIGHTS: readonly Level[] = [
 const ENDS_NIGHTS: readonly Level[] = [];
 
 /** Nights that only two can hold: see duo.ts. */
-export const DUO_NIGHTS: readonly Level[] = [];
+export const DUO_NIGHTS: readonly Level[] = [
+  {
+    id: 114, name: "Good fences", line: "Two lanes are yours and two are theirs. The raiders pick on one side at a time, and the corn falls on the other.", time: "dusk", special: true, after: 10,
+    startCorn: 200, sky: 5, lull: 28, gap: 26, waves: 12, from: 2, to: 55, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.3], hawk: [0.2, 0.35] },
+    duo: { yard: ["aaaaaaaaa", "aaaaaaaaa", ".........", "bbbbbbbbb", "bbbbbbbbb"], leans: 3 },
+  },
+  {
+    id: 115, name: "Room and board", line: "All of the corn is by the henhouse, and all of the raiders are by the hedge. One of you has each.", time: "day", special: true, after: 12,
+    startCorn: 200, sky: 5, lull: 28, gap: 26, waves: 12, from: 2, to: 24, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.3], wolf: [0.06, 0.6] },
+    duo: { yard: ["aaaabbbbb", "aaaabbbbb", "aaaabbbbb", "aaaabbbbb", "aaaabbbbb"], turns: true, barren: true },
+  },
+  {
+    id: 116, name: "It takes two", line: "Bruin goes over a fence as if it was not there. He cannot abide the bell, but it has two ropes, and one of you has each.",
+    time: "night", special: true, after: 15, startCorn: 225, sky: 5, lull: 28, gap: 26, waves: 12, from: 2, to: 62, bigEvery: 4,
+    pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.4, 0.25], hawk: [0.25, 0.35], wolf: [0.08, 0.55] },
+    boss: "bruin",
+    duo: { yard: ["aaaaaaaaa", "aaaaaaaaa", "aaaabbbbb", "bbbbbbbbb", "bbbbbbbbb"], bell: true },
+  },
+];
 
 /** Nights off the main road, each with a rule of its own. */
 export const SPECIALS: readonly Level[] = [

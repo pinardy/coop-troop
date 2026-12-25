@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
+  DEALT, DUO_NIGHTS, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, clockWords,
   levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
   type Level, type ToolId, type TrickId, type WeatherId,
 } from "../../game";
@@ -15,7 +15,7 @@ import { Page } from "../common/Page";
 import { Stars } from "../pages/Menus";
 import { many } from "../pages/goals";
 import { Rejoin } from "./Rejoin";
-import { NAME_MOST, flockFor, flockOf, tricksOf, hasTools, type Save } from "../save/save";
+import { DUO_AFTER, NAME_MOST, flockFor, flockOf, hasDuo, tricksOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { useNewTraits } from "../flock/Traits";
 import { useNewChicks } from "../flock/Chicks";
@@ -385,12 +385,12 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   }
 
   const { pairBest } = save;
-  const nights = (list: readonly Level[]) => (
+  const nights = (list: readonly Level[], sign?: ReactNode) => (
     <ol className="pair-nights">
       {list.map((l) => (
         <li key={l.id}>
           <button className={`night puzzle at-${l.time}`} onClick={() => pick(l.id)}>
-            <span className="night-no">{l.id}</span>
+            <span className="night-no">{sign ?? l.id}</span>
             <span className="night-name">{l.name}</span>
             <Stars n={save.together[l.id] ?? 0} label={`${nightLabel(l)}: ${save.together[l.id] ?? 0} of 3 stars for two`} />
           </button>
@@ -463,6 +463,17 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
                 {nights(HARVEST)}
                 <h3>Spring</h3>
                 {nights(SPRING)}
+                <h3>Made for two</h3>
+                {hasDuo(save) ? (
+                  <>
+                    <p className="fine">A fence across the yard, and a side each. Nobody holds one of these alone.</p>
+                    {nights(DUO_NIGHTS, <Icon name="pair" />)}
+                  </>
+                ) : (
+                  <p className="fine">
+                    A fence across the yard, and a side each. These open once {DUO_AFTER} nights have been held together: {Object.values(save.together).filter(Boolean).length} so far.
+                  </p>
+                )}
                 <h3>Without stars</h3>
                 <ul className="pair-nights">
                   <li>

@@ -18,6 +18,7 @@ import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
 import { keenly } from "./traits";
 import { workOf } from "./chicks";
 import { isPast } from "./olive";
+import { mayAt } from "../nights/duo";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
 // Powers. A promoted chicken has one, whichever way she was promoted, and it goes off when she is tapped. Each is
@@ -114,7 +115,7 @@ const called = (g: Game, b: Bird) => b.kind === "goldie" || (b.kind === "flo" ? 
 
 /** Why a bird cannot use her power, or "" when she can. */
 export function whyNotPower(g: Game, b: Bird): "" | "over" | "none" | "still" | "rolling" | "busy" | "wait" | "nobody" {
-  if (g.status !== "playing" || b.hp <= 0 || g.nests) return "over";
+  if (g.status !== "playing" || b.hp <= 0 || g.nests || !mayAt(g, b.row, b.col)) return "over";
   if (!powerOf(b)) return "none";
   // Nobody gets ahead in a last stand by waiting to say go.
   if (isStill(g)) return "still";

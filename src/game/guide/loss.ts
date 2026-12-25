@@ -1,4 +1,5 @@
 import type { FlockId, Game, RaiderId } from "../core/types";
+import { duoAdvice } from "./duoloss";
 import { halfLoss } from "./halfloss";
 import { inBarrow } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
@@ -123,6 +124,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return "Every Goldie paid up. Try the cheaper raiders where a lane will let them through.";
   }
   if (g.aim?.failed) return aimLoss(g).advice;
+  const apart = duoAdvice(g);
+  if (apart) return apart;
   const row = g.lostRow;
   const who = g.lostTo ?? "fox";
   const lane = laneName(row);

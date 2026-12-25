@@ -6,6 +6,7 @@ import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
 import { aimSum } from "../nights/aims";
+import { duoSum } from "../nights/duo";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
 
 // Two devices playing one yard. Each runs the whole of it, and all that passes between them is what the players
@@ -69,6 +70,7 @@ export function fingerprint(g: Game): number {
       for (const d of g.siege.dens) mix(d.hp);
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
+    if (g.duo) for (const n of duoSum(g.duo)) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
     if (g.pedlar) {
       const { seed, wave, t, turn, offer, struck } = g.pedlar;
@@ -89,7 +91,7 @@ const sound = (c: unknown): c is Cmd => {
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
     case "tool": return TOOL_ORDER.includes(o.tool as ToolId) && whole("row", "col");
     case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
-    case "trot": return whole("row", "col", "toRow", "toCol");
+    case "trot": case "pass": return whole("row", "col", "toRow", "toCol");
     case "rebuild": case "dog": case "post": return whole("row");
     case "wave": return whole("n");
     case "bargain": return o.id === null || BARGAIN_ORDER.includes(o.id as BargainId);

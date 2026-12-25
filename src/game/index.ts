@@ -86,5 +86,6 @@ export * from "./nights/tonight";
 export * from "./together/lockstep";
 export * from "./together/versus";
 export * from "./together/team";
+export * from "./together/fence";
 export * from "./guide/tutorial";
 export { botStep, pickLoadout, type BotOptions } from "./core/bot";

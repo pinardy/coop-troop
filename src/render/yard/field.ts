@@ -558,7 +558,7 @@ export function soak(b: Backdrop, l: Layout, sharp: number, mudNow: readonly (re
 }
 
 /** Paints the layers at the screen's own resolution. `snow` is for a winter night: see snow.ts, `ripe` for a harvest one: see harvest.ts, and `fresh` for one in the spring: see spring.ts. */
-export function buildBackdrop(l: Layout, time: Daylight, sharp: number, terrain: Terrain = {}, rain = false, snow = false, ripe = false, fresh = false): Backdrop {
+export function buildBackdrop(l: Layout, time: Daylight, sharp: number, terrain: Terrain = {}, rain = false, snow = false, ripe = false, fresh = false, more?: (ctx: Ctx) => void): Backdrop {
   const k = l.u * sharp;
   const w = Math.max(1, Math.round(l.w * sharp));
   const h = Math.max(1, Math.round(l.h * sharp));
@@ -577,7 +577,10 @@ export function buildBackdrop(l: Layout, time: Daylight, sharp: number, terrain:
     return { canvas, x, y };
   };
   return {
-    back: make({ x0: 0, y0: 0, x1: l.sw, y1: l.sh }, (ctx) => paintBack(ctx, l, time, terrain, rain, snow, ripe, fresh)).canvas,
+    back: make({ x0: 0, y0: 0, x1: l.sw, y1: l.sh }, (ctx) => {
+      paintBack(ctx, l, time, terrain, rain, snow, ripe, fresh);
+      more?.(ctx);
+    }).canvas,
     front: make(frontBox(l), (ctx) => paintFront(ctx, l, time, snow, ripe, fresh)),
     fog: terrain.fog !== undefined ? make(fogBox(l, terrain.fog), (ctx) => paintFog(ctx, l, terrain.fog!)) : null,
     muds: terrain.mud?.length ?? 0,
