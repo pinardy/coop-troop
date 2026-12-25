@@ -14,11 +14,13 @@ const purses = (g: Game) => ([0, 1] as const).map((who) => as(g, who, () => g.co
 const did = (g: Game) => g.team!.did;
 
 describe("the nights off the road, for two", () => {
-  it("are all of them but those from both ends, each with raids of its own size", () => {
-    expect(PAIR_SPECIALS.map((l) => l.id)).toEqual(SPECIALS.filter((l) => !l.ends).map((l) => l.id));
+  it("are all of them, each with raids of its own size", () => {
+    expect(PAIR_SPECIALS).toEqual(SPECIALS);
     for (const l of PAIR_SPECIALS) {
       const two = odd(l.id);
       expect(PAIR_NIGHTS).toContain(l);
+      // One player has both ends to see to as it is: see bothends.test.ts.
+      if (l.ends) continue;
       expect(two.to).toBeGreaterThan(l.to * 2);
       const size = (o: typeof l) => makePlan(o, 5).reduce((n, w) => n + w.spawns.length, 0);
       expect(size(two), l.name).toBeGreaterThan(size(l) * 1.5);

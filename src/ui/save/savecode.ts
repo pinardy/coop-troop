@@ -1,7 +1,7 @@
 import { seal, squeeze, unseal, unsqueeze } from "../../codec";
-import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, farmSteps, WAY_STEPS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
+import { DRAFT_NAME, LEVELS, ROUNDS, clockWords, ROAD, WHOLE_FARM, SECOND_YEAR, farmSteps, WAY_STEPS, WEEK_NIGHTS, WINDING_NAME, packMemory, packNest, packRival } from "../../game";
 import { packHeldWith, packLineups } from "./lineups";
-import { PUZZLE_YARDS, STARRED, held, readSave, type Save } from "./save";
+import { PUZZLE_YARDS, STARRED, held, packStars, readSave, secondHeld, type Save } from "./save";
 
 // The save as a code short enough to paste into a message, for moving it to another device or another copy of the game.
 
@@ -11,6 +11,7 @@ const GOES: Record<keyof Save, boolean> = {
   streak: true, streakKey: true, streakBest: true, hats: true,
   upgrades: true, second: true, both: true, memory: true, nest: true, loadout: true, lineups: true, heldWith: true, tools: true, puzzles: true, basket: true, long: true, den: true,
   draft: true, way: true, rush: true, met: true, marks: true, name: true, taught: true, barn: true, rival: true, showdown: true,
+  year2: true, dates: true, led: true, week: true,
   trick: false, friend: false, pocket: false, farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
   buzz: false, large: false,
 };
@@ -20,10 +21,11 @@ const MARK = "CT1";
 
 const empty = (x: unknown) => !x || (typeof x === "object" && Object.keys(x).length === 0);
 /** Two have done nothing yet that is kept there. Most have not, and it need not make the code longer. */
-const unpaired = (k: keyof Save, x: unknown) => k === "pairBest" && !Object.values(x as Save["pairBest"]).some(Boolean);
+const unpaired = (k: keyof Save, x: unknown) => (k === "pairBest" || k === "week") && !Object.values(x as Save["pairBest" | "week"]).some(Boolean);
 /** What is kept as a short word or a few, and is left out if there is nothing in it. */
 const PACKS: { [K in keyof Save]?: (x: Save[K]) => unknown } = {
   memory: packMemory, nest: packNest, rival: (x) => x && packRival(x), lineups: packLineups, heldWith: packHeldWith,
+  year2: packStars("year2"), dates: packStars("dates"), led: packStars("led"),
 };
 const packed = <K extends keyof Save>(save: Save, k: K): unknown => (PACKS[k] ? PACKS[k](save[k]) : save[k]);
 
@@ -76,6 +78,8 @@ export function compare(here: Save, there: Save): Line[] {
   return [
     line("Nights held", held, ROAD.length),
     line("Stars", (s) => sum(s.stars), STARRED.length * 3),
+    line("Second year held", secondHeld, SECOND_YEAR.length),
+    line("Second year stars", (s) => sum(s.year2), SECOND_YEAR.length * 3),
     line("Challenges met", (s) => yes(s.feats)),
     line("Held on Hard", (s) => yes(s.hard), STARRED.length),
     line("Held on Easy", (s) => yes(s.easy), STARRED.length),
@@ -91,6 +95,7 @@ export function compare(here: Save, there: Save): Line[] {
     line("Best night as the foxes", (s) => s.den),
     line(`Best ${DRAFT_NAME.toLowerCase()}`, (s) => s.draft.score),
     line(`Steps along ${WINDING_NAME.toLowerCase()}`, (s) => s.way.steps, WAY_STEPS),
+    line("Nights held in a busy week", (s) => s.week.nights, WEEK_NIGHTS),
     line("Boss rush, rounds seen off", (s) => s.rush.rounds, ROUNDS.length),
     { ...line("Best boss rush", (s) => s.rush.time), words: (n: number) => (n ? clockWords(n, true) : "None"), low: true },
     line("Chickens with a trait", (s) => Object.values(s.memory).filter((m) => m.trait).length),

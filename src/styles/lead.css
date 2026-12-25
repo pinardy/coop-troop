@@ -1,0 +1,59 @@
+/* Slink's side of it: its card, the page of yards to raid, and the sheets before and after one. */
+.night-special.led {
+  color: var(--cream);
+  background: linear-gradient(90deg, #7a3420, #33305c);
+}
+
+.nights.lead-yards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0.5em;
+}
+
+/* The same height all along a row, however much there is to say about each. */
+.lead-yards li {
+  display: grid;
+}
+
+.lead-yards .night {
+  grid-template-rows: auto auto 1fr auto;
+}
+
+.lead-yards .night-no {
+  grid-row: auto;
+}
+
+.lead-faces {
+  display: flex;
+  gap: 0.2em;
+}
+
+.lead-faces .portrait {
+  border-radius: 0.4em;
+}
+
+.lead-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.8em;
+}
+
+.sheet.lead .coming {
+  flex-wrap: wrap;
+}
+
+.lead-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1em 1em;
+}
+
+.lead-tip {
+  padding: 0.5em 0.8em;
+  border-radius: 0.8em;
+  background: var(--panel);
+}
+
+.sheet.lead .vs-raider .picture {
+  border-radius: 0.5em;
+}

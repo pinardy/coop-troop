@@ -3,6 +3,7 @@ import { nextWave } from "../../game/core/engine";
 import { isFar } from "../../game/core/grid";
 import { whoComes } from "../../game/core/sight";
 import { byEnd } from "../../game/nights/ends";
+import { isStill } from "../../game/puzzles/stand";
 import { BARN, CREAM, INK, STRAW } from "../../palette";
 import { CELL, grassTop, type Layout } from "../layout";
 import { text } from "../text";
@@ -51,10 +52,12 @@ export function drawWay(ctx: Ctx, x: number, y: number, way: 1 | -1, z: number) 
 
 /** On the rough grass by the hedge, under everybody's feet: a big arrow at whichever end the next raid is by. Whoever draws the far end turns it round. */
 export function drawSideArrow(ctx: Ctx, g: Game, l: Layout, clock: number) {
-  const wave = g.status === "playing" ? nextWave(g) : null;
+  // The boards of a last stand hang there until it begins, and say it better.
+  const wave = g.status === "playing" && !isStill(g) ? nextWave(g) : null;
   const n = wave ? byEnd(wave)[l.turned ? "far" : "near"] : 0;
   if (!n) return;
   const x = l.fx + l.cols * CELL + 44, y = grassTop(l) + (l.rows / 2) * CELL;
   drawWay(ctx, x - (lively() ? Math.abs(Math.sin(clock * 0.05)) * 7 : 0), y - 12, -1, 3.1);
-  text(ctx, "Next", x, y + 48, 25, CREAM, "center", 700, 3);
+  // With an end each, how many of them are whose is what there is to know.
+  text(ctx, g.duo ? `Next: ${n}` : "Next", x, y + 48, 25, CREAM, "center", 700, 3);
 }

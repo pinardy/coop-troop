@@ -3,7 +3,7 @@ import { COLS, ROWS, sec } from "../../game/core/grid";
 import { BELL_REST, bellIn, leansOn, mayAt, ownerOf, passIn, ROPE } from "../../game/nights/duo";
 import { whyNotLand, whyNotPass, whyNotPull } from "../../game/together/fence";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
-import { CELL, standX, standY, type Layout, type Rect } from "../layout";
+import { CELL, rowsIn, standX, standY, type Layout, type Rect } from "../layout";
 import { fontOf, text } from "../text";
 import type { Ui } from "../scene";
 import { cardKey } from "../hud/card";
@@ -23,6 +23,8 @@ const POST = "#6f4c2b";
 const CHALK = "rgba(255,246,227,0.5)";
 
 const squares = Array.from({ length: ROWS * COLS }, (_, i): Cell => ({ row: Math.floor(i / COLS), col: i % COLS }));
+/** Those of the end of the yard that is being drawn, or of all of it where it has only the one. */
+const squaresIn = (l: Layout): readonly Cell[] => (l.mid ? rowsIn(l).flatMap((row) => Array.from({ length: l.cols }, (_, col) => ({ row, col }))) : squares);
 
 // ---- What is painted once ----
 
@@ -113,8 +115,21 @@ function chalk(ctx: Ctx, l: Layout, of: readonly Cell[], word: string) {
   text(ctx, word, l.fx + ((cols[0] + cols[cols.length - 1] + 1) / 2) * CELL, mid + size * 0.34, size, CHALK, "center", 700, 0);
 }
 
+/** An end each: the other's is mown, and has their name on it. There is no fence, as the henhouse is there. */
+function paintEnds(ctx: Ctx, g: Game, l: Layout, me: Who, pal: string) {
+  // As it is on the screen, so that nothing has to be written backwards.
+  const near = { ...l, far: undefined }, left = { ...near, fx: 2 * l.mid! - l.fx - l.cols * CELL };
+  for (const [end, row] of [[near, l.first], [left, l.far!.first]] as const) {
+    const all = Array.from({ length: l.rows * l.cols }, (_, i): Cell => ({ row: Math.floor(i / l.cols), col: i % l.cols }));
+    const theirs = ownerOf(g, row, 0) !== me;
+    if (theirs) mow(ctx, end, all);
+    chalk(ctx, end, all, theirs ? `${pal}'s` : "Yours");
+  }
+}
+
 /** All of it, over the grass and under everybody. `me` is the player whose screen it is. */
 export function paintSides(ctx: Ctx, g: Game, l: Layout, me: Who, pal: string) {
+  if (l.far) return paintEnds(ctx, g, l, me, pal);
   const of = (who: Who | null) => squares.filter((c) => ownerOf(g, c.row, c.col) === who);
   const theirs = of(me ? 0 : 1);
   mow(ctx, l, theirs);
@@ -157,7 +172,7 @@ export function markPass(ctx: Ctx, g: Game, l: Layout, passing: number, over: Ce
     for (const b of g.birds) if (!whyNotPass(g, b)) ctx.fillRect(l.fx + b.col * CELL + 3, l.fy + b.row * CELL + 3, CELL - 6, CELL - 6);
     return;
   }
-  const can = squares.filter((c) => !whyNotLand(g, held, c.row, c.col));
+  const can = squaresIn(l).filter((c) => !whyNotLand(g, held, c.row, c.col));
   ctx.fillStyle = `rgba(255,246,227,${0.24 + beat})`;
   for (const { row, col } of can) ctx.fillRect(l.fx + col * CELL + 3, l.fy + row * CELL + 3, CELL - 6, CELL - 6);
   for (const { row, col } of can) oval(ctx, standX(l, col), l.fy + (row + 0.5) * CELL, 5, 5, "rgba(255,246,227,0.85)");
@@ -190,15 +205,24 @@ export const inPass = (g: Game, id: number | null | undefined): Bird | null => {
 export const passRect = (look: Rect): Rect => ({ ...look, x: look.x + look.w + 8 });
 export const passShows = (g: Game, ui: Ui) => `${!!ui.passing} ${passIn(g)} ${ui.keys}`;
 
-/** An arrow over a fence. While it rests the seconds are on it instead. */
-export function drawPassButton(ctx: Ctx, r: Rect, on: boolean, rest: number, keys: boolean) {
+/** An arrow over a fence, or over the henhouse where that is what is between them. While it rests the seconds are on it instead. */
+export function drawPassButton(ctx: Ctx, r: Rect, on: boolean, rest: number, keys: boolean, house = false) {
   const ink = on ? INK : CREAM;
   fillRound(ctx, r.x, r.y, r.w, r.h, 14, on ? STRAW : "#3f2316");
   const mid = r.x + r.w / 2;
   ctx.globalAlpha = rest ? 0.4 : 1;
   ctx.fillStyle = ink;
-  for (const x of [-15, -2, 11]) ctx.fillRect(mid + x, r.y + 34, 5, 17);
-  ctx.fillRect(mid - 20, r.y + 39, 41, 4);
+  if (house) {
+    ctx.fillRect(mid - 10, r.y + 37, 20, 14);
+    ctx.beginPath();
+    ctx.moveTo(mid - 16, r.y + 39);
+    ctx.lineTo(mid, r.y + 26);
+    ctx.lineTo(mid + 16, r.y + 39);
+    ctx.fill();
+  } else {
+    for (const x of [-15, -2, 11]) ctx.fillRect(mid + x, r.y + 34, 5, 17);
+    ctx.fillRect(mid - 20, r.y + 39, 41, 4);
+  }
   ctx.strokeStyle = ink;
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -294,5 +318,5 @@ export function drawYardBell(ctx: Ctx, g: Game, l: Layout, me: Who, clock: numbe
 
 /** Every square this player may put somebody on, in whatever colour is on the pen. */
 export function lightMine(ctx: Ctx, g: Game, l: Layout) {
-  for (const { row, col } of squares) if (mayAt(g, row, col)) ctx.fillRect(l.fx + col * CELL, l.fy + row * CELL, CELL, CELL);
+  for (const { row, col } of squaresIn(l)) if (mayAt(g, row, col)) ctx.fillRect(l.fx + col * CELL, l.fy + row * CELL, CELL, CELL);
 }

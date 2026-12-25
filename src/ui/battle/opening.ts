@@ -1,5 +1,5 @@
 import {
-  FLOCK_ORDER, LOADOUT, Lockstep, PAIR_CARDS, VS_PACK, act, botStep, chicksOut, makeRaider, morePerches, moveIn, newGame, pickLoadout, place, rowsOf, sitAs, step, teamsUp,
+  FLOCK_ORDER, LOADOUT, Lockstep, PAIR_CARDS, VS_PACK, act, botStep, chicksOut, makeRaider, morePerches, moveIn, newGame, pickLoadout, place, rowsOf, sitAs, playTick, leadPack, teamsUp,
   type Chick, type FlockId, type Level, type MarkId, type RaiderId, type ToolId, type Traits,
 } from "../../game";
 import { beltLayout } from "../../render/hud/belt";
@@ -33,7 +33,8 @@ export function firstLoadout(level: Level, flock: readonly FlockId[], saved: rea
 export const mostCards = (level: Level, pair?: Pair) => (pair && !level.versus ? PAIR_CARDS : LOADOUT + morePerches(level));
 
 /** The raiders there are to send, for whoever has the den. They take no chickens, and have the pack on the tray. */
-export const packOf = (level: Level, pair?: Pair): readonly RaiderId[] | undefined => level.den?.pack ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : undefined);
+export const packOf = (level: Level, pair?: Pair): readonly RaiderId[] | undefined =>
+  level.den?.pack ?? (level.lead ? leadPack(level.lead) : undefined) ?? (pair && level.versus && pair.me !== level.versus.keeper ? VS_PACK : undefined);
 
 interface Opening {
   level: Level;
@@ -89,7 +90,7 @@ export function layoutOf(level: Level, w: number, h: number, { flock, pack, tool
   // Whoever has the den has no use for Shoo, so the flag goes where that would be.
   if (pair) {
     const both = level.versus && pack ? { ...l, look: l.shoo } : forPair(l);
-    if (level.duo && both.look) both.pass = passRect(both.look);
+    if (level.duo && both.look && !both.mid) both.pass = passRect(both.look);
     if (level.duo?.bell && both.give) both.bell = bellRect(both.give);
     return both;
   }
@@ -109,8 +110,8 @@ export function showYard(yard: LiveYard, top: number, loadout: readonly FlockId[
     get layout() { return { ...yard.layout, top }; },
     skip(ticks: number, who: readonly FlockId[] = loadout) {
       for (let i = 0; i < ticks && yard.g.status === "playing"; i++) {
-        botStep(yard.g, who);
-        step(yard.g);
+        if (!yard.g.lead) botStep(yard.g, who);
+        playTick(yard.g);
         yard.stage.consume(yard.g, yard.layout);
         yard.stage.step();
       }

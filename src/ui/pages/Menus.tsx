@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
+  LEAD_NAME, LEAD_YARDS, LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
   GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST,
-  WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
-  type FlockId, type HatId, type Level, type TraitId, type Nest,
+  WAY_STEPS, WEEK_ID, WEEK_NAME, WEEK_NIGHTS,
+  WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
+  ROAD, SECOND_YEAR, YEAR_TWO, levelById, wasNight, type FlockId, type HatId, type Level, type TraitId, type Nest,
 } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
+import { CalendarNights } from "./CalendarNights";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
 import { FullButton } from "../common/FullButton";
@@ -13,11 +15,12 @@ import { useEscape } from "../common/hooks";
 import { Icon, type IconName } from "../common/Icon";
 import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
+import { Stars } from "../common/Stars";
 import { many } from "./goals";
-import { groupsOf, tabFor, type Group, type Offer, type Tab } from "./places";
+import { groupsOf, isSecondFrom, tabFor, type Group, type Offer, type Tab } from "./places";
 import {
   HANDICAP_MOST, STARRED, canUpgradeAny, flockOf, handicapTotal, medalsOf, showdownIn, streakOn, toSpend, type Save, winterWaits, harvestWaits, springWaits,
-  summerWaits, traitsWaiting,
+  summerWaits, traitsWaiting, hasSecond, isSecondOpen, secondHeld, secondStars, dateWaits,
 } from "../save/save";
 import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
@@ -36,6 +39,8 @@ import "../../styles/ends.css";
 import "../../styles/gate.css";
 import "../../styles/spring.css";
 import "../../styles/summer.css";
+import "../../styles/secondyear.css";
+import "../../styles/lead.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -71,18 +76,20 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
   /** There is something new to be told about, once the ten are held, and again once the winter, the harvest and the spring are. */
   const fresh = winterWaits(save) ? <NewDot />
     : harvestWaits(save) ? <NewDot of="harvest" /> : springWaits(save) ? <NewDot of="spring" /> : summerWaits(save) && <NewDot of="summer" />;
+  /** And while there is a night on that comes round with the calendar, and it has not been held. A group shows only one mark, and a new season's goes first. */
+  const fete = dateWaits(save, todayKey()) && <NewDot of="fete" />;
   const traits = traitsWaiting(save).length;
   const spend = <>{canUpgradeAny(save) && <SpendDot n={toSpend(save)} />}{traits > 0 && <TraitDot n={traits} />}</>;
   const place = (at: Place, icon: IconName, name: string, mark?: ReactNode) => <button className="ghost" onClick={() => onOpen(at)}><Icon name={icon} />{name}{mark}</button>;
   /** What is in each group, and the mark on its button. That is there for as long as the group is shut, and then it is on the place it is about. */
   const groups: Record<Group, { name: string; icon: IconName; mark: ReactNode; places: ReactNode }> = {
     play: {
-      name: "More to play", icon: "nights", mark: fresh,
+      name: "More to play", icon: "nights", mark: fresh || fete,
       places: (
         <>
           {place("nights", "nights", "Nights", fresh)}
           {place("daily", "daily", "Daily yard", save.daily?.key === todayKey() && save.daily.won ? " ✓" : "")}
-          {place("special", "cross", "Special nights")}
+          {place("special", "cross", "Special nights", fete)}
           {place("puzzles", "puzzles", "Puzzles")}
           {place("together", "pair", "Two players")}
         </>
@@ -138,14 +145,9 @@ export function Title({ save, offer, carryOn, group, onGroup, onPlay, onOpen, on
 }
 
 /** Beside winter, until a night of it has been held by someone who has held the ten, and then beside the harvest, the spring and the summer. */
-const NewDot = ({ of = "" }: { of?: string }) => <span className={`new-dot ${of}`}>New</span>;
+const NewDot = ({ of = "" }: { of?: string }) => <span className={`new-dot ${of}`}>{of === "fete" ? "On now" : "New"}</span>;
 
-/** Three stars, as many of them lit as there are. */
-export const Stars = ({ n, label = `${n} of 3 stars` }: { n: number; label?: string }) => (
-  <span className="stars small" aria-label={label}>
-    {[1, 2, 3].map((i) => <span key={i} className={i <= n ? "on" : ""}>★</span>)}
-  </span>
-);
+export { Stars };
 
 /** The marks by a night: whether its challenge has been met, and the medals it has been held for. */
 function Marks({ save, level: { id, challenge } }: { save: Save; level: Level }) {
@@ -193,6 +195,25 @@ function Special({ look = "", icon, name, line, best, shut, onPick }: { look?: s
   );
 }
 
+/** A night of the second year: what has changed since the first, or if it is still shut, what opens it. */
+function SecondCard({ save, level, onPick }: { save: Save; level: Level; onPick(id: number): void }) {
+  const n = secondStars(save, level.id), open = isSecondOpen(save, level.id);
+  const why = `Hold ${nightLabel(ROAD[wasNight(level.id) - 1]).toLowerCase()} first`;
+  return (
+    <li>
+      <button
+        className={open ? `night again at-${level.time}${n ? " held" : ""}` : "night again locked"} disabled={!open} onClick={() => onPick(level.id)}
+        aria-label={`${nightLabel(level)}: ${level.name}. ${open ? `${level.line} ${n ? `Held, ${n} of 3 stars` : "Not held yet"}` : why}`}
+      >
+        <span className="night-no">{wasNight(level.id)}</span>
+        <span className="night-name">{level.name}</span>
+        {open && <span className="night-line">{level.line}</span>}
+        <span className="night-foot">{open ? <><span>{DAY_WORD[level.time]}</span>{n ? <Stars n={n} /> : <span className="unheld">Not held yet</span>}</> : <span>{why}</span>}</span>
+      </button>
+    </li>
+  );
+}
+
 /** One of the ten nights, or of winter's five or the harvest's, the spring's or the summer's, which have room for a line about them. */
 function NightCard({ save, level, onPick }: { save: Save; level: Level; onPick(id: number): void }) {
   const n = save.stars[level.id] ?? 0;
@@ -221,9 +242,28 @@ const TABS: readonly [Tab, IconName, string][] = [
 /** The nights of each season, for the tabs that have one. */
 const SEASONS: Partial<Record<Tab, readonly Level[]>> = { ten: LEVELS, winter: WINTER, harvest: HARVEST, spring: SPRING, summer: SUMMER };
 
+/** Which year the nights of a season are shown from. */
+const YearPick = ({ again, onPick }: { again: boolean; onPick(again: boolean): void }) => (
+  <div className="row chips year-pick" role="group" aria-label="Which year">
+    {[false, true].map((two) => (
+      <button key={+two} className={two === again ? "chip on" : "chip"} aria-pressed={two === again} onClick={() => onPick(two)}>{two ? "Second year" : "First year"}</button>
+    ))}
+  </div>
+);
+/** What the second year comes to. It is counted by itself, and nothing in it goes on the flock. */
+const SecondTally = ({ save }: { save: Save }) => (
+  <p className="tally nights-tally">
+    <span>★ {SECOND_YEAR.reduce((n, l) => n + secondStars(save, l.id), 0)} of {SECOND_YEAR.length * 3} stars in the second year</span>
+    <span>{secondHeld(save)} of {SECOND_YEAR.length} nights held</span>
+    <span>These stars are not for spending</span>
+  </p>
+);
+
 /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
-export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onFarm(): void; onBack(): void }) {
+export function Nights({ save, from, open, onPick, onLead, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onLead(): void; onFarm(): void; onBack(): void }) {
   const [tab, setTab] = useState<Tab>(() => open ?? tabFor(save, from));
+  const [again, setAgain] = useState(() => isSecondFrom(from));
+  const season = SEASONS[tab], second = again && !!season;
   const count = (of: (id: number) => unknown) => STARRED.filter((l) => of(l.id)).length;
   const total = STARRED.reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
   const fresh: Partial<Record<Tab, ReactNode>> = {
@@ -244,27 +284,34 @@ export function Nights({ save, from, open, onPick, onFarm, onBack }: { save: Sav
         </div>
       }
     >
-      {SEASONS[tab] ? list(tab, SEASONS[tab]) : <Specials save={save} onPick={onPick} />}
-      <p className="tally nights-tally">
+      {season && hasSecond(save) && <YearPick again={again} onPick={setAgain} />}
+      {!season ? <Specials save={save} onPick={onPick} onLead={onLead} /> : second ? (
+        <ol className={`nights ${tab} second-year`}>
+          {season.map((l) => <SecondCard key={l.id} save={save} level={levelById(YEAR_TWO + l.id)} onPick={onPick} />)}
+        </ol>
+      ) : list(tab, season)}
+      {second ? <SecondTally save={save} /> : <p className="tally nights-tally">
         <span>★ {total} of {STARRED.length * 3} stars</span>
         <span>✦ {count((id) => save.feats[id])} challenges</span>
         {DIFFICULTIES.map((d) => <span key={d} title={`Held on ${DIFFICULTY_NAMES[d]}`}><Medal of={d} won /> {count((id) => medalsOf(save, id)[d])} {DIFFICULTY_NAMES[d]}</span>)}
         <span title={`The best of every night, out of ${HANDICAP_MOST}`}>{HANDICAP_SIGN} {handicapTotal(save)} in handicaps</span>
-      </p>
+      </p>}
     </Page>
   );
 }
 
 /** Everything off the main road: the four with a rule of their own and stars to win, and those that go on for as long as the player does. */
-function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
+function Specials({ save, onPick, onLead }: { save: Save; onPick(id: number): void; onLead(): void }) {
   const today = todayKey();
   const twist = twistWords(dailyLevel(today));
   const played = save.daily?.key === today ? save.daily : null;
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
   const left = showdownIn(save);
+  const ledStars = LEAD_YARDS.reduce((n, l) => n + (save.led[l.id] ?? 0), 0);
   return (
     <>
+      <CalendarNights save={save} today={today} onPick={onPick} />
       <h3 className="specials-head">A rule of their own</h3>
       <div className="specials two">
         {SPECIALS.map((level) => {
@@ -303,8 +350,16 @@ function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
           best={save.way.score > 0 && `Best: ${save.way.steps === WAY_STEPS ? "all the way" : `${save.way.steps} of ${WAY_STEPS}`}, ${save.way.score.toLocaleString()}`}
         />
         <Special
+          look="week" icon="week" name={WEEK_NAME} line="Seven nights, and somebody always asleep." onPick={() => onPick(WEEK_ID)}
+          best={save.week.nights > 0 && `Best: ${save.week.nights === WEEK_NIGHTS ? "all seven" : many(save.week.nights, "night")}, ${many(save.week.bales, "bale")}`}
+        />
+        <Special
           look="rush" icon="rush" name={RUSH.name} line="Boss after boss, against the clock." onPick={() => onPick(RUSH_ID)}
           best={save.rush.rounds > 0 && (save.rush.time ? `Best: ${clockWords(save.rush.time, true)}` : `Best: ${save.rush.rounds} of ${ROUNDS.length} rounds`)}
+        />
+        <Special
+          look="led" icon="raiders" name={LEAD_NAME} line="You lead the raid, in seven yards." onPick={onLead}
+          best={ledStars > 0 && `${ledStars} of ${LEAD_YARDS.length * 3} stars`}
         />
       </div>
     </>

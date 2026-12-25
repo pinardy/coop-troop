@@ -1,9 +1,10 @@
 import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
-  WINTER, HARVEST, SPRING, DUO_NIGHTS, SUMMER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
+  WINTER, HARVEST, SPRING, DUO_NIGHTS, SUMMER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, nightOn, todayKey, farmCost, nextStep, readFarm,
+  CALENDAR, isCalendar, LEAD_YARDS, SECOND_YEAR, WEEK_ID, WEEK_NIGHTS, wasNight,
   readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns,
-  type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
+  hasHard, type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
   type TraitId, type Nest, type RivalRecord,
 } from "../../game";
@@ -22,7 +23,7 @@ export const hasDuo = (save: Save) => Object.values(save.together).filter(Boolea
 export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
 
 /** The nights whose number is theirs alone and where the player picks the cards, so that it is worth remembering what each was held with. */
-const DEALS_OWN: readonly Level[] = [...STARRED, ...STAND_YARDS, RUSH, SHOWDOWN].filter((l) => !l.given && !l.belt && !l.den);
+const DEALS_OWN: readonly Level[] = [...STARRED, ...STAND_YARDS, RUSH, SHOWDOWN, ...SECOND_YEAR, ...CALENDAR].filter((l) => !l.given && !l.belt && !l.den);
 
 export interface Save {
   /** Best stars for each night, by its number, and whether its challenge has been met. */
@@ -118,6 +119,14 @@ export interface Save {
   rival: RivalRecord | null;
   /** How Slink's own night has been held: 1 for Easy, 2 for Normal and 4 for Hard, added up. */
   showdown: number;
+  /** Best stars for each night of the second year, by the number it had in the first. */
+  year2: Record<number, number>;
+  /** Best stars for each night that comes round with the calendar. */
+  dates: Record<number, number>;
+  /** Best stars for each yard Slink's raid has got into with the player leading it. */
+  led: Record<number, number>;
+  /** The best busy week: how many of its nights were held, and the bales kept over them, which settles a tie. */
+  week: { nights: number; bales: number };
 }
 
 /** All the corn that has ever gone into the barn, how much of it was there to begin with, and what has been built. What is left is worked out from the rest, so it can never drift. */
@@ -224,10 +233,26 @@ export function readSave(from?: unknown): Save {
     farming: o.farming !== false,
     rival: readRival(o.rival),
     showdown: Math.min(7, count(o.showdown)),
+    year2: readStars(o.year2, ROWS_OF_STARS.year2),
+    dates: readStars(o.dates, ROWS_OF_STARS.dates),
+    led: readStars(o.led, ROWS_OF_STARS.led),
+    week: { nights: Math.min(WEEK_NIGHTS, count(o.week?.nights)), bales: Math.min(WEEK_NIGHTS * ROWS, count(o.week?.bales)) },
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
   return { ...save, upgrades, second: fitSecond(save.second, upgrades), both: fitBoth(save.both, upgrades, earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
+}
+
+/** What each of these has stars for, in the order they go into a code. Any more of them belong at the end, or the codes there are would be read wrong. */
+const ROWS_OF_STARS = { year2: SECOND_YEAR.map((l) => wasNight(l.id)), dates: CALENDAR.map((l) => l.id), led: LEAD_YARDS.map((l) => l.id) };
+
+/** The stars of one of them as a figure for each, or nothing if there are none: a good deal shorter to send. */
+export const packStars = (k: keyof typeof ROWS_OF_STARS) => (stars: Record<number, number>) => ROWS_OF_STARS[k].map((id) => stars[id] ?? 0).join("").replace(/0+$/, "");
+
+/** Stars, from 1 to 3, for whichever of `ids` have any: by number, or as `packStars` leaves them. */
+function readStars(from: unknown, ids: readonly number[]): Record<number, number> {
+  const kept = (typeof from === "string" ? Object.fromEntries(ids.map((id, i) => [id, from[i]])) : from && typeof from === "object" ? from : {}) as Record<number, unknown>;
+  return Object.fromEntries(ids.flatMap((id) => (Number(kept[id]) >= 1 && Number(kept[id]) <= 3 ? [[id, Math.floor(Number(kept[id]))]] : [])));
 }
 
 /** The handicap points kept for each night: whole, no more than the night can be worth, and only for a night that has been held. */
@@ -286,6 +311,14 @@ export const medalsOf = (save: Save, id: number): Medals => (id === SHOWDOWN_ID
   ? (Object.fromEntries(DIFFICULTIES.map((d) => [d, !!(save.showdown & bitOf(d))])) as Medals)
   : { easy: !!save.easy[id], normal: !!save.stars[id] && !save.owed[id], hard: !!save.hard[id] });
 
+/** Whether a night of the second year can be played, which is once its own of the first has been held, on whatever difficulty. */
+export const isSecondOpen = (save: Save, id: number) => id !== wasNight(id) && !!save.stars[wasNight(id)];
+/** Whether there is anything of the second year to play yet. */
+export const hasSecond = (save: Save) => SECOND_YEAR.some((l) => isSecondOpen(save, l.id));
+/** The best stars for a night of the second year, and how many of them have been held. */
+export const secondStars = (save: Save, id: number) => save.year2[wasNight(id)] ?? 0;
+export const secondHeld = (save: Save) => SECOND_YEAR.filter((l) => secondStars(save, l.id)).length;
+
 /** How many more times Slink has to be beaten before he wants to settle it. Once he does, that is not taken back. */
 export const showdownIn = (save: Save) => (save.showdown ? 0 : Math.max(0, SHOWDOWN_AFTER - (save.rival?.beaten ?? 0)));
 /** He wants to settle it, and it has not been. */
@@ -307,6 +340,12 @@ export const springWaits = (save: Save) => [...LEVELS, ...WINTER, ...HARVEST].ev
 
 /** And of the summer, once the spring has been held as well. */
 export const summerWaits = (save: Save) => [...LEVELS, ...WINTER, ...HARVEST, ...SPRING].every((l) => save.stars[l.id]) && !SUMMER.some((l) => save.stars[l.id]);
+
+/** The night that is on by the calendar, if it has not been held yet, for somebody who has held one of the others. */
+export const dateWaits = (save: Save, today: string) => {
+  const on = nightOn(today)?.level;
+  return !!on && !save.dates[on.id] && Object.keys(save.stars).length > 0;
+};
 
 /** The furthest night held. Nights can be held in any order, so there may be some before it that have not been. */
 export const furthest = (save: Save) => ROAD.reduce((n, l) => (save.stars[l.id] ? l.id : n), 0);
@@ -344,8 +383,12 @@ export function flockOf(save: Save): FlockId[] {
 function placeOf(level: Level): number {
   // One long night was made for a flock that has held all ten.
   if (level.leg) return LEVELS.length;
+  // A week needs enough of them that some can sleep.
+  if (level.week) return LEVELS.length;
   // And so was the boss rush, since that is who it takes to stop them.
   if (level.rush || level.showdown) return LEVELS.length;
+  // The second year was made for the flock at the end of the first. Come to early, it is played with those of the ten nights at least.
+  if (level.second) return Math.max(LEVELS.length, level.second.was);
   if (level.special) return level.after ?? 0;
   if (level.id === 0) return ENDLESS_AFTER;
   if (level.id === DAILY_ID) return DAILY_AFTER;
@@ -381,7 +424,8 @@ export function deeds(save: Save): Deeds {
     stars: sum(STARRED, stars), feats: sum(STARRED, feats), hard: sum(STARRED, hard),
     roadStars: sum(LEVELS, stars), roadFeats: sum(LEVELS, feats), roadHard: sum(LEVELS, hard), nights: LEVELS.length,
     eggs: sum(EGG_YARDS, done), eggYards: EGG_YARDS.length, den: sum(DEN_YARDS, done), denYards: DEN_YARDS.length,
-    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length,
+    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length, second: secondHeld(save), nightsAgain: SECOND_YEAR.length,
+    dates: Object.keys(save.dates).length,
   };
 }
 
@@ -422,7 +466,8 @@ export const pickTrait = (save: Save, k: FlockId, id: TraitId): Save => ({ ...sa
 
 /** Corn in the barn that has not been built with. */
 export const inBarn = ({ barn }: Save) => barn.corn - farmCost(barn.farm) - (barn.spent ?? 0);
-const isStarred = ({ id }: Level) => STARRED.some((l) => l.id === id);
+/** One of the nights that go by stars, or of those that come round with the calendar, whose stars are kept apart. */
+const isStarred = ({ id, second }: Level) => !!second || STARRED.some((l) => l.id === id) || isCalendar(id);
 /** Whether corn left over in a yard goes into the barn. */
 export const fillsBarn = (level: Level) => isStarred(level) || level.id === 0 || !!level.daily;
 /** The farm a yard may be played with: whether it counts for much there goes by how it is played too, which is for `farmed` to say. */
@@ -488,7 +533,8 @@ export function dayBefore(key: string): string {
 export const streakOn = (save: Save, today: string) => (save.streakKey === today || save.streakKey === dayBefore(today) ? save.streak : 0);
 
 /** The best there has been in a yard with no end or no stars to it: today's score, how far a run has got, or in a boss rush the time to beat. */
-export const bestAt = (save: Save, { id, daily }: Level): number => (daily ? (save.daily?.key === daily ? save.daily.best : 0) : (BESTS[id]?.best ?? BESTS[ENDLESS.id].best!)(save));
+export const bestAt = (save: Save, { id, daily, lead }: Level): number =>
+  lead ? save.led[id] ?? 0 : daily ? (save.daily?.key === daily ? save.daily.best : 0) : (BESTS[id]?.best ?? BESTS[ENDLESS.id].best!)(save);
 
 // ---- What a yard leaves behind ----
 
@@ -557,21 +603,39 @@ const BESTS: Readonly<Record<number, { best?(save: Save): number; after(save: Sa
       return wayBeats(steps, score, save.way) ? { way: { steps, score } } : {};
     },
   },
+  [WEEK_ID]: {
+    best: (s) => s.week.nights,
+    after({ week }, level, o, now) {
+      const bales = level.week!.bales + o.bales;
+      return o.won && weekBeats(now, bales, week) ? { week: { nights: now, bales } } : {};
+    },
+  },
   [RUSH_ID]: { best: (s) => s.rush.time, after: ({ rush }, _, o) => ({ rush: afterRush(rush, o) }) },
   [SHOWDOWN_ID]: { after: ({ showdown }, _, o) => (o.won ? { showdown: showdown | bitOf(diffOf(o)) } : {}) },
 };
 
+/** A night of the second year held. Its stars are its own: they buy nothing, and nothing the first year has is changed by them. On Easy there is one to be had. */
+const afterSecond = (save: Save, id: number, o: Outcome): Save =>
+  ({ ...save, year2: { ...save.year2, [wasNight(id)]: Math.max(secondStars(save, id), o.easy ? 1 : o.stars) } });
+/** What is to be offered the next time a night has a difficulty. Where there is no Hard, holding off from it says nothing of what somebody likes. */
+const likes = ({ diff }: Save, level: Level, o: Outcome): Difficulty => (!hasHard(level) && diff === "hard" && !o.easy ? diff : diffOf(o));
+
 /** `run` is how many yards of a run were held before this one, and `bales` how many it has kept, these included. */
 export function afterNight(before: Save, level: Level, o: Outcome, run: number, bales: number): Save {
   const { id, daily } = level;
+  // The player's chickens had the night off, so nothing of theirs is any the wiser for it.
+  if (level.lead) return { ...before, ...metIn(before, o), ...(o.won && { led: { ...before.led, [id]: Math.max(before.led[id] ?? 0, o.stars) } }) };
   const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
-  const any = afterAny(STARRED.some((l) => l.id === id) ? { ...seen, diff: diffOf(o) } : seen, o);
+  const any = afterAny(isStarred(level) && !level.fete ? { ...seen, diff: likes(seen, level, o) } : seen, o);
   const save = afterBarn(afterHeld(afterHandicaps(any, id, o), level, o), level, o);
   const now = run + (o.won ? 1 : 0);
   const of = BESTS[id];
   if (of) return { ...save, ...of.after(save, level, o, now, bales) };
   if (daily) return afterDaily(save, daily, o);
   if (!o.won) return save;
+  if (level.second) return afterSecond(save, id, o);
+  // These have stars of their own, which are nothing to spend. One is all there is on Easy.
+  if (isCalendar(id)) return { ...save, dates: { ...save.dates, [id]: Math.max(save.dates[id] ?? 0, o.stars) } };
   if (PUZZLE_YARDS.some((l) => l.id === id)) return { ...save, puzzles: [...new Set([...save.puzzles, id])] };
   // On Hard, another go from a flag wins no gold. It is a night held all the same, and counts as one on Normal.
   if ((o.hard && !o.again) || o.easy) return afterOther(save, id, o.hard ? "hard" : "easy");
@@ -581,6 +645,9 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
 
 /** Whether a run along the winding road is better than the best there has been: further, or as far for a higher score. */
 export const wayBeats = (steps: number, score: number, best: Save["way"] = { steps: 0, score: 0 }) => steps > best.steps || (steps === best.steps && score > best.score);
+
+/** The same of a busy week: more nights held, or as many with more bales kept. */
+export const weekBeats = (nights: number, bales: number, best: Save["week"] = { nights: 0, bales: 0 }) => nights > best.nights || (nights === best.nights && bales > best.bales);
 
 function afterRush(best: Save["rush"], { won, time = 0, rounds = 0 }: Outcome): Save["rush"] {
   return { time: won && time && (!best.time || time < best.time) ? time : best.time, rounds: Math.max(best.rounds, rounds) };

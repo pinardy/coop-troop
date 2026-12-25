@@ -1,7 +1,8 @@
-import { FLOCK, birdAt, otherEnd, toolAt, whyNotGo, whyNotStop, type Act, type Bird } from "../../game";
+import { FLOCK, birdAt, otherEnd, passIn, toolAt, whyNotGo, whyNotLand, whyNotPass, whyNotStop, type Act, type Bird } from "../../game";
 import { CELL, cellAt, endOf, turnedTo, type Layout } from "../../render/layout";
 import { inHand, restLeft } from "../../render/yard/trot";
 import { play } from "../../audio/sounds";
+import { unmetWords } from "./duoWords";
 import type { LiveYard } from "./hand";
 
 // Sending Fidget somewhere. One tap takes her in hand and the next, on the grass, is where she goes; or she is dragged
@@ -11,7 +12,7 @@ import type { LiveYard } from "./hand";
 type Cell = { row: number; col: number };
 
 /** The square next to one, as it looks on the screen: at the far end of a yard with two that is the other way about, and past the henhouse is the other end. */
-function stepped(l: Layout, { row, col }: Cell, down: number, right: number): Cell {
+export function stepped(l: Layout, { row, col }: Cell, down: number, right: number): Cell {
   const to = col + (l.turned ? -right : right);
   if (to < 0 && l.mid) return { row: otherEnd(row), col: 0 };
   return { row: Math.max(l.first, Math.min(l.first + l.rows - 1, row + down)), col: Math.max(0, Math.min(l.cols - 1, to)) };
@@ -34,7 +35,7 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
 
   /** Takes the one on a square in hand, if there is one who could go. Says whether it did. */
   const take = (b: Bird | null): boolean => {
-    if (!b || whyNotGo(yard.g, b) || (yard.g.vs && yard.ui.pack)) return false;
+    if (!b || whyNotGo(yard.g, b) || yard.g.lead || (yard.g.vs && yard.ui.pack)) return false;
     dropAll();
     yard.ui.trotting = b.id;
     yard.note.until = 0;
@@ -47,6 +48,17 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
     const b = held();
     if (!b) return void (yard.ui.trotting = null);
     const why = whyNotStop(yard.g, row, col);
+    // Through the henhouse to the other player's end she goes as anybody would, and is theirs from then on.
+    if (why === "fence" && yard.g.level.duo?.house) {
+      if (!whyNotPass(yard.g, b) && !whyNotLand(yard.g, b, row, col)) {
+        yard.ui.trotting = null;
+        yard.note.until = 0;
+        return void does({ k: "pass", row: b.row, col: b.col, toRow: row, toCol: col });
+      }
+      tell(passIn(yard.g) ? `You can pass another in ${passIn(yard.g)}.`
+        : whyNotPass(yard.g, b) === "alone" ? unmetWords(yard.ui.pal) : NO_STOP.taken!);
+      return play("guard");
+    }
     if (why) {
       if (NO_STOP[why]) tell(NO_STOP[why]);
       return play("guard");
@@ -109,7 +121,7 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
   /** A key, if it is one of hers. Says whether it was. */
   const key = (k: string): boolean => {
     if (k === "m") {
-      if (!(yard.g.vs && yard.ui.pack)) next();
+      if (!yard.g.lead && !(yard.g.vs && yard.ui.pack)) next();
       return true;
     }
     if (!held()) return false;

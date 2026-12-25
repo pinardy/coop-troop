@@ -19,6 +19,7 @@ import { useNight } from "./useNight";
 import { usePairing, type Pair } from "./usePairing";
 import { LinkLine } from "../together/Rejoin";
 import { VersusBrief, VersusOver } from "../together/VersusSheets";
+import { LeadBrief, LeadOver } from "./LeadSheets";
 import { ChicksHereCtx } from "../flock/chicksHere";
 import type { Flags } from "../save/again";
 import type { Going, Night } from "../save/resume";
@@ -67,6 +68,7 @@ export interface SandAt {
 
 /** Who faces what, for a reader of the screen. */
 const WHO_FACES = {
+  lead: "You send the raiders in from the right. Somebody else keeps the chickens, on the left.",
   one: "Chickens on the left hold off raiders coming from the right.",
   ends: "The henhouse is in the middle. Chickens at each end of a lane hold off raiders coming from the hedge there, on the left and on the right.",
 };
@@ -148,6 +150,8 @@ interface Props extends Before {
   onNext(corn: number): void;
   /** The same again, where that is not up to this screen: a run starts over, and a pair starts together. */
   onAgain?(): void;
+  /** Back to where the cards for tonight were picked, for a run that has a page for that. */
+  onRepick?(): void;
   onExit(): void;
 }
 
@@ -156,7 +160,7 @@ export function Battle({
   onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, friend: wanted = "fern", friends = [], onFriend, pocket,
   onPocket, onUsed, marks, held = false, rival, auto, fast,
   slow,
-  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
+  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onRepick, onExit, week,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -177,12 +181,12 @@ export function Battle({
   /** It has only just been gone back to. */
   const [fresh, setFresh] = useState(false);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
-  const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick, newFriend });
+  const [before, setBefore] = useState<Before>({ best, far, way, week, featDone, medals, handicapBest, prize, newTools, newTrick, newFriend });
   /** The most cards that can be taken. The sandbox has room for everybody. */
   const mostIn = (level: Level) => (sand ? flock.length : mostCards(level, pair));
   const most = mostIn(level);
   const pack = packOf(level, pair) ?? GOES[swapped];
-  const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? (level.versus && pack ? [] : firstLoadout(level, flock, saved, most)));
+  const [loadout, setLoadout] = useState<FlockId[]>(() => from?.loadout ?? pair?.kept?.cards[pair.me] ?? ((level.versus || level.lead) && pack ? [] : firstLoadout(level, flock, saved, most)));
   const choosing = takesCards(level) && flock.length > most;
   /** The tools taken along. */
   const [packed, setPacked] = useState<readonly ToolId[]>(from ? from.tools ?? [] : pair ? pair.kept?.tools[pair.me] ?? (tools ?? []).slice(0, PAIR_TOOLS) : tools ?? []);
@@ -235,7 +239,8 @@ export function Battle({
   yard.ui.tools = kit;
   yard.ui.featDone = before.featDone;
   if (sand) yard.ui.pack = pack;
-  yard.g.autoCollect = auto;
+  // Where somebody else keeps the yard, it is no business of theirs how the player likes corn picked up.
+  yard.g.autoCollect = auto && !level.lead;
   // Until the night begins. The sandbox sees to who is there itself.
   if (phase === "brief" && !sand) bringFriend(yard.g, friend, trick);
   // One a night, and only while there is one on the shelf.
@@ -374,16 +379,18 @@ export function Battle({
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
         aria-describedby={sand ? undefined : SEND_LINE}
         aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. ${
-          WHO_FACES[level.ends ? "ends" : "one"]}${pair ? fenceLabel(g, pair.me, pair.pal) : ""}${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
+          WHO_FACES[level.lead ? "lead" : level.ends ? "ends" : "one"]}${pair ? fenceLabel(g, pair.me, pair.pal) : ""}${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
       />
 
       {phase === "play" && !sand && <SendLine yard={yard} />}
       {phase === "brief" && level.versus && pair && (
         <VersusBrief about={told.about} game={g} flock={flock} loadout={loadout} other={other} ready={ready} onToggle={toggle} onStart={start} onExit={onExit} />
       )}
-      {phase === "brief" && !level.versus && !sand && (
+      {phase === "brief" && level.lead && <LeadBrief level={level} best={before.best} waiting={run === 0 ? waiting : undefined} onStart={start} onExit={onExit} />}
+      {phase === "brief" && !level.versus && !level.lead && !sand && (
         <Brief
           {...told}
+          onExit={onRepick ?? onExit}
           flock={flock}
           loadout={loadout}
           most={most}
@@ -439,13 +446,14 @@ export function Battle({
         onPick={(id) => picked({ k: "boon", id })} />}
       {phase === "boon" && g.pedlar?.offer && <PedlarSheet game={g} pal={pair?.pal} theirs={!!pair && g.pedlar.turn !== pair.me} onStrike={(id) => picked({ k: "bargain", id })} />}
       {(phase === "won" || phase === "lost") && result && level.versus && pair && <VersusOver about={told.about} game={g} onAgain={again} onExit={onExit} />}
-      {phase === "won" && result && !level.versus && (
+      {(phase === "won" || phase === "lost") && result && level.lead && <LeadOver game={g} onAgain={again} onNext={hasNext ? () => onNext(0) : undefined} onExit={onExit} />}
+      {phase === "won" && result && !level.versus && !level.lead && (
         <Won
           {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} spend={spend} barn={farm?.corn} hasNext={hasNext}
           onNext={onNext}
         />
       )}
-      {phase === "lost" && result && !level.versus && (
+      {phase === "lost" && result && !level.versus && !level.lead && (
         <Lost
           {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} barn={farm?.corn} offers={offers} onBack={goBack}
           hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]}

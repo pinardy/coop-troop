@@ -4,7 +4,7 @@ import { CLEAR_TICKS, THROWS } from "../core/numbers";
 import { dropCorn } from "../core/corn";
 import { wake } from "../core/yard";
 import { burn } from "../birds/ember";
-import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../core/grid";
+import { COLS, HZ, NOWHERE, fogFrom, lanesOf, sec } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
 import type { Shares } from "./shares";
 
@@ -130,8 +130,8 @@ function together(g: Game, joint: JointId, b: Bird, a: { id: number; kind: Flock
       for (const o of g.birds) if (THROWS[o.kind]) o.rally = Math.max(o.rally, RALLIED);
       break;
     case "volley":
-      // One behind another from inside the henhouse, so that they come out by themselves.
-      for (let row = 0; row < ROWS; row++) for (let i = 0; i < EGGS; i++) {
+      // One behind another from inside the henhouse, so that they come out by themselves, and at both sides of it where it has two.
+      for (const row of g.ends ? lanesOf(g.level) : lanesOf({})) for (let i = 0; i < EGGS; i++) {
         const by = i % 2 ? a : b;
         g.shots.push({ id: g.nextId++, kind: "egg", row, x: -0.4 - i * 0.7, dmg: EGG, hit: [], lob: null, from: by.id, thrower: by.kind });
       }

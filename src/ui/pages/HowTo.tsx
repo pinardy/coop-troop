@@ -4,6 +4,7 @@ import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../pal
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { drawHatAlone } from "../../render/figures/hats";
 import { pedlarFace } from "../../render/figures/pedlar";
 import { drawVisitor } from "../../render/figures/visitors";
 import { drawMark } from "../../render/figures/marks";
@@ -411,6 +412,10 @@ const NIGHTS: [string, string, Draw][] = [
     ctx.scale(0.86, 0.86);
     drawRaider(ctx, "slink", { ...STILL, gear: "mask" });
   }],
+  ["The second year", "Hold a night, and it comes round again with one thing changed. Look under Second year on the Nights page.", (ctx) => {
+    ctx.translate(50, 88);
+    drawHatAlone(ctx, "sapling", 42);
+  }],
   ["Puzzles", "Crack eggs, play the foxes, make a last stand, build a yard, or try the Sandbox.", (ctx) => {
     ctx.translate(50, 86);
     ctx.scale(1.25, 1.25);
@@ -493,6 +498,7 @@ const CONTROLS: [string, string, string, ReactNode][] = [
   ["Dens: send her out, or call her home", "Her, then the button", "", <Key>R</Key>],
   ["Send the next wave", "Send them", "", <Key>Space</Key>],
   ["Bar the gate", "Tap it", "", <Key>B</Key>],
+  ["Take what the day brings", "Tap it", "", <Key>T</Key>],
   ["Double speed", "The arrows", "", <Key>F</Key>],
   ["Pause", "The bars", "", <Key>P</Key>],
   ["Sandbox: wave, raiders, tools", "Under the yard", "", <><Key>←</Key> <Key>→</Key> <Key>R</Key> <Key>T</Key></>],

@@ -1,3 +1,6 @@
+import { LEAD_YARDS } from "../raiders/lead";
+import { CALENDAR } from "./calendar";
+import { SECOND_YEAR } from "./secondyear";
 import type { RaiderId, Level, Terrain, FlockId } from "../core/types";
 import { twisted } from "./twists";
 import { hash } from "./plan";
@@ -82,4 +85,4 @@ export function dealtLevel(key: string): Level {
 }
 
 export const levelById = (id: number): Level =>
-  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...DUO_NIGHTS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH, SHOWDOWN].find((l) => l.id === id)!;
+  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...DUO_NIGHTS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH, SHOWDOWN, ...SECOND_YEAR, ...CALENDAR, ...LEAD_YARDS].find((l) => l.id === id)!;

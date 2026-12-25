@@ -1,5 +1,5 @@
 import type { FlockId, Game, Level, Wave, Who } from "../core/types";
-import { COLS, HZ, ROWS, sec } from "../core/grid";
+import { COLS, HZ, ROWS, colsOf, lanesOf, sec } from "../core/grid";
 import { fork, next } from "../core/rng";
 
 // Nights made for two, with a fence across the yard. Each player has the squares on their own side and no others: that
@@ -20,6 +20,8 @@ export interface DuoRule {
   barren?: true;
   /** There is a bell on the fence with two ropes. */
   bell?: true;
+  /** There is no fence. They have an end each of a yard with a hedge at either, with the henhouse between them, and corn is anybody's: see ends.ts. */
+  house?: true;
 }
 
 export interface Bell {
@@ -88,11 +90,11 @@ export function overWall(g: Game, row: number, col: number): number {
 }
 
 /** The lanes a player has any of. */
-export const lanesFrom = (g: Game, who: Who): number[] => Array.from({ length: ROWS }, (_, r) => r).filter((r) => Array.from({ length: COLS }).some((_, c) => mayAt(g, r, c, who)));
+export const lanesFrom = (g: Game, who: Who): number[] => lanesOf(g.level).filter((r) => Array.from({ length: colsOf(g.level) }).some((_, c) => mayAt(g, r, c, who)));
 
-/** Whose a piece of corn is: that of whichever side it lies on, or will when it is down. */
+/** Whose a piece of corn is: that of whichever side it lies on, or will when it is down. Where the henhouse is between them it is anybody's, and good for both. */
 export const cornOf = (g: Game, d: { x: number; restY: number }): Who | null =>
-  ownerOf(g, Math.max(0, Math.min(ROWS - 1, Math.floor(d.restY))), Math.max(0, Math.min(COLS - 1, Math.floor(d.x))));
+  g.level.duo?.house ? null : ownerOf(g, Math.max(0, Math.min(ROWS - 1, Math.floor(d.restY))), Math.max(0, Math.min(COLS - 1, Math.floor(d.x))));
 
 /** Where corn that falls from the sky comes down, when it is not anywhere: along the side where it grows, or down the lanes of the side that is being let alone. */
 export function skyAt(g: Game, x: number, y: number): [number, number] {

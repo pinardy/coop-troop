@@ -24,6 +24,7 @@ import type { Weather, WeatherId } from "../nights/weather";
 import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
+import type { Fete, FeteId, FeteNews, Treat } from "../nights/fete";
 import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
 import type { Wade } from "../raiders/basics";
@@ -269,6 +270,8 @@ export interface Raider {
   wade?: Wade;
   /** What a boss has had going on since half its health went, on a night where that changes anything: see raiders/halfway.ts. */
   half?: Half;
+  /** Come as a ghost: 0 with the sheet on, the number of the chicken it is going through, or -1 once it is off. See nights/fete.ts. */
+  sheet?: number;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -348,6 +351,9 @@ export interface Corn {
   pop?: boolean;
   /** Who scratched it up. Corn from the sky is nobody's. */
   by?: { id: number; kind: FlockId };
+  /** Not corn at all but something the day has brought, and for a pancake, ticks of eating left in it: see nights/fete.ts. */
+  treat?: Treat;
+  left?: number;
 }
 
 /** An egg on the grass, in a yard of them, and who is in it. */
@@ -500,6 +506,18 @@ export interface Way {
   score: number;
 }
 
+/** A busy week, as it stands: see nights/busyweek.ts. */
+export interface Week {
+  /** What the seven nights and their raids are worked out from. */
+  seed: number;
+  /** Nights held so far, who worked each of them, and the bales kept over them. */
+  held: number;
+  hands: FlockId[][];
+  bales: number;
+  /** Who has been picked for tonight, once that is settled. */
+  tonight?: FlockId[];
+}
+
 export interface Level {
   id: number;
   name: string;
@@ -562,8 +580,8 @@ export interface Level {
   daily?: string;
   /** Made in the yard editor, by the player or by somebody else: see ui/yardcode.ts. */
   own?: boolean;
-  /** Last stand: every raid as it will come, by lane. The yard is still until the player says go: see stand.ts. */
-  stand?: { raids: readonly (readonly string[])[] };
+  /** Last stand: every raid as it will come, by lane, and whether the boards say who is in which. The yard is still until the player says go: see stand.ts. */
+  stand?: { raids: readonly (readonly string[])[]; timed?: boolean };
   /** Which night of the ten in one this is, from 1: see longnight.ts. */
   leg?: number;
   /** The handicaps it is played with, which have already been done to it: see handicaps.ts. */
@@ -611,6 +629,45 @@ export interface Level {
   duo?: DuoRule;
   /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
   halfway?: true;
+  /** A night of the road come round again: its number the first time, what sort of thing has changed since, and what that comes to in a sentence. See secondyear.ts. */
+  second?: { was: number; kind: string; what: string };
+  /** What there is about a night that comes round with the calendar: see fete.ts. */
+  fete?: FeteId;
+  /** The player leads the raid, and the stand-in keeps the yard: see raiders/lead.ts. */
+  lead?: LeadRule;
+  /** A night of a busy week, and the week as it came into it: see nights/busyweek.ts. */
+  week?: Week;
+}
+
+/** A yard to be raided. Its keeper has the chickens the level is `given`. */
+export interface LeadRule {
+  /** What there is to know about it before going, from the raiders' side. */
+  note: string;
+  /** Seconds until it is light, and how soon somebody has to be in for three stars and for two. */
+  dawn: number;
+  by: readonly [three: number, two: number];
+  /** Seconds the keeper takes to think of the next thing to do, and whether they know about promoting. */
+  every: number;
+  promotes?: true;
+  /** How many chickens they have to put out. */
+  most: number;
+  /** Who is standing when the night begins, a letter for each square, as in the foxes' yards. */
+  stands: readonly string[];
+  /** Lanes whose bale has gone already. */
+  gone?: readonly number[];
+  /** What the den starts with, and the corn a second that comes in at dusk and at dawn. */
+  den: { starts: number; from: number; to: number };
+  /** Who can be sent and for how much, in the order they are on the tray. */
+  pack: Partial<Record<RaiderId, number>>;
+  /** Slink will go too, once, and this is what he brings. */
+  slink?: RivalPlan;
+}
+
+/** The den's side of such a night: its corn, ticks until the next comes in, and how many have been sent. */
+export interface Lead {
+  corn: number;
+  clock: number;
+  sent: number;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -656,7 +713,7 @@ export type GameEvent =
   | { type: "blast"; row: number; x: number; size: number }
   | { type: "crow"; row: number; col: number }
   | { type: "lay"; x: number; y: number }
-  | { type: "collect"; x: number; y: number; value: number; pop?: boolean }
+  | { type: "collect"; x: number; y: number; value: number; pop?: boolean; treat?: Treat }
   | { type: "place"; row: number; col: number; kind: FlockId }
   | { type: "shoo"; row: number; col: number; back: number }
   | { type: "undo"; row: number; col: number; back: number }
@@ -777,6 +834,9 @@ export type GameEvent =
   | { type: "tailOff"; row: number; x: number }
   | { type: "butt"; row: number; col: number; into: "back" | "stay" | "tom" }
   | { type: "tail"; what: "open" | "shut" | "wet"; row: number; x: number }
+  | { type: "fete"; what: FeteNews; row: number; x: number; n?: number }
+  /** Corn brought home to the den, where the player is the one it goes to: see raiders/lead.ts. */
+  | { type: "stash"; row: number; x: number; value: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -913,4 +973,8 @@ export interface Game {
     calls: Partial<Record<FlockId, number>>; eaten: number[]; did: Partial<Record<FlockId, Doings & { n: number; spent: number }>>;
     guest?: Partial<Record<FlockId, number>>
   };
+  /** Only on a night that comes round with the calendar: see fete.ts. */
+  fete?: Fete;
+  /** Only on a night the player leads the raid: see raiders/lead.ts. */
+  lead?: Lead;
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { act, as, birdAt, levelById, newGame, ownerOf, pairLevel, sitAs, step, type Act, type FlockId, type Who } from "../../game";
-import { CELL, makeLayout } from "../../render/layout";
+import { act, as, birdAt, levelById, newGame, otherEnd, ownerOf, pairLevel, sitAs, step, whyNot, type Act, type FlockId, type Who } from "../../game";
+import { put, raider } from "../../game/testkit";
+import { CELL, endOf, makeLayout, turnedTo } from "../../render/layout";
+import { forPair } from "../../render/pairlayout";
 import { bellRect, passRect } from "../../render/yard/duo";
 import { Looks } from "../../render/yard/ping";
 import { Stage } from "../../render/scene";
@@ -18,13 +20,14 @@ function sitDown(id = 114, me: Who = 0) {
     as(g, who, () => (g.recharge[bird] = 0));
     act(g, { k: "place", bird, row, col }, who);
   };
-  const near = me ? 3 : 1, theirs = me ? 1 : 3;
+  const ends = !!g.ends;
+  const near = ends ? (me ? 11 : 1) : me ? 3 : 1, theirs = ends ? (me ? 1 : 11) : me ? 1 : 3;
   place(me, "henrietta", near, 2);
   place(me ? 0 : 1, "henrietta", theirs, 2);
   sitAs(g, me);
-  const layout = makeLayout(844, 390, FLOCK.length, undefined, true);
+  const layout = ends ? forPair(makeLayout(844, 390, FLOCK.length, 0, true, 15, true)) : makeLayout(844, 390, FLOCK.length, undefined, true);
   layout.look ??= { x: 500, y: 8, w: 70, h: 78 };
-  layout.pass = passRect(layout.look);
+  layout.pass ??= passRect(layout.look);
   if (id === 116) layout.bell = bellRect(layout.give!);
   const ui = { flock: FLOCK, selected: null, shooing: false, pointer: null, dragging: false, speed: 1, hint: "", keys: false, hud: true, focus: null, pal: "Bo", looks: new Looks(me) };
   const lesson = { from: -1, learnt: false, gold: false };
@@ -38,7 +41,10 @@ function sitDown(id = 114, me: Who = 0) {
   } as unknown as LiveYard;
   const hand = handFor(yard, { showPause() {}, onFast() {}, showLook: ({ row }) => flags.push(row) });
   const touch = { button: 0, buttons: 1, pointerId: 1, pointerType: "touch", currentTarget: {} } as unknown as React.PointerEvent;
-  const square = (row: number, col: number) => ({ x: layout.fx + (col + 0.5) * CELL, y: layout.fy + (row + 0.5) * CELL });
+  const square = (row: number, col: number) => {
+    const end = endOf(layout, row);
+    return turnedTo(end, { x: end.fx + (col + 0.5) * CELL, y: end.fy + (row + 0.5) * CELL });
+  };
   const at = (p: { x: number; y: number }) => {
     hand.down(touch, p);
     hand.up(touch, p);
@@ -49,9 +55,16 @@ function sitDown(id = 114, me: Who = 0) {
     for (const p of to) hand.move(touch, square(...p));
     hand.up(touch, square(...to[to.length - 1]));
   };
+  const dragFrom = (r: { x: number; y: number; w: number; h: number }, ...to: [number, number][]) => {
+    // One not ready shakes its head, which wants a canvas.
+    yard.stage.refuse = () => {};
+    hand.down(touch, { x: r.x + r.w / 2, y: r.y + r.h / 2 });
+    for (const p of to) hand.move(touch, square(...p));
+    hand.up(touch, square(...to[to.length - 1]));
+  };
   const key = (k: string) => hand.key({ key: k, repeat: false, preventDefault() {} } as KeyboardEvent);
   const passes = () => sent.filter((a) => a.k === "pass");
-  return { g, yard, sent, flags, passes, near, theirs, tap: (r: number, c: number) => at(square(r, c)), button, drag, key, hint: () => hintFor(g, yard.ui, lesson, layout) };
+  return { g, yard, sent, flags, passes, near, theirs, tap: (r: number, c: number) => at(square(r, c)), button, drag, dragFrom, key, hint: () => hintFor(g, yard.ui, lesson, layout) };
 }
 
 describe("handing a chicken over by hand", () => {
@@ -130,6 +143,101 @@ describe("the other side of the fence", () => {
     expect(s.g.duo!.bell!.rung).toBe(1);
     s.key("b");
     expect(s.yard.note.text).toMatch(/humming/);
+  });
+});
+
+describe("an end each, with the henhouse between", () => {
+  for (const me of [0, 1] as const) it(`has a chicken sent through it by the button, by a drag and by the keys, for player ${me + 1}`, () => {
+    const s = sitDown(113, me);
+    s.button(s.yard.layout.pass!);
+    expect(s.hint()).toMatch(/lit up/);
+    s.tap(s.near, 2);
+    expect(s.hint()).toMatch(/dotted square/);
+    s.tap(s.theirs + 2, 4);
+    s.drag([s.near, 2], [s.theirs + 1, 0]);
+    expect(s.passes()).toEqual([{ k: "pass", row: s.near, col: 2, toRow: s.theirs + 2, toCol: 4 }]);
+    const k = sitDown(113, me);
+    k.drag([k.near, 2], [k.near, 0], [k.theirs + 1, 0]);
+    expect(k.passes()).toEqual([{ k: "pass", row: k.near, col: 2, toRow: k.theirs + 1, toCol: 0 }]);
+    const h = sitDown(113, me);
+    h.key("h");
+    h.key("Enter");
+    // Three squares in to the henhouse, whichever way that is, and one more for the other end.
+    for (let i = 0; i < 4; i++) h.key(me ? "ArrowRight" : "ArrowLeft");
+    h.key("Enter");
+    expect(h.passes()).toEqual([{ k: "pass", row: h.near, col: 2, toRow: otherEnd(h.near), toCol: expect.any(Number) }]);
+  });
+
+  it("says when there is nobody at the other end to meet her", () => {
+    const s = sitDown(113);
+    s.g.tally.guest = {};
+    s.key("h");
+    expect(s.yard.note.text).toBe("Bo has to call out more of their own before you can send another.");
+    s.yard.note.until = 0;
+    s.button(s.yard.layout.pass!);
+    expect(s.hint()).toBe("Bo has to call out more of their own before you can send another.");
+    s.drag([s.near, 2], [s.theirs, 0]);
+    expect(s.passes()).toEqual([]);
+  });
+
+  it("has a flag planted at the other's end when it is tapped or a card is dragged there, and lets neither place there", () => {
+    const ways: ((s: ReturnType<typeof sitDown>) => void)[] = [
+      (s) => s.tap(s.theirs, 4),
+      (s) => {
+        s.yard.ui.selected = "henrietta";
+        s.tap(s.theirs, 4);
+      },
+      (s) => s.dragFrom(s.yard.layout.cards[0], [s.near, 1], [s.theirs, 4]),
+    ];
+    for (const way of ways) {
+      const s = sitDown(112);
+      for (const k of FLOCK) s.g.recharge[k] = 0;
+      way(s);
+      expect([s.flags, s.sent.length]).toEqual([[s.theirs], 0]);
+      expect(s.yard.note.text).toBe("That is Bo's end. You have shown them where.");
+    }
+    const s = sitDown(112);
+    expect(as(s.g, 0, () => whyNot({ ...s.g, recharge: {} } as typeof s.g, "goldie", s.theirs, 0))).toBe("fence");
+  });
+
+  it("is told of a badger on its way round, by whose end it is bound for", () => {
+    const s = sitDown(113);
+    const r = raider(s.g, "badger", 1, 6, { round: "going", fleeing: true });
+    expect(s.hint()).toBe("A badger is on its way round to Bo's end: the second lane. Tell them.");
+    Object.assign(r, { row: 11, fleeing: false });
+    expect(s.hint()).toBe("A badger is on its way round to Bo's end: the second lane. Tell them.");
+    Object.assign(r, { row: 13, fleeing: true });
+    expect(s.hint()).toBe("A badger is on its way round to your end: the fourth lane.");
+  });
+
+  it("is told of on the sheet before it, with what an olive has left over the roof, and nothing of coming round the back later on", () => {
+    for (const id of [112, 113]) {
+      const l = pairLevel(levelById(id)), g = newGame(l, 1);
+      expect(l.ends!.over).toBeLessThan(1 / 3);
+      const notes = groundNotes(l).join(" ");
+      expect(notes).toContain("less than a third");
+      expect(notes.includes("Badgers")).toBe(id === 113);
+      expect(notes).not.toMatch(/wave/);
+      expect(sidesLine(g, 0, "Bo")).toMatch(/^You have the right end of the yard, and Bo the left/);
+      expect(sidesLine(g, 1, "Ana")).toMatch(/^You have the left end of the yard, and Ana the right/);
+    }
+  });
+
+  it("is what to do for each other, after a night that was lost", () => {
+    const g = newGame({ ...pairLevel(levelById(112)), startCorn: 9999 }, 1);
+    g.lostRow = 12;
+    expect(lossAdvice(g, FLOCK)).toMatch(/^Nobody at the left end could throw/);
+    for (let row = 0; row < 5; row++) put(g, "henrietta", row, 2);
+    as(g, 1, () => put(g, "henrietta", 12, 2));
+    expect(lossAdvice(g, FLOCK)).toMatch(/^5 who throw were on the right, and only 1 on the left\. Nobody was sent/);
+    g.lostRow = 13;
+    for (const row of [10, 11, 14]) as(g, 1, () => put(g, "henrietta", row, 2));
+    expect(lossAdvice(g, FLOCK)).toMatch(/^Nobody in that lane could throw, and there were 5/);
+    as(g, 1, () => put(g, "henrietta", 13, 2));
+    as(g, 0, () => (g.corn = 700));
+    for (const who of [0, 1] as const) expect(as(g, who, () => lossAdvice(g, FLOCK))).toMatch(/^There were 700 corn unspent on the right/);
+    g.duo!.passed = 3;
+    expect(overWords(g)).toBe("3 chickens went through the henhouse.");
   });
 });
 

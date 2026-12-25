@@ -1,10 +1,12 @@
 import type { Doings, FlockId, Game } from "../core/types";
 import { DAILY_ID } from "../nights/daily";
-import { ENDLESS, ROAD, SPECIALS, isPuzzle } from "../nights/levels";
+import { CALENDAR } from "../nights/calendar";
+import { ENDLESS, ROAD, SPECIALS, YEAR_TWO, isPuzzle, wasNight } from "../nights/levels";
 import { DRAFT_ID, DRAFT_NAME } from "../nights/draft";
 import { RUSH_ID } from "../nights/rush";
 import { SHOWDOWN_ID } from "../nights/showdown";
 import { WINDING_ID, WINDING_NAME } from "../nights/winding";
+import { WEEK_ID } from "../nights/busyweek";
 import { FLOCK_ORDER } from "./flock";
 import { OFFERS, his, type TraitId, type Traits } from "./traits";
 
@@ -49,6 +51,7 @@ const PLACES: readonly number[] = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
   101, 102, 103, 104, 0, -1, -2, 160, 150, PUZZLE, OWN, SHOWDOWN_ID, 105, 106, 107, 108, 109, 110, 111, 21, 22, 23, 24, 25,
   112, 113, 114, 115, 116, 26, 27, 28, 29, 30,
+  ...ROAD.map((l) => YEAR_TWO + l.id),
 ];
 
 /** What each is for, as the tally has it, and what that is called: one of it, more of it, and whether it is counted or weighed. */
@@ -83,7 +86,7 @@ const WORK: Record<FlockId, readonly [what: keyof Doings, one: string, more: str
  */
 export function nightWork(g: Game): NightWork | undefined {
   const { level, tally } = g;
-  if (g.vs || g.sand || g.nests || !(g.status === "won" || (level.endless && g.wave > ENDLESS_NIGHT))) return undefined;
+  if (g.vs || g.lead || g.sand || g.nests || !(g.status === "won" || (level.endless && g.wave > ENDLESS_NIGHT))) return undefined;
   const did: NightWork["did"] = {};
   for (const k of FLOCK_ORDER) {
     const all = tally.calls[k] ?? 0, theirs = tally.guest?.[k] ?? 0;
@@ -136,14 +139,16 @@ const roughly = (n: number) => {
 const count = (n: number) => roughly(n).toLocaleString("en-GB");
 
 function placeName(at: number): string {
-  const level = [...ROAD, ...SPECIALS].find((l) => l.id === at);
+  const level = [...ROAD, ...SPECIALS, ...CALENDAR].find((l) => l.id === at);
   if (level) return level.special ? level.name : `night ${at}`;
+  if (at > YEAR_TWO && wasNight(at) !== at) return `night ${wasNight(at)} of the second year`;
   switch (at) {
     case ENDLESS.id: return "the endless night";
     case DAILY_ID: return "a daily yard";
     case DRAFT_ID: return DRAFT_NAME;
     case WINDING_ID: return WINDING_NAME;
     case RUSH_ID: return "a boss rush";
+    case WEEK_ID: return "a busy week";
     case SHOWDOWN_ID: return "Slink's own night";
     case OWN: return "a yard from the editor";
     default: return "a puzzle";

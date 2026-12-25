@@ -8,6 +8,7 @@ import { withLean } from "./duo";
 import { standPlan } from "../puzzles/stand";
 import { rushPlan } from "./rush";
 import { swollen } from "./swell";
+import { weekRaids } from "./busyweek";
 
 // Works out who comes, down which lane and when: a wave at a time, or the whole of a night ahead.
 
@@ -123,7 +124,7 @@ export const seedFor = (level: Level, seed: number) => (level.daily
     ? level.id * 7919
     : level.draft
       ? fork(level.draft.seed, level.draft.held * 4 + DRAFT_RAIDS)
-      : level.way ? fork(level.way.seed, WAY_RAIDS + level.way.path.length * 4 + level.way.path[level.way.path.length - 1]) : seed);
+      : level.way ? fork(level.way.seed, WAY_RAIDS + level.way.path.length * 4 + level.way.path[level.way.path.length - 1]) : level.week ? weekRaids(level.week) : seed);
 
 /** The whole night, worked out ahead. The endless night is worked out a wave at a time instead. */
 export function makePlan(level: Level, seed: number): Wave[] {

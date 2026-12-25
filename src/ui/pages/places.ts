@@ -1,4 +1,4 @@
-import { HARVEST, LEVELS, ROAD, SPRING, WINTER, isHarvest, isSpring, isSummer, isWinter } from "../../game";
+import { HARVEST, LEVELS, ROAD, SPRING, WINTER, isHarvest, isSpring, isSummer, isWinter, wasNight } from "../../game";
 import { nextGoal, type Start } from "./goals";
 import { harvestWaits, held, inBarn, isNew, needsTeaching, reach, springWaits, summerWaits, winterWaits, type Save } from "../save/save";
 import type { IconName } from "../common/Icon";
@@ -41,9 +41,12 @@ export function groupsOf(save: Save): Group[] {
 
 export type Tab = "ten" | "winter" | "harvest" | "spring" | "summer" | "special";
 
+/** Whether the Nights page opens on the second year: only for somebody who has just come away from a night of it. */
+export const isSecondFrom = (from?: number) => from !== undefined && wasNight(from) !== from;
+
 /** The tab a yard is on. Not every yard is on one: a puzzle has a page of its own. */
 export const tabOf = (id: number): Tab => (isSummer(id) ? "summer" : isSpring(id) ? "spring" : isHarvest(id) ? "harvest" : isWinter(id) ? "winter"
-  : LEVELS.some((l) => l.id === id) ? "ten" : "special");
+  : LEVELS.some((l) => l.id === wasNight(id)) ? "ten" : "special");
 
 /**
  * The tab the Nights page opens on: where the next night to hold is, or where the yard just come away from is, if there was one.

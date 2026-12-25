@@ -1,0 +1,304 @@
+/* The busy week: its card on the Nights page, the page a night's cards are picked on, and the end of a whole one. */
+.night-special.week {
+  background: linear-gradient(90deg, var(--straw), #a9d8c4);
+}
+
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  min-height: 100%;
+  max-width: 84em;
+  margin: 0 auto;
+}
+
+.stage.short .page-body:has(> .week) {
+  padding-block: 0 0.5em;
+}
+
+.stage.short .page:has(.week) > header {
+  padding-block: 0.4em 0.3em;
+}
+
+.stage.short .week {
+  gap: 0.35em;
+}
+
+/* Seven days, side by side whatever the screen. */
+.week-days {
+  display: flex;
+  gap: 0.4em;
+}
+
+.week-day {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  min-height: 44px;
+  padding: 0.25em 0.5em 0.3em;
+  border-radius: 0.7em;
+  text-align: left;
+  color: var(--cream);
+  background: linear-gradient(180deg, #4e7f9c, #3d6b4a);
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.2);
+}
+
+.week-day.at-dusk {
+  background: linear-gradient(180deg, #6b4a63, #80593a);
+}
+
+.week-day.at-night {
+  background: linear-gradient(180deg, #232b46, #2f3f68);
+}
+
+.week-day:active {
+  box-shadow: inset 0 0 0 2px var(--cream);
+}
+
+.week-day.held {
+  opacity: 0.78;
+}
+
+.week-day.tonight {
+  box-shadow: 0 0 0 3px var(--straw), 0 0.25em 0 3px var(--straw-deep);
+}
+
+.week-day.on {
+  opacity: 1;
+  outline: 3px solid var(--cream);
+  outline-offset: -4px;
+}
+
+.week-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: max(var(--least), 0.86em);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.week-name .icon {
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0;
+}
+
+.week-name em {
+  padding: 0 0.4em;
+  border-radius: 999px;
+  font-size: max(var(--least), 0.9em);
+  font-style: normal;
+  color: var(--ink);
+  background: var(--straw);
+}
+
+.week-what {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+  font-size: max(var(--least), 0.82em);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.week-what .portrait,
+.week-sky {
+  flex: none;
+  border-radius: 0.4em;
+}
+
+.stage.short .week-day {
+  padding-inline: 0.4em 0.2em;
+}
+
+/* There is a word more in tonight's, and so it is let out a little. */
+.week-day.tonight {
+  flex-grow: 1.32;
+}
+
+/* What there is to know of the day that is being looked at, or of a raider on it. */
+.week-about {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  min-height: 3.9em;
+  padding: 0.2em 0.8em;
+  border-radius: 0.9em;
+  background: var(--panel);
+}
+
+.week-said {
+  flex: 1;
+  min-width: 0;
+}
+
+.week-said h3 {
+  margin: 0;
+  font-size: 1.1em;
+  line-height: 1.2;
+}
+
+.week-said h3 small {
+  margin-left: 0.6em;
+  font-size: max(var(--least), 0.72em);
+  font-weight: 500;
+  color: var(--straw);
+}
+
+.week-said p {
+  margin: 0;
+  font-size: max(var(--least), 0.86em);
+  line-height: 1.25;
+}
+
+.week-about .coming {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.week-flock {
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  gap: 0.4em;
+}
+
+.stage.short .week-flock {
+  gap: 0.3em;
+}
+
+.week-flock .pick {
+  position: relative;
+  min-height: 44px;
+}
+
+.stage.short .week-flock .pick {
+  padding: 0.15em 0.1em 0.2em;
+}
+
+.week-flock .pick > span {
+  font-size: max(var(--least), 1em);
+}
+
+.week-flock .pick small {
+  font-size: max(var(--least), 0.86em);
+  opacity: 1;
+}
+
+.week-flock .pick.tired:not(.on) small:last-of-type {
+  color: var(--straw);
+}
+
+.week-flock .pick[aria-disabled="true"]:not(.on, .asleep) {
+  opacity: 0.6;
+}
+
+/* A desk has the room for a proper look at them. */
+.stage:not(.short) .week {
+  gap: 0.9em;
+}
+
+.stage:not(.short) .week-flock .pick {
+  gap: 0.15em;
+  padding: 0.6em 0.3em 0.65em;
+}
+
+.week-flock .week-role {
+  opacity: 0.8;
+}
+
+/* Down the side of her picture, which is a small one, and not over it. */
+.week-flock .pick-good {
+  top: 0.15em;
+  left: 0.15em;
+  transform: none;
+  font-size: var(--least);
+}
+
+/* Lying in, with the blind down. */
+.week-flock .pick.asleep {
+  opacity: 1;
+  color: #cfd6ea;
+  background: #232b46;
+  box-shadow: inset 0 0 0 2px rgba(207, 214, 234, 0.3);
+}
+
+.week-flock .pick.asleep .portrait {
+  opacity: 0.6;
+}
+
+.week-zs {
+  position: absolute;
+  top: 0.1em;
+  left: calc(50% + 0.9em);
+  font-weight: 700;
+  font-size: 1.1em;
+  color: var(--cream);
+}
+
+.week-zs b {
+  position: relative;
+  top: -0.35em;
+  font-size: 1.35em;
+}
+
+.week-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-top: auto;
+}
+
+.week-foot > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.week-foot > .left-waiting {
+  justify-content: flex-start;
+}
+
+.week-foot button {
+  flex: none;
+  min-height: 42px;
+}
+
+/* A whole week, on the sheet for its last night. */
+.week-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.week-done ol {
+  display: flex;
+  gap: 0.35em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-done li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.3em 0.55em 0.45em;
+  border-radius: 0.6em;
+  font-size: max(var(--least), 0.8em);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--straw);
+}
+
+.week-done .icon {
+  --i-gold: var(--barn);
+  --i-body: var(--ink);
+  margin: 0;
+}

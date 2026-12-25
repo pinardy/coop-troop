@@ -72,7 +72,7 @@ export const readPocket = (x: unknown): PocketId | null => POCKET_ORDER.find((k)
  * The nights there may be something in a pocket on: those with stars, wherever the farm counts. A medal for Hard, points
  * for handicaps and a score all mean what they always have. With a hedge at either end there is nowhere for it to hang.
  */
-export const takesPocket = (l: Level): boolean => takesFarm(l) && !l.showdown && !l.duo && !l.ends && !l.endless && [...ROAD, ...SPECIALS].some((o) => o.id === l.id);
+export const takesPocket = (l: Level): boolean => takesFarm(l) && !l.showdown && !l.duo && !l.ends && !l.endless && (!!l.second || [...ROAD, ...SPECIALS].some((o) => o.id === l.id));
 
 /** Puts something in the pocket, or nothing. It is for before the night begins. */
 export function fillPocket(g: Game, id: PocketId | null | undefined) {

@@ -1,10 +1,13 @@
-import { HZ, as, isAsking, birdAt, helperReady, isBoss, isCold, isHarvestYard, isSummerYard, step, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep } from "../../game";
+import {
+  HZ, as, isAsking, birdAt, gotIn, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, playTick, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep,
+} from "../../game";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
 import { cardAt } from "../../render/hud/detail";
 import { stillThere } from "../../render/hud/focus";
 import { cellAt, type Layout } from "../../render/layout";
 import { inHand } from "../../render/yard/trot";
+import { dressFront, dressYard } from "../../render/yard/fetedress";
 import { ANYONE, inPass, paintSides } from "../../render/yard/duo";
 import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
 import { cuePlayer } from "./canvas";
@@ -75,7 +78,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
       tellRun(yard, now);
       hear(stage.consume(g, yard.layout), now);
     }
-    as(g, 0, () => step(g));
+    as(g, 0, () => playTick(g));
     remember?.();
     if (asks()) setPhase("boon");
     for (const { kind } of g.raiders) {
@@ -92,7 +95,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
   const finish = () => {
     const won = g.status === "won";
     // In a versus night one of them has lost it, whichever way it went.
-    const glad = pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && g.wave > 1);
+    const glad = g.lead ? gotIn(g) : pair && g.vs ? vsWinner(g) === pair.me : won || (level.endless && g.wave > 1);
     play(glad ? "win" : "lose");
     // Said at once as well, so that a page closed this instant does not keep a night that is over.
     yard.phase = won ? "won" : "lost";
@@ -151,12 +154,13 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
 
   const draw = (now: number, phase: Phase) => {
     const l = yard.layout;
-    const season = [isCold(level), isHarvestYard(level), !!level.flood, isSummerYard(level)] as const;
+    const season = [isCold(level), isHarvestYard(level), isSpringYard(level), isSummerYard(level)] as const;
     // Mud that has come since the backdrop was painted goes on square by square.
     const muddy = !!level.storm || !!g.kit;
     if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, ...season))) {
       backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, ...season,
-        g.duo && ((pen) => paintSides(pen, g, l, g.who, yard.ui.pal ?? "")));
+        level.fete ? (pen) => dressYard(pen, l, level) : g.duo && ((pen) => paintSides(pen, g, l, g.who, yard.ui.pal ?? "")));
+      if (level.fete) dressFront(backdrop, l, sharp, level);
       paintedFor = l;
       dried = g.kit?.dried ?? 0;
     }

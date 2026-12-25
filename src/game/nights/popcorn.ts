@@ -31,9 +31,12 @@ export interface Popcorn {
   clock: number;
 }
 
-/** Whether a night has any: only where corn falls, and not on the first night, which has enough to learn. A yard somebody made is left as they made it. */
+/**
+ * Whether a night has any: only where corn falls, and not on the first night, which has enough to learn. A yard somebody made is left as they made it,
+ * and a night that comes round with the calendar has enough going on.
+ */
 export const hasPopcorn = (l: Level) =>
-  l.sky > 0 && l.id !== 1 && !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.own && (!l.daily || l.daily >= POP_FROM);
+  l.sky > 0 && l.id !== 1 && !l.belt && !l.eggs && !l.den && !l.stand && !l.versus && !l.lead && !l.own && !l.fete && (!l.daily || l.daily >= POP_FROM);
 
 export function newPopcorn(level: Level, seed: number): Popcorn | null {
   if (!hasPopcorn(level)) return null;

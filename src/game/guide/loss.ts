@@ -21,6 +21,8 @@ import { aimLoss } from "./aims";
 import { COW, cowLane, cowOut } from "../nights/cow";
 import { OWL, owlOf, tooNear } from "../nights/owl";
 import { endsLoss, sideName } from "./ends";
+import { feteLoss } from "./feteloss";
+import { sunLoss } from "./sunloss";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
 // doing about it. It goes by what the yard recorded and nothing else.
@@ -165,6 +167,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   if (never && isWater(g.level, row)) {
     if (has("puddles")) return "There was no Puddles in the flooded lane, and nobody else can stand on water.";
+    if (g.level.week) return "Only Puddles can stand in the flooded lane. Another week, have her fresh for the wet night.";
     // Some yards deal the cards, and it is no use asking for others.
     return `Only Puddles can stand in the flooded lane${g.level.given ? ", and she was not among the cards dealt." : ". Take her next time."}`;
   }
@@ -189,11 +192,17 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     if (line) return line;
   }
   if (g.level.stand && isBoss(who) && has("pepper") && (tally.calls.pepper ?? 0) < 2) return `Two or three Peppers, one after another, take most of ${named(who)}. Keep the corn back for them.`;
+  if (g.level.stand && g.heat) {
+    const line = sunLoss(g, has, lane);
+    if (line) return line;
+  }
   if (g.level.stand && g.corn >= UNSPENT) return `There were ${g.corn} corn unspent, and there is no tomorrow to keep it for.`;
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
   if (g.pocket && !g.pocket.used) return pocketLoss(g.pocket.id, who, lane);
+  const day = g.fete ? feteLoss(g, row, lane, has) : "";
+  if (day) return day;
   if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
   const cow = cowOut(g);
   if (cow && throwing && cowLane(cow) === row)

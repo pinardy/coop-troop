@@ -16,6 +16,7 @@ import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
 import { halfEffect } from "./halfeffects";
+import { feteEffect, treatTaken } from "./feteeffects";
 import { cowEffect, owlEffect } from "./visitoreffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
@@ -79,10 +80,18 @@ export interface Show {
   announce(kind: RaiderId): void;
   /** Something the two playing have done, which the plate at the foot of the yard has its own way of showing. */
   hear(e: Of<"give" | "call" | "joint">): Cue[];
+  /** Where a square is, for whoever goes to it from the other end of a yard with two. */
+  at(row: number): Pick<Show, "l" | "P">;
 }
 type Of<K extends GameEvent["type"]> = Extract<GameEvent, { type: K }>;
 /** The same, and where it happened. */
 type At = Show & { x: number; y: number };
+
+/** A cheer that goes all along the yard, for whoever has won it. */
+function cheer({ l: end, P }: At) {
+  const l = end.whole ?? end;
+  for (let i = 0; i < 8; i++) P.stars(l.fx + ((0.5 + i * 1.1) * l.cols * CELL) / COLS, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
+}
 
 const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | void } = {
   throw: (e) => e.kind === "boot" ? "throw" : e.kind === "nail" ? "nail" : e.kind === "olive" ? "olive" : "egg",
@@ -155,7 +164,10 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(x, y, STRAW, 4);
     return "cheep";
   },
-  collect: (e, { l, P, x, y, flyers }) => {
+  collect: (e, { g, l, P, x, y, flyers }) => {
+    // Picked up by whoever keeps the yard, on a night that is not the player: it only goes.
+    if (g.lead) return P.stars(x, y - 6, CREAM, 2);
+    if (e.treat) return treatTaken(e, { l, P, x, y });
     flyers.push(turnedTo(l, { x, y, t: 0 }));
     if (e.pop) {
       P.shards(x, y - 6, [CREAM, CREAM_DEEP], 9, 4);
@@ -164,6 +176,11 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
       P.word(Math.max(l.fx + 40, x), y - 44, `+${e.value}`, STRAW, 28);
     }
     return e.pop ? "popcorn" : "crate";
+  },
+  stash: (e, { l, P, x, y, flyers }) => {
+    flyers.push(turnedTo(l, { x, y, t: 0 }));
+    P.word(x, y - 60, `+${e.value}`, STRAW, 28);
+    return "crate";
   },
   place: (_, { P, x, y }) => {
     P.dust(x, y, CREAM_DEEP, 7);
@@ -269,11 +286,12 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(x - 34, y - 64, GOLD, 4);
     return "ready";
   },
-  pass: (e, { l, g, P, x, y }) => {
+  pass: (e, { at, g, P, x, y }) => {
+    const to = at(e.to[0]);
     P.feathers(x, y - 34, CREAM, 5);
     P.dust(x, y, CREAM_DEEP, 6);
     // Only for whoever she has come to: the other knows.
-    if (e.who !== g.who) P.word(standX(l, e.to[1]), standY(l, e.to[0]) - 96, "Yours!", STRAW, 26);
+    if (e.who !== g.who) to.P.word(standX(to.l, e.to[1]), standY(to.l, e.to[0]) - 96, "Yours!", STRAW, 26);
     return "flap";
   },
   bell: (e, { g, say, jolt, P, l }) => {
@@ -729,11 +747,14 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     return ["growl", "dirt"];
   },
   halfway: (e, at) => halfEffect(e, at),
-  won: (_, { l: end, P }) => {
-    const l = end.whole ?? end;
-    for (let i = 0; i < 8; i++) P.stars(l.fx + ((0.5 + i * 1.1) * l.cols * CELL) / COLS, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
+  won: (_, at) => {
+    if (!at.g.lead) cheer(at);
   },
-  lost: (_, { jolt }) => jolt(10),
+  lost: (_, at) => {
+    // It was the player who got in.
+    if (at.g.lead) cheer(at);
+    at.jolt(10);
+  },
   // The sheet it was picked on has its own sound.
   boon: () => {},
   // Not a bell: that would be raiders.
@@ -746,6 +767,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
   pocket: (e, at) => pocketEffect(e.id, at),
+  fete: (e, at) => feteEffect(e, at),
   firework: (_, { P, x, y, jolt }) => {
     P.boom(x - 40, y - 40, 70, STRAW, false);
     for (const [i, c] of [STRAW, CREAM, "#ee8f3b", BARN].entries()) P.stars(x - 80 + i * 30, y - 70 + (i % 2) * 50, c, 7);

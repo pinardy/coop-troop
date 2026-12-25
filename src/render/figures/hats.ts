@@ -66,6 +66,13 @@ const CLOTH = "#bdd4e6";
 const TIN = "#9aa3ab";
 const TIN_PALE = "#c3cad0";
 const TIN_DEEP = "#6d767e";
+const BARK = "#8f6a3f";
+const BARK_PALE = "#a9824f";
+const BARK_DEEP = "#6b4c2c";
+const LEAF_DEEP = "#4f8a45";
+const POT = "#c9704a";
+const POT_PALE = "#dc8a61";
+const POT_DEEP = "#a4553a";
 
 const DRAWN: Record<HatId, Drawn> = {
   straw: {
@@ -362,6 +369,82 @@ const DRAWN: Record<HatId, Drawn> = {
       oval(ctx, TIN_PALE, 0, -1.02, 0.64, 0.12);
       band(ctx, TIN_DEEP, 0.98, -0.02, 0.13, 0.2);
       oval(ctx, TIN_DEEP, -0.86, 0.02, 0.1, 0.1);
+    },
+  },
+  acorn: {
+    tall: 0.98,
+    room: [-0.98, 0.98, 0.24],
+    draw(ctx) {
+      // The cup off an acorn, stalk and all, the way up it never is on the tree.
+      ctx.strokeStyle = BARK_DEEP;
+      ctx.lineWidth = 0.14;
+      ctx.beginPath();
+      ctx.moveTo(0.02, -0.6);
+      ctx.quadraticCurveTo(0.02, -0.86, 0.2, -0.93);
+      ctx.stroke();
+      shape(ctx, BARK, () => {
+        ctx.moveTo(-0.96, 0.06);
+        ctx.bezierCurveTo(-0.94, -0.92, 0.94, -0.92, 0.96, 0.06);
+        ctx.quadraticCurveTo(0, 0.34, -0.96, 0.06);
+      });
+      // Its scales, each row lying over the one below.
+      ctx.save();
+      ctx.clip();
+      for (let row = 0; row < 4; row++) for (let i = -4; i <= 4; i++) {
+        const x = (i + (row % 2) * 0.5) * 0.27;
+        oval(ctx, (i + row) % 2 ? BARK_PALE : BARK_DEEP, x, -0.5 + row * 0.18 - Math.abs(x) * -0.06, 0.11, 0.07);
+      }
+      ctx.restore();
+      band(ctx, BARK_DEEP, 0.98, 0, 0.13, 0.24);
+    },
+  },
+  sapling: {
+    tall: 1.95,
+    room: [-0.9, 0.95, 0.2],
+    draw(ctx) {
+      // What the acorn comes to in a year, given a pot.
+      ctx.strokeStyle = BARK_DEEP;
+      ctx.lineWidth = 0.09;
+      ctx.beginPath();
+      ctx.moveTo(0, -0.7);
+      ctx.quadraticCurveTo(-0.08, -1.1, 0.04, -1.5);
+      ctx.moveTo(-0.03, -1.02);
+      ctx.lineTo(0.3, -1.25);
+      ctx.moveTo(-0.03, -1.1);
+      ctx.lineTo(-0.3, -1.35);
+      ctx.stroke();
+      oval(ctx, LEAF_DEEP, -0.4, -1.42, 0.24, 0.13, 0.7);
+      oval(ctx, LEAF, 0.42, -1.32, 0.25, 0.13, -0.6);
+      oval(ctx, LEAF_DEEP, 0.18, -1.64, 0.13, 0.26, 0.5);
+      oval(ctx, LEAF, -0.1, -1.68, 0.13, 0.26, -0.35);
+      shape(ctx, POT, () => {
+        ctx.moveTo(-0.7, -0.52);
+        ctx.lineTo(0.7, -0.52);
+        ctx.lineTo(0.52, 0.12);
+        ctx.quadraticCurveTo(0, 0.24, -0.52, 0.12);
+      });
+      shape(ctx, POT_PALE, () => ctx.rect(-0.82, -0.74, 1.64, 0.26));
+      shape(ctx, POT_DEEP, () => ctx.rect(-0.7, -0.48, 1.4, 0.07));
+    },
+  },
+  pumpkin: {
+    tall: 1.05,
+    room: [-1.05, 1.05, 0.24],
+    draw(ctx) {
+      // The top half of one, scooped out, with the edge left in points and the stalk still on.
+      for (const [x, w, fill] of [[-0.62, 0.42, "#c9591f"], [0.62, 0.42, "#c9591f"], [-0.32, 0.46, "#e0742b"], [0.32, 0.46, "#e0742b"], [0, 0.42, "#f08a38"]] as const) shape(ctx, fill, () => {
+        ctx.ellipse(x, 0.04, w, 0.82, 0, Math.PI, 0);
+        ctx.lineTo(x + w * 0.5, 0.22);
+        ctx.lineTo(x, 0.02);
+        ctx.lineTo(x - w * 0.5, 0.22);
+      });
+      ctx.strokeStyle = "#5f7a3a";
+      ctx.lineWidth = 0.17;
+      ctx.beginPath();
+      ctx.moveTo(0, -0.74);
+      ctx.quadraticCurveTo(-0.02, -0.96, -0.2, -1.0);
+      ctx.stroke();
+      oval(ctx, "#7fa04a", 0.3, -0.76, 0.28, 0.12);
     },
   },
 };

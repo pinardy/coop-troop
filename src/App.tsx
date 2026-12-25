@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  DAILY_ID, DRAFT_ID, ROAD, WINDING_ID, draftPicking, hasDifficulty, isPuzzle, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
+  DAILY_ID, DRAFT_ID, LEAD_YARDS, ROAD, WEEK_ID, WINDING_ID, takeHand, weekYard, draftPicking, hasHard, isPuzzle, nearestTo, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level,
   type FriendId, type TrickId, type ToolId, type FlockId, type PocketId,
 } from "./game";
 import { startMusic } from "./audio/music";
@@ -12,6 +12,8 @@ import type { Outcome } from "./ui/battle/outcome";
 import { DraftPick } from "./ui/battle/DraftSheet";
 import { WayMap } from "./ui/battle/WayMap";
 import { WayStop } from "./ui/battle/WayStop";
+import { LeadPage } from "./ui/pages/LeadPage";
+import { WeekPage } from "./ui/battle/WeekPage";
 import { Almanac, Nights, Title } from "./ui/pages/Menus";
 import { CarryOn } from "./ui/save/CarryOn";
 import { Goals } from "./ui/pages/GoalsPage";
@@ -27,13 +29,13 @@ import { Puzzles } from "./ui/pages/Puzzles";
 import { Sandbox } from "./ui/sandbox/Sandbox";
 import { ReplyTab } from "./ui/together/ReplyTab";
 import { flagsFor } from "./ui/save/again";
-import { forgetNight, keepBetween, keepNight, nightText, nightWords, waitingNight, wayIn, yardFor, type Night, type Yard } from "./ui/save/resume";
+import { forgetNight, keepBetween, keepNight, nightText, nightWords, waitingNight, wayIn, weekIn, yardFor, type Night, type Yard } from "./ui/save/resume";
 import { RUNS } from "./ui/save/runs";
 import { Settings, applySettings } from "./ui/pages/Settings";
 import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
-  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, medalsOf, reach,
+  PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, isSecondOpen, medalsOf, reach,
   returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, friendsOf, befriends, hasTools, opensTools, pickTrait, type Save, hasPockets, stock, unstock, useUp,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
@@ -47,13 +49,14 @@ type Screen =
   | { at: "title"; settings?: boolean }
   /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
   | { at: "nights"; from?: number; open?: Tab }
-  | { at: "puzzles" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
+  | { at: "puzzles" | "lead" | "together" | "flock" | "how" | "goals" | "tutorial" | "sandbox" }
   /** It is come to from the title or from the nights, and goes back to whichever that was. */
   | { at: "farm"; from: "title" | "nights" }
   /** `go` is when a link to one was opened, since the same one may be opened twice. */
   | { at: "yards"; code?: string; go?: number }
   | { at: "reply"; code: string }
-  | ({ at: "yard"; from?: Night } & Yard);
+  /** `picking` is that tonight's cards, though they have been picked, are to be looked at again. */
+  | ({ at: "yard"; from?: Night; picking?: boolean } & Yard);
 
 /** Corn added to a run of the foxes' yards for each one robbed. */
 const RUN_PAY = 50;
@@ -176,6 +179,17 @@ export default function App({ first }: { first: Save }) {
             ? <WayStop key={way.path.length} way={way} onMove={move} onExit={leave} />
             : <WayMap key={way.path.length} way={way} best={save.way} waiting={other} onGo={(to) => { play("tap"); move({ k: "go", to }); }} onBack={leave} />;
         }
+        // A busy week has a page to look ahead on and to pick tonight's cards, since who is taken tonight is who is tired tomorrow.
+        const week = level === WEEK_ID ? weekIn(screen) : undefined;
+        if (week && (!week.tonight || screen.picking)) {
+          return (
+            <WeekPage
+              key={week.held} week={week} flock={flockFor(save, weekYard(week))} upgrades={save.upgrades} best={save.week} waiting={other}
+              onTake={(cards) => go({ at: "yard", level, go: screen.go, streak: week.held, week: takeHand(week, cards) })}
+              onBack={() => go({ at: "nights", from: level })}
+            />
+          );
+        }
         return (
           <YardScreen
             key={`${level}-${screen.go}`}
@@ -201,12 +215,15 @@ export default function App({ first }: { first: Save }) {
               else toYard(level, { streak: streak + 1, corn: corn + RUN_PAY });
             }}
             onAgain={() => toYard(level)}
-            onExit={() => go(isPuzzle(yardFor(screen)) ? { at: "puzzles" } : { at: "nights", from: level })}
+            onRepick={week && (() => go({ at: "yard", level, go: screen.go, streak, week, picking: true }))}
+            onExit={() => go(yardFor(screen).lead ? { at: "lead" } : isPuzzle(yardFor(screen)) ? { at: "puzzles" } : { at: "nights", from: level })}
           />
         );
       }
       case "nights":
-        return <Nights save={save} from={screen.from} open={screen.open} onPick={toYard} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
+        return <Nights save={save} from={screen.from} open={screen.open} onPick={toYard} onLead={() => go({ at: "lead" })} onFarm={() => go({ at: "farm", from: "nights" })} onBack={home} />;
+      case "lead":
+        return <LeadPage save={save} onPick={toYard} onBack={() => go({ at: "nights", open: "special" })} />;
       case "farm":
         return (
           <FarmPage
@@ -341,7 +358,7 @@ export default function App({ first }: { first: Save }) {
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
-function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onFriend, onPocket, onUsed, onChick, onDone, onNext, onAgain, onExit }: {
+function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onFriend, onPocket, onUsed, onChick, onDone, onNext, onAgain, onRepick, onExit }: {
   save: Save;
   at: Yard & { from?: Night };
   settings(close: () => void): ReactNode;
@@ -356,22 +373,23 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
   onDone(level: Level, o: Outcome): void;
   onNext(corn: number): void;
   onAgain(): void;
+  onRepick?(): void;
   onExit(): void;
 }) {
   const [start] = useState(() => {
     const level = yardFor(at);
     const { id } = level;
     // A night on the main road has another after it, and a puzzle the next of its kind. A run knows for itself.
-    const hasNext = RUNS[at.level]?.more(at) ?? (isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : id > 0 && id < ROAD.length);
+    const hasNext = RUNS[at.level]?.more(at) ?? (level.lead ? LEAD_YARDS.some((l) => l.id === id + 1) : isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : level.second ? isSecondOpen(save, id + 1) : id > 0 && id < ROAD.length);
     return {
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory),
-      money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way,
+      money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way, week: save.week,
       // Who joins is worked out from the save as it was when the night began, so the sheet can say so.
       prize: id > 0 && !save.stars[id] ? level.unlock ?? null : null,
-      featDone: !!save.feats[id], medals: hasDifficulty(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
+      featDone: !!save.feats[id], medals: hasHard(level) ? medalsOf(save, id) : undefined, handicapBest: save.handicaps[id] ?? 0,
       marks: save.marks, tools: hasTools(save) ? save.tools : undefined, newTools: opensTools(save, id), trick: save.trick, tricks: tricksOf(save), newTrick: teaches(save, id),
       friend: save.friend, friends: friendsOf(save), newFriend: befriends(save, id),
-      held: id > 0 ? !!save.stars[id] : save.endless > 0,
+      held: id > 0 ? !!save.stars[id] || !!save.dates[id] : save.endless > 0,
     };
   });
   const { money, ...night } = start;
@@ -381,7 +399,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
   return (
     <Battle
       {...night}
-      flock={flockFor(save, start.level)}
+      flock={start.level.week?.tonight ?? flockFor(save, start.level)}
       farm={farmHere(save, start.level)}
       newHats={hats.fresh}
       newTraits={traits.fresh}
@@ -390,7 +408,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
       newChicks={chicks.fresh}
       rival={save.rival}
       settings={settings}
-      first={!hasDifficulty(start.level) ? "normal" : at.hard === undefined ? save.diff : at.hard ? "hard" : "normal"}
+      first={nearestTo(start.level, at.hard === undefined ? save.diff : at.hard ? "hard" : "normal")}
       streak={at.streak}
       kept={at.bales}
       auto={save.auto}
@@ -416,6 +434,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
       }}
       onNext={onNext}
       onAgain={at.streak !== undefined ? onAgain : undefined}
+      onRepick={onRepick}
       onExit={onExit}
     />
   );

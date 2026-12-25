@@ -1,7 +1,7 @@
 import type { FlockId, Game, RaiderId, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
-import { SHARE_ORDER } from "./shares";
+import { SHARE_ORDER, calledBy } from "./shares";
 import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
@@ -9,6 +9,7 @@ import { TRICK_ORDER } from "../nights/dog";
 import { FRIEND_ORDER } from "../nights/friend";
 import { POCKET_ORDER } from "../nights/pocket";
 import { aimSum } from "../nights/aims";
+import { feteSum } from "../nights/fete";
 import { visitorSum } from "../nights/visitor";
 import { duoSum } from "../nights/duo";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
@@ -91,7 +92,10 @@ export function fingerprint(g: Game): number {
       for (const id of g.siege.tired) mix(id);
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
+    if (g.ends) { mix(+g.ends.round); for (const n of calledBy(g)) mix(n); for (const s of g.shots) if (s.over) mix(s.x); }
     if (g.duo) for (const n of duoSum(g.duo)) mix(n);
+    if (g.fete) for (const n of feteSum(g)) mix(n);
+    if (g.lead) for (const n of [g.lead.corn, g.lead.clock, g.lead.sent]) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
     if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.fly?.at ?? -1]) mix(n);
     if (g.pedlar) {
@@ -243,7 +247,8 @@ export function moveIn(g: Game, whole: unknown, who: Who): boolean {
   // A copy, since the one that came may be wanted again.
   as(g, 0, () => Object.assign(g, JSON.parse(JSON.stringify(w)), { level, who: 0, events: [] }));
   // Whoever is along to help is there in place of the other, so one that is not in that yard is not in this.
-  for (const k of ["dog", "friend"] as const) if (!w![k]) delete g[k];
+  // And nobody is still on her way across this one if she never set off in that.
+  for (const k of ["dog", "friend", "trots"] as const) if (!w![k]) delete g[k];
   sitAs(g, who);
   return true;
 }

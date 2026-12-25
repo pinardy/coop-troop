@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { RAIDER_ORDER, isHarvest, isSpring, isSummer, isWinter, levelById, todayKey, type Level, type RaiderId } from "../../game";
+import { RAIDER_ORDER, isHarvest, isSpring, isSummer, isWinter, levelById, wasNight, todayKey, type Level, type RaiderId } from "../../game";
 import { Medal } from "../battle/Difficulty";
 import { SlinkPicture } from "../battle/RivalLine";
 import { Icon, type IconName } from "../common/Icon";
@@ -15,9 +15,9 @@ import "../../styles/goals.css";
 
 /** What each kind is about. */
 const PICTURE: Record<GoalRow["id"] | "night" | "run", IconName> = {
-  stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap", night: "nights", run: "again",
+  stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap", year2: "tally", night: "nights", run: "again",
 };
-const RUN_PICTURE: Record<Run["id"], IconName> = { daily: "daily", endless: "endless", basket: "puzzles", den: "raiders", long: "long", draft: "flock", rush: "rush", way: "way" };
+const RUN_PICTURE: Record<Run["id"], IconName> = { daily: "daily", endless: "endless", basket: "puzzles", den: "raiders", long: "long", draft: "flock", rush: "rush", way: "way", week: "week" };
 /** The nights off the main road go by their signs on the Nights page, having no numbers. */
 const SIGN: Record<number, IconName> = {
   101: "market", 102: "storm", 103: "barrow", 104: "cross", 105: "signpost", 106: "lantern", 107: "eggbasket", 108: "gate", 109: "gate",
@@ -29,7 +29,7 @@ const faceOf = ({ boss, meet, pool }: Level): RaiderId => boss ?? meet ?? [...RA
 
 function ReachPicture({ of }: { of: Reach }) {
   if (of.kind === "showdown") return <SlinkPicture size={52} />;
-  if (of.kind === "night" || of.kind === "stars" || of.kind === "hard") return <Portrait raider={faceOf(levelById(of.start.level!))} size={52} />;
+  if (of.kind === "night" || of.kind === "stars" || of.kind === "hard" || of.kind === "year2") return <Portrait raider={faceOf(levelById(of.start.level!))} size={52} />;
   return <span className="reach-sign"><Icon name={of.run ? RUN_PICTURE[of.run] : PICTURE[of.kind]} size="1.9em" /></span>;
 }
 
@@ -53,12 +53,12 @@ function ReachCard({ of, first, onStart }: { of: Reach; first: boolean; onStart(
 /** What is on a night: its number or its sign, coloured by its season. */
 function NightNo({ id }: { id: number }) {
   const season = isWinter(id) ? " winter" : isHarvest(id) ? " harvest" : isSpring(id) ? " spring" : isSummer(id) ? " summer" : "";
-  return <span className={`goal-no${season}`}>{SIGN[id] ? <Icon name={SIGN[id]} /> : id}</span>;
+  return <span className={`goal-no${season}`}>{SIGN[id] ? <Icon name={SIGN[id]} /> : wasNight(id)}</span>;
 }
 
 /** How a goal stands, in a box. */
 function Standing({ kind, goal }: { kind: GoalRow["id"]; goal: Goal }) {
-  if (kind === "stars" || kind === "together") return <StarsSoFar n={goal.stars!} />;
+  if (kind === "stars" || kind === "together" || kind === "year2") return <StarsSoFar n={goal.stars!} />;
   if (kind === "hard") return <span className="goal-medal"><Medal of="hard" won={goal.done} /></span>;
   if (kind === "handicaps") return <span className="goal-points">{goal.points}/{goal.most}</span>;
   return <span className="goal-mark">✦</span>;
@@ -124,8 +124,8 @@ export function Goals({ save, onStart, onBack }: { save: Save; onStart(s: Start)
       {r.goals.map((g) => <Box key={g.id} row={r} goal={g} onStart={onStart} onShut={setWhy} />)}
     </Fold>
   ));
-  // The runs go before the last line, which is the handicaps.
-  rows.splice(-1, 0, (
+  // The runs go before the handicaps.
+  rows.splice(rows.findIndex((r) => r.key === "handicaps"), 0, (
     <Fold key="runs" icon={PICTURE.run} name="Runs" have={tried} want={all.length} said={`${tried} of ${all.length} tried`} open={open.has("runs")} onFlip={() => flip("runs")}>
       {all.map((r) => (
         <button key={r.id} className={r.tried ? "goal named part" : "goal named"} disabled={!!r.shut} onClick={() => onStart(r.start)}>

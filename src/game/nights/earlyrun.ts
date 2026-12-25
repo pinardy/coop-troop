@@ -31,7 +31,7 @@ export type RunEnds = "bale" | "came" | "slow";
  */
 export const takesRun = (l: Level): boolean =>
   !l.belt && !l.siege && !l.leg && !l.draft && !l.way && !l.daily && !l.given && !l.own && !l.versus && !l.rush && !l.endless && !l.eggs && !l.den && !l.stand && !l.sandbox && !l.showdown
-    && [...ROAD, ...SPECIALS].some((o) => o.id === l.id);
+    && (!!l.second || [...ROAD, ...SPECIALS].some((o) => o.id === l.id));
 
 export const newRun = (): EarlyRun => ({ n: 0, best: 0, paid: 0 });
 

@@ -11,7 +11,7 @@ import { ROAD, SPECIALS } from "./levels";
 
 /** The nights with stars, played alone. Nothing that is dealt by date or seed, scored, timed, or a run of yards. */
 export const takesAgain = (l: Level): boolean =>
-  [...ROAD, ...SPECIALS].some((o) => o.id === l.id) && !l.pair && !l.versus && !l.own && !l.leg && !l.draft && !l.way && !l.daily && !l.sandbox;
+  (!!l.second || [...ROAD, ...SPECIALS].some((o) => o.id === l.id)) && !l.pair && !l.versus && !l.own && !l.leg && !l.draft && !l.way && !l.daily && !l.sandbox;
 
 /**
  * The flagged wave that is next, if this is the time to remember the yard by, or 0. That is as soon as it could be sent

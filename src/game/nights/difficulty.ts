@@ -24,8 +24,14 @@ const SWELL: Partial<Record<number, number>> = {
   101: 0.15, 102: 0.2, 103: 0.1, 104: 0.25, 105: 0.5, 106: 0.6, 107: 0.35, 108: 0.2, 109: 0.25, 110: 0.25, 111: 0.15, 112: 0.02, 113: 0.01, 170: 0.4,
 };
 
-/** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have Slink's own and those with rules all of their own, and nothing else. */
-export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends) && !level.pair);
+/**
+ * The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have
+ * Slink's own and those with rules all of their own, and nothing else. A last stand with two ends is still a puzzle.
+ */
+export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined })
+  || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends || !!level.second || !!level.fete) && !level.pair && !level.stand);
+/** Whether there is a Hard to it. In the second year there is not, since what has changed is what is hard about it, nor on a night by the calendar, which is for whoever turns up on the day. */
+export const hasHard = (level: Level) => hasDifficulty(level) && !level.second && !level.fete;
 
 const spending = (level: Level, by: typeof EASY): Partial<Level> =>
   level.belt ? { belt: { ...level.belt, every: level.belt.every * by.belt } } : { startCorn: fives(level.startCorn * by.corn), price: (level.price ?? 1) * by.price };
@@ -39,5 +45,13 @@ export const hardLevel = (level: Level): Level => {
   return { ...level, ...spending(level, HARD), hard: true, swell: SWELL[level.id] ?? 1, challenge: undefined, from: level.from * more, to: level.to * more };
 };
 
+/** Which of the three a night can be played at. */
+export const difficultiesOf = (level: Level): readonly Difficulty[] => (!hasDifficulty(level) ? [] : hasHard(level) ? DIFFICULTIES : ["easy", "normal"]);
+/** The nearest to a difficulty that a night has. */
+export const nearestTo = (level: Level, d: Difficulty): Difficulty => (!hasDifficulty(level) || (d === "hard" && !hasHard(level)) ? "normal" : d);
+
 /** A night at a difficulty. One that has none, and any at Normal, is the night as it was. */
-export const atDifficulty = (level: Level, d: Difficulty): Level => (d === "normal" || !hasDifficulty(level) ? level : d === "easy" ? easyLevel(level) : hardLevel(level));
+export function atDifficulty(level: Level, d: Difficulty): Level {
+  const at = nearestTo(level, d);
+  return at === "normal" ? level : at === "easy" ? easyLevel(level) : hardLevel(level);
+}

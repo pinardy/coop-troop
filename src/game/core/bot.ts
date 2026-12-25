@@ -13,6 +13,7 @@ import { knackOf, sally, whyNotSally } from "../nights/siege";
 import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { CAT, GOOSE, friendReady, honksAt, isSneaking, sendHelper, trips } from "../nights/friend";
+import { botWants } from "../nights/fete";
 import { pocketBot } from "../nights/pocketbot";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
@@ -209,7 +210,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     strike(g, typeof opts.bargain === "function" ? opts.bargain(offer) : offer[opts.bargain ?? -1] ?? null);
     return;
   }
-  for (const d of [...g.drops]) if (d.landed && d.life < 600 && (!d.pop || opts.popcorn)) collect(g, d.id);
+  for (const d of [...g.drops]) if (d.landed && (d.treat ? g.tick % 20 === 0 && botWants(g, d) : d.life < 600 && (!d.pop || opts.popcorn))) collect(g, d.id);
   if (g.tick % 20 !== 0) return;
   if (g.eggs?.length) crackOne(g);
   if (opts.gate === "bar") barGate(g);
@@ -234,6 +235,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (isWater(g.level, row) || (isFlooded(g, row) && flock.includes("puddles"))) return "puddles";
     return (["henrietta", "puddles", "fidget"] as const).find((k) => flock.includes(k)) ?? "pip";
   };
+  /** Where there are no waves to count, it goes by the clock. */
+  const wave = g.lead ? Math.floor(g.tick / (25 * HZ)) : g.wave;
   /** Puts Rusty where his crow covers most: the second and fourth lanes, a few squares out. */
   const rustyOut = () => (g.ends ? [1, 11, 3, 13].filter((row) => lanes.includes(row)) : [1, 3]).some((row) => !count("rusty", row) && place(g, "rusty", row, spot(g, "rusty", row, 3, 5)));
   const plain = (["henrietta", "puddles", "pip", "fidget"] as const).some((k) => flock.includes(k));
@@ -259,7 +262,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
 
   // On a night with moles, Rusty goes out before they do; but with twice the lanes to see to, not before there is somebody in all of them.
-  if (g.level.pool.mole && (!g.ends || ready) && can("rusty") && g.wave >= 2 + count("rusty") && count("rusty") < 2 && rustyOut()) return;
+  if (g.level.pool.mole && (!g.ends || ready) && can("rusty") && wave >= 2 + count("rusty") && count("rusty") < 2 && rustyOut()) return;
 
   // A mole on its way under: something for it to come up on.
   for (const r of g.raiders) {
@@ -305,7 +308,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   // Corn first: a back row of Goldies, then a second.
   const goldies = count("goldie");
   // A versus night has no waves to count, so it goes by the clock.
-  let wanted = Math.min(10, 3 + (g.vs ? Math.floor(g.tick / (25 * HZ)) : g.wave) + (g.level.sky > 10 ? 2 : 0));
+  let wanted = Math.min(10, 3 + (g.vs ? Math.floor(g.tick / (25 * HZ)) : wave) + (g.level.sky > 10 ? 2 : 0));
   if (opts.cap !== undefined) wanted = Math.min(wanted, Math.max(4, Math.floor(opts.cap * 0.3)));
   const calm = need[0].short <= 0;
   if (goldies < wanted && can("goldie") && (calm || goldies < 2)) {

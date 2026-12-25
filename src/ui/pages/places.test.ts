@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DAILY_ID, DRAFT_ID, ENDLESS, HARVEST, LEVELS, LONG_ID, ROAD, RUSH_ID, SPECIALS, SPRING, SUMMER, WINDING_ID, WINTER } from "../../game";
 import { readSave, type Save } from "../save/save";
 import { nextGoal } from "./goals";
-import { groupsOf, offerOf, tabFor, tabOf } from "./places";
+import { groupsOf, isSecondFrom, offerOf, tabFor, tabOf } from "./places";
 
 const TODAY = "2026-12-24";
 const upTo = (n: number) => Object.fromEntries(ROAD.slice(0, n).map((l) => [l.id, 2]));
@@ -77,5 +77,14 @@ describe("the tab the Nights page opens on", () => {
 
   it("has every night of the road on a tab of its own chapter", () => {
     expect(ROAD.map((l) => tabOf(l.id))).toEqual([...LEVELS.map(() => "ten"), ...WINTER.map(() => "winter"), ...HARVEST.map(() => "harvest"), ...SPRING.map(() => "spring"), ...SUMMER.map(() => "summer")]);
+  });
+});
+
+describe("the second year on the Nights page", () => {
+  it("is on the tab of its season, and is what is shown to whoever has just come away from it", () => {
+    expect([601, 610, 611, 616, 625, 630].map(tabOf)).toEqual(["ten", "ten", "winter", "harvest", "spring", "summer"]);
+    expect([undefined, 1, 30, 101, 0, 601, 630].map(isSecondFrom)).toEqual([false, false, false, false, false, true, true]);
+    // From the last of ten it stays where it was. It is only the first year that leads on.
+    expect(tabFor(save({ stars: upTo(30) }), 610)).toBe("ten");
   });
 });

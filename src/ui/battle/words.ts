@@ -1,24 +1,28 @@
 import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
-  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
+  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, LEAD_ID, LEAD_NAME, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, isSpring, isSummer, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
   feelsHeat, isHot, keptCool, shadeIn, shadeNext, sunIn, WILTS_AFTER,
+  WEEK_NAME, WEEK_NIGHTS, dayOf,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, endsWords, ENDS_TIP, laneName, whyNotSally,
   type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { OLD_WAYS, fusses } from "../../game/birds/helpers";
 import { cellAt, type Layout } from "../../render/layout";
+import { leadHint } from "./leadWords";
 import type { Ui } from "../../render/scene";
 import type { Own } from "./Battle";
 import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { shareWords } from "./pairWords";
+import { feteHint, feteNotes } from "./feteWords";
 import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
 import { pocketHint } from "./pocket";
+import { weekHeld, weekLost } from "./weekWords";
 import { nearPost, visitorWords } from "./visitorWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
 
@@ -176,6 +180,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     if (ui.pack && lullLeft(g) > 0) return `Nobody goes for another ${Math.ceil(lullLeft(g))} seconds. Your corn is coming in.`;
     if (ui.pack && !g.vs.sent) return "Pick a raider, then a lane. One gets in where the bale has gone.";
   }
+  if (g.lead) return leadHint(g, ui);
   if (g.eggs?.length && !ui.selected && g.eggs.length > g.level.eggs!.from + 6 && !g.raiders.length) return "Tap an egg to crack it. The speckled ones have a chicken in.";
   if (ui.selected) {
     // She can be in hand before she can go down, when her number was pressed with another bird held.
@@ -201,7 +206,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const words = gateWords(g);
     if (words) return words;
   }
-  if (playing && g.ends && !ui.focus) {
+  if (playing && g.ends && !g.duo && !ui.focus) {
     const words = endsWords(g);
     if (words) return words;
   }
@@ -227,10 +232,16 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   if (under && under.rank) return `${POWERS[under.kind]!.name}: ${POWERS[under.kind]!.line}${under.power > 0 ? ` Ready in ${Math.ceil(under.power / HZ)}.` : ""}`;
   if (isStill(g)) {
     if (ui.focus) return "";
-    return g.birds.length ? "Press Go when the yard is set out. Until then Shoo gives back every cob." : "That is all the corn there is. The boards by the hedge show who is coming.";
+    if (g.birds.length) return "Press Go when the yard is set out. Until then Shoo gives back every cob.";
+    if (g.heat) return "The boards say who comes in which raid, and the lines where the shade will be by then.";
+    return g.ends ? "That is all the corn there is, for both ends. The boards say who comes, and in which raid." : "That is all the corn there is. The boards by the hedge show who is coming.";
   }
   if (playing && !ui.focus && g.level.cold) {
     const line = coldWords(g, ui.flock);
+    if (line) return line;
+  }
+  if (playing && !ui.focus && g.fete) {
+    const line = feteHint(g, ui);
     if (line) return line;
   }
   if (playing && !ui.focus && g.harvest) {
@@ -368,7 +379,7 @@ function firstNight(g: Game): string {
 function shadeNote(level: Level): string {
   const [from, to] = [shadeIn(level, 1), shadeIn(level, level.waves)];
   const trees = level.heat!.trees?.length ? " Trees shade a few more." : "";
-  return `The barn shades ${from} ${from === 1 ? "square" : "squares"} of each lane to begin with, and ${to} by the end.${trees}`;
+  return `The barn shades ${from} ${from === 1 ? "square" : "squares"} of each lane to begin with, and ${to || "none"} by the end.${trees}`;
 }
 
 /** What to say about the ground, before the night starts. `fern` is whether it is she who comes along. */
@@ -394,16 +405,22 @@ export function groundNotes(level: Level, fern = true): string[] {
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.aim) notes.push(aimRules(level.aim.kind));
-  notes.push(...fenceNotes(level));
+  notes.push(...fenceNotes(level), ...feteNotes(level));
   if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.siege) {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
     notes.push("Tap a chicken in a lane with one to send her at it. She runs home when she has had enough, and then needs a rest.");
     if (level.siege.mends) notes.push(`Builders: let alone for ${SIEGE.calm} seconds, a den is built back up as far as the last piece that came off it.`);
   }
-  if (level.ends) {
-    notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);
-    notes.push("Everyone faces the hedge at her own end. Olive covers both: she throws over the roof as well, at less than half weight.");
+  // With an end each most of that has been said already.
+  if (level.ends && level.duo) {
+    notes.push("Olive helps at the other end as well: she throws over the roof, at less than a third of her weight.");
+    if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once. Give them a shout.");
+  } else if (level.ends) {
+    if (level.stand) notes.push("Two hedges, with the henhouse between, and one pile of corn for both.");
+    else notes.push(`Two hedges, with the henhouse between. They start from the right, and from wave ${level.ends.from} come round to the left as well. The arrow by Next says which.`);
+    // There is no need of her where she is not to be had.
+    if (!level.given || level.given.includes("olive")) notes.push("Everyone faces the hedge at her own end. Olive covers both: she throws over the roof as well, at less than half weight.");
     if (level.ends.turns) notes.push("Badgers: one that is half beaten goes out through the hedge and round to the other end of its lane, once.");
   }
   if (level.pedlar) notes.push(`${PEDLAR} calls tonight with his cart: two bargains between two waves, each with a catch.`);
@@ -415,6 +432,7 @@ export function groundNotes(level: Level, fern = true): string[] {
 /** The small line over a sheet's heading. */
 export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
+  if (level.week) return `${WEEK_NAME}: ${dayOf(level.week)}`;
   if (level.leg) return `${LONG_NAME}: ${level.leg} of ${LEVELS.length}`;
   if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
   if (level.way) return `${WINDING_NAME}: ${level.way.path.length} of ${WAY_STEPS}`;
@@ -423,14 +441,17 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.eggs) return "Crack the eggs";
   if (level.den) return "The foxes' turn";
   if (level.versus) return "Versus";
-  if (level.duo) return "Made for two";
+  if (level.lead) return `${LEAD_NAME}: yard ${level.id - LEAD_ID}`;
+  if (level.duo && !level.ends) return "Made for two";
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
   if (level.rush) return `Against the clock${two}`;
   if (pair) return level.special ? `Off the main road${two}` : `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
+  if (level.fete) return "A night by the calendar";
   if (level.special) return "A night off the main road";
+  if (level.second) return `The second year: night ${level.second.was} of ${ROAD.length}`;
   if (isSummer(level.id)) return `Summer: night ${level.id} of ${ROAD.length}`;
   if (isSpring(level.id)) return `Spring: night ${level.id} of ${ROAD.length}`;
   return isHarvest(level.id) ? `Harvest: night ${level.id} of ${ROAD.length}` : isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
@@ -440,7 +461,9 @@ export function heldHead({ level, hard, own }: About, stars: number, again?: num
   if (again) return "Held in the end";
   if (level.showdown) return "Slink gives in";
   if (hard || ((own || level.daily) && level.hard)) return "Held with nothing to spare";
+  if (level.second?.was === ROAD.length) return "Two years running";
   if (level.easy) return "The eggs are safe";
+  if (level.week?.held === WEEK_NIGHTS - 1) return "The whole week, and every egg";
   if (level.leg === LEVELS.length) return "All ten in one long night";
   if (level.draft?.held === DRAFT_YARDS - 1) return "A flock made from scratch";
   if (level.way && level.boss) return "All the way to the end";
@@ -455,7 +478,7 @@ export function heldHead({ level, hard, own }: About, stars: number, again?: num
 const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
-export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"] }, hasNext: boolean): string {
+export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"]; week?: Save["week"] }, hasNext: boolean): string {
   // The rest of that story is told on the sheet itself, and a medal says how it was held.
   if (level.showdown) return "";
   // On Easy that is all there is anyway.
@@ -467,6 +490,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
   if (level.easy) return `One star is the most there is on Easy. The rest are ${level.aim ? "" : "for bales, "}on Normal.`;
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
+  if (level.week) return weekHeld(level.week, r.bales, before.week);
   if (level.leg) return `${kept + r.bales} of ${level.leg * ROWS} bales kept${hasNext ? " so far. On to the next, with a clear yard and new cards." : "."}`;
   if (level.draft) {
     const score = level.draft.score + r.score;
@@ -490,6 +514,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (level.eggs) return streak !== undefined ? "The next one is worse." : "All cracked, and nothing got through.";
   if (own && level.hard) return "No bales, and nothing got through.";
   if (own) return r.stars === 3 ? "Every bale still standing." : `${FEW[r.bales]} of the five bales still standing.`;
+  if (level.fete) return "It stays open to you now, whatever the date: it is on the Special tab.";
   if (!level.daily) return "";
   const { best } = before;
   const beside = r.score <= best ? `. Best today ${best.toLocaleString()}` : best > 0 ? `, up from ${best.toLocaleString()}` : "";
@@ -526,6 +551,7 @@ export function lostWords(about: About, r: Outcome, best: number, far = 0, way?:
       line: best ? `Your best time is ${clockWords(best, true)}.` : far > n ? `You have seen off ${far} before.` : n ? "You have never got further." : undefined,
     };
   }
+  if (level.week) return weekLost(level.week, best);
   if (level.leg) {
     const held = level.leg - 1;
     return {
