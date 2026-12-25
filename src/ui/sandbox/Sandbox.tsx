@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   FLOCK_ORDER, SAND_YARDS, canCallEarly, isOut, layOut, nextWave, standTools, takesTools, nightLabel, pickWave, sandWaves, sandboxLevel, whoComes,
-  markedName, weatherKinds, weathered, WEATHER, traitsOf, type Act, type Game, type Level,
+  markedName, weatherKinds, weathered, WEATHER, visitorKinds, visited, VISITORS, traitsOf, type Act, type Game, type Level,
 } from "../../game";
 import { play } from "../../audio/sounds";
 import { Battle, type SandAt, type Swapped } from "../battle/Battle";
@@ -29,11 +29,12 @@ export function Sandbox({ save, settings, onFast, onExit }: {
   onExit(): void;
 }) {
   const [setup, setSetup] = useState(readSetup);
-  const { from, bare, weather } = setup;
+  const { from, bare, weather, visitor } = setup;
   const source = SAND_YARDS.find((l) => l.id === from)!;
-  const level = useMemo(() => weathered(sandboxLevel(source), weather), [from, bare, weather]);
+  const level = useMemo(() => visited(weathered(sandboxLevel(source), weather), visitor), [from, bare, weather, visitor]);
   /** What there is to pick from here. The night as it is comes first. */
   const skies = [undefined, ...weatherKinds(level)];
+  const callers = [undefined, ...visitorKinds(level)];
   const game = useRef<Game | null>(null);
   const latest = useRef(setup);
   latest.current = setup;
@@ -96,6 +97,7 @@ export function Sandbox({ save, settings, onFast, onExit }: {
             {at.choosing && <Choose
               at={at} source={source} bare={bare} upgraded={upgraded} onBare={better ? () => change({ bare: !bare }) : undefined}
               onSky={skies.length > 1 ? () => change({ weather: skies[(skies.indexOf(level.weather) + 1) % skies.length] }) : undefined}
+              onVisitor={callers.length > 1 ? () => change({ visitor: callers[(callers.indexOf(level.visitor) + 1) % callers.length] }) : undefined}
               onPick={(id) => change({ from: id })}
             />}
           </>
@@ -190,8 +192,8 @@ function Strip({ at, name }: { at: SandAt; name: string }) {
 }
 
 /** Which night, and which wave of it. */
-function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: {
-  at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onPick(id: number): void
+function Choose({ at, source, bare, upgraded, onBare, onSky, onVisitor, onPick }: {
+  at: SandAt; source: Level; bare: boolean; upgraded: boolean; onBare?: () => void; onSky?: () => void; onVisitor?: () => void; onPick(id: number): void
 }) {
   const { yard: { g }, hand, phase, onStart, onExit } = at;
   const does = useDoes(at);
@@ -250,6 +252,9 @@ function Choose({ at, source, bare, upgraded, onBare, onSky, onPick }: {
           {onSky && <button
             className={g.level.weather ? "chip on" : "chip"} title="With every wave you send" onClick={onSky}
           >Weather: {g.level.weather ? WEATHER[g.level.weather].name : "none"}</button>}
+          {onVisitor && <button className={g.level.visitor ? "chip on" : "chip"} title="With every wave you send" onClick={onVisitor}>
+            Visitor: {g.level.visitor ? VISITORS[g.level.visitor].name : "none"}
+          </button>}
           <button onClick={begun ? () => hand.pause(false) : onStart} autoFocus><Icon name="play" />{begun ? "Carry on" : "Start"}</button>
         </div>
       </div>

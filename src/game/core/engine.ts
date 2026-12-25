@@ -43,6 +43,8 @@ import { friendStep } from "../nights/friend";
 import { heatStep, newHeat } from "../nights/heat";
 import { pocketStep } from "../nights/pocket";
 import { newVisitor, visitorStep } from "../nights/visitor";
+import { cowBetween, cowStops, queueAt } from "../nights/cow";
+import { holdBack } from "../nights/graze";
 import { holdsUp, isAsking, isDry, newPedlar, noBonus, pedlarStep } from "../nights/pedlar";
 import { blastDens, newSiege, outThere, siegeStep } from "../nights/siege";
 import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
@@ -167,7 +169,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
 }
 
 /** Why a bird cannot be called out here, or "" when it can. The ground is checked first, then the card. */
-export function whyNot(g: Game, kind: FlockId, row: number, col: number): "" | "corn" | "recharge" | "taken" | "off" | "mud" | "water" | "rail" | "fire" | "still" {
+export function whyNot(g: Game, kind: FlockId, row: number, col: number): "" | "corn" | "recharge" | "taken" | "off" | "mud" | "water" | "rail" | "fire" | "still" | "cow" {
   const ground = groundFor(g, kind, row, col);
   if (ground) return ground;
   // She would go off with nobody there.
@@ -283,12 +285,13 @@ export const lullLeft = (g: Game) => (g.wave === 0 ? Math.max(0, g.level.lull - 
 /** How much of its pace is left to a raider with honey on its feet. */
 const paceOf = (r: Raider) => (r.slow > 0 ? 1 - (r.thick > 0 ? THICK : STICKY) * RAIDERS[r.kind].give : 1);
 
-/** The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, and not lost in the fog, against the snow or in tall corn. */
-function target(g: Game, row: number, col: number): Raider | null {
+/** The raider furthest along lane `row` that a bird in column `col` could throw at: not underground, not lost in the fog, against the snow or in tall corn. Nor behind a cow, but for what goes `over`. */
+function target(g: Game, row: number, col: number, over = false): Raider | null {
   const far = seesTo(g, row, col);
   let best: Raider | null = null;
   for (const r of g.raiders) {
     if (r.row !== row || r.hp <= 0 || r.under || r.x < col + PAST || r.x > far || isHidden(g, r) || lostInCorn(g, r) || isShamming(r)) continue;
+    if (g.visitor && !over && cowBetween(g, row, col + 0.5, r.x)) continue;
     if (!best || r.x < best.x) best = r;
   }
   return best;
@@ -379,7 +382,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
   // And so is the second upgrade, for some.
   const second = hasSecond(g, b.kind);
   const sides = special && b.kind === "pip" ? [b.row - 1, b.row + 1].filter((row) => row >= 0 && row < rowsOf(g.level)) : [];
-  const aim = target(g, b.row, b.col) ?? sides.map((row) => target(g, row, b.col)).find(Boolean);
+  const aim = target(g, b.row, b.col, kind === "boot") ?? sides.map((row) => target(g, row, b.col)).find(Boolean);
   if (!aim) return;
   credit(g, litBy(g, b, aim), "helped");
   credit(g, warmedBy(g, b), "helped");
@@ -565,7 +568,7 @@ function shots(g: Game) {
       if (r.row !== s.row || r.hp <= 0 || r.under || isHopping(r) || s.hit.includes(r.id)) continue;
       if (s.x >= r.x - 0.05 && s.x <= r.x + 0.75 && (!struck || r.x * to < struck.x * to)) struck = r;
     }
-    if (!struck) return true;
+    if (!struck) return !g.visitor || !cowStops(g, s.row, s.x);
     strike(g, s, struck);
     s.hit.push(struck.id);
     if (s.kind === "quill") return true;
@@ -673,6 +676,7 @@ function walk(g: Game, r: Raider, stuck: number) {
   r.eating = !!meal;
   if (!meal && g.aim && atAim(g, r)) return;
   if (!meal && g.kit && atTool(g, r, stuck)) return;
+  if (!meal && g.visitor && r.x <= (queueAt(g, r) ?? -9)) return;
   if (!meal) {
     r.windup = 0;
     const wading = isMud(g, r.row, Math.floor(r.x)) || isWading(g, r) ? WADING : 1;
@@ -791,6 +795,7 @@ function raiders(g: Game) {
     else walk(g, r, stuck);
     arrive(g, r);
   }
+  if (g.visitor) all.forEach((r, i) => holdBack(g, r, were[i]));
   // Wherever their feet, or a crow, have taken them.
   if (g.level.terrain?.cross) all.forEach((r, i) => follow(g, r, were[i]));
   lure(g, (b) => DOLLY_REACH + modsFor(g, b.kind, b).reach);

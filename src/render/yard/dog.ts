@@ -1,4 +1,4 @@
-import { DOG, dogReady, hasCob, herdsTo, quarry, restOf, whyNotDog, type Dog, type TrickId } from "../../game/nights/dog";
+import { DOG, cowFirst, dogReady, hasCob, herdsTo, quarry, restOf, whyNotDog, type Dog, type TrickId } from "../../game/nights/dog";
 import { bendAt } from "../../game/nights/crossing";
 import { COLS, isWater, lanesOf } from "../../game/core/grid";
 import { isFlooded } from "../../game/core/ground";
@@ -257,8 +257,17 @@ export function markDog(ctx: Ctx, g: Game, l: Layout, over: number, clock: numbe
     if (why && row !== over) continue;
     const y = l.fy + row * CELL;
     ctx.fillStyle = why ? "rgba(181,57,44,0.32)" : `rgba(255,232,150,${row === over ? 0.42 : 0.18 + (lively() ? Math.sin(clock * 0.1) * 0.05 : 0)})`;
-    ctx.fillRect(from, y, l.fx + DOG.reach * CELL - from, CELL);
-    const r = why ? null : quarry(g, row);
+    // The cow she will go as far as she has to for.
+    const cow = why ? undefined : cowFirst(g, row);
+    ctx.fillRect(from, y, l.fx + Math.max(DOG.reach, cow?.x ?? 0) * CELL - from, CELL);
+    if (cow) {
+      ctx.strokeStyle = row === over ? STRAW : "rgba(255,246,227,0.75)";
+      ctx.lineWidth = row === over ? 6 : 4;
+      ctx.beginPath();
+      ctx.ellipse(l.fx + cow.x * CELL, y + 92, 82, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const r = why || cow ? null : quarry(g, row);
     if (!r) continue;
     const x = l.fx + r.x * CELL + 40;
     ctx.strokeStyle = row === over ? STRAW : "rgba(255,246,227,0.75)";

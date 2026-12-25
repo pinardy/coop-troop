@@ -38,6 +38,7 @@ import { ToolNews, ToolPicture } from "./ToolSheet";
 import { ChickNews } from "../flock/Chicks";
 import { useChicksHere } from "../flock/chicksHere";
 import { AskWho } from "./WhoDid";
+import type { Guest } from "./VisitorChoice";
 import "../../styles/again.css";
 import { bestRun } from "./runWords";
 import { againLine, eyebrowOf, featLine, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
@@ -136,7 +137,7 @@ function Ways({ about: { level, own, pair }, to, onExit, children }: { about: Ab
 }
 
 export function Brief({
-  about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, caller, onToggle,
+  about, game, flock, loadout, most, choosing, before, upgraded, setOut, other, ready, waiting, handicaps, farm, tools, trick, sky, caller, guest, onToggle,
   onTake, onDifficulty, onHandicap, onTool, onTrick, onStart, onExit,
 }: Told & {
   /** Every bird there is to pick from, the cards taken, and how many there may be. */
@@ -165,6 +166,8 @@ export function Brief({
   sky?: Sky;
   /** On a night the pedlar may call on. */
   caller?: Caller;
+  /** On a night somebody may drop by. */
+  guest?: Guest;
   onToggle(k: FlockId): void;
   /** Takes a whole hand in place of the one that is picked. */
   onTake(cards: FlockId[]): void;
@@ -193,7 +196,7 @@ export function Brief({
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
-  const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
+  const extras = { tools, trick, handicaps: handicaps && { ...handicaps, best: before.handicapBest ?? 0 }, sky, caller, guest, chicks: onAlong && all.length && takesTraits(level) ? all : undefined };
   /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
   const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
   const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway);
@@ -205,7 +208,7 @@ export function Brief({
     return (
       <ExtrasSheet
         game={game} pal={pair?.pal} guest={pair?.me === 1} extras={extras}
-        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onCaller={caller?.onFlip}
+        onTool={(id) => onTool?.(id)} onTrick={(id) => onTrick?.(id)} onHandicap={(id) => onHandicap?.(id)} onWeather={sky?.onFlip} onCaller={caller?.onFlip} onVisitor={guest?.onFlip}
         onAlong={onAlong} loadout={loadout} onDone={() => setOver("")}
       />
     );
@@ -305,7 +308,7 @@ export function Brief({
         )}
         {own?.extra}
         {medals && <DifficultyPick on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
-        {(tools || trick || handicaps || sky || caller || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
+        {(tools || trick || handicaps || sky || caller || guest || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || !!pair) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
           {!pair ? "Start" : ready ? `Waiting for ${pair.pal}` : "Ready"}

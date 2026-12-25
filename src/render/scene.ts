@@ -62,6 +62,7 @@ import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { River, bobOf, drawBreath, drawLapping, drawSodden, drawTub, sitsItOut } from "./yard/flood";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
+import { drawVisitorLane, drawVisitorOver, drawVisitorPost, drawVisitorUnder } from "./yard/visitor";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
@@ -291,6 +292,7 @@ export class Stage {
     drawBent(ctx, g, l, this.clock, this.blow);
     this.river.draw(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
+    if (g.visitor) drawVisitorUnder(ctx, g, l, this.clock, !!(ui.selected || ui.tool));
     const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
     markSpring(ctx, g, l, this.clock);
@@ -317,6 +319,7 @@ export class Stage {
         drawEgg(ctx, standX(l, e.col), y, e.sure, t < 40 ? Math.sin(t * 0.5) * 0.1 * (1 - t / 40) : 0);
       }
       this.glow(ctx, g, l, row);
+      if (g.visitor) drawVisitorPost(ctx, g, l, row, this.clock);
       if (g.harvest) {
         drawTallCorn(ctx, g, l, row, this.clock, false);
         drawFires(ctx, g, l, row, this.clock, false);
@@ -337,6 +340,7 @@ export class Stage {
       if (cart) drawBarrowFront(ctx, cart.x, cart.y, cart.turn, cart.rested);
       if (g.dog && Math.round(g.dog.at) === row) yardDog(ctx, g, l, !!ui.dogging, ui.hud, this.clock);
       if (g.aim) drawAimLane(ctx, g, l, row, this.clock);
+      if (g.visitor) drawVisitorLane(ctx, g, l, row, this.clock);
       // Furthest back first, so the one in front is drawn over the one behind.
       const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
       for (const r of here) this.raider(ctx, g, l, r, tick);
@@ -402,6 +406,7 @@ export class Stage {
     if (ui.focus) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
 
     drawCaller(ctx, g, l);
+    if (g.visitor) drawVisitorOver(ctx, g, l, this.clock, ui.hud, !!(ui.selected || ui.tool));
     for (const d of g.drops) this.drop(ctx, l, d, g.tick);
     if (g.level.storm) drawRain(ctx, l, this.clock);
     if (isCold(g.level)) {

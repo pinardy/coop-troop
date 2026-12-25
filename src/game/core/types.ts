@@ -13,6 +13,8 @@ import type { Ends, EndsRule } from "../nights/ends";
 import type { Friend } from "../nights/friend";
 import type { Heat, HeatRule } from "../nights/heat";
 import type { Pocket } from "../nights/pocket";
+import type { CowNews } from "../nights/cow";
+import type { OwlNews } from "../nights/owl";
 import type { Visitor, VisitorId } from "../nights/visitor";
 import type { Popcorn } from "../nights/popcorn";
 import type { Rush } from "../nights/rush";
@@ -705,7 +707,7 @@ export type GameEvent =
   | { type: "trot" | "trotted"; row: number; col: number }
   | { type: "madeOff"; row: number; x: number }
   | { type: "charge"; row: number; x: number }
-  | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" }
+  | { type: "crash"; row: number; x: number; into: "tom" | "fence" | "mud" | "honey" | "cow" }
   | { type: "shove"; row: number; col: number; back: boolean }
   | { type: "splash"; row: number; x: number }
   | { type: "hop"; row: number; x: number; big: boolean }
@@ -724,6 +726,8 @@ export type GameEvent =
   /** On a night with something else to do: see aims.ts. */
   | { type: "aim"; what: AimNews; row: number; x: number }
   | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
+  | { type: "cow"; what: CowNews; row: number; x: number }
+  | { type: "owl"; what: OwlNews; row: number; x: number }
   | { type: "pedlar"; what: "in" }
   | { type: "bargain"; id: BargainId | null }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */

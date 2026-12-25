@@ -9,6 +9,7 @@ describe("extras before a night", () => {
     const all = partsOf({ sky: { id: "wind", on: true }, caller: { on: true }, handicaps: { on: [], open: [], best: 0 }, trick: { on: null, open: [] }, tools: [] });
     expect(all.map((p) => p.id)).toEqual(["tools", "trick", "handicaps", "weather", "pedlar"]);
     expect(partsOf({ caller: { on: false } })).toEqual([{ id: "pedlar", name: "Pedlar", word: "Turned away", on: false }]);
+    expect(partsOf({ guest: { id: "owl", on: true }, caller: { on: true } }).map((p) => p.word)).toEqual(["Mr Pye calls", "Mrs Tidmarsh comes"]);
   });
 
   it("say what is on in each", () => {

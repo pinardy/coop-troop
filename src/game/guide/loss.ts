@@ -14,6 +14,8 @@ import { isFlooded, isSodden } from "../nights/flood";
 import { FULL_BY } from "../nights/swell";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
+import { COW, cowLane, cowOut } from "../nights/cow";
+import { OWL, owlOf, tooNear } from "../nights/owl";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
 // doing about it. It goes by what the yard recorded and nothing else.
@@ -166,6 +168,9 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
   if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
+  const cow = cowOut(g);
+  if (cow && throwing && cowLane(cow) === row)
+    return `${COW} was standing in ${lane}, and nothing thrown got past her. ${g.dog ? "Fern can send her home, or a little" : "A little"} corn left near her will bring her along.`;
   if (who === "mole") {
     if (has("olive")) return "Moles come up behind the throwers. Olive throws that way, so stand her a few squares out in any lane they make for.";
     if (has("shelly")) return "Moles come up behind the throwers. A Shelly in the second square of a lane is waiting for them.";
@@ -266,6 +271,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (g.gate && g.gate.bars >= 3) return `You barred the gate ${g.gate.bars} times. Each bar costs more than the last, so let them come once and hold the paddock.`;
   if (tally.early >= 3) return `You sent ${tally.early} waves early. The corn is good, but only once every lane is holding.`;
   if (!g.belt && !tally.promoted) return "Nobody was promoted. Tap a thrower to make her worth nearly two, in one square.";
+  const owl = owlOf(g);
+  if (owl && !owl.had && tooNear(g, owl).length) return `${OWL} never settled. With the squares round her post left free, she takes a small raider now and then.`;
   if (g.level.swell && !g.siege && g.wave >= FULL_BY) return `On Hard the raids are at their toughest from wave ${FULL_BY} on. Have a promotion or two in every lane by then.`;
   return "It was close. A little more in every lane before the big raids.";
 }

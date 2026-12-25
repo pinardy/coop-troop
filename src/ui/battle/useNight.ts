@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  actsFor, pedlarFor, rivalFor, takesHandicaps, tonight, weatherFor,
+  actsFor, pedlarFor, rivalFor, takesHandicaps, tonight, visitorFor, weatherFor,
   type Difficulty, type Farm, type HandicapId, type Level, type RivalRecord,
 } from "../../game";
 import type { Night } from "../save/resume";
@@ -40,19 +40,24 @@ export function useNight({ plain, first, from, farm, held, rival, alone }: Asked
   /** Whether Slink comes, and how. Not on a night that has weather already. */
   const comes = (sky: unknown) => (rival === undefined || sky ? undefined : rivalFor(plain, rival, lot()));
   const [slink, setSlink] = useState(() => (from ? from.g.level.rival : comes(sky)));
+  /** Who drops by, and whether she has been turned away. Nobody does on a night that Slink comes to, nor one that has weather and the pedlar already. */
+  const drops = (sky: unknown, calls: boolean, slink: unknown) => ((sky && calls) || slink ? undefined : visitorFor(plain, lot()));
+  const [guest, setGuest] = useState(() => (from ? from.g.level.visitor : held ? drops(sky, calls, slink) : undefined));
+  const [shooed, setShooed] = useState(false);
   /** On his own night, the order he does his tricks in. It is the same until he has been beaten. */
   const order = () => (plain.showdown && alone ? actsFor(plain, rival ?? null, lot()) : undefined);
   const [acts, setActs] = useState(() => (from ? from.g.level.showdown : order()));
   const level = useMemo(
-    () => tonight(plain, { diff, handicaps, farm: built, weather: calm ? undefined : sky, pedlar: calls && !turned, rival: slink, acts }),
-    [plain, diff, handicaps, built, calm, sky, calls, turned, slink, acts],
+    () => tonight(plain, { diff, handicaps, farm: built, weather: calm ? undefined : sky, pedlar: calls && !turned, visitor: shooed ? undefined : guest, rival: slink, acts }),
+    [plain, diff, handicaps, built, calm, sky, calls, turned, guest, shooed, slink, acts],
   );
   return {
-    level, diff, handicaps, sky, calm, calls, turned,
+    level, diff, handicaps, sky, calm, calls, turned, guest, shooed,
     takesHandicaps: alone && takesHandicaps(plain),
     flipCalm: () => setCalm(!calm),
     flipCaller: () => setTurned(!turned),
-    /** Sets the difficulty and the handicaps. Returns the night there would be with them, but for its weather, the pedlar and Slink. */
+    flipGuest: () => setShooed(!shooed),
+    /** Sets the difficulty and the handicaps. Returns the night there would be with them, but for its weather, the pedlar, Slink and whoever drops by. */
     change(diff: Difficulty, ids: readonly HandicapId[]): Level {
       const next = tonight(plain, { diff, handicaps: ids, farm: built });
       setDiff(diff);
@@ -68,9 +73,12 @@ export function useNight({ plain, first, from, farm, held, rival, alone }: Asked
         const next = weatherFor(plain, lot());
         setSky(next);
         setCalm(false);
-        setCalls(pedlarFor(plain, lot()));
+        const calls = pedlarFor(plain, lot()), slink = comes(next);
+        setCalls(calls);
         setTurned(false);
-        setSlink(comes(next));
+        setSlink(slink);
+        setGuest(drops(next, calls, slink));
+        setShooed(false);
         setActs(order());
       }
       return tonight(plain, { diff, handicaps, farm });
