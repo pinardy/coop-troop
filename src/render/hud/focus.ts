@@ -219,7 +219,7 @@ export function drawFocus(ctx: Ctx, g: Game, l: Layout, f: Focus) {
     });
     return;
   }
-  const line = why === "raider" ? "A raider is in the way" : g.level.endless || g.sand || g.rush ? "Guards the lane again" : "Guards the lane, but no star";
+  const line = why === "raider" ? "A raider is in the way" : g.level.endless || g.sand || g.rush || g.again ? "Guards the lane again" : "Guards the lane, but no star";
   text(ctx, line, box.x + box.w / 2, box.y + 25, 20, INK, "center", 600, 0);
   const [r] = buttons;
   button(r);

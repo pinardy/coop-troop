@@ -155,6 +155,8 @@ export const STILTS = {
   far: 4.2,
   /** What a stab takes off whoever is there, and seconds her beak is stuck if that was Tom, or nobody. */
   peck: 700,
+  /** Ticks more she stands with her neck back when she has two squares to look at, which she does once she is half beaten: see halfway.ts. */
+  pair: 45,
   stuck: 3,
   /** Chickens she steps over in each lane she comes down in. */
   over: 2,
@@ -212,8 +214,10 @@ export const gettingUpSpeed = (r: Raider) => r.shift;
 
 /** Ticks each of the ones that give a sign of what is coming gives it for. */
 const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw, otter: OTTER.look, toad: TOAD.crouch };
+/** For Stilts it goes by what she is about to do, and she takes longer over a stab with two squares to look at. */
+export const wadeFor = (r: Raider) => STILTS[r.wade!.does] + (r.wade!.does === "stab" && (r.half?.to ?? -1) >= 0 ? STILTS.pair : 0);
 /** How far one is into that, from 0 to 1. `most` is for those whose own files know how long theirs is. */
-export const windupOf = (r: Raider, most = r.wade ? STILTS[r.wade.does] : WINDUPS[r.kind] ?? BRUIN.swat) => r.windup / most;
+export const windupOf = (r: Raider, most = r.wade ? wadeFor(r) : WINDUPS[r.kind] ?? BRUIN.swat) => r.windup / most;
 
 // ---- What happens to them ----
 

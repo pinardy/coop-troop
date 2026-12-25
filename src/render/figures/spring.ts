@@ -286,6 +286,8 @@ function heronHead(ctx: Ctx, c: Tint, x: number, y: number, turn: number, gape: 
     ctx.quadraticCurveTo(-6, -4.4 + dy, -len, dy + 2 + blown);
     ctx.stroke();
   }
+  // Half beaten, her crest is up: five feathers on end, like a brush.
+  if (p.half) for (let i = 0; i < 5; i++) tri(ctx, c(i % 2 ? SLATE_DARK : PLUME), -5 + i * 1.7, -1.6, -2.8 + i * 1.7, -2, -9.4 + i * 3.1, -8.8 - Math.sin(i * 0.9) * 2.6 + blown * 0.3);
   // The lower half drops when she cries out.
   ctx.save();
   ctx.translate(3, 0.6);
@@ -380,6 +382,8 @@ export function stilts(ctx: Ctx, p: RaiderPose, c: Tint) {
     ctx.fill();
     oval(ctx, -3, -27.4, 8, 2.4, c("#9bafbc"), -0.3);
     oval(ctx, 6.6, -25, 2.8, 2.2, c(PLUME), -0.4);
+    // And the feathers along her back.
+    if (p.half) for (let i = 0; i < 4; i++) tri(ctx, c(SLATE_DARK), 2 - i * 3.6, -30.4 + i * 1.5, -2 - i * 3.6, -29 + i * 1.5, -3.4 - i * 3.6, -34.6 + i * 1.7);
   } else oval(ctx, -1, -26, 10.4, 5, c(SLATE), -0.26);
   // Long loose feathers down her front, which the wind has.
   ctx.strokeStyle = c(BONE);

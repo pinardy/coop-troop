@@ -11,7 +11,17 @@ export const DIFFICULTY_NAMES: Record<Difficulty, string> = { easy: "Easy", norm
 
 /** What the corn to begin with and the price of every card are times. On a night with a belt there is neither, so there it is how long the belt takes to bring a card. */
 export const EASY = { corn: 1.5, price: 0.8, belt: 0.85 };
-export const HARD = { corn: 0.75, price: 1.1, belt: 1.1 };
+export const HARD = { corn: 1, price: 1.1, belt: 1.05 };
+
+/**
+ * How far the later raids on Hard outgrow the night, where that is not 1: see swell.ts. A night that is a crowd
+ * by the end of it as it is, that asks more than one thing at once or that has a boss to finish on has less room for it.
+ */
+const SWELL: Partial<Record<number, number>> = {
+  1: 0.6, 2: 0.3, 3: 0.2, 4: 0.3, 5: 0.1, 6: 0.15, 7: 0.6, 8: 0.5, 9: 0.2, 10: 0.2,
+  11: 0.9, 12: 1.1, 13: 0.85, 14: 0.65, 15: 0.1, 16: 1.05, 17: 0.85, 18: 0.4, 19: 0.4, 20: 0.15, 21: 0.9, 22: 0.75, 23: 0.7, 24: 0.45, 25: 0.1,
+  101: 0.15, 102: 0.2, 103: 0.1, 104: 0.25, 105: 0.5, 106: 0.6, 107: 0.35, 108: 0.2, 109: 0.25, 110: 0.25, 111: 0.15, 170: 0.4,
+};
 
 /** The ten nights, winter's and those off the main road have a difficulty, played alone: the ones that take handicaps. So have Slink's own and those with rules all of their own, and nothing else. */
 export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined }) || ((!!level.showdown || !!level.aim || !!level.gate) && !level.pair);
@@ -22,10 +32,10 @@ const spending = (level: Level, by: typeof EASY): Partial<Level> =>
 /** More corn, cheaper cards, and the first bale each lane spends is put back. Its challenge is for the other two: one star is all it is worth. */
 export const easyLevel = (level: Level): Level => ({ ...level, ...spending(level, EASY), easy: true, challenge: undefined });
 
-/** Less corn, dearer cards and no bales. The early nights, where few bales are ever needed, are bigger too. */
+/** Dearer cards and no bales, and raids that begin smaller and end up a good deal worse. The early nights, where few bales are ever needed, are bigger from the start. */
 export const hardLevel = (level: Level): Level => {
-  const more = level.special || level.id > 6 ? 1 : level.id > 4 ? 1.25 : 1.6;
-  return { ...level, ...spending(level, HARD), hard: true, challenge: undefined, from: level.from * more, to: level.to * more };
+  const more = level.special || level.id > 6 ? 1 : level.id > 4 ? 1.1 : 1.6;
+  return { ...level, ...spending(level, HARD), hard: true, swell: SWELL[level.id] ?? 1, challenge: undefined, from: level.from * more, to: level.to * more };
 };
 
 /** A night at a difficulty. One that has none, and any at Normal, is the night as it was. */

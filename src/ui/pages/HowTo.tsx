@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } from "../../game";
+import { FLOCK, PAIRINGS, POP_PAYS, RUN_MOST, RUN_STEP, type FlockId, type Pairing, type RaiderId } from "../../game";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { drawnAt } from "../../render/figures/chicks";
@@ -19,6 +19,7 @@ import { drawDen } from "../../render/yard/dens";
 import { drawEyes } from "../../render/yard/hedge";
 import { chick, drawLamp } from "../../render/yard/aims";
 import { drawShutGate } from "../../render/yard/gate";
+import { drawPlaster, drawSmitten } from "../../render/yard/fuss";
 import { drawTool } from "../../render/yard/tools";
 import { drawDog } from "../../render/yard/dog";
 import { drawGust, drawMoon } from "../../render/yard/weather";
@@ -275,6 +276,12 @@ const YOURS: [string, string, Draw][] = [
     hen(ctx, "olive", 34, 92, 0.6);
     hen(ctx, "fidget", 76, 97, 0.6);
   }],
+  ["Flo and Dolly", "A plaster: she takes a third less from bites. A heart: it is staring at Dolly, so throws hit it half as hard again.", (ctx) => {
+    hen(ctx, "flo", 24, 94, 0.5);
+    hen(ctx, "dolly", 76, 94, 0.5);
+    drawPlaster(ctx, 27, 24);
+    drawSmitten(ctx, 74, 25, 13);
+  }],
   ["Upgrades", "Stars buy each chicken one of two, on The flock page. More stars add the other.", (ctx) => drawStar(ctx, 50, 53, 46, STRAW)],
   ["Traits", "Hold five nights with a chicken. Then pick her one in The flock.", (ctx) => {
     hen(ctx, "goldie", 40, 95, 0.72, { eye: "happy" });
@@ -341,7 +348,7 @@ const NIGHTS: [string, string, Draw][] = [
     ctx.restore();
     drawSodden(ctx, 84, 22, true);
   }],
-  ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
+  ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales, and tougher raids later on.", (ctx) => {
     // A round, a shield and a diamond, as the medals are.
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
       ctx.save();
@@ -359,6 +366,13 @@ const NIGHTS: [string, string, Draw][] = [
       }
       ctx.restore();
     });
+  }],
+  ["Early in a row", `Each wave you send early after another pays ${RUN_STEP} corn more, up to ${RUN_MOST}. A spent bale ends the run.`, (ctx) => {
+    drawCorn(ctx, 44, 62, 34);
+    ctx.fillStyle = BARN;
+    roundRect(ctx, 46, 8, 50, 34, 17);
+    ctx.fill();
+    text(ctx, "×3", 71, 34, 26, CREAM, "center", 700, 0);
   }],
   ["Weather", "Wind, or a clear moon, on some nights you have held before.", (ctx) => {
     ctx.fillStyle = "#26304f";

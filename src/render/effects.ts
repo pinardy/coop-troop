@@ -3,6 +3,7 @@ import { FLOCK } from "../game/birds/flock";
 import { POWERS } from "../game/birds/powers";
 import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
+import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
 import { HZ, ROWS } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
@@ -12,6 +13,7 @@ import { inWater } from "../game/raiders/spring";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
+import { halfEffect } from "./halfeffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
@@ -53,7 +55,7 @@ const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
-  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall",
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway",
 ]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
@@ -317,9 +319,17 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     else if (e.n === 1) say("Here they come!");
     return e.big || e.last ? "bell3" : e.n === 1 ? "bell" : "dig";
   },
-  early: (e, { l, P }) => {
-    if (e.bonus > 0) P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, `+${e.bonus}`, STRAW, 24);
-    return "bell";
+  early: (e, { g, l, P }) => {
+    const [x, y] = [l.early.x + l.early.w / 2, l.early.y + l.early.h + 84];
+    if (e.bonus > 0) P.word(x, y, `+${e.bonus}`, STRAW, 24);
+    const n = runOf(g)?.n ?? 0;
+    if (n < 2) return "bell";
+    P.word(x, y + 28, `${n} in a row`, CREAM, 21);
+    return ["bell", "ready"];
+  },
+  runOver: (_, { l, P }) => {
+    P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, "Run over", CREAM, 24);
+    return "dizzy";
   },
   deal: () => "tick",
   mud: (_, { P, x, y }) => {
@@ -616,6 +626,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     if (e.what === "open") jolt(6);
     return e.what === "open" ? ["crack", "thump"] : e.what === "held" ? ["thump", "ready"] : e.what === "shut" ? "clank" : ["bell3", "clank"];
   },
+  halfway: (e, at) => halfEffect(e, at),
   won: (_, { l, P }) => {
     for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
   },

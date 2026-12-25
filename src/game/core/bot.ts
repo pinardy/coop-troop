@@ -20,7 +20,8 @@ import { COLS, HZ, PADDOCK, isWater, lanesOf } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { feelsFlood, isKeptDry } from "../nights/flood";
 import { callEarly, canCallEarly, collect, place, shoo, waveGap } from "./engine";
-import { STILTS } from "../raiders/basics";
+import { STILTS, wadeFor } from "../raiders/basics";
+import { bySham } from "../raiders/halfway";
 import { THROWS } from "./numbers";
 
 // A stand-in player: sensible, not clever. It plays the yard on the title screen, and the tests
@@ -65,6 +66,8 @@ export interface BotOptions {
   early?: boolean;
   /** Send for it even with this many raiders still about. */
   eager?: number;
+  /** Send for it as soon as the yard looks safe, for the run: nobody close, no lane losing, and every lane dealing this much a second. See nights/earlyrun.ts. */
+  hurry?: number;
   /** Spend corn it has no better use for on promoting birds and on building bales back up. */
   promote?: boolean;
   /** Which of the two promotions it goes for. */
@@ -97,6 +100,8 @@ function lanesFor(g: Game, opts: BotOptions): number[] {
   const due = g.gate.barred ? null : nextOpening(g);
   return lanesOf(g.level).filter((row) => row !== PADDOCK || (due && opts.gate !== "leave" && g.wave + READY_BY >= due[0]));
 }
+/** How near a raider is, in squares, when it is no time to be sending for more of them. */
+const NEAR = 3.5;
 /** What there is to get through, with the biggest counted for no more than she could be asked to. */
 const bulk = (rs: Raider[]) => rs.reduce((sum, r) => sum + Math.min(r.hp, 1500) + r.armor, 0);
 
@@ -153,6 +158,21 @@ function bestBlast(g: Game, reach: number) {
   return best;
 }
 
+/** And where a Flo would have the most to look after whom no other Flo has: throwers, and those out in front before the rest. */
+function bestWard(g: Game) {
+  let best = { minds: 0, row: 0, col: 0 };
+  const near = (a: { row: number; col: number }, b: Bird) => Math.abs(b.row - a.row) <= 1 && Math.abs(b.col - a.col) <= 1;
+  const front = (b: Bird) => !g.birds.some((o) => o.row === b.row && o.col > b.col);
+  const left = g.birds.filter((b) => !BLASTS.includes(b.kind) && !g.birds.some((o) => o.kind === "flo" && near(o, b)));
+  for (const row of lanesOf(g.level)) for (let col = 1; col < 6; col++) {
+    if (!free(g, "flo", row, col)) continue;
+    const minds = left.filter((b) => near({ row, col }, b)).reduce((n, b) => n + (!front(b) ? 0.5 : b.kind === "tom" ? 3 : 2), 0);
+    if (minds > best.minds) best = { minds, row, col };
+  }
+  return best;
+}
+const BLASTS: readonly FlockId[] = ["shelly", "pepper"];
+
 /** Call once a tick. `flock` is the cards in hand. */
 export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {}) {
   if (g.status !== "playing") return;
@@ -199,11 +219,13 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const ready = lanes.every((row) => power(row) > 0);
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
+  if (opts.hurry !== undefined && ready && canCallEarly(g) && worstFirst(g, power, lanes).every((n) => n.short <= 0 && n.closest > NEAR && power(n.row) >= opts.hurry!)) callEarly(g);
 
   if (g.aim && !opts.aimless && aimBot(g, power)) return;
   if (opts.dog) dogBot(g, worstFirst(g, power, lanes));
 
   for (const r of g.raiders) if (r.wade) dodge(g, r);
+  for (const r of g.raiders) if (r.kind === "reynard" && r.half && (r.half.at || r.half.on) && unmask(g, r, can)) return;
 
   // A crowd, or something big and close: Pepper.
   if (can("pepper")) {
@@ -325,32 +347,46 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
 }
 
-/** Whoever Stilts is about to stab goes home first, if she would not live through it, and the beak is stuck. */
+/** Whoever Stilts is about to stab goes home first, if she would not live through it, and the beak is stuck. With two squares marked, so does whoever is on the other. */
 function dodge(g: Game, r: Raider) {
   const { does, row, col } = r.wade!;
-  if (does !== "stab" || r.windup < STILTS.stab / 2) return;
-  const b = birdAt(g, row, col);
-  if (b && b.hp <= STILTS.peck && !b.proof) shoo(g, row, col);
+  if (does !== "stab" || r.windup < wadeFor(r) / 2) return;
+  for (const at of [col, r.half?.to ?? -1]) {
+    const b = birdAt(g, row, at);
+    if (!b) continue;
+    // She would sooner have the first, and that is as good if it sticks.
+    if (b.hp > STILTS.peck || b.proof) return;
+    shoo(g, row, at);
+  }
 }
 
-/** Flo and Dolly, who are only any use next to somebody. Says whether it called either out. */
-function calls(g: Game, need: ReturnType<typeof worstFirst>, can: (k: FlockId) => boolean, power: (row: number) => number): boolean {
-  // Flo behind whoever has been bitten, or beside them, where nobody else is seeing to them.
-  if (can("flo")) for (const b of g.birds) {
-    if (b.hp > b.maxHp * 0.7 || b.kind === "pepper" || g.birds.some((o) => o.kind === "flo" && Math.abs(o.row - b.row) <= 1 && Math.abs(o.col - b.col) <= 1)) continue;
-    for (const [row, col] of [
-      [b.row, b.col - 1], [b.row - 1, b.col - 1], [b.row + 1, b.col - 1], [b.row - 1, b.col], [b.row + 1, b.col],
-    ]) if (free(g, "flo", row, col) && place(g, "flo", row, col)) return true;
-  }
-  // Dolly out in front of the lane that throws hardest, when one next to it is losing.
-  if (can("dolly")) for (const n of need) {
-    if (n.short <= 0 || !n.rs.length) continue;
-    const to = [n.row - 1, n.row + 1].filter((row) => power(row) >= 28 && power(row) > power(n.row) * 1.5
-      && !g.birds.some((b) => b.kind === "dolly" && Math.abs(b.row - row) <= 1)).sort((a, b) => power(b) - power(a))[0];
-    const col = to === undefined ? -1 : spot(g, "dolly", to, 6, 4);
-    if (col >= 0 && n.closest > col + 1 && place(g, "dolly", to, col)) return true;
-  }
+/** Somebody put down beside Reynard while he shams, to see that he is breathing. Says whether anybody was. */
+function unmask(g: Game, r: Raider, can: (k: FlockId) => boolean): boolean {
+  for (const k of ["tom", "henrietta", "goldie"] as const) if (can(k))
+    for (const row of [r.row, r.row - 1, r.row + 1]) for (let col = Math.floor(r.x); col >= 0 && col > r.x - 3; col--)
+      if (bySham(r, row, col) && place(g, k, row, col)) return true;
   return false;
+}
+
+/** What a lane has to deal a second before there is corn to spare for somebody who throws nothing. */
+const HOLDS = 28;
+/** So many raiders about are worth having looked at. */
+const CROWD = 4;
+/**
+ * Flo and Dolly, who are only any use next to somebody. They are no help to a yard already in trouble, where the corn is
+ * better spent on another thrower, so they wait until every lane that can be stood in holds its own. Says whether it called either out.
+ */
+function calls(g: Game, need: ReturnType<typeof worstFirst>, can: (k: FlockId) => boolean, power: (row: number) => number): boolean {
+  if (!need.every((n) => power(n.row) >= HOLDS || (isWater(g.level, n.row) && !power(n.row)))) return false;
+  if (can("flo")) {
+    const { minds, row, col } = bestWard(g);
+    if (minds >= 5 && place(g, "flo", row, col)) return true;
+  }
+  // One Dolly, out in front of whichever lane throws hardest with one either side of it to draw from.
+  if (!can("dolly") || g.raiders.length < CROWD || g.birds.some((b) => b.kind === "dolly")) return false;
+  const row = [2, 1, 3].filter((r) => need.some((n) => n.row === r)).sort((a, b) => power(b) - power(a))[0];
+  const col = row === undefined ? -1 : spot(g, "dolly", row, 6, 4);
+  return col >= 0 && place(g, "dolly", row, col);
 }
 
 /** Promotes a bird, or builds a bale back up, with corn that nothing on the cards needs. `rows` are the lanes, worst off first. */

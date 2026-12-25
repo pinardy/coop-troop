@@ -212,6 +212,7 @@ describe("what does not fit", () => {
       "another night's plan": (n) => (n.yard.level = 1),
       "no yard": (n) => delete n.g,
       "a field gone": (n) => delete n.g.waveClock,
+      "a plaster that never comes off": (n) => (n.g.birds[0].balm = 1e6),
       "a number that is not one": (n) => (n.g.corn = null),
       "a count gone": (n) => delete n.g.tally.lost,
       "a card gone": (n) => delete n.g.recharge.dot,

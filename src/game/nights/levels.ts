@@ -29,13 +29,13 @@ export const LEVELS: readonly Level[] = [
   },
   {
     id: 5, name: "Shadows overhead", line: "Dusk. Something is circling, and an old fox is waiting in the hedge for the rest to go first.", time: "dusk",
-    startCorn: 125, sky: 11, lull: 24, gap: 25, waves: 10, from: 1.5, to: 14, bigEvery: 5,
+    startCorn: 125, sky: 11, lull: 24, gap: 25, waves: 10, from: 1.5, to: 18, bigEvery: 5,
     pool: { fox: [1, 0], bucket: [0.3, 0.3], weasel: [0.3, 0.3], magpie: [0.2, 0.2], hawk: [0.5, 0.25] }, unlock: "puddles", meet: "hawk",
-    boss: "reynard", challenge: { kind: "without", birds: ["shelly", "pepper"] },
+    boss: "reynard", halfway: true, challenge: { kind: "without", birds: ["shelly", "pepper"] },
   },
   {
     id: 6, name: "Down by the pond", line: "The middle lane is under water, and something heavy is wading up it.", time: "dusk",
-    startCorn: 150, sky: 9, lull: 26, gap: 25, waves: 11, from: 1.5, to: 12, bigEvery: 4,
+    startCorn: 125, sky: 9, lull: 26, gap: 25, waves: 11, from: 1.5, to: 16, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.3, 0.2], weasel: [0.3, 0.2], magpie: [0.15, 0.2], hawk: [0.25, 0.3], badger: [0.3, 0.35] }, unlock: "rusty", meet: "badger",
     terrain: { pond: [2] }, challenge: { kind: "maxBirds", n: 26 },
   },
@@ -47,7 +47,7 @@ export const LEVELS: readonly Level[] = [
   },
   {
     id: 8, name: "Lights out", line: "Night. Less corn falls in the dark, and fog sits on the far squares.", time: "night",
-    startCorn: 225, sky: 13, lull: 28, gap: 26, waves: 12, from: 1.5, to: 22, bigEvery: 4,
+    startCorn: 200, sky: 13, lull: 28, gap: 26, waves: 12, from: 1.5, to: 29, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], magpie: [0.15, 0.1], hawk: [0.3, 0.2], badger: [0.35, 0.3], mole: [0.25, 0.2] }, unlock: "ziggy",
     terrain: { fog: 6 }, challenge: { kind: "noLoss" },
   },
@@ -59,9 +59,9 @@ export const LEVELS: readonly Level[] = [
   },
   {
     id: 10, name: "Everything with teeth", line: "Hold until sunrise and the yard is yours. Bruin comes last.", time: "night",
-    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 12, from: 2, to: 24, bigEvery: 4,
+    startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 12, from: 2, to: 25.5, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.5, 0.1], weasel: [0.45, 0.1], magpie: [0.15, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.25, 0.2], wolf: [0.06, 0.6] }, meet: "bruin",
-    terrain: { fog: 6, mud: [[0, 4], [4, 4], [2, 5]] }, boss: "bruin", challenge: { kind: "maxBirds", n: 42 }, unlock: "ember",
+    terrain: { fog: 6, mud: [[0, 4], [4, 4], [2, 5]] }, boss: "bruin", halfway: true, challenge: { kind: "maxBirds", n: 42 }, unlock: "ember",
   },
 ];
 
@@ -84,7 +84,7 @@ export const WINTER: readonly Level[] = [
   },
   {
     id: 13, name: "Skating on it", line: "The pond has frozen from end to end. It will bear a chicken now, and anything else that cares to cross.", time: "dusk",
-    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 22, bigEvery: 4,
+    startCorn: 225, sky: 10, lull: 28, gap: 26, waves: 12, from: 1.5, to: 20.5, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.35, 0.1], hawk: [0.3, 0.15], badger: [0.35, 0.2], coat: [0.15, 0.4], sledge: [0.22, 0.4] }, meet: "sledge",
     terrain: { pond: [2], frozen: true }, cold: { every: 40, lasts: 8 }, challenge: { kind: "maxBirds", n: 34 }, unlock: "dolly",
   },
@@ -99,7 +99,7 @@ export const WINTER: readonly Level[] = [
     startCorn: 275, sky: 13, lull: 28, gap: 26, waves: 13, from: 2, to: 21, bigEvery: 4,
     pool: { fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], wolf: [0.06, 0.6], stoat: [0.3, 0.1], sledge: [0.2, 0.2] }, meet: "boreas",
     terrain: { fog: 6, ice: [[0, 5], [1, 3], [4, 5]] }, cold: { every: 40, lasts: 8 },
-    boss: "boreas", challenge: { kind: "maxBirds", n: 42 },
+    boss: "boreas", halfway: true, challenge: { kind: "maxBirds", n: 42 },
   },
 ];
 /** Five more, for whoever has held the winter: tall corn that hides whoever is in it, and fires in the dry. See harvest.ts. No new chicken joins. */
@@ -140,7 +140,7 @@ export const HARVEST: readonly Level[] = [
     },
     meet: "tusker",
     terrain: { stalks: [[0, 5], [0, 6], [1, 6], [1, 7], [2, 5], [2, 6], [3, 6], [3, 7], [4, 5], [4, 6]] }, fires: { every: 14, lasts: 8 },
-    boss: "tusker", challenge: { kind: "maxBirds", n: 46 },
+    boss: "tusker", halfway: true, challenge: { kind: "maxBirds", n: 46 },
   },
 ];
 /** And five in the spring, for whoever has held the harvest: the river comes up into the lanes, and goes down again. See flood.ts. */
@@ -182,7 +182,7 @@ export const SPRING: readonly Level[] = [
       fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.45, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], newt: [0.15, 0.3],
       hedgehog: [0.12, 0.3], wolf: [0.06, 0.6], raccoon: [0.2, 0.15],
       otter: [0.5, 0.05], toad: [0.35, 0.2],
-    }, boss: "stilts",
+    }, boss: "stilts", halfway: true,
     flood: { lanes: [0, 1, 2, 3, 4], every: 28, lasts: 13, wide: 2 }, challenge: { kind: "maxBirds", n: 46 },
   },
 ];

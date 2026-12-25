@@ -6,7 +6,8 @@ import { CLOSE, THROWS } from "../core/numbers";
 import { tinTakes } from "../birds/helpers";
 import { slips } from "../nights/cold";
 import { callFlood, isFlooded } from "../nights/flood";
-import { OTTER, STILTS, TOAD, hush, isHopping, type Wade } from "./basics";
+import { OTTER, STILTS, TOAD, hush, isHopping, wadeFor, type Wade } from "./basics";
+import { PAIR, isHalf } from "./halfway";
 
 // Who comes up with the river in spring: the otter, who is quick in water, the toad, who goes by hops, and Stilts, a
 // very tall heron. Their health, pace and bite are in raiders.ts with everyone else's, and their other numbers in basics.ts.
@@ -112,8 +113,9 @@ export function toad(g: Game, r: Raider, stuck: number): boolean {
 // ---- Stilts ----
 
 /** Who she has her eye on: of those far enough ahead and not too far, the nearest who throws, and failing that the nearest of anyone. Not one who is about to go off. */
-function prey(g: Game, r: Raider): Bird | null {
-  const fits = g.birds.filter((b) => b.row === r.row && b.hp > 0 && b.kind !== "pepper" && !(b.kind === "shelly" && b.armed) && nose(r, b.col) >= STILTS.near && nose(r, b.col) <= STILTS.far);
+function prey(g: Game, r: Raider, not = -1, far = STILTS.far): Bird | null {
+  const asleep = (b: Bird) => b.kind === "shelly" && b.armed;
+  const fits = g.birds.filter((b) => b.row === r.row && b.hp > 0 && b.kind !== "pepper" && !asleep(b) && b.col !== not && nose(r, b.col) >= STILTS.near && nose(r, b.col) <= far);
   const first = (of: Bird[]) => of.reduce<Bird | null>((a, b) => (!a || b.col > a.col ? b : a), null);
   return first(fits.filter((b) => THROWS[b.kind])) ?? first(fits);
 }
@@ -150,11 +152,20 @@ function decide(g: Game, r: Raider, w: Wade): boolean {
   const b = r.roar > 0 ? null : prey(g, r);
   if (!b) return false;
   r.roar = sec(STILTS.every);
+  // Half beaten, she keeps an eye on somebody else as well, a little further off if need be.
+  if (isHalf(r)) r.half.to = prey(g, r, b.col, STILTS.far + PAIR.further)?.col ?? -1;
+  if ((r.half?.to ?? -1) >= 0) g.events.push({ type: "halfway", what: "sign", kind: r.kind, row: r.row, x: r.x });
   return about("stab", b.row, b.col);
 }
 
 /** Down it comes, on whoever is there by now. If that is nobody, or Tom, or somebody nothing can hurt, her beak is stuck. */
-function stab(g: Game, r: Raider, { row, col }: Wade) {
+function stab(g: Game, r: Raider, w: Wade) {
+  const { row } = w;
+  const second = r.half?.to ?? -1;
+  // Nobody at home on the first: the second, then.
+  if (second >= 0 && !birdAt(g, row, w.col) && !toolAt(g, row, w.col)) w.col = second;
+  if (r.half) r.half.to = -1;
+  const { col } = w;
   const b = birdAt(g, row, col);
   const t = toolAt(g, row, col);
   const into = b ? (b.kind === "tom" || b.proof ? "tom" : "bird") : t ? "tool" : "ground";
@@ -165,7 +176,7 @@ function stab(g: Game, r: Raider, { row, col }: Wade) {
     spoil(g, b.id);
     if (into === "tom") credit(g, b, "helped");
   }
-  if (into === "tom" || into === "ground") r.shift = sec(STILTS.stuck);
+  if (into === "tom" || into === "ground") r.shift = sec(into === "ground" && second >= 0 ? PAIR.stuck : STILTS.stuck);
   g.events.push({ type: "stab", row, col, into });
 }
 
@@ -193,7 +204,7 @@ export function stilts(g: Game, r: Raider): boolean {
     return false;
   }
   r.eating = false;
-  if (++r.windup < STILTS[w.does]) return true;
+  if (++r.windup < wadeFor(r)) return true;
   if (w.does === "fly" && !landsIn(g, r, w.row)) {
     // Somebody has stood a Tom there.
     hush(g, r);

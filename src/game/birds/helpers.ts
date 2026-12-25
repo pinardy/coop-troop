@@ -1,7 +1,7 @@
-import type { Bird, Game, Raider } from "../core/types";
+import type { Bird, FlockId, Game, Level, Raider } from "../core/types";
 import { credit, spoil } from "../core/doings";
 import { seesTo } from "../core/sight";
-import { withNeighbours, type Mods } from "../core/stats";
+import { modsFor, withNeighbours, type Mods } from "../core/stats";
 import { inBarrow, rolling } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
 import { COLS, HZ, sec } from "../core/grid";
@@ -11,13 +11,30 @@ import { isBoss, isStubborn } from "../raiders/basics";
 // Dolly, who has raiders come over to her. What each does on her own is here, and so is what her power and a golden
 // cob have her do more of.
 
+/**
+ * Flo's plasters and being gawped at both came long after the two of them did. Where what somebody has done is held up
+ * against what was done before that, they are as they always were: on the winding road, in the boss rush, and in any
+ * yard that comes out of a date, a code or a hat.
+ */
+export const fusses = (l: Level): boolean => !(l.way || l.rush || l.draft || l.daily || l.own || l.versus || l.given);
+/** All there is to say of them there. */
+export const OLD_WAYS: Partial<Record<FlockId, string>> = {
+  flo: "Flo mends whoever is worst hurt in the squares round her.", dolly: "Raiders in the lanes beside Dolly come over into hers.",
+};
+
 // ---- Flo ----
 
 /** Seconds between one mending and the next, and how much health each gives back. It is so much and not a share, so it puts a hen right at one go and only holds Tom up a while longer. */
 export const FLO_EVERY = 4;
 export const FLO_MEND = 150;
 /** Ticks before the same chicken can be mended again, whoever by, or a ring of Flos would make a wall that nothing could eat. */
-const BALM = 2.4 * HZ;
+export const BALM = 2.4 * HZ;
+/** What a plaster leaves of a bite. She has one on for as long as she cannot be mended again, so there is nothing more to keep count of. */
+export const PLASTER = 2 / 3;
+/** However many are looking after her, this much of a bite gets through, or somebody could stand in front of a wolf for good. */
+const LEAST = 0.5;
+/** Those who are walls already. There is not a plaster big enough. */
+const TOO_BIG: readonly FlockId[] = ["tom", "dolly"];
 /** What her power gives everyone in three lanes. */
 const ROUNDS = 250;
 /** For how long nothing hurts anybody after her cob, in ticks. */
@@ -33,6 +50,11 @@ function mendOne(g: Game, b: Bird, o: Bird, by: number) {
   credit(g, b, "helped", n);
   g.events.push({ type: "mend", row: o.row, col: o.col, big: true });
 }
+
+/** Whether she has one of Flo's plasters on. */
+export const hasPlaster = (g: Game, b: Bird) => b.balm > 0 && !TOO_BIG.includes(b.kind) && fusses(g.level);
+/** What is left of a bite of `whole` once a plaster has had its share of what the others have left of it. */
+export const plastered = (g: Game, b: Bird, bite: number, whole: number) => (hasPlaster(g, b) ? Math.min(bite, Math.max(Math.round(bite * PLASTER), Math.round(whole * LEAST))) : bite);
 
 /** Flo sees to whoever within a square of her has the smallest share of her health left, and to herself only when there is nobody else. */
 export function nurse(g: Game, b: Bird, mods: Mods) {
@@ -108,7 +130,14 @@ export const DOLLY_REACH = 2.9;
 const PAST = 0.3;
 /** Seconds they spend getting up, those who trip over themselves on the way. */
 const TRIP = 1.2;
+/** What is thrown at a raider does this much more while it cannot take its eyes off her. */
+export const GAWP = 1.5;
+/** How far past the middle of her a nose can be, and the rest of it still be busy eating her. */
+const NOSE = 0.35;
 const mid = (b: Bird) => b.col + 0.5;
+
+/** Whether a raider would give her a second look: it is up and about, and not a boss, a thief on its way home or one who will not be turned. */
+const looks = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && !r.fleeing && r.kind !== "magpie" && !isBoss(r.kind) && !isStubborn(r);
 
 /**
  * Whether a raider could come over into a Dolly's lane: on foot, in front of her and no further off than `reach`,
@@ -117,7 +146,7 @@ const mid = (b: Bird) => b.col + 0.5;
  */
 function comes(g: Game, b: Bird, r: Raider, reach: number, lanes: number): boolean {
   const off = Math.abs(r.row - b.row);
-  if (!off || off > lanes || r.hp <= 0 || r.flying || r.under || r.fled || r.fleeing || r.eating || r.push > 0 || r.daze > 0 || r.kind === "magpie" || isBoss(r.kind) || isStubborn(r)) return false;
+  if (!off || off > lanes || !looks(r) || r.eating || r.push > 0 || r.daze > 0) return false;
   if (r.x <= mid(b) + PAST || r.x > mid(b) + reach) return false;
   // Where the paths cross on the way to her, going over would only bring it out in another lane.
   for (const row of [r.row, b.row]) {
@@ -147,6 +176,20 @@ export function lure(g: Game, reachOf: (b: Bird) => number) {
     const best = dollies.filter((b) => comes(g, b, r, reachOf(b), 1)).reduce<Bird | null>((a, b) => (!a || b.col > a.col ? b : a), null);
     if (best) comeOver(g, best, r, best.rank === 2);
   }
+}
+
+/** The Dolly a raider is gawping at, if there is one: in its own lane, no further off than she would call it over from, and still in front of it. */
+export function gawpsAt(g: Game, r: Raider): Bird | undefined {
+  if (!looks(r) || !fusses(g.level)) return undefined;
+  const sees = (b: Bird) => r.x > mid(b) - NOSE && r.x <= mid(b) + DOLLY_REACH + modsFor(g, "dolly", b).reach;
+  return g.birds.find((b) => b.kind === "dolly" && b.row === r.row && b.hp > 0 && sees(b));
+}
+
+/** What something thrown does to a raider, with what it is looking at counted in. She has done something by it, and cannot be taken back. */
+export function unwary(g: Game, r: Raider, dmg: number): number {
+  const b = gawpsAt(g, r);
+  if (b) spoil(g, b.id);
+  return b ? dmg * GAWP : dmg;
 }
 
 /** Those her power would bring over from the lanes beside hers, and, for a golden cob, from every lane there is. */

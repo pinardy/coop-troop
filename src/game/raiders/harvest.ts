@@ -8,6 +8,7 @@ import { COLS, HZ, isWater, rowsOf, sec } from "../core/grid";
 import { toolRefund } from "../nights/tools";
 import { RAIDERS } from "./raiders";
 import { TUSKER } from "./basics";
+import { shakeOff } from "./halfway";
 
 // Who comes at harvest: the raccoon, who takes things, and Tusker, the wild boar, who runs at them.
 // Their health, pace and bite are in raiders.ts with everyone else's.
@@ -169,6 +170,7 @@ function ahead(g: Game, r: Raider): Stop | null {
 
 function reel(g: Game, r: Raider, into: "tom" | "fence" | "mud" | "honey") {
   r.shift = sec(TUSKER.reel);
+  shakeOff(g, r);
   g.events.push({ type: "crash", row: r.row, x: r.x, into });
 }
 

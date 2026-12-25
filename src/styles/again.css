@@ -1,0 +1,13 @@
+/* On the sheet for a night that was lost: what another go from a flag is worth. It is with the buttons, over the lot
+   of them, so that it is still to be seen where the sheet is too tall for the screen. */
+.sheet .again-said {
+  flex: 1 0 100%;
+  order: -1;
+  margin-bottom: -0.2em;
+  font-size: 0.88em;
+}
+
+/* With two flags to go back to there is one button more, and it is wide enough for them all to be in the one row. */
+.sheet.two-flags {
+  width: min(100%, 44em);
+}

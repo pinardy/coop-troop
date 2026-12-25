@@ -3,6 +3,7 @@ import {
   BOONS, DRAFT_NAME, DRAFT_YARDS, FLOCK, ROWS, draftBoonLine, draftOffer, takeDraft,
   type Draft, type DraftPick as Pick,
 } from "../../game";
+import { OLD_WAYS } from "../../game/birds/helpers";
 import { play } from "../../audio/sounds";
 import { Icon } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
@@ -75,7 +76,7 @@ export function DraftPick({ draft, best, onPick, onExit }: { draft: Draft; best:
                   <span className="draft-kind">{bird ? `Joins · ${bird.role}, ${bird.cost} corn` : "Boon"}</span>
                   {pick.bird ? <Portrait bird={pick.bird} size={size} /> : <BoonPicture id={pick.boon} size={size} />}
                   <strong>{bird ? bird.name : BOONS[pick.boon!].name}</strong>
-                  <span className="boon-line">{bird ? bird.tip : draftBoonLine(draft, pick.boon!)}</span>
+                  <span className="boon-line">{bird ? OLD_WAYS[bird.id] ?? bird.tip : draftBoonLine(draft, pick.boon!)}</span>
                 </button>
               );
             })}

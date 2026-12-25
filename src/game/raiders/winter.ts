@@ -8,6 +8,7 @@ import { follow } from "../nights/crossing";
 import { ROWS, beside, sec } from "../core/grid";
 import { MOONLIT, isMoonlit } from "../nights/weather";
 import { hurry } from "./marks";
+import { isHalf, CHILL } from "./halfway";
 import { letOut, toughOf } from "./tricks";
 
 // Who comes when it snows: the stoat nobody can pick out, a sledge with three foxes on it, and Boreas, the white wolf.
@@ -89,6 +90,10 @@ export function boreas(g: Game, r: Raider): boolean {
   const short = faced(g, r);
   g.events.push({ type: "howl", row: r.row, x: r.x, short });
   for (const o of g.raiders) if (Math.abs(o.row - r.row) <= BOREAS.lanes && Math.abs(o.x - r.x) <= BOREAS.reach) o.keen = sec(BOREAS.lasts / (short ? 2 : 1));
-  if (!short) for (let i = 0; i < BOREAS.calls; i++) spawn(g, next(g) < 0.6 ? "fox" : "weasel", Math.floor(next(g) * ROWS));
+  // Half beaten, it is the winter he calls for, where there is any.
+  if (!short && isHalf(r) && g.level.cold) {
+    r.half.on = sec(CHILL.lasts);
+    g.events.push({ type: "halfway", what: "does", kind: r.kind, row: r.row, x: r.x });
+  } else if (!short) for (let i = 0; i < BOREAS.calls; i++) spawn(g, next(g) < 0.6 ? "fox" : "weasel", Math.floor(next(g) * ROWS));
   return true;
 }

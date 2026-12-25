@@ -668,7 +668,7 @@ small {
 }
 
 /* On a phone the two together would run to a second line, and the third row off the foot. What she does is in her blurb. */
-.stage.short .crowd .pick-role {
+.stage.short .many .pick-role {
   display: none;
 }
 

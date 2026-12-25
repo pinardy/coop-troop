@@ -1,6 +1,7 @@
 import type { FlockId, Raider, RaiderId } from "../../game/core/types";
 import { FLOCK } from "../../game/birds/flock";
 import { TOOLS } from "../../game/nights/tools";
+import { LATER, halfLines } from "./halfadvice";
 
 // What to do about each raider, and who is good for it. The panel in the yard says it of one that has been tapped, and
 // the sheet before a night of one that is still to come, so it is kept apart from the drawing of either.
@@ -14,18 +15,26 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
     ["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"],
     ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."],
   ],
-  weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
+  weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"], ["Dolly has it over to a lane that can hit it.", "dolly"]],
   magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"], ["Olive can hit one that is down behind her.", "olive"]],
   hawk: [
     ["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"],
-    ["One of Dot's clods brings it down.", "dot"], ["Olive throws back at one that has gone over her.", "olive"], ["Keep a second thrower well back."],
+    ["One of Dot's clods brings it down.", "dot"], ["Olive throws back at one that has gone over her.", "olive"], ["Beside Flo, whoever it lands on can put up with it.", "flo"],
+    ["Keep a second thrower well back."],
   ],
-  badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants three throwers in the lane."]],
+  badger: [
+    ["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"],
+    ["Dolly has it over to your best lane.", "dolly"], ["It wants three throwers in the lane."],
+  ],
   mole: [
     ["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"],
-    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["Olive throws back at it once it is up.", "olive"], ["It comes up in the second square."],
+    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["Olive throws back at it once it is up.", "olive"],
+    ["Beside Flo, whoever it comes up on can put up with it.", "flo"], ["It comes up in the second square."],
   ],
-  wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants everything you have in the lane."]],
+  wolf: [
+    ["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"],
+    ["Dolly has it over to your best lane.", "dolly"], ["It wants everything you have in the lane."],
+  ],
   coat: [
     ["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"],
     ["A Shelly in its way goes off under it.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."],
@@ -84,7 +93,7 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
 const DOING = { stab: "She means the marked square.", fly: "She is off to the next lane.", call: "She is calling the river up." } as const;
 
 /** One or two lines on what to do about a raider, as it is just now, with the cards there are. */
-export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot" | "haul" | "leapt" | "wade" | "windup" | "shift">, hand: readonly FlockId[]): string[] {
+export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing" | "loot" | "haul" | "leapt" | "wade" | "windup" | "shift" | "half">, hand: readonly FlockId[]): string[] {
   if (r.kind === "magpie" && r.fleeing) return [r.loot > 0 ? "It has your corn. Knock it down to get it back." : "On its way home with nothing."];
   if (r.kind === "raccoon" && r.fleeing)
     return r.haul
@@ -99,8 +108,12 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
   if (r.wade && r.shift > 0) return ["Her beak is stuck fast.", "Everything does half as much again to her."];
   if (r.wade && r.windup > 0) {
     const crow = hand.includes("rusty") ? "Rusty's crow spoils it." : "A crow would spoil it.";
+    if (r.wade.does === "stab" && (r.half?.to ?? -1) >= 0)
+      return ["She means square 1, or 2 if 1 is empty.", hand.includes("tom") ? "If she stabs Tom, or nobody, her beak sticks." : "Shoo whoever is on both, and her beak sticks."];
     return [DOING[r.wade.does], r.wade.does === "stab" ? "Shoo whoever is on it, and her beak sticks." : crow];
   }
+  const turned = halfLines(r, hand);
+  if (turned) return turned;
   const [first, ...rest] = DEAL[r.kind];
   const next = rest.find(([, ...needs]) => needs.some((k) => hand.includes(k))) ?? rest.find((t) => t.length === 1);
   return next ? [first[0], next[0]] : [first[0]];
@@ -117,9 +130,13 @@ const settingOut = (kind: RaiderId) => ({ kind, under: kind === "mole", flying: 
 export const goodAgainst = (kind: RaiderId, hand: readonly FlockId[]): FlockId[] =>
   [...new Set(DEAL[kind].flatMap(([, ...needs]) => needs))].filter((k) => hand.includes(k));
 
-/** What there is to say of one that has not come yet: the lines, whoever is good against it, and those of them that the lines leave out. */
-export function adviceOn(kind: RaiderId, hand: readonly FlockId[]) {
-  const lines = dealWith(settingOut(kind), hand);
+/**
+ * What there is to say of one that has not come yet: the lines, whoever is good against it, and those of them that the lines leave out.
+ * `halfway` is whether a boss has more to it tonight once it is half beaten.
+ */
+export function adviceOn(kind: RaiderId, hand: readonly FlockId[], halfway = false) {
+  const later = halfway && LATER[kind];
+  const lines = [...dealWith(settingOut(kind), hand), ...(later ? [later] : [])];
   const good = goodAgainst(kind, hand);
   return { lines, good, also: good.filter((k) => !lines.some((l) => l.includes(FLOCK[k].name))) };
 }

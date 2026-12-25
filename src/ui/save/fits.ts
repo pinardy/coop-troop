@@ -1,8 +1,10 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
-  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newWeather, noDoings,
-  readChicks, readTraits, readTrick, rowsOf, sec, settle, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
+  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
+  newWeather, noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
+  type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
+import { BALM } from "../../game/birds/helpers";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
 // yard comes to be made of is looked for here too, and after that each part of it has a check of its own.
@@ -45,7 +47,7 @@ const RAIDER = makeRaider(spare, "fox", 0, 9);
 const BALE = spare.bales[0];
 const TOOL = { id: 0, kind: "", row: 0, col: 0, hp: 0, maxHp: 0, hurt: 0, age: 0, act: 0, paid: 0, way: 1 };
 
-const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && maybe(b, "blaze", "legs");
+const isHen = (b: unknown) => like(b, BIRD) && like(b.did, BIRD.did) && isBird(b.kind) && onGrass(b) && whole(b.balm, 0, BALM) && maybe(b, "blaze", "legs");
 const aTool = (t: unknown) => like(t, TOOL) && isTool(t.kind) && onGrass(t) && Math.abs(t.way as number) === 1 && (t.maxHp as number) > 0;
 
 // ---- Raiders ----
@@ -73,9 +75,16 @@ function fitsWade({ kind, wade, leapt }: Loose): boolean {
     && whole(wade.wings, 0, 1e4) && allOf(wade.over, Number.isInteger) && wade.over.length <= STILTS.over;
 }
 
+/** What a boss that has turned has going on. Only the boss of a night where that changes anything ever does. */
+function fitsHalf({ kind, half, maxHp }: Loose, level: Level): boolean {
+  if (half === undefined) return true;
+  return !!level.halfway && isBoss(kind as RaiderId) && like(half, { turn: 0, next: 0, at: 0, on: 0, was: 0, to: 0 }) && whole(half.turn, 0, TURNING) && whole(half.next, 0, 1e4)
+    && whole(half.at, 0, 1e3) && whole(half.on, 0, 1e4) && whole(half.to, -1, COLS - 1) && (half.was as number) >= 0 && (half.was as number) <= (maxHp as number);
+}
+
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
   like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark)
-  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r);
+  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level);
 
 const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
 const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, fitsSpawn(level));
@@ -185,6 +194,9 @@ function fitsPedlar(p: unknown, level: Level): boolean {
     && struck.length <= 2;
 }
 
+/** No more in a row than the most there have been, and no more of those than waves sent early. */
+const fitsRun = (r: unknown, { early }: Loose) => like(r, newRun()) && whole(early, 0, LOTS) && whole(r.best, 0, early as number) && whole(r.n, 0, r.best as number) && whole(r.paid, 0, LOTS);
+
 /** The river in none but the lanes it goes into, and not on its way into some while it is still in others. */
 function fitsFlood(f: unknown, level: Level): boolean {
   if (!like(f, newFlood(level, 1))) return false;
@@ -224,6 +236,7 @@ const SOME = {
   gate: (x, level) => fitsGate(x.gate, level),
   pedlar: (x, level) => fitsPedlar(x.pedlar, level),
   flood: (x, level) => fitsFlood(x.flood, level),
+  run: (x) => fitsRun(x.run, x.tally as Loose),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,
@@ -248,6 +261,7 @@ export function fits(x: unknown, level: Level): x is Game {
     && [x.upgrades, x.second, x.both, x.dealt].every((list) => allOf(list, isBird))
     && fitsTraits(x.traits, level) && fitsChicks(x.chicks, x.traits, level)
     && fitsTally(x.tally)
+    && (x.again === undefined || (takesAgain(level) && whole(x.again, 2, (x.wave as number) + 1)))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
     && allOf(x.mud, isSquare) && (x.wet === null || isSquare(x.wet))
     && allOf(x.clear, Number.isFinite) && x.clear.length === lanes

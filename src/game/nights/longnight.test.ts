@@ -3,9 +3,12 @@ import { FLOCK_ORDER, LEVELS, LONG_ID, botStep, longNight, makePlan, newGame, ni
 import { playOut } from "../testkit";
 
 describe("one long night", () => {
-  it("is the ten nights as they are, one after another, with nothing to win on the way", () => {
-    LEVELS.forEach((night, n) => {
-      const level = longNight(n);
+  // What some of them asked before they were made harder.
+  const was = [150, 100, 100, 100, 125, 150, 175, 225, 250, 275].map((startCorn, n) => ({ startCorn, to: [3.2, 5.5, 7, 9, 14, 12, 11, 22, 12.5, 24][n] }));
+
+  it("is the ten nights as they were when it began, one after another, with nothing to win on the way", () => {
+    LEVELS.forEach((now, n) => {
+      const level = longNight(n), night = { ...now, ...was[n] };
       expect(makePlan(level, 9)).toEqual(makePlan(night, 9));
       expect([level.id, level.leg, level.startCorn, level.boss]).toEqual([LONG_ID, n + 1, night.startCorn, night.boss]);
       expect([level.unlock, level.challenge]).toEqual([undefined, undefined]);

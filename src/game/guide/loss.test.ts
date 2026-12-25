@@ -104,6 +104,19 @@ describe("the other kinds of night", () => {
     expect(lossReport(g, HAND).then).toBe("With no bales, one is all it takes.");
   });
 
+  it("says where a hard one turns, once there is nothing plainer to say", () => {
+    const close = (over: Partial<Level>, wave: number) => lossAdvice(lost("fox", 0, (g) => {
+      Object.assign(g.level, over);
+      goldies(g);
+      for (const col of [1, 2]) put(g, "henrietta", 0, col);
+      Object.assign(g, { wave, corn: 0 });
+      g.tally.promoted = 1;
+    }), HAND);
+    expect(close({ hard: true, swell: 1 }, 9)).toContain("from wave 7 on");
+    expect(close({ hard: true, swell: 1 }, 4)).toMatch(/^It was close/);
+    expect(close({}, 9)).toMatch(/^It was close/);
+  });
+
   it("does not say how many waves the endless one has", () => {
     const g = playOut(newGame(ENDLESS, 3), (y) => { if (y.offer) act(y, { k: "boon", id: y.offer[0] }); });
     expect(lossReport(g, HAND).facts[0].value).toBe(String(g.wave));
@@ -129,6 +142,20 @@ describe("the other kinds of night", () => {
     expect(r.then).toBe("Eggs still in the second, fourth and bottom lanes.");
     expect(r.facts[0]).toEqual({ name: "Nests robbed", value: "2 of 5" });
     expect(r.advice).toMatch(/Goldies? (was|were) never reached/);
+  });
+
+  it("knows what Flo and Dolly would have done about it", () => {
+    const bare = lost("fox", 1, (g) => { put(g, "henrietta", 1, 2); g.birds.length = 0; g.tally.eaten[1] = 1; });
+    expect(lossAdvice(bare, ["henrietta", "flo"])).toContain("Have Flo next to them");
+    expect(lossAdvice(bare, ["henrietta", "tom", "flo"])).toContain("Tom");
+    const beside = (g: Game) => {
+      put(g, "henrietta", 0, 2);
+      for (const col of [1, 2, 3]) put(g, "henrietta", 1, col);
+    };
+    expect(lossAdvice(lost("fox", 0, beside), ["henrietta", "dolly"])).toBe("There were more throwers in the second lane. Dolly in front there has raiders over from both sides.");
+    expect(lossAdvice(lost("fox", 0, (g) => { beside(g); put(g, "dolly", 1, 5); }), ["henrietta", "dolly"])).not.toContain("Dolly");
+    // No boss has ever looked at her twice.
+    expect(lossAdvice(lost("boreas", 0, beside), ["henrietta", "dolly"])).not.toContain("Dolly");
   });
 
   it("always has something to say, and it fits on two lines", () => {

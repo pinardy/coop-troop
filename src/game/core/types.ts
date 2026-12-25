@@ -1,6 +1,7 @@
 import type { Aim, AimGoes, AimNews } from "../nights/aims";
 import type { Barrow } from "../nights/barrow";
 import type { Dog } from "../nights/dog";
+import type { EarlyRun, RunEnds } from "../nights/earlyrun";
 import type { Farm } from "../nights/farm";
 import type { Flood, FloodRule } from "../nights/flood";
 import type { Gate, GateRule } from "../nights/gate";
@@ -18,6 +19,7 @@ import type { Chicks } from "../birds/chicks";
 import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
 import type { Wade } from "../raiders/basics";
+import type { Half, HalfNews } from "../raiders/halfway";
 import type { Rival, RivalGoes, RivalPlan } from "../raiders/rival";
 
 // What the yard is made of. Nothing here touches the DOM.
@@ -154,7 +156,7 @@ export interface Bird {
   power: number;
   /** Ember: ticks left of the bonfire a golden cob makes, which warms the whole yard. */
   blaze?: number;
-  /** Ticks before a Flo can mend her again. */
+  /** Ticks before a Flo can mend her again, for which she has a plaster on. */
   balm: number;
   /** Maggie: ticks until her magnet is ready, and what the bucket in front of her can still take. */
   pull: number;
@@ -245,6 +247,8 @@ export interface Raider {
   leapt?: true;
   /** What Stilts is up to: see raiders/spring.ts. */
   wade?: Wade;
+  /** What a boss has had going on since half its health went, on a night where that changes anything: see raiders/halfway.ts. */
+  half?: Half;
 }
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
@@ -510,6 +514,8 @@ export interface Level {
   given?: FlockId[];
   /** Hard: there are no bales, and none can be built. */
   hard?: boolean;
+  /** On Hard: how much more of a handful the later raids are than they would have been, 1 being the usual. The first are smaller. See swell.ts. */
+  swell?: number;
   /** Easy: the first bale each lane spends is put back. See difficulty.ts. */
   easy?: boolean;
   /** Cards and promotions cost this many times as much. */
@@ -564,6 +570,8 @@ export interface Level {
   flood?: FloodRule;
   /** The pedlar calls tonight: see pedlar.ts. */
   pedlar?: true;
+  /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
+  halfway?: true;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */
@@ -618,6 +626,8 @@ export type GameEvent =
   | { type: "bale"; row: number }
   | { type: "wave"; big: boolean; last: boolean; n: number }
   | { type: "early"; bonus: number }
+  /** A run of so many waves sent early is over: see nights/earlyrun.ts. */
+  | { type: "runOver"; n: number; why: RunEnds }
   | { type: "steal"; row: number; x: number; fromStore: boolean }
   | { type: "surface"; row: number; x: number }
   | { type: "roar"; row: number; x: number }
@@ -702,6 +712,8 @@ export type GameEvent =
   | { type: "gate"; what: "rattle" | "open" | "shut" | "bar" | "held"; row: number }
   | { type: "pedlar"; what: "in" }
   | { type: "bargain"; id: BargainId | null }
+  /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
+  | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 
@@ -801,6 +813,10 @@ export interface Game {
   flood?: Flood;
   /** Only on a night the pedlar calls: see pedlar.ts. */
   pedlar?: Pedlar;
+  /** The flagged wave this night was gone back to after it had been lost, if it was: see again.ts. */
+  again?: number;
+  /** Only on a night where waves sent early in a row are worth more and more: see earlyrun.ts. */
+  run?: EarlyRun;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

@@ -111,8 +111,8 @@ export const FLOCK: Record<FlockId, FlockDef> = {
   },
   flo: {
     id: "flo", name: "Flo", breed: "hen", role: "Nurse", size: 1,
-    tip: "Flo mends whoever is worst hurt in the squares round her.",
-    blurb: "Trained at the bigger hospital. Every few seconds she mends whoever is worst hurt in the squares round her, and only then herself. Throws nothing.",
+    tip: "Flo mends whoever is worst hurt near her. The plaster takes a third off bites.",
+    blurb: "Trained at the bigger hospital. Every few seconds she mends whoever is worst hurt in the squares round her, and only then herself. For two seconds after, the plaster takes a third off every bite. Tom and Dolly are too big for one. Throws nothing.",
     cost: 100, recharge: 10, hp: 180,
     colors: { body: "#7fc4b2", belly: "#5fa593", wing: "#68b09e", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#5fa593", eye: INK },
     look: { comb: 0.7, wattle: 0.7, tail: "tuft", apron: true },
@@ -127,8 +127,8 @@ export const FLOCK: Record<FlockId, FlockDef> = {
   },
   dolly: {
     id: "dolly", name: "Dolly", breed: "hen", role: "Decoy", size: 1.04,
-    tip: "Raiders in the lanes beside Dolly come over into hers.",
-    blurb: "Cannot bear not to be looked at. Raiders on foot in the lanes either side come over into hers to get at her. She is sturdy, but no Tom. Bosses, and whatever flies or tunnels, take no notice.",
+    tip: "Raiders come over to stare at Dolly, and throws hit them half as hard again.",
+    blurb: "Cannot bear not to be looked at. Raiders on foot in the lanes either side come over into hers to get at her, and while they stare, whatever is thrown at them does half as much again. She is sturdy, but no Tom. Bosses, and whatever flies or tunnels, take no notice.",
     cost: 75, recharge: 18, hp: 650,
     colors: { body: "#f0a3b8", belly: "#dc7f9a", wing: "#e58fa8", comb: BARN, beak: CARROT, leg: CARROT, tail: "#dc7f9a", eye: INK },
     look: { comb: 0.9, wattle: 1.1, tail: "tuft", spots: CREAM, frills: CREAM },

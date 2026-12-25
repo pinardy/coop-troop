@@ -1,4 +1,5 @@
 import type { FlockId, Game, RaiderId } from "../core/types";
+import { halfLoss } from "./halfloss";
 import { inBarrow } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
 import { isBoss } from "../raiders/basics";
@@ -10,6 +11,7 @@ import { RAIDERS } from "../raiders/raiders";
 import { THROWS, throwsAhead } from "../core/numbers";
 import { densLeft } from "../nights/siege";
 import { isFlooded, isSodden } from "../nights/flood";
+import { FULL_BY } from "../nights/swell";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
 
@@ -100,8 +102,16 @@ function siegeAdvice(g: Game): string {
   if (g.level.siege!.mends && densLeft(g) === dens.length) return "Not one den came down, as each was built back up. Have the next chicken there before the last one is home.";
   return trips < TOO_FEW ? `You sent somebody out only ${trips === 1 ? "once" : `${trips} times`}. A den takes about ten trips, so go whenever a lane is quiet.` : "";
 }
+/** As many waves sent for in a row as this, and the last of them came too soon. */
+const LONG_RUN = 3;
 /** Fewer trips than this and no den was ever going to come down. */
 const TOO_FEW = 9;
+
+/** A lane beside this one with twice the throwers in it, three at the least, and no Dolly: where she would have done some good. */
+const strongBeside = (g: Game, row: number): number | undefined => {
+  const n = (r: number) => g.birds.filter((b) => b.row === r && throwsAhead(b.kind)).length;
+  return [row - 1, row + 1].find((r) => r >= 0 && n(r) >= Math.max(3, n(row) * 2) && !g.birds.some((b) => b.row === r && b.kind === "dolly"));
+};
 
 /** One line of advice that follows from what happened. The first that fits is the one, so the plainest mistakes come first. `hand` is the cards there were. */
 export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
@@ -186,8 +196,13 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ` + (has("dot")
       ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat."
       : "Set a chicken down on it to tread it flat.");
-  if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
+  if (!throwing)
+    return `Everything that threw in ${lane} was eaten. ` + (has("tom")
+      ? "Stand a Tom in front of the throwers."
+      : has("flo") ? "Have Flo next to them before they are bitten." : "Keep the throwers further back.");
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
+  const late = halfLoss(g, who, has);
+  if (late) return late;
   if (who === "bruin") return "Bruin changes lane when he likes, so every lane needs throwers, and well back.";
   if (who === "reynard")
     return has("tom") ? "Reynard makes for the lane that throws least. A Tom in front stops his dash." : "Reynard makes for the lane that throws least, so leave none of them thin.";
@@ -242,11 +257,15 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return "There was a hedgehog about, patching up the rest. " + (has("ziggy")
       ? "Ziggy's quills go through to it."
       : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next.");
+  if ((g.run?.n ?? 0) >= LONG_RUN) return `You had sent ${g.run!.n} waves early in a row. A run is only corn, so when a lane is thin let the next one come in its own time.`;
+  const drawn = has("dolly") && !isBoss(who) ? strongBeside(g, row) : undefined;
+  if (drawn !== undefined) return `There were more throwers in ${laneName(drawn)}. Dolly in front there has raiders over from both sides.`;
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;
   if ((who === "wolf" || who === "badger") && has("pepper")) return `Keep a Pepper back for ${named(who, "a")}. She does more to one than a whole lane of eggs.`;
   if (g.level.stand) return "The raids are the same every time. A lane with few raiders can spare a chicken for this one.";
   if (g.gate && g.gate.bars >= 3) return `You barred the gate ${g.gate.bars} times. Each bar costs more than the last, so let them come once and hold the paddock.`;
   if (tally.early >= 3) return `You sent ${tally.early} waves early. The corn is good, but only once every lane is holding.`;
   if (!g.belt && !tally.promoted) return "Nobody was promoted. Tap a thrower to make her worth nearly two, in one square.";
+  if (g.level.swell && !g.siege && g.wave >= FULL_BY) return `On Hard the raids are at their toughest from wave ${FULL_BY} on. Have a promotion or two in every lane by then.`;
   return "It was close. A little more in every lane before the big raids.";
 }

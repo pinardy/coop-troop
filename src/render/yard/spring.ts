@@ -1,6 +1,6 @@
 import type { Game, Raider } from "../../game/core/types";
 import { HZ } from "../../game/core/grid";
-import { STILTS, isReeling } from "../../game/raiders/basics";
+import { STILTS, isReeling, wadeFor } from "../../game/raiders/basics";
 import { hopTo } from "../../game/raiders/spring";
 import { BARN, CREAM, INK, STRAW } from "../../palette";
 import { SIZE } from "../figures/critters";
@@ -103,7 +103,7 @@ export function markSpring(ctx: Ctx, g: Game, l: Layout, clock: number) {
     }
     const w = r.wade;
     if (!w || w.does === "call") continue;
-    const t = r.windup / STILTS[w.does];
+    const t = r.windup / wadeFor(r);
     const beat = lively() ? 0.5 + Math.sin(clock * 0.3) * 0.5 : 0.5;
     if (w.does === "stab") {
       ctx.fillStyle = `rgba(181,57,44,${0.2 + t * 0.2 + beat * 0.12})`;
@@ -125,7 +125,7 @@ export function overHead(ctx: Ctx, g: Game, l: Layout, clock: number) {
   for (const r of g.raiders) {
     const w = r.wade;
     if (!w || w.does !== "stab" || r.windup <= 0 || r.hp <= 0) continue;
-    const t = r.windup / STILTS.stab;
+    const t = r.windup / wadeFor(r);
     const x = standX(l, w.col);
     const y = standY(l, w.row) - 92 - (1 - t) * 16 + (lively() ? Math.sin(clock * 0.3) * 4 : 0);
     ctx.beginPath();

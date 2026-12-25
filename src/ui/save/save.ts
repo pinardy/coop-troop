@@ -525,7 +525,8 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
   if (daily) return afterDaily(save, daily, o);
   if (!o.won) return save;
   if (PUZZLE_YARDS.some((l) => l.id === id)) return { ...save, puzzles: [...new Set([...save.puzzles, id])] };
-  if (o.hard || o.easy) return afterOther(save, id, o.hard ? "hard" : "easy");
+  // On Hard, another go from a flag wins no gold. It is a night held all the same, and counts as one on Normal.
+  if ((o.hard && !o.again) || o.easy) return afterOther(save, id, o.hard ? "hard" : "easy");
   const { [id]: _, ...owed } = save.owed;
   return { ...save, owed, stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, o.stars) }, feats: o.feat ? { ...save.feats, [id]: true } : save.feats };
 }

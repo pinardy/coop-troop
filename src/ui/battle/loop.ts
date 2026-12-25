@@ -8,6 +8,7 @@ import { inHand } from "../../render/yard/trot";
 import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
 import { cuePlayer } from "./canvas";
 import type { LiveYard, Phase } from "./hand";
+import { tellRun } from "./runWords";
 import { hintFor, meetFeat, meetMark, pairsUnder } from "./words";
 
 // The loop that runs a yard and draws it. It draws only when a tick has run or something has asked for it, since many
@@ -38,12 +39,14 @@ export interface Runs {
   setQuiet(quiet: boolean): void;
   /** Writes the night down. */
   keep(): void;
+  /** Told after every tick, on a night that can be taken up again from a flag. */
+  remember?(): void;
   /** The night is over, and the sheet about it is to come up. */
   onOver(): void;
 }
 
 /** Sets the yard going on its canvas. Returns what stops it. */
-export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met, pair, slow, setPhase, setQuiet, keep, onOver }: Runs): () => void {
+export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met, pair, slow, setPhase, setQuiet, keep, remember, onOver }: Runs): () => void {
   const ctx = canvas.getContext("2d")!;
   const { g, stage, ui } = yard;
   const { level } = g;
@@ -67,14 +70,19 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
 
   const advance = (now: number) => {
     // What was tapped since the last tick is in the list, and step is about to clear it.
-    if (g.events.length) hear(stage.consume(g, yard.layout), now);
+    if (g.events.length) {
+      tellRun(yard, now);
+      hear(stage.consume(g, yard.layout), now);
+    }
     as(g, 0, () => step(g));
+    remember?.();
     if (asks()) setPhase("boon");
     for (const { kind } of g.raiders) {
       met.add(kind);
       if (isBoss(kind) || level.showdown) startMusic("boss");
     }
     if (g.sand && !g.raiders.length) startMusic(TUNE[level.time]);
+    tellRun(yard, now);
     hear(stage.consume(g, yard.layout), now);
     // All seen to. Anything in the list next time is from a tap.
     g.events.length = 0;

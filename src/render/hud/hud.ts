@@ -2,7 +2,7 @@ import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/
 import { RAIDERS } from "../../game/raiders/raiders";
 import { COLS, HZ, ROWS } from "../../game/core/grid";
 import { nightLabel } from "../../game/nights/levels";
-import { isBig } from "../../game/raiders/basics";
+import { isBig, isBoss } from "../../game/raiders/basics";
 import { RIVAL_PLANS } from "../../game/raiders/rival";
 import { isCold } from "../../game/nights/cold";
 import { upgradesOf } from "../../game/birds/upgrades";
@@ -22,6 +22,7 @@ import { drawBell } from "./bell";
 import { BeltView } from "./belt";
 import { BoonRow } from "./boons";
 import { BargainRow } from "./pedlar";
+import { RunTag, drawTag, tagFor, withTag } from "./run";
 import { CARD_KEYS, cardBird, cardKey } from "./card";
 import { Coming } from "./coming";
 import { STILL, drawRaider, raiderHeight, raiderLength } from "../figures/critters";
@@ -92,6 +93,7 @@ export class Hud {
   private held = new BoonRow();
   private struck = new BargainRow();
   private feat = new Feat();
+  private run = new RunTag();
   private aim = new AimSign();
   private details = new DetailView();
   readonly team = new TeamView();
@@ -113,6 +115,7 @@ export class Hud {
     this.pulse = Math.max(0, this.pulse - 0.08);
     this.team.step();
     this.feat.step();
+    this.run.step();
     if (this.nope && --this.nope.t <= 0) this.nope = null;
   }
 
@@ -134,7 +137,12 @@ export class Hud {
     const can = canCallEarly(g);
     const bonus = earlyBonus(g);
     const sends = !waiting ? "" : still ? "go" : !can ? "wait" : g.belt ? "card" : `+${bonus}`;
-    tray.piece(EARLY, l.early, sends, (pen) => (still ? go(pen, l) : early(pen, l, can, bonus, !!g.belt)));
+    const inRow = waiting ? tagFor(g) : 0;
+    tray.piece(EARLY, withTag(l.early), sends && `${sends} ${inRow}`, (pen) => {
+      if (still) go(pen, l);
+      else early(pen, l, can, bonus, !!g.belt);
+      if (inRow) drawTag(pen, l, inRow);
+    });
     tray.piece(SPEED, l.speed, ui.slow ? "half" : ui.speed > 1 ? "fast" : "slow", (pen) => speed(pen, l, ui.speed > 1, !!ui.slow));
     if (l.look) {
       const r = l.look;
@@ -169,6 +177,7 @@ export class Hud {
       }
     }
 
+    if (inRow) this.run.draw(ctx, g, l);
     if (g.level.farm) drawBell(ctx, g, l);
     if (g.gold > 0) goldButton(ctx, l, g.gold, !!ui.gilding, clock);
     bossBar(ctx, g, l);
@@ -484,6 +493,8 @@ function bossBar(ctx: Ctx, g: Game, l: Layout) {
     fillRound(ctx, x, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, BOSS_BAR[boss.kind] ?? "#7a4f2e");
     // A notch for each of the tricks Slink has to get through.
     if (boss.grand !== undefined) for (let n = 1; n < RIVAL_PLANS.length; n++) fillRound(ctx, x + (w * n) / RIVAL_PLANS.length - 1.5, m.y, 3, m.h, 0, "rgba(20,8,2,0.7)");
+    // And one at the half, on a night where that changes what the boss does.
+    if (g.level.halfway && isBoss(boss.kind)) fillRound(ctx, x + w / 2 - 2, m.y - 4, 4, m.h + 8, 0, CREAM);
     byTheBar(ctx, g, RAIDERS[boss.kind].name, x + w + (bosses.length > 1 ? 10 : 16), m.y + m.h - 1, "left");
   });
 }

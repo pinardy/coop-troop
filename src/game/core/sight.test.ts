@@ -3,6 +3,7 @@ import {
   CLEAR_TICKS, COLS, FLOCK, FLOCK_ORDER, HZ, LEVELS, RAIDERS, ROWS, dealtLevel, fogAt, newGame, nextWave, settle, whoComes,
   type FlockId, type RaiderId, type Rank, type Terrain,
 } from "../index";
+import { gawpsAt } from "../birds/helpers";
 import { raider, run, yard } from "../testkit";
 import type { Layer } from "../../render/yard/field";
 import { makeLayout } from "../../render/layout";
@@ -112,6 +113,17 @@ describe("what a bird would reach", () => {
         run(g, 0.05);
         expect(kind === "dolly" ? it.row === row : it.armor === 0, `${kind} at ${row},${col} and a raider at ${r},${c}`).toBe(!!here);
       }
+    }
+  });
+
+  it("raiders stare at Dolly from the squares half lit in front of her", () => {
+    for (const [row, col, rank] of [[2, 1, 0], [0, 4, 0], [2, 1, 2]] as const) {
+      const lit = reachOf(yard(), "dolly", row, col, rank).filter((o) => o.row === row && o.col > col);
+      expect(lit.every((o) => o.strength === 0.5)).toBe(true);
+      const g = yard();
+      settle(g, "dolly", row, col).rank = rank;
+      const from = Array.from({ length: COLS - col - 1 }, (_, i) => col + 1 + i);
+      expect(from.filter((c) => gawpsAt(g, raider(g, "fox", row, c + 0.1)))).toEqual(lit.map((o) => o.col));
     }
   });
 

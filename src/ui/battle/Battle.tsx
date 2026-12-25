@@ -10,6 +10,7 @@ import { BoonSheet } from "./BoonSheet";
 import { PedlarSheet } from "./PedlarSheet";
 import { useYardCanvas } from "./canvas";
 import { handFor, type LiveYard, type Phase } from "./hand";
+import { SEND_LINE, SendLine } from "./SendLine";
 import { useFreshPicture, useStepAway } from "./listen";
 import { TUNE, runYard } from "./loop";
 import { firstLoadout, layoutOf, mostCards, openYard, packOf, showYard } from "./opening";
@@ -19,6 +20,7 @@ import { usePairing, type Pair } from "./usePairing";
 import { LinkLine } from "../together/Rejoin";
 import { VersusBrief, VersusOver } from "../together/VersusSheets";
 import { ChicksHereCtx } from "../flock/chicksHere";
+import type { Flags } from "../save/again";
 import type { Going, Night } from "../save/resume";
 import type { FarmHere } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
@@ -118,6 +120,8 @@ interface Props extends Before {
   from?: Night;
   /** Keeps the night as it stands, or, given nothing, forgets it. Not there with two playing. */
   onKeep?(now: Going | null): void;
+  /** The yard as it was before each flagged raid, on a night that can be taken up again from there once it is lost. */
+  flags?: Flags;
   /** Another night that has been left and is waiting, which starting this one gives up. */
   waiting?: { words: string; back(): void };
   onFast(fast: boolean): void;
@@ -133,7 +137,7 @@ export function Battle({
   level: plain, medals, first = "normal", settings, streak, kept = 0, pair, own, sand, flock: joined, upgrades, second, both, traits, chicks = [],
   onChick, newChicks = [], spend, saved, farm, tools, onTools, trick: asked = null, tricks = [], onTrick, marks, held = false, rival, auto, fast,
   slow,
-  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, prize, hasNext, from, onKeep, waiting, onFast, onDone, onNext, onAgain, onExit,
+  best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onExit,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -148,6 +152,11 @@ export function Battle({
   const flock = useMemo(() => joined.filter((k) => !level.barred?.includes(k)), [joined, level]);
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Outcome | null>(null);
+  /** The night as it was at a flag or two, there to go back to now that it is lost, and the one that has been. */
+  const [offers, setOffers] = useState<readonly Night[]>([]);
+  const [back, setBack] = useState<Night>();
+  /** It has only just been gone back to. */
+  const [fresh, setFresh] = useState(false);
   // The props are as they were when the yard was opened, and there may have been other goes at it since.
   const [before, setBefore] = useState<Before>({ best, far, way, featDone, medals, handicapBest, prize, newTools, newTrick });
   /** The most cards that can be taken. The sandbox has room for everybody. */
@@ -175,8 +184,8 @@ export function Battle({
   /** The other player has only just come back, and the pause is so that both can find their feet. */
   const reunited = useRef(!!pair?.kept);
   // What the loop and the listeners need of the latest render.
-  const live = useRef({ onDone, onFast, onKeep, loadout, slow, hard, packed });
-  live.current = { onDone, onFast, onKeep, loadout, slow, hard, packed };
+  const live = useRef({ onDone, onFast, onKeep, flags, loadout, slow, hard, packed });
+  live.current = { onDone, onFast, onKeep, flags, loadout, slow, hard, packed };
   const [hand] = useState(() => handFor(yard, {
     showPause: (on) => setPhase(on ? "paused" : "play"),
     onFast: (on) => live.current.onFast(on),
@@ -186,8 +195,10 @@ export function Battle({
   const tray = { flock: loadout, pack, tools: kit };
   // A new night, or the same one again.
   useMemo(() => {
-    openYard(yard, { level, run, from: run === 0 ? from : undefined, pair, sand, flock: { upgrades, second, both, traits, chicks }, tray, fast, best: before.best, marks });
+    openYard(yard, { level, run, from: run === 0 ? from : back, pair, sand, flock: { upgrades, second, both, traits, chicks }, tray, fast, best: before.best, marks });
     if (run > 0) met.clear();
+    if (!back && !(run === 0 && from)) flags?.forget();
+    back?.met.forEach((k) => met.add(k));
   }, [level, run]);
   useMemo(() => void (yard.layout = layoutOf(level, w, h, tray, pair, !!sand)), [w, h, loadout.length, level, swapped, kit.length]);
   yard.phase = phase;
@@ -209,6 +220,7 @@ export function Battle({
     holdMusic(phase === "paused" && !setting);
     if (phase === "play") reunited.current = false;
     if (phase === "play") setChoosingSand(false);
+    if (phase === "play") setFresh(false);
     return () => holdMusic(false);
   }, [phase, setting]);
   // With two, the other player can end the pause while they are open.
@@ -216,8 +228,11 @@ export function Battle({
 
   /** Writes the night down, if it is under way. */
   const keep = () => {
-    const { onKeep, hard, loadout, packed } = live.current;
-    if (yard.phase === "play" || yard.phase === "boon" || yard.phase === "paused") onKeep?.({ g: yard.g, hard, handicaps: yard.g.level.handicaps, loadout, tools: [...packed], met: [...met] });
+    if (yard.phase === "play" || yard.phase === "boon" || yard.phase === "paused") live.current.onKeep?.(going());
+  };
+  const going = (): Going => {
+    const { hard, loadout, packed } = live.current;
+    return { g: yard.g, hard, handicaps: yard.g.level.handicaps, loadout, tools: [...packed], met: [...met] };
   };
   // It is written as it starts and whenever it stops, and by the loop every few seconds between.
   useEffect(keep, [phase]);
@@ -235,10 +250,12 @@ export function Battle({
     sharp, met, setPhase, setQuiet, keep,
     pair: pair && { me: pair.me, heard },
     slow: () => live.current.slow,
+    remember: flags && (() => live.current.flags?.remember(yard.g, going)),
     onOver() {
       const { hard, loadout, onKeep, onDone } = live.current;
       const out = outcomeOf(yard.g, { hard, loadout, met, fillsBarn: !!farm?.fills });
       setResult(out);
+      setOffers(out.won ? [] : live.current.flags?.offers(yard.g) ?? []);
       // Forgotten first, because being done with one night may be the start of keeping the next.
       onKeep?.(null);
       onDone(out);
@@ -261,7 +278,17 @@ export function Battle({
     const room = mostIn(next);
     if (!choosing || room !== most) setLoadout(firstLoadout(next, flock, room === most ? saved : loadout, room));
     setResult(null);
+    setBack(undefined);
     setPhase("brief");
+    setRun((n) => n + 1);
+  };
+  /** Takes the night up again from a flag. It waits, as one left part way does, so there is time to think what to do about it. */
+  const goBack = (night: Night) => {
+    play("tap");
+    setResult(null);
+    setBack(night);
+    setFresh(true);
+    setPhase("paused");
     setRun((n) => n + 1);
   };
   const toggle = (k: FlockId) => {
@@ -313,9 +340,11 @@ export function Battle({
         onPointerCancel={hand.leave}
         onPointerLeave={hand.leave}
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
+        aria-describedby={sand ? undefined : SEND_LINE}
         aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. Chickens on the left hold off raiders coming from the right.${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
       />
 
+      {phase === "play" && !sand && <SendLine yard={yard} />}
       {phase === "brief" && level.versus && pair && (
         <VersusBrief about={told.about} game={g} flock={flock} loadout={loadout} other={other} ready={ready} onToggle={toggle} onStart={start} onExit={onExit} />
       )}
@@ -355,7 +384,7 @@ export function Battle({
       )}
       {phase === "paused" && setting && settings?.(() => setSetting(false))}
       {phase === "paused" && !setting && !choosingSand && (
-        <Paused {...told} reunited={reunited.current} stays={!!onKeep} onGo={() => hand.pause(false)} onSettings={settings && (() => { play("tap"); setSetting(true); })} />
+        <Paused {...told} fresh={fresh} reunited={reunited.current} stays={!!onKeep} onGo={() => hand.pause(false)} onSettings={settings && (() => { play("tap"); setSetting(true); })} />
       )}
       {sand?.show({
         yard, hand, phase, bottom: top + h, tray: swapped, choosing: phase === "brief" || (phase === "paused" && choosingSand), onStart: start, onExit,
@@ -374,7 +403,7 @@ export function Battle({
       )}
       {phase === "lost" && result && !level.versus && (
         <Lost
-          {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} barn={farm?.corn}
+          {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} barn={farm?.corn} offers={offers} onBack={goBack}
           hand={level.belt ? FLOCK_ORDER.filter((k) => level.belt!.deal[k]) : [...loadout, ...other.cards]}
         />
       )}

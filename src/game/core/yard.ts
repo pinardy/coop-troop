@@ -1,7 +1,8 @@
 import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
-import { NEWT, OTTER, STOAT, TOAD, TUSKER, charging, hush, isDucked, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
+import { NEWT, OTTER, STOAT, TOAD, TUSKER, charging, hush, isBoss, isDucked, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
 import { sec } from "./grid";
 import { toughness } from "../nights/plan";
+import { toughened } from "../nights/swell";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { comeMarked, softened } from "../raiders/marks";
@@ -9,6 +10,7 @@ import { tread } from "./ground";
 import { gale } from "../nights/weather";
 import { startle } from "../raiders/harvest";
 import { comeSlink } from "../raiders/showdown";
+import { madeOf, strengthOf } from "../raiders/halfway";
 import { next } from "./rng";
 import { hpOf } from "./stats";
 import { BACK_FROM, ENTRY, THROWS } from "./numbers";
@@ -53,11 +55,12 @@ export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial
 export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
   if (kind === "slink") return comeSlink(g, row);
   const r = makeRaider(g, kind, row, ENTRY + next(g) * 0.5);
-  if (g.level.endless) {
-    const tough = toughness(g.wave);
+  const tough = g.level.endless ? toughness(g.wave) : isBoss(kind) ? 1 : toughened(g.level, g.wave - 1);
+  if (g.level.endless || tough !== 1) {
     r.hp = r.maxHp = Math.round(r.hp * tough);
     r.armor = Math.round(r.armor * tough);
   }
+  if (g.level.halfway) r.hp = r.maxHp = Math.round(r.hp * strengthOf(g, kind));
   r.gold = gold;
   if (mark) comeMarked(g, r, mark);
   g.raiders.push(r);
@@ -71,6 +74,7 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
   if (isDucked(r) && !through && by?.kind !== "puddles") dmg *= OTTER.under;
   // Everything does more to Tusker while he reels, and to Stilts with her beak stuck.
   if (isReeling(r)) dmg *= TUSKER.soft;
+  if (r.half) dmg *= madeOf(r, through);
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
   if (r.kind === "stoat") r.shift = sec(STOAT.seen);
