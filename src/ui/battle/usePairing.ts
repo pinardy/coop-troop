@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { COLS, FLOCK_ORDER, PAIR_TOOLS, ROWS, readFriend, readTools, readTrick, wholeYard, type FlockId, type FriendId, type RaiderId, type ToolId, type TrickId } from "../../game";
+import { FLOCK_ORDER, PAIR_TOOLS, colsOf, isLane, readFriend, readTools, readTrick, wholeYard, type FlockId, type FriendId, type RaiderId, type ToolId, type TrickId } from "../../game";
 import { play } from "../../audio/sounds";
 import type { Kept, NetLink } from "../../net/net";
 import type { LiveYard, Phase } from "./hand";
@@ -85,7 +85,8 @@ export function usePairing(pair: Pair | undefined, mine: Mine) {
       if (m.k === "t" || m.k === "sum" || m.k === "yard") yard.lock!.receive(m);
       else if (m.k === "look" && m.s === seed && yard.phase === "play") {
         const row = Math.floor(m.row), col = Math.floor(m.col);
-        const on = row >= 0 && row < ROWS && col >= 0 && col < COLS;
+        const { level } = yard.g;
+        const on = Number.isInteger(row) && isLane(level, row) && col >= 0 && col < colsOf(level);
         if (on && yard.ui.looks!.add({ who: me ? 0 : 1, name: pal, row, col, at: performance.now() })) play("look");
       } else if (m.k === "cards" && m.s === seed) {
         if (!heard.current) {

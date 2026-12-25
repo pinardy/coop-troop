@@ -79,6 +79,8 @@ export interface Show {
   announce(kind: RaiderId): void;
   /** Something the two playing have done, which the plate at the foot of the yard has its own way of showing. */
   hear(e: Of<"give" | "call" | "joint">): Cue[];
+  /** Where a square is, for whoever goes to it from the other end of a yard with two. */
+  at(row: number): Pick<Show, "l" | "P">;
 }
 type Of<K extends GameEvent["type"]> = Extract<GameEvent, { type: K }>;
 /** The same, and where it happened. */
@@ -269,11 +271,12 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(x - 34, y - 64, GOLD, 4);
     return "ready";
   },
-  pass: (e, { l, g, P, x, y }) => {
+  pass: (e, { at, g, P, x, y }) => {
+    const to = at(e.to[0]);
     P.feathers(x, y - 34, CREAM, 5);
     P.dust(x, y, CREAM_DEEP, 6);
     // Only for whoever she has come to: the other knows.
-    if (e.who !== g.who) P.word(standX(l, e.to[1]), standY(l, e.to[0]) - 96, "Yours!", STRAW, 26);
+    if (e.who !== g.who) to.P.word(standX(to.l, e.to[1]), standY(to.l, e.to[0]) - 96, "Yours!", STRAW, 26);
     return "flap";
   },
   bell: (e, { g, say, jolt, P, l }) => {

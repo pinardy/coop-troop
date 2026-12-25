@@ -37,6 +37,7 @@ export function sideWords(g: Game): string {
   const wave = nextWave(g);
   if (!wave) return "";
   const { near, far } = byEnd(wave);
+  if (g.duo) return `The next raid is by both ends: ${near} on the right, and ${far} on the left.`;
   return `The next raid is by ${near && far ? "both ends" : `the ${far ? "left" : "right"}`}.`;
 }
 

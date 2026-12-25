@@ -1,4 +1,4 @@
-import { FLOCK, birdAt, otherEnd, toolAt, whyNotGo, whyNotStop, type Act, type Bird } from "../../game";
+import { FLOCK, birdAt, otherEnd, passIn, toolAt, whyNotGo, whyNotLand, whyNotPass, whyNotStop, type Act, type Bird } from "../../game";
 import { CELL, cellAt, endOf, turnedTo, type Layout } from "../../render/layout";
 import { inHand, restLeft } from "../../render/yard/trot";
 import { play } from "../../audio/sounds";
@@ -11,7 +11,7 @@ import type { LiveYard } from "./hand";
 type Cell = { row: number; col: number };
 
 /** The square next to one, as it looks on the screen: at the far end of a yard with two that is the other way about, and past the henhouse is the other end. */
-function stepped(l: Layout, { row, col }: Cell, down: number, right: number): Cell {
+export function stepped(l: Layout, { row, col }: Cell, down: number, right: number): Cell {
   const to = col + (l.turned ? -right : right);
   if (to < 0 && l.mid) return { row: otherEnd(row), col: 0 };
   return { row: Math.max(l.first, Math.min(l.first + l.rows - 1, row + down)), col: Math.max(0, Math.min(l.cols - 1, to)) };
@@ -47,6 +47,16 @@ export function trotHand(yard: LiveYard, { does, tell, dropAll }: { does(a: Act)
     const b = held();
     if (!b) return void (yard.ui.trotting = null);
     const why = whyNotStop(yard.g, row, col);
+    // Through the henhouse to the other player's end she goes as anybody would, and is theirs from then on.
+    if (why === "fence" && yard.g.level.duo?.house) {
+      if (!whyNotPass(yard.g, b) && !whyNotLand(yard.g, b, row, col)) {
+        yard.ui.trotting = null;
+        yard.note.until = 0;
+        return void does({ k: "pass", row: b.row, col: b.col, toRow: row, toCol: col });
+      }
+      tell(passIn(yard.g) ? `You can pass another in ${passIn(yard.g)}.` : NO_STOP.taken!);
+      return play("guard");
+    }
     if (why) {
       if (NO_STOP[why]) tell(NO_STOP[why]);
       return play("guard");

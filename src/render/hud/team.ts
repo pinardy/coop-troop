@@ -2,10 +2,10 @@ import type { Bird, Game, GameEvent } from "../../game/core/types";
 import { FLOCK } from "../../game/birds/flock";
 import { whyNotPower } from "../../game/birds/powers";
 import { THROWS } from "../../game/core/numbers";
-import { COLS, ROWS } from "../../game/core/grid";
+import { COLS, lanesOf } from "../../game/core/grid";
 import { CALL_TICKS, GIFT, JOINTS, JOINT_REST, answers, callLeft, jointOf, type JointId } from "../../game/together/team";
 import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
-import { BAR_H, CELL, standX, standY, type Layout } from "../layout";
+import { BAR_H, CELL, endOf, standX, standY, turnedTo, type Layout } from "../layout";
 import type { Cue } from "../cues";
 import { fontOf, text } from "../text";
 import type { Particles } from "../yard/particles";
@@ -36,6 +36,13 @@ export function drawJoint(ctx: Ctx, x: number, y: number, r: number) {
   drawBolt(ctx, x + r * 0.3, y, r * 0.66, BARN_DEEP);
 }
 
+/** A place `x` along a lane as it is on the screen, whichever end of the yard the lane is at. */
+function onScreen(l: Layout, row: number, x: number, up: number): [number, number] {
+  const end = endOf(l, row);
+  return [turnedTo(end, { x: end.fx + x * CELL, y: 0 }).x, standY(end, row) - up];
+}
+const ofBird = (l: Layout, b: { row: number; col: number }, up: number) => onScreen(l, b.row, b.col + 0.5, up);
+
 export class TeamView {
   private cobs: { out: boolean; t: number }[] = [];
   /** What has been given lately, all of it together, for as long as it goes on coming. */
@@ -51,13 +58,13 @@ export class TeamView {
       for (let i = 0; i < Math.min(4, Math.ceil(e.n / GIFT)); i++) this.cobs.push({ out: mine, t: -i * AFTER });
       return ["gift"];
     }
-    const x = standX(l, e.col), y = standY(l, e.row) - 40;
+    const [x, y] = ofBird(l, e, 40);
     if (e.type === "call") {
       P.ring(x, y, 90, GOLD, 0, 26);
       // Only for the one who can answer it.
       return e.who === g.who ? [] : ["call"];
     }
-    const from: [number, number] = [standX(l, e.with.col), standY(l, e.with.row) - 40];
+    const from = ofBird(l, e.with, 40);
     this.joint = { id: e.joint, from, to: [x, y], t: 0 };
     for (const [px, py] of [from, [x, y]]) {
       P.ring(px, py, 80, GOLD, 0, 24);
@@ -69,15 +76,15 @@ export class TeamView {
   }
 
   private flourish(id: JointId, g: Game, l: Layout, P: Particles) {
-    const birds = (which: (b: Bird) => boolean, each: (x: number, y: number) => void) => g.birds.filter(which).forEach((b) => each(standX(l, b.col), standY(l, b.row) - 36));
+    const birds = (which: (b: Bird) => boolean, each: (x: number, y: number) => void) => g.birds.filter(which).forEach((b) => each(...ofBird(l, b, 36)));
     switch (id) {
       case "wing": return birds((b) => !!THROWS[b.kind], (x, y) => P.stars(x, y, STRAW, 4));
       case "wall": return birds((b) => b.kind !== "pepper", (x, y) => P.ring(x, y, 60, GOLD, 0, 30));
       case "supper": return P.stars((this.joint!.from[0] + this.joint!.to[0]) / 2, (this.joint!.from[1] + this.joint!.to[1]) / 2, STRAW, 16);
       case "volley":
-        for (let row = 0; row < ROWS; row++) {
-          P.feathers(l.fx - 40, standY(l, row) - 44, CREAM, 4);
-          P.dust(l.fx - 50, standY(l, row) - 30, CREAM_DEEP, 6);
+        for (const row of lanesOf(g.ends ? g.level : {})) {
+          P.feathers(...onScreen(l, row, -0.4, 44), CREAM, 4);
+          P.dust(...onScreen(l, row, -0.5, 30), CREAM_DEEP, 6);
         }
         return;
       case "chorus":
@@ -85,7 +92,7 @@ export class TeamView {
         for (const [x, y] of [this.joint!.from, this.joint!.to]) for (let i = 0; i < 5; i++) P.ring(x + 40, y - 20, 150 + i * 140, i % 2 ? CREAM : GOLD, 2.4, 26 + i * 7);
         return;
       case "toffee":
-        for (const r of g.raiders) if (!r.under && r.kind !== "magpie" && r.x < COLS + 0.4) P.drops(l.fx + r.x * CELL + 26, standY(l, r.row) - 30, "#c8741f", 10);
+        for (const r of g.raiders) if (!r.under && r.kind !== "magpie" && r.x < COLS + 0.4) P.drops(...onScreen(l, r.row, r.x + 0.26, 30), "#c8741f", 10);
         return;
     }
   }
@@ -111,7 +118,8 @@ export class TeamView {
       }
       if (call.who !== g.who) this.lit(ctx, g, l, call.kind, clock);
     }
-    if (!this.joint || this.joint.t >= LINKED) return;
+    // That goes by the whole of the yard, so it is not to be drawn again, the wrong way round, with the other end of it.
+    if (!this.joint || this.joint.t >= LINKED || l.turned) return;
     const { from, to, t } = this.joint;
     const u = t / LINKED;
     const top: [number, number] = [(from[0] + to[0]) / 2 + (from[0] === to[0] ? 90 : 0), Math.max(BAR_H + 60, Math.min(from[1], to[1]) - 70)];
@@ -221,7 +229,7 @@ export class TeamView {
     const wide = ctx.measureText(said.line).width + 36 + (said.count ? 30 : 0);
     const z = Math.min(1, (edge - from - 16) / wide);
     const w = wide * z;
-    const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * CELL) / 2)) - w / 2;
+    const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.mid ?? l.fx + (COLS * CELL) / 2)) - w / 2;
     fillRound(ctx, x, y - 23, w, 32, 16, said.ask ? STRAW : "rgba(43,26,18,0.88)");
     let at = x + 18 * z;
     if (said.count) {

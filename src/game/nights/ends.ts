@@ -4,6 +4,7 @@ import { HZ, ROWS, colsOf, isFar, otherEnd } from "../core/grid";
 import { BACK_WALL, entryOf } from "../core/numbers";
 import { between, fork, next } from "../core/rng";
 import { isBig } from "../raiders/basics";
+import { RAIDERS } from "../raiders/raiders";
 import { seedFor } from "./plan";
 
 // Nights with a hedge at either end and the henhouse in the middle, so that they come from both sides.
@@ -21,6 +22,13 @@ export interface EndsRule {
   mix?: number;
   /** Those who have had enough of one end when half their health is gone, and go round to try the other. */
   turns?: readonly RaiderId[];
+  /**
+   * With two holding it, an end each, nobody is to be left standing about: every raid is by both ends. This is the share
+   * of one, by weight, that comes by whichever end has had the less of them so far. A big one is shared evenly.
+   */
+  leans?: number;
+  /** What an olive has left once it has been over the roof, where that is not `OVER_ROOF`. With somebody at the other end it is to help them, and not to do without them. */
+  over?: number;
 }
 
 export interface Ends {
@@ -28,7 +36,8 @@ export interface Ends {
   round: boolean;
 }
 
-export const newEnds = (_level: Level, _seed: number): Ends => ({ round: false });
+/** Where they come by both from the first there is nothing to be surprised at later. */
+export const newEnds = (level: Level, _seed: number): Ends => ({ round: !!level.ends?.leans });
 
 // ---- Which end ----
 
@@ -42,6 +51,7 @@ export function fromBothEnds(level: Level, plan: Wave[], seed: number): Wave[] {
   const rule = level.ends;
   if (!rule) return plan;
   const box = { seed: fork(seedFor(level, seed), SIDES) };
+  if (rule.leans) return leaning(plan, rule.leans, box);
   let far = true, same = 0;
   return plan.map((w, i) => {
     const n = i + 1;
@@ -60,6 +70,28 @@ const farOff = (s: Spawn): Spawn => ({ ...s, row: otherEnd(s.row) });
 function shared(spawns: readonly Spawn[], box: { seed: number }): Spawn[] {
   const odd = next(box) < 0.5 ? 0 : 1;
   return spawns.map((s, i) => (i % 2 === odd ? s : farOff(s)));
+}
+
+const weightOf = (spawns: readonly Spawn[]) => spawns.reduce((n, s) => n + RAIDERS[s.kind].weight, 0);
+/** Every raid by both ends, and more of it by the one that has got off lighter until then: so they take it by turns, and come out about even. */
+function leaning(plan: readonly Wave[], leans: number, box: { seed: number }): Wave[] {
+  // Which has the first of it is anybody's guess.
+  const had = next(box) < 0.5 ? [0, 0.01] : [0.01, 0];
+  return plan.map((w) => {
+    const more = had[1] < had[0], all = weightOf(w.spawns) * (w.big ? 0.5 : leans);
+    let given = 0, seen = 0;
+    const spawns = w.spawns.map((s) => {
+      const { weight } = RAIDERS[s.kind];
+      seen += weight;
+      // Whoever is next goes where that end's share has fallen behind, so that both have somebody early on and somebody late.
+      const there = given + weight / 2 <= (seen / weightOf(w.spawns)) * all;
+      if (there) given += weight;
+      const far = there === more;
+      had[far ? 1 : 0] += weight;
+      return far ? farOff(s) : s;
+    });
+    return { ...w, spawns };
+  });
 }
 
 /** How many of a raid come by each end: ours is the one the night begins with, on the right. */
@@ -93,7 +125,7 @@ export function overRoof(g: Game, s: Shot): boolean {
   if (!g.ends || !s.back) return false;
   s.row = otherEnd(s.row);
   s.x = 2 * BACK_WALL - s.x;
-  s.dmg *= OVER_ROOF;
+  s.dmg *= g.level.ends!.over ?? OVER_ROOF;
   delete s.back;
   s.over = true;
   return true;

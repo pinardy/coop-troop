@@ -56,5 +56,6 @@ export function drawSideArrow(ctx: Ctx, g: Game, l: Layout, clock: number) {
   if (!n) return;
   const x = l.fx + l.cols * CELL + 44, y = grassTop(l) + (l.rows / 2) * CELL;
   drawWay(ctx, x - (lively() ? Math.abs(Math.sin(clock * 0.05)) * 7 : 0), y - 12, -1, 3.1);
-  text(ctx, "Next", x, y + 48, 25, CREAM, "center", 700, 3);
+  // With an end each, how many of them are whose is what there is to know.
+  text(ctx, g.duo ? `Next: ${n}` : "Next", x, y + 48, 25, CREAM, "center", 700, 3);
 }

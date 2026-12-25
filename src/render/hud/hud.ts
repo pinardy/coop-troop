@@ -156,7 +156,7 @@ export class Hud {
       const rest = !ui.looks?.may(ui.looks.me, performance.now());
       tray.piece(LOOK, r, ui.looking ? "on" : rest ? "rest" : "off", (pen) => drawLookButton(pen, r, !!ui.looking, rest));
     }
-    if (l.pass) tray.piece(PASS, l.pass, passShows(g, ui), (pen) => drawPassButton(pen, l.pass!, !!ui.passing, passIn(g), ui.keys));
+    if (l.pass) tray.piece(PASS, l.pass, passShows(g, ui), (pen) => drawPassButton(pen, l.pass!, !!ui.passing, passIn(g), ui.keys, !!g.ends));
     const cards = cardsIn(g, l, ui);
     // One that is shaking its head is drawn live, and so is a picked bird, since she moves.
     const shaking = (c: Card) => this.nope?.kind === (c.bird ?? c.raider ?? c.tool);

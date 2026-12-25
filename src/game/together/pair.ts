@@ -134,7 +134,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
 /** How many cards each player takes. */
 export const PAIR_CARDS = 4;
 
-/** What there is for two to hold together: every night on the road, most of those off it, the boss rush, and the night with no end. */
+/** What there is for two to hold together: every night on the road, those off it, the boss rush, and the night with no end. */
 export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...PAIR_SPECIALS, ...DUO_NIGHTS, RUSH, ENDLESS];
 
 /**

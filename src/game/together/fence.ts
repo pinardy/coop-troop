@@ -1,4 +1,4 @@
-import type { Bird, Game, Who } from "../core/types";
+import type { Bird, Game, Level, Who } from "../core/types";
 import { COLS, sec } from "../core/grid";
 import { spoil } from "../core/doings";
 import { birdAt, groundFor } from "../core/ground";
@@ -8,13 +8,17 @@ import { trotTime } from "../birds/fidget";
 
 // What goes over the fence on a night made for two, besides corn. A chicken who stands near it can be handed to the
 // other player: she flutters over to whichever free square of theirs she is sent to, and is theirs from then on. With a
-// new audience she is as good as new herself, and shows off for a while. And on a night with a bell there are two ropes
-// to it. One does nothing. Both at once and every raider in the yard sits down.
+// new audience she is as good as new herself, and shows off for a while. Where it is the henhouse that is between them
+// she goes through that instead, from anywhere to anywhere, and it is longer before the next can. And on a night with a
+// bell there are two ropes to it. One does nothing. Both at once and every raider in the yard sits down.
 
 /** How near the other side she has to be to get over, in squares, along the fence or across it. */
 export const FLUTTER = 2;
 /** Seconds before the same player can hand over another. */
 export const PASS_REST = 5;
+/** And through the henhouse, which anybody can go by and not only those who stand near it. */
+export const HOUSE_REST = 10;
+export const passRest = (level: Level) => (level.duo?.house ? HOUSE_REST : PASS_REST);
 /** How long somebody new shows off for, in seconds: she throws half as fast again. */
 export const SHOWS_OFF = 20;
 /** How long the bell has them sitting, in seconds, and how far it sets them back. */
@@ -25,6 +29,8 @@ const other = (who: Who): Who => (who ? 0 : 1);
 
 /** Whether the other side is near enough for a chicken on this square to get over. */
 function nearFence(g: Game, b: Pick<Bird, "row" | "col">): boolean {
+  // Every lane has a pop-hole at the end of it, and she can walk to that from anywhere.
+  if (g.level.duo!.house) return true;
   for (let row = b.row - FLUTTER; row <= b.row + FLUTTER; row++) for (let col = b.col - FLUTTER; col <= b.col + FLUTTER; col++) if (ownerOf(g, row, col) === other(g.who)) return true;
   return false;
 }
@@ -52,7 +58,7 @@ export function pass(g: Game, row: number, col: number, toRow: number, toCol: nu
   g.birds.splice(g.birds.indexOf(b), 1);
   Object.assign(b, { row: toRow, col: toCol, by: other(who), hp: b.maxHp, rally: Math.max(b.rally, sec(SHOWS_OFF)) });
   (g.trots ??= []).push({ bird: b, row, col, t: 0, dur: trotTime(row, col, toRow, toCol) });
-  duo!.rest[who] = sec(PASS_REST);
+  duo!.rest[who] = sec(passRest(g.level));
   duo!.passed++;
   g.events.push({ type: "pass", who, row, col, to: [toRow, toCol], kind: b.kind });
   return true;

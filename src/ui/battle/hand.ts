@@ -232,6 +232,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
   const setDown = (kind: FlockId, { row, col }: Cell) => {
     const { g, ui } = yard;
     const why = g.belt ? groundFor(g, kind, row, col) : whyNot(g, kind, row, col);
+    // Dragged there, since a tap has been seen to already.
+    if (why === "fence") return void fence.beckon({ row, col });
     if (why) {
       if (why === "corn" || why === "recharge") return yard.stage.refuse(kind);
       if (why === "rail" && isBarrowAt(g, row, col)) tell("Wait for the wheelbarrow to stop.");
@@ -244,6 +246,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
   const setTool = (kind: ToolId, { row, col }: Cell) => {
     const { g, ui } = yard;
     const why = whyNotTool(g, kind, row, col);
+    if (why === "fence") return void fence.beckon({ row, col });
     if (why) {
       if (why === "corn" || why === "spent") return yard.stage.refuse(kind);
       const name = TOOLS[kind].name.toLowerCase();
@@ -601,7 +604,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
       if (had) press.tap = "yard";
       return;
     }
-    if ((ui.selected || ui.shooing || ui.gilding) && fence.beckon(cell)) return;
+    if ((ui.selected || ui.tool || ui.shooing || ui.gilding) && fence.beckon(cell)) return;
     const egg = cell && g.eggs?.find((o) => o.row === cell.row && o.col === cell.col);
     if (ui.shooing) {
       if (cell && (birdAt(g, cell.row, cell.col) || toolAt(g, cell.row, cell.col))) does({ k: "shoo", ...cell });

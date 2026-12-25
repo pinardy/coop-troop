@@ -1,14 +1,15 @@
 import {
-  BELL_REST, FLOCK, bellIn, birdAt, his, mayAt, ownerOf, passIn, whyNotLand, whyNotPass, whyNotPull, COLS, type Act, type Bird, type FlockId,
+  BELL_REST, FLOCK, bellIn, birdAt, his, mayAt, ownerOf, passIn, whyNotLand, whyNotPass, whyNotPull, type Act, type Bird, type FlockId,
 } from "../../game";
-import { CELL, cellAt, inRect } from "../../render/layout";
+import { CELL, cellAt, endOf, inRect, turnedTo } from "../../render/layout";
 import { ANYONE, inPass } from "../../render/yard/duo";
 import { play } from "../../audio/sounds";
 import type { LiveYard } from "./hand";
+import { stepped } from "./trot";
 
 // The player's hand on a night with a fence across the yard: handing a chicken over it, the rope of the bell, and what is
 // said when they reach for something on the other side. A chicken is dragged over; or it is the button, then her, then the
-// square she is to go to. With the keys, H takes the one that is pointed at in hand, or the next who could go, the arrows
+// square she is to go to. Where the henhouse is what is between the two she is sent through that in the same way. With the keys, H takes the one that is pointed at in hand, or the next who could go, the arrows
 // move the square, and Enter sends her.
 
 type Cell = { row: number; col: number };
@@ -58,7 +59,7 @@ export function fenceHand(yard: LiveYard, { does, tell, dropAll, showLane }: {
       yard.note.until = 0;
       return does({ k: "pass", row: b.row, col: b.col, toRow: row, toCol: col });
     }
-    if (why === "ours") tell(`Send ${her(b.kind)} to a square on ${yard.ui.pal}'s side.`);
+    if (why === "ours") tell(`Send ${her(b.kind)} to a square ${yard.g.ends ? "at" : "on"} ${yard.ui.pal}'s ${yard.g.ends ? "end" : "side"}.`);
     if (why === "taken") tell("There is somebody there, or on her way.");
     if (why === "barren") tell("Nothing grows over there for a Goldie to scratch up.");
     play("guard");
@@ -110,20 +111,20 @@ export function fenceHand(yard: LiveYard, { does, tell, dropAll, showLane }: {
   const beckon = (cell: Cell | null): boolean => {
     if (!theirs(yard, cell)) return false;
     showLane(cell);
-    tell(`That is ${yard.ui.pal}'s side. You have shown them where.`);
+    tell(`That is ${yard.ui.pal}'s ${yard.g.ends ? "end" : "side"}. You have shown them where.`);
     return true;
   };
 
   const point = ({ row, col }: Cell) => {
-    const l = yard.layout;
-    yard.ui.pointer = { x: l.fx + (col + 0.5) * CELL, y: l.fy + (row + 0.5) * CELL };
+    const l = endOf(yard.layout, row);
+    yard.ui.pointer = turnedTo(l, { x: l.fx + (col + 0.5) * CELL, y: l.fy + (row + 0.5) * CELL });
   };
   /** H: the one pointed at, or whoever is next after the one in hand, and after the last of them nobody. */
   const next = () => {
     const { g, ui, layout: l } = yard;
     const can = g.birds.filter((b) => !whyNotPass(g, b)).sort((a, b) => a.row - b.row || b.col - a.col);
     if (!can.length) {
-      tell(passIn(g) ? `You can pass another in ${passIn(g)}.` : "Nobody of yours is near enough to the fence.");
+      tell(passIn(g) ? `You can pass another in ${passIn(g)}.` : yard.g.level.duo?.house ? "You have nobody to send just now." : "Nobody of yours is near enough to the fence.");
       return play("guard");
     }
     const under = !held() && ui.pointer ? at(cellAt(l, ui.pointer.x, ui.pointer.y)) : null;
@@ -161,7 +162,7 @@ export function fenceHand(yard: LiveYard, { does, tell, dropAll, showLane }: {
       const l = yard.layout, { pointer } = yard.ui;
       const here = (pointer && cellAt(l, pointer.x, pointer.y)) ?? held()!;
       const step = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k];
-      if (step) point({ row: Math.max(0, Math.min(l.rows - 1, here.row + step[0])), col: Math.max(0, Math.min(COLS - 1, here.col + step[1])) });
+      if (step) point(stepped(endOf(l, here.row), here, step[0], step[1]));
       else if (k === "enter") sendTo(here);
       else return false;
     }
