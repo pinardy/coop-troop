@@ -1,6 +1,7 @@
 import type { FlockId, Game, ToolId, Who } from "../core/types";
 import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
+import { SHARE_ORDER } from "./shares";
 import { step } from "../core/engine";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
@@ -55,6 +56,12 @@ export function fingerprint(g: Game): number {
     mix(g.drops.length);
     mix(g.boons.length);
     if (g.team) for (const n of [g.team.rest, g.team.done, ...g.team.given, g.team.call ? g.team.call.id * 2 + g.team.call.who : -1, g.team.call?.left ?? 0]) mix(n);
+    for (const k of SHARE_ORDER) for (const n of g.team?.did?.[k] ?? []) mix(n);
+    if (g.belt) for (const b of [{ cards: g.belt, clock: g.beltClock }, ...(g.mate?.belt ? [g.mate.belt] : [])]) {
+      mix(b.clock);
+      for (const c of b.cards) { mix(c.id); mix(c.x); mix(FLOCK_ORDER.indexOf(c.kind)); }
+    }
+    if (g.level.storm) for (const n of [g.stormClock, ...(g.wet ?? []), -1, ...g.mud.flat()]) mix(n);
     mix(g.marks?.down ?? 0);
     for (const t of g.kit?.out ?? []) { mix(t.id); mix(t.hp); mix(t.way); }
     if (g.harvest) {
@@ -72,6 +79,8 @@ export function fingerprint(g: Game): number {
     if (g.visitor) for (const n of visitorSum(g.visitor)) mix(n);
     if (g.siege) {
       for (const d of g.siege.dens) mix(d.hp);
+      mix(g.siege.trips);
+      for (const id of g.siege.tired) mix(id);
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
@@ -94,13 +103,14 @@ const sound = (c: unknown): c is Cmd => {
     case "place": return FLOCK_ORDER.includes(o.bird as FlockId) && whole("row", "col");
     case "promote": return (o.rank === 1 || o.rank === 2) && whole("row", "col");
     case "tool": return TOOL_ORDER.includes(o.tool as ToolId) && whole("row", "col");
-    case "card": case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
+    case "card": return whole("id", "row", "col");
+    case "shoo": case "gild": case "power": case "turn": return whole("row", "col");
     case "trot": return whole("row", "col", "toRow", "toCol");
     case "rebuild": case "dog": case "post": return whole("row");
     case "wave": return whole("n");
     case "bargain": return o.id === null || BARGAIN_ORDER.includes(o.id as BargainId);
     case "give": return whole("n") && (o.n as number) > 0;
-    case "sally": return whole("id");
+    case "sally": return whole("id") && (o.home === undefined || typeof o.home === "boolean");
     case "pocket": return o.row === undefined || whole("row");
     case "clear": return typeof o.all === "boolean";
     default: return true;

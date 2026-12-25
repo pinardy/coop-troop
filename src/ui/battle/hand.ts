@@ -1,6 +1,6 @@
 import {
   FLOCK, HZ, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
-  promotePrice, rebuildPrice, rowsOf, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, COW, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
+  promotePrice, rebuildPrice, rowsOf, sendPrice, mostOut, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, COW, helperReady, whoHelps, whyNotHelper, whyNot, whyNotGild, whyNotLet,
   whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
   type Game, type Lockstep, type PocketId, type RaiderId, type Tool, type ToolId,
 } from "../../game";
@@ -427,7 +427,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
     const b = g.birds.find((o) => o.id === id);
     const why = b ? whyNotSally(g, b) : "";
     if (!why) {
-      does({ k: "sally", id });
+      does({ k: "sally", id, home: !b });
       ui.focus = null;
       yard.note.until = 0;
       return;
@@ -438,7 +438,7 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook, onUsed = 
     tell({
       over: "Not just now.", lane: "There is no den at the end of that lane.", pepper: `${name} goes off where she is put. Put her by the door.`,
       digging: `${name} is still digging in.`, tired: `${name} is out of breath. Let ${who === "he" ? "him" : "her"} rest first.`, busy: `${name} is busy just now.`,
-      full: "Three are out already. Wait for one to come home.",
+      full: `${mostOut(g.level) > 3 ? "Four" : "Three"} are out already. Wait for one to come home.`,
     }[why]);
   };
   /** The R key: for whoever the bubble is about, or is under the pointer, at home or out. */

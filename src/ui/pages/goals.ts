@@ -1,5 +1,5 @@
 import {
-  LEVELS, BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, ROAD, ROUNDS, RUSH,
+  LEVELS, BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, PAIR_SPECIALS, ROAD, ROUNDS, RUSH,
   RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, aimGoal, challengeText, clockWords, handicapMost, nightLabel, type Level,
 } from "../../game";
 import { STARRED, showdownWaits, streakOn, type Save } from "../save/save";
@@ -80,7 +80,7 @@ export function goalRows(save: Save): GoalRow[] {
   const hard = STARRED.map((l): Goal => ({
     id: l.id, line: `Hold ${nightLabel(l)} on Hard`, done: !!save.hard[l.id], shut: "", start: { level: l.id, hard: true },
   }));
-  const together = ROAD.map((l): Goal => {
+  const together = [...ROAD, ...PAIR_SPECIALS].map((l): Goal => {
     const n = save.together[l.id] ?? 0;
     return { id: l.id, line: `Hold ${nightLabel(l)} with someone`, done: n > 0, stars: n, shut: "", start: { level: null } };
   });

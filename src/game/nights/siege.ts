@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, Level, Raider, Spawn, Wave } from "../core/types";
-import { dropCorn, pay } from "../core/corn";
+import { dropCorn } from "../core/corn";
 import { credit, spoil, type Doer } from "../core/doings";
 import { COLS, HZ, sec } from "../core/grid";
 import { groundFor } from "../core/ground";
@@ -67,8 +67,9 @@ export interface Siege {
 }
 
 export const SIEGE = {
-  /** How many may be out at once. */
+  /** How many may be out at once, and how many of two players' between them. */
   most: 3,
+  mostOfTwo: 4,
   /** She comes home with this share of her health left, and does not go with less than that. */
   spent: 0.35,
   fit: 0.6,
@@ -213,6 +214,7 @@ export function blastDens(g: Game, row: number, x: number, half: number, rows: n
 
 // ---- Going out ----
 
+export const mostOut = (level: Level) => (level.pair ? SIEGE.mostOfTwo : SIEGE.most);
 /** Why a chicken cannot be sent out, or "" when she can. */
 export type NoSally = "" | "over" | "lane" | "pepper" | "digging" | "tired" | "busy" | "full";
 export function whyNotSally(g: Game, b: Bird): NoSally {
@@ -222,7 +224,7 @@ export function whyNotSally(g: Game, b: Bird): NoSally {
   if (b.kind === "shelly" && !b.armed) return "digging";
   if (b.fury > 0) return "busy";
   if (b.hp < b.maxHp * SIEGE.fit) return "tired";
-  return g.siege.out.length >= SIEGE.most ? "full" : "";
+  return g.siege.out.length >= mostOut(g.level) ? "full" : "";
 }
 
 /** The chickens raiders may meet up the lanes. On the way home they are past caring, and so are the raiders. */
@@ -234,10 +236,14 @@ export const outAt = (g: Game, row: number, col: number): Sally | undefined => {
   return going?.find((s) => s.from === col) ?? going?.find((s) => Math.round(s.bird.col) === col);
 };
 
-/** Sends a chicken up her lane, or calls home one who is out. */
-export function sally(g: Game, id: number): boolean {
+/**
+ * Sends a chicken up her lane, or calls home one who is out. `home` is which of the two was meant, if it was said: two
+ * players may both have sent her at once, and the second is not to have her turn round.
+ */
+export function sally(g: Game, id: number, home?: boolean): boolean {
   if (!g.siege || g.status !== "playing") return false;
   const already = sallyOf(g, id);
+  if (home !== undefined && home !== !!already) return false;
   if (already) return callHome(g, already);
   const b = g.birds.find((o) => o.id === id);
   if (!b || whyNotSally(g, b)) return false;
@@ -265,7 +271,8 @@ function settleHome(g: Game, { bird: b, from }: Sally) {
   const col = cols.find((c) => !groundFor(g, b.kind, b.row, c));
   if (col === undefined) {
     const back = refundOf(b, g);
-    pay(g, back);
+    if (g.mate && b.by !== g.who) g.mate.corn += back;
+    else g.corn += back;
     g.tally.refund += back;
     g.events.push({ type: "shoo", row: b.row, col: from, back });
     return;

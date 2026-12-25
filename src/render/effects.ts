@@ -333,7 +333,8 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, "Run over", CREAM, 24);
     return "dizzy";
   },
-  deal: () => "tick",
+  // The other's belt is not heard, as it is not seen.
+  deal: (e, { g }) => (e.who === undefined || e.who === g.who ? "tick" : undefined),
   mud: (_, { P, x, y }) => {
     P.drops(x, y - 30, "#80593a", 9);
     P.ring(x, y - 26, 40, "#946c47");

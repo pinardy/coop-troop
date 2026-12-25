@@ -158,7 +158,7 @@ function Marks({ save, level: { id, challenge } }: { save: Save; level: Level })
 const DAY_WORD = { day: "Afternoon", dusk: "Dusk", night: "Night" } as const;
 
 /** How each night off the main road looks in the list, and what it is in a line. */
-function signOf(level: Level): { look: string; icon: IconName; line: string } {
+export function signOf(level: Level): { look: string; icon: IconName; line: string } {
   if (level.storm) return { look: "wet", icon: "storm", line: "It rains, and the mud spreads." };
   if (level.rider) return { look: "rail", icon: "barrow", line: "One wheelbarrow, for whichever lane needs it." };
   if (level.gate) return { look: "gate", icon: "gate", line: level.id === 108 ? "A sixth lane, behind a gate that will not stay shut." : "The same gate, and worse people behind it." };

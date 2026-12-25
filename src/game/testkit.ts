@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import {
-  HZ, LEVELS, Lockstep, as, birdAt, botStep, makeRaider, newGame, place, sitAs, step,
-  type Act, type Bird, type Cmd, type FlockId, type Game, type Level, type LockMessage, type Raider, type RaiderId, type Who,
+  HZ, LEVELS, Lockstep, as, birdAt, boundFor, botStep, makeRaider, newGame, place, sitAs, step,
+  type Act, type Bird, type BotOptions, type Cmd, type FlockId, type Game, type Level, type LockMessage, type Raider, type RaiderId, type Who,
 } from "./index";
 
 // What the tests share.
@@ -48,6 +48,27 @@ function wants(g: Game, hand: readonly FlockId[]): Act[] {
   const before = new Set(copy.birds.map((b) => b.id));
   botStep(copy, hand, { early: false });
   const out: Act[] = copy.birds.filter((b) => !before.has(b.id)).map((b) => ({ k: "place", bird: b.kind, row: b.row, col: b.col }));
+  for (const d of g.drops) if (d.landed) out.push({ k: "corn", x: d.x, y: d.y, r: 0.3 });
+  return out;
+}
+
+/** The same on a night with something else to do besides: everything the stand-in player sees to there, as the taps it would take. */
+export function allWants(g: Game, hand: readonly FlockId[], opts: BotOptions = {}): Act[] {
+  // The clock is kept near enough, as a can of oil waits on it.
+  const copy = { ...structuredClone({ ...g, level: null }), level: g.level, tick: g.tick - (g.tick % 60) } as Game;
+  const before = new Set([...copy.birds, ...(copy.siege?.out ?? []).map((s) => s.bird)].map((b) => b.id));
+  botStep(copy, hand, { early: false, ...opts });
+  const out: Act[] = [];
+  const cards = (g.belt ?? []).filter((c) => !copy.belt!.some((o) => o.id === c.id));
+  for (const { id, kind, row, col } of copy.birds) if (!before.has(id)) out.push(g.belt ? { k: "card", id: cards.shift()!.id, row, col } : { k: "place", bird: kind, row, col });
+  const [a, b] = [g.aim, copy.aim];
+  if (a?.kind === "chicks" && b?.kind === "chicks" && a.post !== b.post) out.push({ k: "post", row: b.post });
+  if (a?.kind === "lantern" && b?.kind === "lantern" && a.cans !== b.cans) out.push({ k: "oil" });
+  if (a?.kind === "basket" && b?.kind === "basket" && a.home !== b.home) out.push({ k: "basket" });
+  if (g.gate && g.gate.bars !== copy.gate!.bars) out.push({ k: "bar" });
+  for (const { bird } of copy.siege?.out ?? []) if (!g.siege!.out.some((s) => s.bird.id === bird.id)) out.push({ k: "sally", id: bird.id, home: false });
+  if (g.barrow && copy.barrow && boundFor(g.barrow) !== boundFor(copy.barrow)) out.push({ k: "wheel", row: boundFor(copy.barrow) });
+  for (const t of (copy.trots ?? []).slice(g.trots?.length ?? 0)) out.push({ k: "trot", row: t.row, col: t.col, toRow: t.bird.row, toCol: t.bird.col });
   for (const d of g.drops) if (d.landed) out.push({ k: "corn", x: d.x, y: d.y, r: 0.3 });
   return out;
 }

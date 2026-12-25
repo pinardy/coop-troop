@@ -9,7 +9,7 @@ import { makePlan, seedFor } from "../nights/plan";
 import { between, next } from "./rng";
 import { barrowStep, newBarrow } from "../nights/barrow";
 import { inBarrow, rolling, flatten, birdAt, groundFor, isFlooded, isMud } from "./ground";
-import { beltStep } from "../nights/belt";
+import { beltStep, newOwnBelt } from "../nights/belt";
 import { dogStep, newDog, takesDog } from "../nights/dog";
 import { popcornStep, newPopcorn } from "../nights/popcorn";
 import { THORNS, getsUp, honeyed, offerBoons } from "../nights/boons";
@@ -122,7 +122,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   const chicks = takesTraits(level) ? readChicks(opts.chicks) : {};
   const g: Game = {
     level, seed: seedFor(level, seed), tick: 0, nextId: 1, status: "playing", lostRow: -1, lostTo: null,
-    corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge } } : null,
+    corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge }, ...(level.belt && { belt: newOwnBelt() }) } : null,
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
     bales: lanes(() => ({ ...READY, state: level.hard || level.den ? "gone" : "ready" })),
     plan: markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [],
@@ -272,6 +272,7 @@ export function callEarly(g: Game): number {
   g.called = true;
   pay(g, bonus);
   if (g.belt) g.beltClock = 0;
+  if (g.mate?.belt) g.mate.belt.clock = 0;
   g.events.push({ type: "early", bonus });
   return bonus;
 }

@@ -14,6 +14,7 @@ const oil = (g: Game): Meant => {
   const why = whyNotFill(g);
   if (!why) return { act: { k: "oil" } };
   if (why === "none" || g.aim?.kind !== "lantern") return null;
+  if (why === "other") return { say: "A can has just gone in. One at a time." };
   return { say: why === "full" ? "The lantern is full enough for now." : `A can of oil costs ${oilPrice(g.aim)} corn.` };
 };
 

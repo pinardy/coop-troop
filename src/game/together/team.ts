@@ -6,6 +6,7 @@ import { wake } from "../core/yard";
 import { burn } from "../birds/ember";
 import { COLS, HZ, NOWHERE, ROWS, fogFrom, sec } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
+import type { Shares } from "./shares";
 
 // What only two can do. Either may give the other corn. And when one of them uses a chicken's power, the other has
 // a few seconds to answer it with one: if they do, both powers go off as they would have, and something more does
@@ -22,6 +23,8 @@ export interface Team {
   /** Joint moves made so far, and the corn each has given the other. */
   done: number;
   given: [number, number];
+  /** Who has done what of all there is to do on a night with more to it, once anybody has: see shares.ts. */
+  did?: Shares;
 }
 
 export type JointId = "wing" | "volley" | "chorus" | "toffee" | "wall" | "supper";

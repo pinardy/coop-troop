@@ -72,7 +72,8 @@ const THUMB = 41;
 const PLATE = 62;
 
 export function makeLayout(w: number, h: number, cards: number, tools = 0, two = false, rows = ROWS): Layout {
-  const l = fiveLanes(w, h, cards, tools, two);
+  // Over six lanes the plate that two have is up in the tray, so nothing is kept clear for it: see pairlayout.ts.
+  const l = fiveLanes(w, h, cards, tools, two && rows <= ROWS);
   return rows > ROWS ? sixLanes(l, rows) : l;
 }
 

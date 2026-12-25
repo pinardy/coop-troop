@@ -3,6 +3,7 @@ import { aimStars } from "../nights/aims";
 import { BASKETS, BASKETS_SPARE, lyingBasket } from "../nights/basket";
 import { CHICKS, CHICKS_NEEDED } from "../nights/chickline";
 import { LAMP_BRIGHT, LAMP_LOW } from "../nights/lamp";
+import type { ShareId } from "../together/shares";
 
 // What is said of a night with something besides the lanes to see to: what its stars are for, how it went, and why it
 // was lost, when that is what lost it.
@@ -66,8 +67,25 @@ export function aimSoFar(g: Game): string {
 /** Lost by it, in large letters. */
 export const AIM_LOST = { chicks: "A long way from home", lantern: "Left in the dark", basket: "They got the eggs" } as const;
 
+/** With two: what is as likely as anything to have lost it, which is each of them leaving it to the other. "" when it was seen to. */
+function leftToTheOther(g: Game): string {
+  const a = g.aim!;
+  const n = (k: ShareId) => (g.team?.did?.[k] ?? [0, 0]).reduce((x, y) => x + y, 0);
+  if (!g.team) return "";
+  switch (a.kind) {
+    case "chicks": return n("post") < 3 ? "The signpost was hardly turned. Settle which of you minds it, and turn it to an empty lane just before a chick sets out." : "";
+    case "lantern": return a.cans < 3 ? "Either of you can tap the lantern to put oil in it. Settle which of you watches it, so that neither leaves it to the other." : "";
+    case "basket": return n("basket") ? "" : "Either of you can tap a dropped basket to send it home, and neither did. Do not wait for the other.";
+  }
+}
+
 /** Lost by it: what happened, how it stood, and what to do about it another time. */
 export function aimLoss(g: Game): { head: string; then: string; fact: { name: string; value: string }; advice: string } {
+  const said = lossAlone(g);
+  return { ...said, advice: leftToTheOther(g) || said.advice };
+}
+
+function lossAlone(g: Game): ReturnType<typeof aimLoss> {
   const a = g.aim!;
   switch (a.kind) {
     case "chicks": return {
