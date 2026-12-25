@@ -552,12 +552,13 @@ function fidgetBot(g: Game, b: Bird, dps: (b: Bird) => number): boolean {
     const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie" && !r.under && r.x > 1.5);
     const near = rs.reduce((m, r) => Math.min(m, r.x), 99);
     const fixed = g.birds.reduce((n, o) => n + (o !== b && o.row === row ? dps(o) : 0), 0);
-    return { near, need: rs.length ? Math.max(0, bulk(rs) / Math.max(0.7, near) - fixed * 4) + 1 : 0 };
+    return { row, near, need: rs.length ? Math.max(0, bulk(rs) / Math.max(0.7, near) - fixed * 4) + 1 : 0 };
   });
-  const row = lanes.reduce((best, l, i) => (l.need > lanes[best].need ? i : best), b.row);
-  const eaten = lanes[b.row].near < b.col + 1.1;
-  if (!eaten && lanes[row].need <= lanes[b.row].need * 1.4 + 8) return false;
-  for (let col = 4; col >= 0; col--) if (lanes[row].near > col + 2 && !whyNotStop(g, row, col)) return trot(g, b.row, b.col, row, col);
+  const here = lanes.find((l) => l.row === b.row)!;
+  const { row, near, need } = lanes.reduce((best, l) => (l.need > best.need ? l : best), here);
+  const eaten = here.near < b.col + 1.1;
+  if (!eaten && need <= here.need * 1.4 + 8) return false;
+  for (let col = 4; col >= 0; col--) if (near > col + 2 && !whyNotStop(g, row, col)) return trot(g, b.row, b.col, row, col);
   return false;
 }
 

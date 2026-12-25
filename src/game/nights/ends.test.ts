@@ -270,4 +270,14 @@ describe("what is said of the two ends", () => {
     const bell = bellRings({ ...g, level: { ...g.level, farm: { bell: 1 } } } as Game);
     if (bell) expect(bell.filter((n, row) => n && !isLane(GENTLE, row))).toEqual([]);
   });
+
+  it("sees the stand-in send Fidget round to the other end when that is the one in trouble", () => {
+    for (const [from, to] of [[1, 12], [12, 1]]) {
+      const g = night();
+      put(g, "fidget", from, 1);
+      for (let i = 0; i < 4; i++) raider(g, "badger", to, 5);
+      for (let i = 0; i < 2 * HZ && !g.trots?.length; i++) botStep(g, ["fidget"]);
+      expect(g.trots?.[0].bird.row).toBe(to);
+    }
+  });
 });
