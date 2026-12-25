@@ -10,6 +10,7 @@ import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
 import { inWater } from "../game/raiders/spring";
+import type { Dropped } from "./yard/summer";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
@@ -67,6 +68,7 @@ export interface Show {
   runs: Flyer[];
   flyers: Flyer[];
   pails: Pail[];
+  tails: Dropped[];
   /** Says something in large letters across the yard. */
   say(words: string): void;
   /** Shakes the yard. */
@@ -585,17 +587,38 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     jolt(6);
     return ["kraak", "splash"];
   },
-  tailOff: (_, { P, x, y }) => {
-    P.dust(x + 60, y, CREAM_DEEP, 5);
-    return "squeak";
+  tailOff: (_, { P, x, y, tails }) => {
+    tails.push({ x: x + 62, y, t: 0 });
+    P.dust(x + 40, y, CREAM_DEEP, 9);
+    P.word(x + 50, y - 58, "Only its tail!", CREAM, 22);
+    return ["pop", "scuttle"];
   },
-  butt: (_, { P, x, y, jolt }) => {
-    P.spark(x, y - 40, 14);
-    jolt(5);
-    return "wallop";
+  butt: (e, { l, P, x, y, jolt }) => {
+    P.spark(x + 14, y - 34, 14);
+    P.dust(x + 30, y, CREAM_DEEP, 7);
+    if (e.into === "back") for (const i of [0, 1, 2]) P.ring(standX(l, e.col - 1) + 34 - i * 14, y - 24, 18 + i * 5, CREAM, -2, 12 + i * 3);
+    if (e.into === "tom") {
+      P.stars(x + 40, y - 70, STRAW, 10);
+      P.word(x + 40, y - 104, "Clonk!", STRAW, 26);
+    }
+    jolt(e.into === "tom" ? 6 : 4);
+    return e.into === "tom" ? ["clank", "dizzy"] : "wallop";
   },
-  tail: (e, { announce }) => {
-    if (e.what === "open") announce("percival");
+  tail: (e, { P, x, y, announce, jolt }) => {
+    if (e.what === "open") {
+      announce("percival");
+      for (let i = 0; i < 4; i++) P.ring(x + 90, y - 60, 90 + i * 56, i % 2 ? "#27b0c4" : STRAW, -1, 24 + i * 6);
+      P.stars(x + 60, y - 120, STRAW, 12);
+      P.word(x + 60, y - 176, "Ta-da!", STRAW, 28);
+      jolt(4);
+      return ["tada", "gust"];
+    }
+    if (e.what === "wet") {
+      P.drops(x + 110, y - 40, "#cfe9f2", 12);
+      P.word(x + 60, y - 150, "Soggy!", CREAM, 24);
+      return "splash";
+    }
+    P.dust(x + 120, y, CREAM_DEEP, 6);
     return "flap";
   },
   slink: (e, { g, P, x, y, say, runs }) => {

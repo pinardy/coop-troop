@@ -66,6 +66,7 @@ import { isHot, sunIn } from "../game/nights/heat";
 import { isSipping } from "../game/birds/minty";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
+import { WRIGGLES, drawDropped, markSummer, summerPose, winced, winces, type Dropped } from "./yard/summer";
 import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
 import { text } from "./text";
@@ -176,6 +177,9 @@ export class Stage {
   private shake = 0;
   /** Buckets on their way to a Maggie. */
   private pails: Pail[] = [];
+  /** Tails that lizards have left behind. */
+  private tails: Dropped[] = [];
+  private fans = new Map<number, number>();
   /** Counts every step, for the tray and the bird in hand. */
   private clock = 0;
   /** Counts steps since the yard stopped, so the winners can go on hopping. */
@@ -234,7 +238,7 @@ export class Stage {
     if (g.raiders.some((r) => r.wade && r.x <= STILTS.out)) this.announce("stilts");
     this.river.step(g);
     const show: Show = {
-      g, l, P: this.particles, gone: this.gone, runs: this.runs, flyers: this.flyers, pails: this.pails,
+      g, l, P: this.particles, gone: this.gone, runs: this.runs, flyers: this.flyers, pails: this.pails, tails: this.tails,
       say: (words) => this.say(words),
       jolt: (size) => this.jolt(size),
       announce: (kind) => this.announce(kind),
@@ -267,6 +271,8 @@ export class Stage {
     if (this.flyers.length < before) this.hud.swell();
     for (const p of this.pails) p.t++;
     this.pails = this.pails.filter((p) => p.t < PAIL_FLIES);
+    for (const d of this.tails) d.t++;
+    this.tails = this.tails.filter((d) => d.t < WRIGGLES);
     for (const d of this.gone) d.t++;
     this.gone = this.gone.filter((d) => d.t < 34);
     for (const d of this.runs) d.t++;
@@ -300,6 +306,8 @@ export class Stage {
     this.marks(ctx, g, l, ui, hover);
     markSpring(ctx, g, l, this.clock);
     if (g.level.halfway) markHalfway(ctx, g, l);
+    markSummer(ctx, g, l, this.clock);
+    for (const d of this.tails) drawDropped(ctx, d);
     if (g.siege) for (const s of g.siege.out) if (!birdAt(g, s.bird.row, s.from)) markAway(ctx, l, s);
     if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
     if (ui.focus) markFocus(ctx, l, ui.focus);
@@ -659,6 +667,7 @@ export class Stage {
     const swept = this.river.deep(b.row), sits = swept && sitsItOut(b);
     const y = aboard ? barrowNow(g, l).y - liftOf(g, b) : sits ? feet + bobOf(b, tick) : feet;
     let pose = poseOf(b, tick, mood);
+    if (mood === "play" && winces(g, b)) pose = winced(pose, tick, b.id);
     const cold = mood === "play" && isShivering(g, b);
     if (cold && lively()) pose = { ...pose, bx: pose.bx + Math.sin(tick * 1.9 + b.id) * 1.3 };
     const hot = mood === "play" && isHot(g, b);
@@ -852,7 +861,7 @@ export class Stage {
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
       laden: !!r.haul, reel: isReeling(r), swim: isSwimming(r), ducked, hop: isHopping(r) ? hopOf(r) : undefined,
       ...(r.wade && { does: r.wade.does, far: stabAt(r), out: neckOut(r), dash: Math.abs(want - y) > 8 && !r.windup && !r.daze }),
-      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r),
+      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r), ...summerPose(r, this.fans),
     });
     ctx.restore();
     if (g.aim) drawCarried(ctx, g, l, r, y, tick + r.id * 7);
@@ -869,7 +878,7 @@ export class Stage {
       }
     }
     if (r.gold) drawGoldCob(ctx, mid, y - raiderHeight(r.kind) - 20 - (r.flying ? 34 : up) + Math.sin(this.clock * 0.09) * 3, 15, this.clock + r.id * 11);
-    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink", "toad"].includes(r.kind) && r.hp < r.maxHp && !isBig(r);
+    const barred = ["badger", "wolf", "coat", "newt", "sledge", "raccoon", "slink", "toad", "goat"].includes(r.kind) && r.hp < r.maxHp && !isBig(r);
     if (r.mark) this.mark(ctx, l, r, mid, y, tick, barred);
     drawGawping(ctx, g, r, x, y - up, tick);
     if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);

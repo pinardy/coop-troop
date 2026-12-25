@@ -408,7 +408,7 @@ describe("where they come", () => {
     expect(NEW.some((k) => VS_PACK.includes(k))).toBe(false);
     const box = { seed: 5 };
     expect(Array.from({ length: 60 }, (_, i) => makeWave(ENDLESS, i, box).spawns).flat().some((s) => NEW.includes(s.kind))).toBe(false);
-    expect(RAIDER_ORDER.slice(-3)).toEqual(NEW);
+    expect(RAIDER_ORDER.slice(RAIDER_ORDER.indexOf("otter")).slice(0, 3)).toEqual(NEW);
   });
 
   it("is the sandbox, which can let any of them in", () => {

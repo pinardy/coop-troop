@@ -254,6 +254,23 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return "Stilts draws her neck back before she stabs, and the square she means is marked. " + (has("tom")
       ? "Leave Tom there, or shoo whoever it is, and her beak sticks. That is when to hit her."
       : "Shoo whoever is on it, and her beak sticks. That is when to hit her.");
+  if (who === "lizard") {
+    if (g.heat && !has("ziggy")) return "A lizard is quick in the sun and slow in the shade. " + (has("tom") ? "Tom out in front holds it in the sun while the rest throw." : "Throwers further back have longer to see to it.");
+    return "The throw that should finish a lizard only gets its tail, once. " + (has("ziggy")
+      ? "Ziggy's quills get the whole of it."
+      : has("pepper") || has("shelly") ? "A blast gets the whole of it." : "Two throwers to a lane will finish it.");
+  }
+  if (who === "goat")
+    return "A goat butts the first chicken it comes to back a square. " + (has("tom")
+      ? "Tom does not budge, and the goat sees stars. That is when to hit it."
+      : "With somebody right behind her she stays where she is.");
+  if (who === "percival") {
+    if (has("rusty")) return "Nobody in Percival's lane can throw while his tail is open. Rusty's crow shuts it, so stand him near.";
+    if (has("pepper")) return "Nobody in Percival's lane can throw while his tail is open. Keep a Pepper for then: she does half as much again.";
+    return has("duke")
+      ? "Nobody in Percival's lane can throw while his tail is open. Duke's boots reach him from the next one."
+      : "Nobody in Percival's lane can throw while his tail is open. Hit him hard while it is going up and it never opens.";
+  }
   if (who === "raccoon")
     return "A raccoon carries off the first chicken it comes to, but not Tom, and puts down what it has when it is seen off. " + (has("tom")
       ? "Stand him in front."

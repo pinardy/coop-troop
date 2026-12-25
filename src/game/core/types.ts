@@ -233,7 +233,7 @@ export interface Raider {
    *   Otter       1 in water, 2 with its head under before it can put its head under again   into looking at the next lane
    *   Toad        where its last hop was from       of sitting before its next hop       into a crouch
    *   Stilts      to the next stab                  left of getting her beak out         into whatever `wade` says
-   *   Lizard      left of its dart                  1 while it has its tail
+   *   Lizard      left of its dart                  1 once its tail is off
    *   Goat                                          before it will butt anybody again     into putting its head down
    *   Percival    to the next time his tail goes up  of it being open, or below 0 his health when it began to go up   into that
    *

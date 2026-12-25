@@ -247,7 +247,7 @@ export const isHopping = (r: Raider) => r.kind === "toad" && r.landAt !== null;
 export const hopOf = (r: Raider) => (isHopping(r) ? Math.max(0, Math.min(1, (r.roar - r.x) / Math.max(0.01, r.roar - r.landAt!))) : 0);
 
 /** A lizard that still has its tail. */
-export const hasTail = (r: Raider) => r.kind === "lizard" && r.shift > 0;
+export const hasTail = (r: Raider) => r.kind === "lizard" && r.shift === 0;
 /** Percival with his tail open. */
 export const isShowing = (r: Raider) => r.kind === "percival" && r.windup === 0 && r.shift > 0;
 /** And that, or on the way there, when he can be put off. */
@@ -270,7 +270,7 @@ export const windupOf = (r: Raider, most = r.wade ? wadeFor(r) : WINDUPS[r.kind]
 
 /** Ticks before a raider first does whatever it is that `shift` is counting to. */
 const firstShift = (kind: RaiderId) =>
-  kind === "lizard" ? 1 : sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker", "otter", "toad", "stilts", "goat", "percival"].includes(kind) ? 0 : BRUIN.shiftEvery);
+  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival"].includes(kind) ? 0 : BRUIN.shiftEvery);
 
 /** And before it first does what `roar` is counting to. An otter's is only whether it is in water. */
 const firstRoar = (kind: RaiderId) =>

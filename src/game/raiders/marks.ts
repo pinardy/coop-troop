@@ -49,17 +49,17 @@ export const MARKS: Record<MarkId, MarkDef> = {
   stubborn: {
     id: "stubborn", name: "Stubborn", line: "It comes straight on. No honey, crow, dog, heavy egg, fence or Dolly will slow it or turn it.",
     answer: "Mud still does. So does somebody to chew on, with more behind her to throw.",
-    short: "nothing slows it or turns it.", on: ["fox", "bucket", "weasel", "badger"],
+    short: "nothing slows it or turns it.", on: ["fox", "bucket", "weasel", "badger", "goat"],
   },
   sneaky: {
     id: "sneaky", name: "Sneaky", line: "Half way along it slips into the lane beside, once: whichever has the least to throw.",
     answer: "Tap it to be told which. Have something there that throws.",
-    short: "it changes lanes, once.", on: ["fox", "bucket", "weasel"],
+    short: "it changes lanes, once.", on: ["fox", "bucket", "weasel", "lizard"],
   },
   rowdy: {
     id: "rowdy", name: "Rowdy", line: "It eggs the rest on. Everyone near it but a boss takes a third less harm.",
     answer: "See it off first. Rusty's crow shuts it up for a moment, and a Pepper gets the lot of them.",
-    short: "see it off first.", on: ["fox", "bucket", "badger"],
+    short: "see it off first.", on: ["fox", "bucket", "badger", "goat"],
   },
 };
 /** In the order they are shown. */
