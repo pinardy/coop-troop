@@ -255,7 +255,9 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
       ? "Leave Tom there, or shoo whoever it is, and her beak sticks. That is when to hit her."
       : "Shoo whoever is on it, and her beak sticks. That is when to hit her.");
   if (who === "lizard") {
-    if (g.heat && !has("ziggy")) return "A lizard is quick in the sun and slow in the shade. " + (has("tom") ? "Tom out in front holds it in the sun while the rest throw." : "Throwers further back have longer to see to it.");
+    if (g.heat && !has("ziggy")) return "A lizard is quick in the sun and slow in the shade. " + (has("tom")
+      ? "Tom out in front holds it up while the rest throw."
+      : "Throwers further back have longer to see to it.");
     return "The throw that should finish a lizard only gets its tail, once. " + (has("ziggy")
       ? "Ziggy's quills get the whole of it."
       : has("pepper") || has("shelly") ? "A blast gets the whole of it." : "Two throwers to a lane will finish it.");

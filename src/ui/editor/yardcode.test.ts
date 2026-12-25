@@ -46,7 +46,8 @@ describe("a yard somebody made", () => {
   it("knows every bird that yards are dealt and every raider there is", () => {
     expect([...BIRD_BITS].sort()).toEqual([...DEALT].sort());
     // The raiders of the winter, harvest and spring nights are not for the editor, and nor are their bosses.
-    expect([...CROWD, ...BOSSES].sort()).toEqual(RAIDER_ORDER.filter((k) => !["stoat", "sledge", "boreas", "raccoon", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival"].includes(k)).sort());
+    expect([...CROWD, ...BOSSES].sort()).toEqual(RAIDER_ORDER.filter((k) =>
+      !["stoat", "sledge", "boreas", "raccoon", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival"].includes(k)).sort());
     expect(BOSSES).toEqual(["reynard", "bruin"]);
   });
 

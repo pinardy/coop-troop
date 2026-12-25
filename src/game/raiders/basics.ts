@@ -262,7 +262,9 @@ export const hasLeaves = (r: Raider) => r.kind === "hedgehog" && r.shift < HZ &&
 export const gettingUpSpeed = (r: Raider) => r.shift;
 
 /** Ticks each of the ones that give a sign of what is coming gives it for. */
-const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw, otter: OTTER.look, toad: TOAD.crouch, goat: GOAT.down, percival: PERCIVAL.shake };
+const WINDUPS: Partial<Record<RaiderId, number>> = { bruin: BRUIN.swat, reynard: REYNARD.crouch, boreas: BOREAS.windup, tusker: TUSKER.paw, otter: OTTER.look,
+  toad: TOAD.crouch, goat: GOAT.down, percival: PERCIVAL.shake,
+};
 /** For Stilts it goes by what she is about to do, and she takes longer over a stab with two squares to look at. */
 export const wadeFor = (r: Raider) => STILTS[r.wade!.does] + (r.wade!.does === "stab" && (r.half?.to ?? -1) >= 0 ? STILTS.pair : 0);
 /** How far one is into that, from 0 to 1. `most` is for those whose own files know how long theirs is. */
@@ -272,11 +274,14 @@ export const windupOf = (r: Raider, most = r.wade ? wadeFor(r) : WINDUPS[r.kind]
 
 /** Ticks before a raider first does whatever it is that `shift` is counting to. */
 const firstShift = (kind: RaiderId) =>
-  sec(kind === "reynard" ? REYNARD.first : kind === "sledge" ? SLEDGE.run : ["newt", "hedgehog", "stoat", "boreas", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival"].includes(kind) ? 0 : BRUIN.shiftEvery);
+  sec(kind === "reynard" ? REYNARD.first
+    : kind === "sledge" ? SLEDGE.run
+    : ["newt", "hedgehog", "stoat", "boreas", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival"].includes(kind) ? 0 : BRUIN.shiftEvery);
 
 /** And before it first does what `roar` is counting to. An otter's is only whether it is in water. */
 const firstRoar = (kind: RaiderId) =>
-  sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : kind === "stilts" ? STILTS.first : kind === "percival" ? PERCIVAL.first : ["otter", "toad", "lizard", "goat"].includes(kind) ? 0 : BRUIN.roarEvery * 0.6);
+  sec(kind === "boreas" ? BOREAS.first : kind === "tusker" ? TUSKER.first : kind === "stilts" ? STILTS.first
+    : kind === "percival" ? PERCIVAL.first : ["otter", "toad", "lizard", "goat"].includes(kind) ? 0 : BRUIN.roarEvery * 0.6);
 
 /** A raider as it comes out of the hedge. */
 export function makeRaider(g: Game, kind: RaiderId, row: number, x: number): Raider {
