@@ -8,6 +8,7 @@ import { follow } from "../nights/crossing";
 import { ROWS, beside, sec } from "../core/grid";
 import { MOONLIT, isMoonlit } from "../nights/weather";
 import { hurry } from "./marks";
+import { basking } from "./summer";
 import { isHalf, CHILL } from "./halfway";
 import { letOut, toughOf } from "./tricks";
 
@@ -31,11 +32,12 @@ export function winterStep(r: Raider) {
 
 /**
  * How much of its pace, or more than all of it, a raider has from getting going, from ice under its runners, from a howl, from being a quick one, from the light of a clear moon,
- * and from water, if it is an otter.
+ * from water, if it is an otter, and from the sun, if it is a lizard.
  */
 export function quickness(g: Game, r: Raider): number {
   let q = (r.keen ? BOREAS.hurry : 1) * hurry(r) * (isMoonlit(g) ? MOONLIT : 1);
   if (isSwimming(r) && !r.eating) q *= isDucked(r) ? OTTER.swim : OTTER.up;
+  if (r.kind === "lizard" && !r.eating) q *= basking(g, r);
   if (r.kind === "sledge" && !r.eating) {
     q *= 1 - ((1 - SLEDGE.from) * r.shift) / sec(SLEDGE.run);
     if (g.level.terrain?.ice?.some(([row, col]) => row === r.row && col === Math.floor(r.x))) q *= SLEDGE.ice;

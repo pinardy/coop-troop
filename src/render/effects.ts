@@ -585,6 +585,19 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     jolt(6);
     return ["kraak", "splash"];
   },
+  tailOff: (_, { P, x, y }) => {
+    P.dust(x + 60, y, CREAM_DEEP, 5);
+    return "squeak";
+  },
+  butt: (_, { P, x, y, jolt }) => {
+    P.spark(x, y - 40, 14);
+    jolt(5);
+    return "wallop";
+  },
+  tail: (e, { announce }) => {
+    if (e.what === "open") announce("percival");
+    return "flap";
+  },
   slink: (e, { g, P, x, y, say, runs }) => {
     if (e.what === "comes") say(`Slink, ${COMES[e.plan]}!`);
     else if (e.what === "beaten") {

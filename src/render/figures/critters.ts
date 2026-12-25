@@ -5,6 +5,7 @@ import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from
 import { mixHex } from "./chicken";
 import { CLOD, legs, pawsUp, plaster, tri } from "./limbs";
 import { otter, stilts, toad } from "./spring";
+import { goat, lizard, percival } from "./summer";
 import { oval } from "../yard/things";
 
 // The raiders. The fox and the hawk are Cluck & Cover's, drawn larger and given a walk and a
@@ -99,6 +100,9 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   otter: { z: 2.1, nose: 25, top: 19 },
   toad: { z: 2.35, nose: 16, top: 20 },
   stilts: { z: 3.8, nose: 24, top: 42 },
+  lizard: { z: 2, nose: 25, top: 14 },
+  goat: { z: 2.35, nose: 22, top: 30 },
+  percival: { z: 3.4, nose: 22, top: 44 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -1471,6 +1475,7 @@ function burrow(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
 
 const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => string) => void> = {
   fox, bucket: fox, weasel, badger, wolf, hawk, magpie, mole, reynard, bruin, coat, rats, rat, hedgehog, newt, stoat, sledge, boreas, raccoon, tusker, slink, otter, toad, stilts,
+  lizard, goat, percival,
 };
 
 /**

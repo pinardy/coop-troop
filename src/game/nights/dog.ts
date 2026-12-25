@@ -4,7 +4,7 @@ import { hasDifficulty } from "./difficulty";
 import { USED_TO, throwsAhead } from "../core/numbers";
 import { dropCorn } from "../core/corn";
 import { wake } from "../core/yard";
-import { isBig, isStubborn } from "../raiders/basics";
+import { isBig, isPreening, isStubborn } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
 
 // Fern, a sheepdog. She waits between the henhouse and the grass until she is sent down a lane. There she runs up to
@@ -92,8 +92,8 @@ export const takesDog = (l: Level) =>
 
 export const newDog = (): Dog => ({ row: 2, at: 2, x: DOG.home, doing: "home", bark: 0, rest: 0, runs: 0 });
 
-/** Whether a raider minds a dog at all: anything on foot but a boss, a stubborn one, or one that is going home already with nothing in its paws. */
-export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && !isBig(r) && !isStubborn(r) && !(r.fleeing && !r.haul);
+/** Whether a raider minds a dog at all: anything on foot but a boss, unless it is Percival with his tail up, a stubborn one, or one that is going home already with nothing in its paws. */
+export const mindsDog = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && r.kind !== "magpie" && (!isBig(r) || isPreening(r)) && !isStubborn(r) && !(r.fleeing && !r.haul);
 
 /** Whoever she would go for in a lane: the nearest who minds her, if it is near enough. She has a nose, so neither fog nor snow hides anyone from her. */
 export function quarry(g: Game, row: number): Raider | null {
@@ -118,7 +118,7 @@ export function whyNotDog(g: Game, row: number): "" | "over" | "off" | "out" | "
  * still has its bale. Null if there is none it could go to, or it has been herded before.
  */
 export function herdsTo(g: Game, r: Raider): number | null {
-  if (r.herded || r.haul) return null;
+  if (r.herded || r.haul || isBig(r)) return null;
   const good = (row: number) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length * 2 + (g.bales[row].state === "ready" ? 1 : 0);
   const lanes = [r.row - 1, r.row + 1].filter((row) => row >= 0 && row < rowsOf(g.level) && !isWater(g.level, row) && !g.birds.some((b) => b.row === row && Math.abs(r.x - (b.col + 0.5)) < CLEAR));
   return lanes.length ? lanes.reduce((a, b) => (good(b) > good(a) ? b : a)) : null;

@@ -50,6 +50,7 @@ import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
 import { otter, springStep, stilts, toad } from "../raiders/spring";
+import { goat, isDazzled, percival, summerStep } from "../raiders/summer";
 import { halfStep, halfway, isShamming, putOff } from "../raiders/halfway";
 import { grandStep } from "../raiders/grand";
 import { showdownPlan } from "../raiders/showdown";
@@ -374,7 +375,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
     b.volley--;
     loose(g, b, weight * withNeighbours(g, b, mods, true).dmg);
   }
-  if (b.cd > 0) return;
+  if (b.cd > 0 || isDazzled(g, b)) return;
   // The second promotion is something new, and not only numbers.
   const special = b.rank === 2;
   // And so is the second upgrade, for some.
@@ -743,6 +744,7 @@ function raiders(g: Game) {
     winterStep(r);
     comeRound(r);
     springStep(g, r);
+    summerStep(g, r);
     if (r.half) halfStep(g, r);
     const stuck = paceOf(r) * quickness(g, r) * (g.level.haste ?? 1);
     if (r.slow > 0) r.slow--;
@@ -787,6 +789,8 @@ function raiders(g: Game) {
     if (r.kind === "raccoon" && raccoon(g, r, stuck)) continue;
     if (r.kind === "otter" && otter(g, r)) continue;
     if (r.kind === "stilts" && stilts(g, r)) continue;
+    if (r.kind === "goat" && goat(g, r)) continue;
+    if (r.kind === "percival" && percival(g, r)) continue;
     if (r.kind === "toad" && toad(g, r, stuck)) {
       // Its hops take it all the way in.
       arrive(g, r);
