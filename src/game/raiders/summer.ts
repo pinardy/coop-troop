@@ -30,7 +30,7 @@ export const basking = (g: Game, r: Raider): number =>
 /** Something thrown would have finished a lizard, and has only got its tail. */
 export function dropTail(g: Game, r: Raider) {
   if (!hasTail(r)) return;
-  Object.assign(r, { hp: LIZARD.left, shift: 0, roar: sec(LIZARD.darts) });
+  Object.assign(r, { hp: LIZARD.left, shift: 1, roar: sec(LIZARD.darts) });
   g.events.push({ type: "tailOff", row: r.row, x: r.x });
 }
 

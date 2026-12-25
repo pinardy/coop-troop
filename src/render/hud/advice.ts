@@ -125,6 +125,16 @@ export function dealWith(r: Pick<Raider, "kind" | "under" | "flying" | "fleeing"
       return ["She means square 1, or 2 if 1 is empty.", hand.includes("tom") ? "If she stabs Tom, or nobody, her beak sticks." : "Shoo whoever is on both, and her beak sticks."];
     return [DOING[r.wade.does], r.wade.does === "stab" ? "Shoo whoever is on it, and her beak sticks." : crow];
   }
+  if (r.kind === "lizard" && r.shift > 0) return ["Its tail is off, and it has no other.", "Three eggs will do it."];
+  if (r.kind === "percival" && (r.windup > 0 || r.shift > 0)) {
+    const has = (k: FlockId) => hand.includes(k);
+    const three = r.half ? "three lanes" : "his lane";
+    if (r.windup > 0) return [`Nobody in ${three} will be able to look at him.`, has("rusty") ? "Rusty's crow puts him off." : "Hit him hard before it is open and he gives up."];
+    return [
+      `Nobody in ${three} can throw. Hits do half as much again.`,
+      has("rusty") ? "Rusty's crow shuts it." : has("pepper") ? "Pepper does not have to look." : has("shelly") ? "Shelly does not have to look." : has("duke") && !r.half ? "Duke can reach him from the next lane." : "Powers and golden cobs still work.",
+    ];
+  }
   const turned = halfLines(r, hand);
   if (turned) return turned;
   const [first, ...rest] = DEAL[r.kind];

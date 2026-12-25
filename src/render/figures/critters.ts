@@ -67,6 +67,9 @@ export interface RaiderPose {
   sniff?: boolean;
   munch?: boolean;
   mud?: number;
+  /** A lizard that has dropped its tail, and how far open Percival's is, from 0 to 1. */
+  tailless?: boolean;
+  fan?: number;
   /** One of Slink's gang, with his scarf on. Foxes and weasels have one. */
   scarf?: boolean;
 }
@@ -100,7 +103,7 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   otter: { z: 2.1, nose: 25, top: 19 },
   toad: { z: 2.35, nose: 16, top: 20 },
   stilts: { z: 3.8, nose: 24, top: 42 },
-  lizard: { z: 2, nose: 25, top: 14 },
+  lizard: { z: 2.3, nose: 25, top: 14 },
   goat: { z: 2.35, nose: 22, top: 30 },
   percival: { z: 3.4, nose: 22, top: 44 },
 };
