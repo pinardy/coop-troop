@@ -2,6 +2,7 @@ import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
   WINTER, HARVEST, SPRING, DUO_NIGHTS, SUMMER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, todayKey, farmCost, nextStep, readFarm,
+  CALENDAR, LEAD_YARDS, SECOND_YEAR, WEEK_NIGHTS, wasNight,
   readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns,
   type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
   type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
@@ -118,6 +119,14 @@ export interface Save {
   rival: RivalRecord | null;
   /** How Slink's own night has been held: 1 for Easy, 2 for Normal and 4 for Hard, added up. */
   showdown: number;
+  /** Best stars for each night of the second year, by the number it had in the first. */
+  year2: Record<number, number>;
+  /** Best stars for each night that comes round with the calendar. */
+  dates: Record<number, number>;
+  /** Best stars for each yard Slink's raid has got into with the player leading it. */
+  led: Record<number, number>;
+  /** The best busy week: how many of its nights were held, and the bales kept over them, which settles a tie. */
+  week: { nights: number; bales: number };
 }
 
 /** All the corn that has ever gone into the barn, how much of it was there to begin with, and what has been built. What is left is worked out from the rest, so it can never drift. */
@@ -224,10 +233,20 @@ export function readSave(from?: unknown): Save {
     farming: o.farming !== false,
     rival: readRival(o.rival),
     showdown: Math.min(7, count(o.showdown)),
+    year2: readStars(o.year2, SECOND_YEAR.map((l) => wasNight(l.id))),
+    dates: readStars(o.dates, CALENDAR.map((l) => l.id)),
+    led: readStars(o.led, LEAD_YARDS.map((l) => l.id)),
+    week: { nights: Math.min(WEEK_NIGHTS, count(o.week?.nights)), bales: Math.min(WEEK_NIGHTS * ROWS, count(o.week?.bales)) },
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
   return { ...save, upgrades, second: fitSecond(save.second, upgrades), both: fitBoth(save.both, upgrades, earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
+}
+
+/** Stars, from 1 to 3, for whichever of `ids` have any. */
+function readStars(from: unknown, ids: readonly number[]): Record<number, number> {
+  const kept = (from && typeof from === "object" ? from : {}) as Record<number, unknown>;
+  return Object.fromEntries(ids.flatMap((id) => (Number(kept[id]) >= 1 && Number(kept[id]) <= 3 ? [[id, Math.floor(Number(kept[id]))]] : [])));
 }
 
 /** The handicap points kept for each night: whole, no more than the night can be worth, and only for a night that has been held. */
