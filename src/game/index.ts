@@ -89,6 +89,7 @@ export * from "./nights/duo";
 export * from "./nights/secondyear";
 export * from "./nights/calendar";
 export * from "./nights/busyweek";
+export * from "./nights/weekbot";
 export * from "./raiders/lead";
 export * from "./nights/again";
 export * from "./nights/earlyrun";

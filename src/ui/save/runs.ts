@@ -1,5 +1,6 @@
 import {
   BASKET_ID, DEN_ID, DRAFT_ID, DRAFT_YARDS, LEVELS, LONG_ID, ROWS, WAY_STEPS, WINDING_ID, basketYard, denRun, draftAfter, draftPicking, draftYard,
+  WEEK_ID, WEEK_NIGHTS, afterWeekNight, newWeek, readWeek, weekYard, type Week,
   levelById, longNight, newDraft, newWay, readDraft, readWay, wayMove, wayYard, type Draft, type Level, type Way,
 } from "../../game";
 import type { Outcome } from "../battle/outcome";
@@ -21,6 +22,8 @@ export interface Yard {
   draft?: Draft;
   /** A run along the winding road, as it stands. One that has only just been opened has yet to be given this. */
   way?: Way;
+  /** A busy week, as it stands, with tonight's hand in it once that has been picked. One that has only just been opened has yet to be given this. */
+  week?: Week;
 }
 
 interface Run {
@@ -35,7 +38,7 @@ interface Run {
   /** Whether two are at the same place in the same run, where there can be more than one. */
   same?(a: Yard, b: Yard): boolean;
   /** What it brings to a yard besides, and that read back from what was kept: null if it could not be. */
-  brings?: "bales" | "draft" | "way";
+  brings?: "bales" | "draft" | "way" | "week";
   read?(kept: Loose, streak: number, between: boolean): Partial<Yard> | null;
 }
 
@@ -45,6 +48,7 @@ const RUN_CORN = 250;
 /** The run a yard with a scratch flock is part of. A new one takes its seed from when it was begun. */
 export const draftIn = ({ go, draft }: Yard): Draft => draft ?? newDraft(go & 0x7fffffff);
 export const wayIn = ({ go, way }: Yard): Way => way ?? newWay(go & 0x7fffffff);
+export const weekIn = ({ go, week }: Yard): Week => week ?? newWeek(go & 0x7fffffff);
 
 const heldIn = ({ streak = 0 }: Yard) => streak;
 const sameYard = (a: Yard, b: Yard) => a.streak === b.streak;
@@ -89,6 +93,22 @@ export const RUNS: Readonly<Record<number, Run>> = {
     read({ way: moves }, streak, between) {
       const way = moves === undefined ? null : readWay(moves);
       return way?.path.length && way.held === streak && way.at !== "end" && (way.at === "yard" || between) ? { way } : null;
+    },
+  },
+  [WEEK_ID]: {
+    yard: (at) => weekYard(weekIn(at)),
+    more: (at) => weekIn(at).held + 1 < WEEK_NIGHTS,
+    most: WEEK_NIGHTS - 1,
+    next(at, o) {
+      const week = afterWeekNight(weekIn(at), o.bales);
+      return { level: WEEK_ID, go: at.go, streak: week.held, week };
+    },
+    same: (a, b) => a.week?.seed === weekIn(b).seed,
+    brings: "week",
+    // Every night of it is written with who worked those before. In play somebody has been picked for tonight, and between two nights nobody has.
+    read({ week: kept }, streak, between) {
+      const week = readWeek(kept);
+      return week?.held === streak && !week.tonight === between ? { week } : null;
     },
   },
 };

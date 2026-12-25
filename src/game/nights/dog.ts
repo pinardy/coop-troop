@@ -89,7 +89,7 @@ export interface Dog {
  */
 export const takesDog = (l: Level) =>
   !l.belt && (!l.given || !!l.way) && !l.versus && !l.own && !l.draft && !l.rush && l.id !== 1
-    && (hasDifficulty({ ...l, pair: undefined }) || !!l.leg || !!l.way || !!l.sandbox || (!!l.endless && l.id === 0));
+    && (hasDifficulty({ ...l, pair: undefined }) || !!l.leg || !!l.week || !!l.way || !!l.sandbox || (!!l.endless && l.id === 0));
 
 export const newDog = (): Dog => ({ row: 2, at: 2, x: DOG.home, doing: "home", bark: 0, rest: 0, runs: 0 });
 

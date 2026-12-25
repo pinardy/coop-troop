@@ -17,7 +17,7 @@ import "../../styles/goals.css";
 const PICTURE: Record<GoalRow["id"] | "night" | "run", IconName> = {
   stars: "star", feats: "feat", hard: "hard", eggs: "puzzles", den: "raiders", together: "pair", handicaps: "handicap", night: "nights", run: "again",
 };
-const RUN_PICTURE: Record<Run["id"], IconName> = { daily: "daily", endless: "endless", basket: "puzzles", den: "raiders", long: "long", draft: "flock", rush: "rush", way: "way" };
+const RUN_PICTURE: Record<Run["id"], IconName> = { daily: "daily", endless: "endless", basket: "puzzles", den: "raiders", long: "long", draft: "flock", rush: "rush", way: "way", week: "week" };
 /** The nights off the main road go by their signs on the Nights page, having no numbers. */
 const SIGN: Record<number, IconName> = {
   101: "market", 102: "storm", 103: "barrow", 104: "cross", 105: "signpost", 106: "lantern", 107: "eggbasket", 108: "gate", 109: "gate",

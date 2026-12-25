@@ -1,6 +1,6 @@
 import {
   LEVELS, BASKET_NAME, DEN_NAME, LONG_NAME, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DUO_NIGHTS, DRAFT_ID, DRAFT_NAME, EGG_YARDS, ENDLESS, LONG_ID, PAIR_SPECIALS, ROAD, ROUNDS, RUSH,
-  RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WINDING_ID, WINDING_NAME, aimGoal, challengeText, clockWords, handicapMost, nightLabel, type Level,
+  RUSH_ID, SHOWDOWN, SHOWDOWN_ID, WAY_STEPS, WEEK_ID, WEEK_NAME, WEEK_NIGHTS, WINDING_ID, WINDING_NAME, aimGoal, challengeText, clockWords, handicapMost, nightLabel, type Level,
 } from "../../game";
 import { DUO_AFTER, STARRED, hasDuo, showdownWaits, streakOn, type Save } from "../save/save";
 
@@ -40,7 +40,7 @@ export interface GoalRow {
 
 /** Something with no end to it, to do better at. */
 export interface Run {
-  id: "basket" | "den" | "endless" | "daily" | "long" | "draft" | "rush" | "way";
+  id: "basket" | "den" | "endless" | "daily" | "long" | "draft" | "rush" | "way" | "week";
   name: string;
   /** How it stands. */
   line: string;
@@ -115,7 +115,7 @@ export function runs(save: Save, today: string): Run[] {
   const beat = (name: string, n: number, one: string) => (n ? `${name}: beat ${many(n, one)}` : `Try ${name}`);
   const streak = streakOn(save, today);
   const won = save.daily?.key === today && save.daily.won;
-  const { draft, rush, way } = save;
+  const { draft, rush, way, week } = save;
   return [
     {
       id: "daily", name: "Daily yard", tried: save.daily?.key === today, line: `${won ? "Held today" : "Not held today"}${streak ? `, ${many(streak, "day")} running` : ""}`,
@@ -139,6 +139,11 @@ export function runs(save: Save, today: string): Run[] {
       id: "way", tried: way.steps > 0, name: WINDING_NAME, shut: "", start: { level: WINDING_ID },
       line: way.steps === WAY_STEPS ? `Best ${way.score.toLocaleString()}` : way.steps ? `Best ${way.steps} of ${WAY_STEPS}` : "Not tried yet",
       next: way.steps === WAY_STEPS ? `${WINDING_NAME}: beat ${way.score.toLocaleString()}` : `Walk ${WINDING_NAME.toLowerCase()} to its end`,
+    },
+    {
+      id: "week", tried: week.nights > 0, name: WEEK_NAME, shut: "", start: { level: WEEK_ID },
+      line: best(week.nights, "night"),
+      next: week.nights === WEEK_NIGHTS ? `${WEEK_NAME}: keep more than ${many(week.bales, "bale")}` : `Hold every night of ${WEEK_NAME.toLowerCase()}`,
     },
   ];
 }
@@ -187,9 +192,9 @@ export function nextGoal(save: Save, today: string): { line: string; start: Star
 }
 
 /** The runs in the order they are worth a first go in, and how many nights somebody ought to have held before each. */
-const FIRST_GO: readonly [Run["id"], number][] = [["daily", 0], ["basket", 3], ["den", 4], ["draft", 5], ["endless", 6], ["way", 8], ["rush", 10], ["long", 10]];
+const FIRST_GO: readonly [Run["id"], number][] = [["daily", 0], ["basket", 3], ["den", 4], ["draft", 5], ["endless", 6], ["way", 8], ["week", 10], ["rush", 10], ["long", 10]];
 /** And in the order they are worth going back to. */
-const GO_BACK: readonly Run["id"][] = ["daily", "endless", "draft", "way", "rush", "basket", "den", "long"];
+const GO_BACK: readonly Run["id"][] = ["daily", "endless", "draft", "way", "week", "rush", "basket", "den", "long"];
 
 /**
  * Three things within reach: what is next, as the title has it, and two more, each of another sort and about another night.

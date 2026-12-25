@@ -360,6 +360,14 @@ const PICTURES = {
     </>
   ),
   /** A road that winds off over a hill. */
+  week: (
+    <>
+      <path d="M10.5 2.6h9l-8.6 9.6h9.4" {...line(GOLD, 3)} />
+      <path d="M3.4 8.4h4.4l-4.2 5h4.6" {...line(BODY, 2.2)} />
+      <path d="M2.6 17.6v4.2M5.7 17.6v4.2M8.9 17.6v4.2" {...line(RED, 2.2)} />
+      <path d="M12 17.6v4.2M15.2 17.6v4.2M18.3 17.6v4.2M21.4 17.6v4.2" {...line(SHADE, 2.2)} />
+    </>
+  ),
   way: (
     <>
       <path d="M1 22c2-7.5 6.5-11.5 11-11.5S21 14.5 23 22z" fill="#7cc46c" />

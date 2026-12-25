@@ -14,6 +14,8 @@ interface Props {
   mark?: MarkId;
   size?: number;
   dim?: boolean;
+  /** With her eyes shut and her head down. */
+  asleep?: boolean;
   /** She has on what she wears in the yard, or this, or, with `pal`, what the other player has given her. */
   hat?: HatId | null;
   pal?: boolean;
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** A picture of a bird or a raider, standing still, on a small canvas of its own. */
-export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = false, hat = bird ? wornBy(bird, pal) : null, grown }: Props) {
+export function Portrait({ bird, raider, mark, size = 72, dim = false, asleep = false, pal = false, hat = bird ? wornBy(bird, pal) : null, grown }: Props) {
   const { out } = useChicksHere();
   const stage = grown ?? (bird && out[bird]?.size);
   const draw = (ctx: CanvasRenderingContext2D) => {
@@ -34,7 +36,7 @@ export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = fal
       const fit = z * hatFit(def, hat, 92 / z);
       ctx.translate(46, 94);
       ctx.scale(fit, fit);
-      drawChicken(ctx, def, { ...REST, rot: 0.05, hx: 2 }, undefined, 0, hat);
+      drawChicken(ctx, def, { ...REST, rot: 0.05, hx: 2, ...(asleep && { eye: "closed" as const, hy: -5, hrot: 0.22 }) }, undefined, 0, hat);
     } else if (raider) {
       // Tails and wings reach past the body, so leave room for them. The two that fly are shown in the air.
       const lift = raider === "hawk" ? 63 : raider === "magpie" ? 49 : 0;
@@ -48,5 +50,5 @@ export function Portrait({ bird, raider, mark, size = 72, dim = false, pal = fal
       if (mark) drawMark(ctx, mark, 76, 24, 17);
     }
   };
-  return <Picture size={size} of={[bird, raider, mark, hat, stage]} className={dim ? "portrait dim" : "portrait"} draw={draw} />;
+  return <Picture size={size} of={[bird, raider, mark, hat, stage, asleep]} className={dim ? "portrait dim" : "portrait"} draw={draw} />;
 }

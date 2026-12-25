@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
   GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST,
-  WAY_STEPS, WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
+  WAY_STEPS, WEEK_ID, WEEK_NAME, WEEK_NIGHTS,
+  WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
   type FlockId, type HatId, type Level, type TraitId, type Nest,
 } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
@@ -301,6 +302,10 @@ function Specials({ save, onPick }: { save: Save; onPick(id: number): void }) {
         <Special
           look="way" icon="way" name={WINDING_NAME} line="Pick your way over a map of yards." onPick={() => onPick(WINDING_ID)}
           best={save.way.score > 0 && `Best: ${save.way.steps === WAY_STEPS ? "all the way" : `${save.way.steps} of ${WAY_STEPS}`}, ${save.way.score.toLocaleString()}`}
+        />
+        <Special
+          look="week" icon="week" name={WEEK_NAME} line="Seven nights, and somebody always asleep." onPick={() => onPick(WEEK_ID)}
+          best={save.week.nights > 0 && `Best: ${save.week.nights === WEEK_NIGHTS ? "all seven" : many(save.week.nights, "night")}, ${many(save.week.bales, "bale")}`}
         />
         <Special
           look="rush" icon="rush" name={RUSH.name} line="Boss after boss, against the clock." onPick={() => onPick(RUSH_ID)}

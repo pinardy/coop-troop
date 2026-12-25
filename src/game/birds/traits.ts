@@ -83,7 +83,7 @@ export const OFFERS: Record<FlockId, readonly TraitId[]> = {
  * That is any night with a difficulty, one long night, the endless night and the sandbox.
  */
 export const takesTraits = (l: Level): boolean =>
-  !l.pair && !l.versus && !l.own && !l.daily && !l.draft && !l.way && !l.rush && !l.given && (hasDifficulty(l) || !!l.leg || !!l.sandbox || (!!l.endless && l.id === 0));
+  !l.pair && !l.versus && !l.own && !l.daily && !l.draft && !l.way && !l.rush && !l.given && (hasDifficulty(l) || !!l.leg || !!l.week || !!l.sandbox || (!!l.endless && l.id === 0));
 
 /** Makes traits out of whatever was given or kept: for chickens there are, and out of what each is offered. */
 export function readTraits(from: unknown): Traits {

@@ -500,6 +500,18 @@ export interface Way {
   score: number;
 }
 
+/** A busy week, as it stands: see nights/busyweek.ts. */
+export interface Week {
+  /** What the seven nights and their raids are worked out from. */
+  seed: number;
+  /** Nights held so far, who worked each of them, and the bales kept over them. */
+  held: number;
+  hands: FlockId[][];
+  bales: number;
+  /** Who has been picked for tonight, once that is settled. */
+  tonight?: FlockId[];
+}
+
 export interface Level {
   id: number;
   name: string;
@@ -611,6 +623,8 @@ export interface Level {
   duo?: DuoRule;
   /** The boss has something new to do once half its health is gone: see raiders/halfway.ts. */
   halfway?: true;
+  /** A night of a busy week, and the week as it came into it: see nights/busyweek.ts. */
+  week?: Week;
 }
 
 /** A versus night: who keeps the coop, ticks until the other's next corn comes in, and how many raiders they have sent. */

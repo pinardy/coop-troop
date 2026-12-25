@@ -165,6 +165,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   }
   if (never && isWater(g.level, row)) {
     if (has("puddles")) return "There was no Puddles in the flooded lane, and nobody else can stand on water.";
+    if (g.level.week) return "Only Puddles can stand in the flooded lane. Another week, have her fresh for the wet night.";
     // Some yards deal the cards, and it is no use asking for others.
     return `Only Puddles can stand in the flooded lane${g.level.given ? ", and she was not among the cards dealt." : ". Take her next time."}`;
   }

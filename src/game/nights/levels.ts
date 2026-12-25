@@ -1,5 +1,6 @@
 import type { Challenge, FlockId, Level } from "../core/types";
 import { FLOCK } from "../birds/flock";
+import { dayOf } from "./busyweek";
 
 // The nights: ten, each a little worse than the last, five more in the snow, five at harvest, five in the spring, one that does not end, and
 // four off the road with a rule of their own. Who comes in them is worked out in plan.ts.
@@ -387,7 +388,8 @@ export const SPECIALS: readonly Level[] = [
 /** What a night is called in passing: its number, or its name if it has none. */
 export const nightLabel = (level: Level) => (level.leg
   ? `Long night ${level.leg}`
-  : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}` : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
+  : level.draft ? `Scratch flock ${level.draft.held + 1}` : level.way ? `The winding road ${level.way.path.length}`
+  : level.week ? dayOf(level.week) : ROAD.some((l) => l.id === level.id) ? `Night ${level.id}` : level.name);
 
 /** One of the three kinds of yard that are puzzles and not nights. */
 export const isPuzzle = (level: Level) => !!level.eggs || !!level.den || !!level.stand;
