@@ -255,7 +255,7 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     const def = RAIDERS[r.kind];
     const hand = g.belt ? (Object.keys(g.level.eggs?.birds ?? g.level.belt?.deal ?? {}) as FlockId[]) : ui.flock;
     const lines = g.nests || (ui.pack && !g.sand) ? [ERRAND[r.kind] ?? ""] : r.kind === "slink" ? slyLines(g, r, hand) : isThief(g, r) ? thiefLines(hand) : dealWith(r, hand);
-    if (r.kind === "bruin" && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
+    if (r.kind === "bruin" && !r.half && g.barrow && lines.length > 1) lines[1] = "He draws a paw back first. Wheel her out from under it.";
     // Where the paths cross, what most wants knowing is where this one will come out.
     const end = endsIn(g.level.terrain, r);
     if (end !== r.row) lines.push(`Its path crosses into ${laneName(end)}.`);

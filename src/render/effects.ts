@@ -12,6 +12,7 @@ import { inWater } from "../game/raiders/spring";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
+import { halfEffect } from "./halfeffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
@@ -53,7 +54,7 @@ const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
-  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall",
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway",
 ]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
@@ -616,6 +617,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     if (e.what === "open") jolt(6);
     return e.what === "open" ? ["crack", "thump"] : e.what === "held" ? ["thump", "ready"] : e.what === "shut" ? "clank" : ["bell3", "clank"];
   },
+  halfway: (e, at) => halfEffect(e, at),
   won: (_, { l, P }) => {
     for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
   },

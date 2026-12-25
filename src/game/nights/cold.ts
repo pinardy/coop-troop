@@ -81,9 +81,13 @@ function turn(g: Game) {
   return { at: g.tick % (mild + lasts * HZ), mild, lasts: lasts * HZ };
 }
 
+/** Ticks left of any cold that Boreas has called for himself, which is counted on him: see raiders/halfway.ts. */
+const calledFor = (g: Game) => (g.level.halfway ? g.raiders.find((r) => r.kind === "boreas" && r.half)?.half!.on ?? 0 : 0);
+
 /** Whether a cold snap is on. */
 export function isSnap(g: Game): boolean {
   if (!g.level.cold) return false;
+  if (calledFor(g) > 0) return true;
   const { at, mild } = turn(g);
   return at >= mild;
 }
@@ -99,7 +103,7 @@ export function snapIn(g: Game): number {
 export function snapLeft(g: Game): number {
   if (!isSnap(g)) return 0;
   const { at, mild, lasts } = turn(g);
-  return (mild + lasts - at) / HZ;
+  return Math.max(calledFor(g), at >= mild ? mild + lasts - at : 0) / HZ;
 }
 
 /** Whether the next one is near enough to be told of. */

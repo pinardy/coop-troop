@@ -38,6 +38,7 @@ export * from "./raiders/winter";
 export * from "./raiders/marks";
 export * from "./raiders/harvest";
 export * from "./raiders/spring";
+export * from "./raiders/halfway";
 export * from "./raiders/rival";
 export * from "./raiders/showdown";
 export * from "./raiders/grand";

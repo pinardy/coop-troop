@@ -3,7 +3,7 @@ import { hopOf, isHopping } from "../../game/raiders/basics";
 import type { RivalPlan } from "../../game/raiders/rival";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { mixHex } from "./chicken";
-import { legs, tri } from "./limbs";
+import { CLOD, legs, pawsUp, plaster, tri } from "./limbs";
 import { otter, stilts, toad } from "./spring";
 import { oval } from "../yard/things";
 
@@ -60,6 +60,12 @@ export interface RaiderPose {
   does?: "stab" | "fly" | "call";
   far?: number;
   out?: number;
+  /** A boss that is half beaten, and what it is up to: Reynard and Tusker with their legs in the air, Bruin with his nose up or over a cob, and how thick the mud still is on Tusker, from 0 to 1. */
+  half?: boolean;
+  belly?: boolean;
+  sniff?: boolean;
+  munch?: boolean;
+  mud?: number;
   /** One of Slink's gang, with his scarf on. Foxes and weasels have one. */
   scarf?: boolean;
 }
@@ -696,11 +702,12 @@ function reynard(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
   const up = p.windup ?? 0;
   // Down in an instant, then only his hindquarters move.
-  const low = Math.min(1, up * 6);
+  const low = p.belly ? 1 : Math.min(1, up * 6);
   const wiggle = up > 0.3 ? Math.sin(p.tick * 0.55) * 1.3 : 0;
   const dash = !!p.dash;
   const sock = "#38211a";
-  if (dash) {
+  if (p.belly) pawsUp(ctx, c, [-9, -5, 5, 9], -11, 11, p.tick, [sock, "#241510"], 2.9);
+  else if (dash) {
     // All four feet off the ground, two forward and two back.
     ctx.lineCap = "round";
     ctx.lineWidth = 2.9;
@@ -756,7 +763,7 @@ function reynard(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.save();
   ctx.translate(lunge * 4 + (dash ? 3 : 0), lunge * 2 + run * 0.2 + low * 10 + (dash ? 3.4 : 0));
   ctx.translate(13, -20);
-  ctx.rotate(low * (p.look ?? 0) * 0.34 - lunge * 0.06);
+  ctx.rotate(low * (p.look ?? 0) * 0.34 - lunge * 0.06 - (p.belly ? 0.62 : 0));
   ctx.translate(-13, 20);
   // Ears go flat when he means it.
   const flat = dash ? 1 : low * 0.55;
@@ -817,9 +824,14 @@ function reynard(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
     ctx.stroke();
   }
   oval(ctx, 27.8, -17.6, 2, 1.7, INK);
-  // One yellow eye, half shut, under a grey brow.
-  oval(ctx, 16.6, -21, 2.2, 1.9, c(STRAW));
-  oval(ctx, 17.2, -20.9, 0.9, 1.5, INK);
+  if (p.half) plaster(ctx, c, 9.6, -20.4, 3.4, 0.5);
+  if (p.belly) oval(ctx, 23.6, -10.6, 3.6, 1.7, c("#d9736b"), 0.9);
+  // One yellow eye, half shut, under a grey brow. Shamming, it is shut, but for a look round now and then.
+  if (p.belly && p.tick % 110 > 22) tri(ctx, INK, 14.2, -21.4, 19.2, -21, 16.8, -19.8);
+  else {
+    oval(ctx, 16.6, -21, 2.2, 1.9, c(STRAW));
+    oval(ctx, 17.2, -20.9, 0.9, 1.5, INK);
+  }
   ctx.strokeStyle = c("#ddd3c4");
   ctx.lineWidth = 1.8;
   ctx.lineCap = "round";
@@ -857,6 +869,12 @@ function bruin(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   }
   ctx.save();
   ctx.translate(up * -1.5, run * 0.2 - up * 1.5);
+  if (p.sniff || p.munch) {
+    // His nose up, and working. Or down, over what he found.
+    ctx.translate(8, -20);
+    ctx.rotate(p.sniff ? -0.62 + Math.sin(p.tick * 0.35) * 0.05 : 0.7 + Math.sin(p.tick * 0.4) * 0.07);
+    ctx.translate(-8, 20);
+  }
   oval(ctx, 9.6, -26.4, 3, 3, c("#5e3b22"));
   oval(ctx, 17, -26.6, 2.8, 2.8, c("#7a4f2e"));
   oval(ctx, 14, -20, 7.6, 7, c("#7a4f2e"));
@@ -866,6 +884,9 @@ function bruin(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   if (up > 0.1) oval(ctx, 19.6, -15.6, 2.6, 1.6 + up, c("#7d2a22"));
   oval(ctx, 22.6, -19, 1.8, 1.5, INK);
   oval(ctx, 15.6, -22, 1.1, 1.1, INK);
+  if (p.half) plaster(ctx, c, 11.4, -20.4, 3.2, 0.4);
+  // His tongue is out from now on.
+  if (p.half && up <= 0.1) oval(ctx, 20.8, -13.6, 1.5, 2.6, c("#d9736b"));
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1;
   ctx.lineCap = "round";
@@ -1037,6 +1058,12 @@ function boreas(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.closePath();
   ctx.fill();
   ctx.restore();
+  // Half beaten, he has ice hanging off him: along his belly, and under his chin.
+  const ice = (x: number, y: number, len: number) => {
+    tri(ctx, c("#4f7f9f"), x - 1.7, y, x + 1.7, y, x, y + len + 1.2);
+    tri(ctx, c("#a9dcef"), x - 1, y, x + 1, y, x, y + len - 0.6);
+  };
+  if (p.half) for (const [i, len] of [4.6, 6.4, 3.8, 5.8, 4.4].entries()) ice(-9 + i * 4.2, -8.4 + run * 0.2, len);
   // The ruff and the head together lean back about the shoulder.
   ctx.save();
   ctx.translate(lunge * 4.4 - back * 2, lunge * 2 + run * 0.2 - back * 0.5);
@@ -1065,6 +1092,7 @@ function boreas(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   }
   oval(ctx, 14, -19.4, 7.8, 6.6, c(SHADE));
   oval(ctx, 14, -19.2, 7, 5.9, c(SNOW));
+  if (p.half) for (const [i, len] of [4.4, 6.6, 5].entries()) ice(7.4 + i * 3.4, -9.6 + Math.abs(i - 1), len);
   // Upper jaw, and the lower one, which drops as he bites and when it comes.
   const gape = Math.max(lunge, up > 0.75 ? 1 : back * 0.35);
   ctx.save();
@@ -1184,7 +1212,8 @@ function tusker(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   const sway = p.reel ? Math.sin(p.tick * 0.13) : 0;
   const [hide, deep, brow, bone] = ["#6b5448", "#43332c", "#836a5b", "#f7efdc"];
   // The hind pair, and the front pair, one of which scrapes while he works himself up.
-  legs(ctx, p.dash ? [-14, 11] : [-10, 8], -7, p.dash ? 8.6 : 7, paw > 0 || p.reel ? 0.9 : p.stride, c(deep), c("#2c211c"), 4);
+  if (p.belly) pawsUp(ctx, c, [-9, -4, 6, 11], -20, 9, p.tick, [deep, "#2c211c"], 4);
+  else legs(ctx, p.dash ? [-14, 11] : [-10, 8], -7, p.dash ? 8.6 : 7, paw > 0 || p.reel ? 0.9 : p.stride, c(deep), c("#2c211c"), 4);
   if (paw > 0) {
     const scrape = (p.tick % 26) / 26;
     ctx.strokeStyle = c(deep);
@@ -1204,7 +1233,7 @@ function tusker(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.stroke();
   oval(ctx, -20.8, (p.dash ? -21.6 : -8) - run, 1.8, 2.4, c(deep));
   ctx.save();
-  ctx.translate(sway * 1.2, run * 0.2 + down * 1.2);
+  ctx.translate(sway * 1.2 + (p.belly ? Math.sin(p.tick * 0.22) * 2 : 0), run * 0.2 + down * 1.2 + (p.belly ? 5.4 : 0));
   oval(ctx, -7, -13.6, 10.4, 7.6, c(hide));
   oval(ctx, 3.4, -16, 12, 10, c(hide));
   oval(ctx, -3, -8.6, 12.4, 3.4, c(deep));
@@ -1222,6 +1251,14 @@ function tusker(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.closePath();
   ctx.fill();
   oval(ctx, 1, -18.6, 8.4, 3.6, c(brow), -0.12);
+  // Mud on him, in lumps, with bits of straw in it. They get smaller as it dries.
+  if (p.mud) for (const [i, [x, y, r]] of ([[-13, -15, 4.6], [-6.4, -21, 5], [1.6, -25, 5.4], [9, -20.6, 4.6], [-8, -10.4, 4.4], [2, -12.6, 5.6], [10.4, -11, 4.2]] as const).entries()) {
+    const s = r * (0.55 + 0.45 * p.mud);
+    oval(ctx, x, y + 0.9, s * 1.12, s * 0.94, c(CLOD.edge), i);
+    oval(ctx, x, y, s, s * 0.8, c(CLOD.fill), i);
+    oval(ctx, x - s * 0.3, y - s * 0.3, s * 0.34, s * 0.2, c(CLOD.wet), i);
+    if (i % 2) tri(ctx, c(STRAW), x - s * 0.9, y - s * 0.7, x + s * 0.8, y + 0.2, x - s * 0.7, y - s * 0.4);
+  }
   ctx.save();
   ctx.translate(10 + lunge * 3.4, -17);
   ctx.rotate(0.12 + down * 0.3 + lunge * 0.12 + sway * 0.12);
@@ -1250,6 +1287,7 @@ function tusker(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
     ctx.closePath();
     ctx.fill();
   }
+  if (p.half) plaster(ctx, c, 0.6, 1.4, 3, 0.3);
   if (p.reel) {
     // Seeing stars.
     ctx.strokeStyle = c(bone);

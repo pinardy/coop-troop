@@ -25,7 +25,7 @@ export interface Asking {
 }
 
 /** `hand` is every chicken there is to be had tonight. */
-export function useAsking(raiders: readonly RaiderId[], hand: readonly FlockId[]): Asking {
+export function useAsking(raiders: readonly RaiderId[], hand: readonly FlockId[], halfway = false): Asking {
   const { met } = useBriefHere();
   const [asked, setAsked] = useState<RaiderId | null>(null);
   const [hint] = useState(() => stored(ASKED) === null);
@@ -33,7 +33,7 @@ export function useAsking(raiders: readonly RaiderId[], hand: readonly FlockId[]
     const { name } = RAIDERS[kind];
     // The sheet shows what it looks like, and that is all there is to know until it has been.
     if (!met.includes(kind)) return { kind, name, good: [], words: "Not met yet. Once you have, this says who is good to have along." };
-    const { lines, good, also } = adviceOn(kind, hand);
+    const { lines, good, also } = adviceOn(kind, hand, halfway);
     const more = also.map((k) => FLOCK[k].name).join(", ").replace(/, ([^,]*)$/, " and $1");
     return { kind, name, good, words: [...lines, ...(more ? [`Also good: ${more}.`] : [])].join(" ") };
   });

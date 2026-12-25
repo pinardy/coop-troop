@@ -25,4 +25,13 @@ describe("advice on a raider that has yet to come", () => {
     expect(adviceOn("bucket", FLOCK_ORDER)).toMatchObject({ lines: ["The eggs have to break the bucket first.", "Ziggy's quills go straight through it."], also: ["maggie", "tom"] });
     expect(goodAgainst("rat", FLOCK_ORDER)).toEqual([]);
   });
+
+  it("has a line more on a boss that has something new to do tonight once it is half beaten", () => {
+    for (const kind of ["reynard", "bruin", "boreas", "tusker", "stilts"] as const) {
+      const [before, now] = [false, true].map((halfway) => adviceOn(kind, FLOCK_ORDER, halfway).lines);
+      expect(now.slice(0, -1)).toEqual(before);
+      expect(now[now.length - 1]).toMatch(/^Half beaten, /);
+    }
+    expect(adviceOn("fox", FLOCK_ORDER, true)).toEqual(adviceOn("fox", FLOCK_ORDER));
+  });
 });
