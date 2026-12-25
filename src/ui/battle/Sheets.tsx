@@ -37,6 +37,7 @@ import { ToolNews, ToolPicture } from "./ToolSheet";
 import { ChickNews } from "../flock/Chicks";
 import { useChicksHere } from "../flock/chicksHere";
 import { AskWho } from "./WhoDid";
+import { bestRun } from "./runWords";
 import { eyebrowOf, featLine, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
 // The sheets that go over the yard before a night, while it is paused, and once it is over.
@@ -406,6 +407,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
             {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}
           </p>
         )}
+        {bestRun(game) && <p className="fine">{bestRun(game)}</p>}
         {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}
         <TeamLine about={about} game={game} />
         {level.daily && <CopyResult text={shareText(level.daily, game)} />}

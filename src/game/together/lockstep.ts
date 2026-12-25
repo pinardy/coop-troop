@@ -68,6 +68,7 @@ export function fingerprint(g: Game): number {
       for (const d of g.siege.dens) mix(d.hp);
       for (const { bird: b, cd } of g.siege.out) { mix(b.id); mix(b.hp); mix(b.col); mix(cd); }
     }
+    if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
     if (g.pedlar) {
       const { seed, wave, t, turn, offer, struck } = g.pedlar;
       for (const n of [seed / 64, wave, t, turn, ...(offer ?? []).map((id) => BARGAIN_ORDER.indexOf(id)), -1]) mix(n);

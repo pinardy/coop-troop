@@ -33,6 +33,8 @@ export interface LiveYard {
   gone: boolean;
   /** Something to say for a moment: why a chicken cannot go where she was put. */
   note: { text: string; until: number };
+  /** The last thing said about a run of waves sent early, for a screen reader: see runWords.ts. */
+  runSaid?: { text: string; until: number };
   lesson: Lesson;
   /** A card under a still finger or a resting mouse, and when it is due to say what it is. */
   peek: { card: CardRef; due: number; hover: boolean } | null;

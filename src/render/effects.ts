@@ -3,6 +3,7 @@ import { FLOCK } from "../game/birds/flock";
 import { POWERS } from "../game/birds/powers";
 import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
+import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
 import { HZ, ROWS } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
@@ -317,9 +318,17 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     else if (e.n === 1) say("Here they come!");
     return e.big || e.last ? "bell3" : e.n === 1 ? "bell" : "dig";
   },
-  early: (e, { l, P }) => {
-    if (e.bonus > 0) P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, `+${e.bonus}`, STRAW, 24);
-    return "bell";
+  early: (e, { g, l, P }) => {
+    const [x, y] = [l.early.x + l.early.w / 2, l.early.y + l.early.h + 84];
+    if (e.bonus > 0) P.word(x, y, `+${e.bonus}`, STRAW, 24);
+    const n = runOf(g)?.n ?? 0;
+    if (n < 2) return "bell";
+    P.word(x, y + 28, `${n} in a row`, CREAM, 21);
+    return ["bell", "ready"];
+  },
+  runOver: (_, { l, P }) => {
+    P.word(l.early.x + l.early.w / 2, l.early.y + l.early.h + 84, "Run over", CREAM, 24);
+    return "dizzy";
   },
   deal: () => "tick",
   mud: (_, { P, x, y }) => {

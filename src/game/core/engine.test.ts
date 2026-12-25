@@ -418,7 +418,8 @@ describe("sending for the next wave", () => {
     expect(g.queue).toHaveLength(0);
     expect(callEarly(g)).toBe(-1);
     run(g, 0.2);
-    expect(callEarly(g)).toBe(20);
+    // Twenty for the time, and the second in a row is worth ten more.
+    expect(callEarly(g)).toBe(30);
   });
 
   it("left alone, waves come on the clock", () => {

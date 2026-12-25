@@ -10,6 +10,7 @@ import { BoonSheet } from "./BoonSheet";
 import { PedlarSheet } from "./PedlarSheet";
 import { useYardCanvas } from "./canvas";
 import { handFor, type LiveYard, type Phase } from "./hand";
+import { SEND_LINE, SendLine } from "./SendLine";
 import { useFreshPicture, useStepAway } from "./listen";
 import { TUNE, runYard } from "./loop";
 import { firstLoadout, layoutOf, mostCards, openYard, packOf, showYard } from "./opening";
@@ -313,9 +314,11 @@ export function Battle({
         onPointerCancel={hand.leave}
         onPointerLeave={hand.leave}
         onContextMenu={(e) => hand.menu(e, at(e, yard.layout.u))}
+        aria-describedby={sand ? undefined : SEND_LINE}
         aria-label={`${level.name}: a yard of five lanes${level.gate ? ", and a sixth behind a gate, which B bars" : ""}. Chickens on the left hold off raiders coming from the right.${level.aim ? ` ${aimRules(level.aim.kind)}` : ""}`}
       />
 
+      {phase === "play" && !sand && <SendLine yard={yard} />}
       {phase === "brief" && level.versus && pair && (
         <VersusBrief about={told.about} game={g} flock={flock} loadout={loadout} other={other} ready={ready} onToggle={toggle} onStart={start} onExit={onExit} />
       )}

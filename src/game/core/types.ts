@@ -1,6 +1,7 @@
 import type { Aim, AimGoes, AimNews } from "../nights/aims";
 import type { Barrow } from "../nights/barrow";
 import type { Dog } from "../nights/dog";
+import type { EarlyRun, RunEnds } from "../nights/earlyrun";
 import type { Farm } from "../nights/farm";
 import type { Flood, FloodRule } from "../nights/flood";
 import type { Gate, GateRule } from "../nights/gate";
@@ -618,6 +619,8 @@ export type GameEvent =
   | { type: "bale"; row: number }
   | { type: "wave"; big: boolean; last: boolean; n: number }
   | { type: "early"; bonus: number }
+  /** A run of so many waves sent early is over: see nights/earlyrun.ts. */
+  | { type: "runOver"; n: number; why: RunEnds }
   | { type: "steal"; row: number; x: number; fromStore: boolean }
   | { type: "surface"; row: number; x: number }
   | { type: "roar"; row: number; x: number }
@@ -801,6 +804,8 @@ export interface Game {
   flood?: Flood;
   /** Only on a night the pedlar calls: see pedlar.ts. */
   pedlar?: Pedlar;
+  /** Only on a night where waves sent early in a row are worth more and more: see earlyrun.ts. */
+  run?: EarlyRun;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";
