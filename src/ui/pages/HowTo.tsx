@@ -341,7 +341,7 @@ const NIGHTS: [string, string, Draw][] = [
     ctx.restore();
     drawSodden(ctx, 84, 22, true);
   }],
-  ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales.", (ctx) => {
+  ["Easy, Normal, Hard", "Each has a medal. Easy earns one star. Hard has no bales, and tougher raids later on.", (ctx) => {
     // A round, a shield and a diamond, as the medals are.
     ["#b9713a", "#cdd3da", STRAW].forEach((fill, i) => {
       ctx.save();

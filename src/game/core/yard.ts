@@ -1,7 +1,8 @@
 import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
-import { NEWT, OTTER, STOAT, TOAD, TUSKER, charging, hush, isDucked, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
+import { NEWT, OTTER, STOAT, TOAD, TUSKER, charging, hush, isBoss, isDucked, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
 import { sec } from "./grid";
 import { toughness } from "../nights/plan";
+import { toughened } from "../nights/swell";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { comeMarked, softened } from "../raiders/marks";
@@ -53,8 +54,8 @@ export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial
 export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
   if (kind === "slink") return comeSlink(g, row);
   const r = makeRaider(g, kind, row, ENTRY + next(g) * 0.5);
-  if (g.level.endless) {
-    const tough = toughness(g.wave);
+  const tough = g.level.endless ? toughness(g.wave) : isBoss(kind) ? 1 : toughened(g.level, g.wave - 1);
+  if (g.level.endless || tough !== 1) {
     r.hp = r.maxHp = Math.round(r.hp * tough);
     r.armor = Math.round(r.armor * tough);
   }

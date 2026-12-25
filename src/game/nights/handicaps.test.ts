@@ -63,7 +63,7 @@ describe("handicaps", () => {
     expect(handicapped(night, [...HANDICAP_ORDER].reverse())).toEqual(all);
     expect(all.handicaps).toEqual(HANDICAP_ORDER);
     expect(all.sky).toBeCloseTo(NO_GOLDIE_SKY * LEAN.sky);
-    expect(all).toMatchObject({ startCorn: 75, haste: SWIFT, weary: WEARY.cards, barred: ["goldie"], terrain: { pond: [2], fog: 6 } });
+    expect(all).toMatchObject({ startCorn: 65, haste: SWIFT, weary: WEARY.cards, barred: ["goldie"], terrain: { pond: [2], fog: 6 } });
   });
 
   it("go with Hard, either way round", () => {

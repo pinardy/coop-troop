@@ -104,6 +104,19 @@ describe("the other kinds of night", () => {
     expect(lossReport(g, HAND).then).toBe("With no bales, one is all it takes.");
   });
 
+  it("says where a hard one turns, once there is nothing plainer to say", () => {
+    const close = (over: Partial<Level>, wave: number) => lossAdvice(lost("fox", 0, (g) => {
+      Object.assign(g.level, over);
+      goldies(g);
+      for (const col of [1, 2]) put(g, "henrietta", 0, col);
+      Object.assign(g, { wave, corn: 0 });
+      g.tally.promoted = 1;
+    }), HAND);
+    expect(close({ hard: true, swell: 1 }, 9)).toContain("from wave 7 on");
+    expect(close({ hard: true, swell: 1 }, 4)).toMatch(/^It was close/);
+    expect(close({}, 9)).toMatch(/^It was close/);
+  });
+
   it("does not say how many waves the endless one has", () => {
     const g = playOut(newGame(ENDLESS, 3), (y) => { if (y.offer) act(y, { k: "boon", id: y.offer[0] }); });
     expect(lossReport(g, HAND).facts[0].value).toBe(String(g.wave));
