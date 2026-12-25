@@ -205,7 +205,7 @@ export const SUMMER: readonly Level[] = [
   },
   {
     id: 28, name: "Long shadows", line: "By teatime the shade is on its way back. So is somebody with horns, who does not go round things.", time: "dusk",
-    startCorn: 250, sky: 10, lull: 28, gap: 26, waves: 13, from: 1.5, to: 40, bigEvery: 4,
+    startCorn: 250, sky: 10, lull: 28, gap: 26, waves: 13, from: 1.5, to: 37, bigEvery: 4,
     pool: {
       fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], badger: [0.35, 0.2], mole: [0.2, 0.2], newt: [0.18, 0.25], hedgehog: [0.15, 0.3], wolf: [0.06, 0.6],
       lizard: [0.3, 0.1], goat: [0.35, 0.2],
@@ -223,7 +223,7 @@ export const SUMMER: readonly Level[] = [
   },
   {
     id: 30, name: "High noon", line: "The sun is right overhead, and the barn has hardly any shade left to its name. Somebody has dressed for it.", time: "day",
-    startCorn: 300, sky: 11, lull: 28, gap: 26, waves: 14, from: 2, to: 40, bigEvery: 4,
+    startCorn: 300, sky: 11, lull: 28, gap: 26, waves: 14, from: 2, to: 37, bigEvery: 4,
     pool: {
       fox: [1, 0], bucket: [0.45, 0.1], weasel: [0.4, 0.1], hawk: [0.35, 0.15], badger: [0.4, 0.2], mole: [0.2, 0.2], hedgehog: [0.12, 0.3], coat: [0.15, 0.3], wolf: [0.06, 0.6],
       raccoon: [0.2, 0.15], lizard: [0.4, 0.05], goat: [0.3, 0.2],

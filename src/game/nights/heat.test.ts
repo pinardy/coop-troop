@@ -139,7 +139,7 @@ describe("the sun", () => {
 /** What a player who has held everything before a night has to take into it. */
 const flockFor = (level: Level) => FLOCK_ORDER.filter((k) => !ROAD.some((l) => l.unlock === k && l.id >= level.id));
 const cards = (level: Level) => pickLoadout(flockFor(level), level);
-const nights = [1, 2, 3, 4, 5, 6].map((n) => n * 7919);
+const nights = Array.from({ length: 12 }, (_, i) => (i + 1) * 7919);
 const played = (level: Level, seed: number, opts?: BotOptions) => playOut(newGame(level, seed), (g) => botStep(g, cards(level), opts));
 
 describe("the five nights", () => {
@@ -159,14 +159,14 @@ describe("the five nights", () => {
 
   for (const level of SUMMER) {
     it(`${level.id} can be held most nights, on Easy as well, and not by doing nothing`, () => {
-      expect(nights.filter((s) => played(level, s).status === "won").length).toBeGreaterThanOrEqual(4);
+      expect(nights.filter((s) => played(level, s).status === "won").length).toBeGreaterThanOrEqual(8);
       expect(played(atDifficulty(level, "easy"), 7919).status).toBe("won");
       expect(playOut(newGame(level, 7919)).status).toBe("lost");
     }, 60_000);
 
     it(`${level.id} can be held on Hard, by a flock with its upgrades`, () => {
       const cards = pickLoadout(FLOCK_ORDER, level);
-      const won = [...nights, 55433, 63352].some((s) => playOut(newGame(atDifficulty(level, "hard"), s, { upgrades: FLOCK_ORDER }), (g) => botStep(g, cards, { promote: true })).status === "won");
+      const won = nights.some((s) => playOut(newGame(atDifficulty(level, "hard"), s, { upgrades: FLOCK_ORDER }), (g) => botStep(g, cards, { promote: true })).status === "won");
       expect(won).toBe(true);
     }, 60_000);
 
