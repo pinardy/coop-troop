@@ -248,11 +248,12 @@ function fitsFete(f: unknown, level: Level): boolean {
     && allOf(f.things, (t) => like(t, { id: 0, row: 0, col: 0, t: 0, hp: 0 }) && onGrass(t) && whole(t.t, 0, LOTS) && (t.hp as number) >= 0) && f.things.length <= lanes * COLS;
 }
 
-/** The river in none but the lanes it goes into, and not on its way into some while it is still in others. */
-function fitsFlood(f: unknown, level: Level): boolean {
+/** The river in none but the lanes it goes into, or that Stilts can call it into where she is coming, and not on its way into some while it is still in others. */
+function fitsFlood(f: unknown, level: Level, plan: Game["plan"]): boolean {
   if (!like(f, newFlood(level, 1))) return false;
-  const lanes: Check = (list) => allOf(list, (row) => level.flood!.lanes.includes(row as number)) && new Set(list).size === list.length;
-  return lanes(f.under) && lanes(f.coming) && lanes(f.was) && !((f.under as unknown[]).length && (f.coming as unknown[]).length) && whole(f.clock, 0, LOTS) && whole(f.seed, ...SEED);
+  const called = plan.some((w) => w.spawns.some((s) => s.kind === "stilts"));
+  const wet: Check = (list) => allOf(list, (row) => (called ? isRow(row) : level.flood!.lanes.includes(row as number))) && new Set(list).size === list.length;
+  return wet(f.under) && wet(f.coming) && wet(f.was) && !((f.under as unknown[]).length && (f.coming as unknown[]).length) && whole(f.clock, 0, LOTS) && whole(f.seed, ...SEED);
 }
 
 const fitsEgg: Check = (e) => like(e, { id: 0, row: 0, col: 0, sure: true }) && onGrass(e) && (isBird(e.bird) || isRaider(e.raider));
@@ -289,7 +290,7 @@ const SOME = {
   gate: (x, level) => fitsGate(x.gate, level),
   pedlar: (x, level) => fitsPedlar(x.pedlar, level),
   visitor: (x, level) => fitsVisitor(x.visitor, level),
-  flood: (x, level) => fitsFlood(x.flood, level),
+  flood: (x, level) => fitsFlood(x.flood, level, x.plan as Game["plan"]),
   fete: (x, level) => fitsFete(x.fete, level),
   run: (x) => fitsRun(x.run, x.tally as Loose),
   heat: (x, _, model) => like(x.heat, model.heat!) && (x.heat.shade as number) >= 0 && (x.heat.shade as number) <= COLS,

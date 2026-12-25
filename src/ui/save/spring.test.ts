@@ -63,6 +63,13 @@ describe("a spring night that has been kept", () => {
     expect(changed(keep(newGame(levelById(21), 3)), (g) => ((g.flood as { coming: number[] }).coming = [0]))).toBeNull();
   });
 
+  it("is kept with the river in any lane at all, where Stilts is there to call it", () => {
+    // The river has no business in the middle lane by itself.
+    const called = (id: number) => changed(keep(newGame(levelById(id), 3)), (g) => ((g.flood as { coming: number[] }).coming = [2]));
+    expect(levelById(622).flood!.lanes).not.toContain(2);
+    expect([called(22), called(622)!.g.flood!.coming]).toEqual([null, [2]]);
+  });
+
   it("is given a river if it was kept without one, and any other night is left as it was", () => {
     const g = newGame(levelById(22), 5);
     expect(changed(keep(g), (o) => delete o.flood)!.g.flood).toEqual(g.flood);
