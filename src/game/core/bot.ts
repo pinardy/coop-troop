@@ -66,6 +66,8 @@ export interface BotOptions {
   early?: boolean;
   /** Send for it even with this many raiders still about. */
   eager?: number;
+  /** Send for it as soon as the yard looks safe, for the run: nobody close, no lane losing, and every lane dealing this much a second. See nights/earlyrun.ts. */
+  hurry?: number;
   /** Spend corn it has no better use for on promoting birds and on building bales back up. */
   promote?: boolean;
   /** Which of the two promotions it goes for. */
@@ -98,6 +100,8 @@ function lanesFor(g: Game, opts: BotOptions): number[] {
   const due = g.gate.barred ? null : nextOpening(g);
   return lanesOf(g.level).filter((row) => row !== PADDOCK || (due && opts.gate !== "leave" && g.wave + READY_BY >= due[0]));
 }
+/** How near a raider is, in squares, when it is no time to be sending for more of them. */
+const NEAR = 3.5;
 /** What there is to get through, with the biggest counted for no more than she could be asked to. */
 const bulk = (rs: Raider[]) => rs.reduce((sum, r) => sum + Math.min(r.hp, 1500) + r.armor, 0);
 
@@ -200,6 +204,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const ready = lanes.every((row) => power(row) > 0);
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
+  if (opts.hurry !== undefined && ready && canCallEarly(g) && worstFirst(g, power, lanes).every((n) => n.short <= 0 && n.closest > NEAR && power(n.row) >= opts.hurry!)) callEarly(g);
 
   if (g.aim && !opts.aimless && aimBot(g, power)) return;
   if (opts.dog) dogBot(g, worstFirst(g, power, lanes));

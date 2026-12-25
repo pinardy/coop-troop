@@ -36,6 +36,7 @@ import { boreas, isHidden, quickness, tumble, winterStep } from "../raiders/wint
 import { aimLeft, aimStars, aimStep, atAim, goesOff, newAim } from "../nights/aims";
 import { WADING, bobbing, driedBy, floodStep, isWading, newFlood } from "../nights/flood";
 import { gateStep, newGate } from "../nights/gate";
+import { cameByItself, endRun, growRun, newRun, runBonus, takesRun } from "../nights/earlyrun";
 import { holdsUp, isAsking, isDry, newPedlar, noBonus, pedlarStep } from "../nights/pedlar";
 import { blastDens, newSiege, outThere, siegeStep } from "../nights/siege";
 import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../nights/harvest";
@@ -149,6 +150,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   if (level.siege) g.siege = newSiege(g);
   if (level.flood) g.flood = newFlood(level, seed);
   if (level.pedlar) g.pedlar = newPedlar(level, seed);
+  if (takesRun(level)) g.run = newRun();
   // Whoever is there to begin with has not just arrived.
   g.events.length = 0;
   return g;
@@ -235,7 +237,9 @@ export function canCallEarly(g: Game): boolean {
 }
 
 /** The corn on offer for sending the next wave now. None on a night with a belt, where it is a card instead, or in a last stand, where there is only the pile. */
-export const earlyBonus = (g: Game): number => (g.belt || g.level.stand || g.sand || noBonus(g) ? 0 : timeSaved(g));
+export const earlyBonus = (g: Game): number => (g.belt || g.level.stand || g.sand || noBonus(g) ? 0 : timeSaved(g) + runMore(g));
+/** How much of that is for the run it would be part of: see earlyrun.ts. One that would not count as early is no part of any. */
+export const runMore = (g: Game): number => (timeSaved(g) >= IN_HAND ? runBonus(g) : 0);
 
 /** What the time saved by sending the next wave now is worth: two for every second, to the nearest five. */
 function timeSaved(g: Game): number {
@@ -249,7 +253,10 @@ export function callEarly(g: Game): number {
   if (!canCallEarly(g)) return -1;
   const bonus = earlyBonus(g);
   // Only a wave sent with time in hand counts as early.
-  if (timeSaved(g) >= IN_HAND) g.tally.early++;
+  if (timeSaved(g) >= IN_HAND) {
+    g.tally.early++;
+    growRun(g, runMore(g));
+  } else endRun(g, "slow");
   g.called = true;
   pay(g, bonus);
   if (g.belt) g.beltClock = 0;
@@ -293,6 +300,7 @@ function waves(g: Game) {
   if (!due || g.queue.length || holdsUp(g)) return;
   // In the endless night there may be a boon to pick first. The wave is still due when that is done.
   if (g.level.endless && offerBoons(g)) return;
+  if (g.run && !g.called) cameByItself(g, roomToSend(g, g.wave));
   const wave = nextWave(g)!;
   if (g.level.endless) g.upcoming = endlessWave(g.level, g.wave + 1, g);
   g.wave++;
@@ -697,6 +705,7 @@ function arrive(g: Game, r: Raider) {
     bale.state = "rolling";
     bale.wave = g.wave;
     g.events.push({ type: "bale", row: r.row });
+    if (g.run) endRun(g, "bale");
   }
   if (r.x < LOST && g.sand) return getsIn(g, r);
   if (r.x < LOST && g.status === "playing") {
@@ -983,6 +992,13 @@ export function challengeStands(g: Game, c: Challenge | undefined = g.level.chal
 
 /** The last chicken put down, while there is still time to take her back. */
 const lastOut = (g: Game): Bird | undefined => (undoLeft(g) ? g.birds.find((b) => b.id === g.put[g.who]!.id) : undefined);
+
+/** Ticks there are to send for wave `i` in and have it count as early, from when the one before is all in. */
+function roomToSend(g: Game, i: number): number {
+  const before = i ? g.plan[i - 1].spawns : [];
+  const allIn = before.length ? before[before.length - 1].at : 0;
+  return sec((i ? g.level.gap : g.level.lull) - IN_HAND / EARLY_RATE) - Math.max(allIn, i ? sec(g.level.gap / 3) : 0);
+}
 
 /** The most waves that could still be sent for early: those to come, less any the one before leaves no time for. */
 function earlyLeft(g: Game): number {

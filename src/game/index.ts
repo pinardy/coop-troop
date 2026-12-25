@@ -75,6 +75,7 @@ export * from "./nights/siege";
 export * from "./nights/flood";
 export * from "./nights/pedlar";
 export * from "./nights/again";
+export * from "./nights/earlyrun";
 export * from "./nights/tonight";
 export * from "./together/lockstep";
 export * from "./together/versus";

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { FLOCK, PAIRINGS, POP_PAYS, type FlockId, type Pairing, type RaiderId } from "../../game";
+import { FLOCK, PAIRINGS, POP_PAYS, RUN_MOST, RUN_STEP, type FlockId, type Pairing, type RaiderId } from "../../game";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../palette";
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { drawnAt } from "../../render/figures/chicks";
@@ -359,6 +359,13 @@ const NIGHTS: [string, string, Draw][] = [
       }
       ctx.restore();
     });
+  }],
+  ["Early in a row", `Each wave you send early after another pays ${RUN_STEP} corn more, up to ${RUN_MOST}. A spent bale ends the run.`, (ctx) => {
+    drawCorn(ctx, 44, 62, 34);
+    ctx.fillStyle = BARN;
+    roundRect(ctx, 46, 8, 50, 34, 17);
+    ctx.fill();
+    text(ctx, "×3", 71, 34, 26, CREAM, "center", 700, 0);
   }],
   ["Weather", "Wind, or a clear moon, on some nights you have held before.", (ctx) => {
     ctx.fillStyle = "#26304f";

@@ -1,7 +1,7 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
-  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newWeather,
-  noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
+  RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
+  newWeather, noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
 
@@ -193,6 +193,9 @@ function fitsPedlar(p: unknown, level: Level): boolean {
     && struck.length <= 2;
 }
 
+/** No more in a row than the most there have been, and no more of those than waves sent early. */
+const fitsRun = (r: unknown, { early }: Loose) => like(r, newRun()) && whole(early, 0, LOTS) && whole(r.best, 0, early as number) && whole(r.n, 0, r.best as number) && whole(r.paid, 0, LOTS);
+
 /** The river in none but the lanes it goes into, and not on its way into some while it is still in others. */
 function fitsFlood(f: unknown, level: Level): boolean {
   if (!like(f, newFlood(level, 1))) return false;
@@ -232,6 +235,7 @@ const SOME = {
   gate: (x, level) => fitsGate(x.gate, level),
   pedlar: (x, level) => fitsPedlar(x.pedlar, level),
   flood: (x, level) => fitsFlood(x.flood, level),
+  run: (x) => fitsRun(x.run, x.tally as Loose),
   rival: (x) => among(["due", "out", "beaten", "bale", "away"])(x.rival),
   mate: () => true,
   team: () => true,

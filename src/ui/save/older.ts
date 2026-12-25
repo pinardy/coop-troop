@@ -1,5 +1,5 @@
 import {
-  DEALT, FLOCK_ORDER, isHarvestYard, newDog, newFlood, newHarvest, newKit, newMarks, newPopcorn, noDoings, takesDog, takesMarks, takesTools, type Level,
+  DEALT, FLOCK_ORDER, isHarvestYard, newDog, newFlood, newHarvest, newKit, newMarks, newPopcorn, newRun, noDoings, takesDog, takesMarks, takesRun, takesTools, type Level,
 } from "../../game";
 import { isThing, type Loose } from "./fits";
 
@@ -41,6 +41,8 @@ function partsSince(g: Loose, level: Level): Loose {
     ...(g.harvest === undefined && isHarvestYard(level) && { harvest: newHarvest(level, seed) }),
     // A river on a night that has been given one since is still to come up.
     ...(g.flood === undefined && level.flood && { flood: newFlood(level, seed) }),
+    // However many waves had been sent early by then, a run begins with the next.
+    ...(g.run === undefined && takesRun(level) && { run: newRun() }),
     // Nobody had counted what each chicken does. Whoever is there already starts from nothing, though how many of each have come is known.
     ...(!tally.did && {
       birds: (g.birds as object[]).map((b) => ({ ...b, did: noDoings() })),
