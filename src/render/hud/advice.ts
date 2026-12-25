@@ -15,18 +15,26 @@ const DEAL: Record<RaiderId, readonly Tip[]> = {
     ["The eggs have to break the bucket first."], ["Ziggy's quills go straight through it.", "ziggy"],
     ["Maggie pulls it off, from the next lane too.", "maggie"], ["Tom can hold it while they do.", "tom"], ["It wants two throwers in the lane."],
   ],
-  weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"]],
+  weasel: [["Twice as quick as a fox, half as tough."], ["Tom stops it while the eggs land.", "tom"], ["Honey takes half its pace.", "clover"], ["Dolly has it over to a lane that can hit it.", "dolly"]],
   magpie: [["After corn. Pick yours up before it does."], ["Rusty's crow sends it home.", "rusty"], ["One of Dot's clods sends it home.", "dot"], ["Olive can hit one that is down behind her.", "olive"]],
   hawk: [
     ["Flies over one chicken and lands behind her."], ["It cannot fly over Tom.", "tom"], ["Rusty's crow brings it down.", "rusty"],
-    ["One of Dot's clods brings it down.", "dot"], ["Olive throws back at one that has gone over her.", "olive"], ["Keep a second thrower well back."],
+    ["One of Dot's clods brings it down.", "dot"], ["Olive throws back at one that has gone over her.", "olive"], ["Beside Flo, whoever it lands on can put up with it.", "flo"],
+    ["Keep a second thrower well back."],
   ],
-  badger: [["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants three throwers in the lane."]],
+  badger: [
+    ["Slow, tough, and bites hard."], ["A Pepper is usually enough by herself.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"],
+    ["Dolly has it over to your best lane.", "dolly"], ["It wants three throwers in the lane."],
+  ],
   mole: [
     ["Nothing thrown can reach it down there."], ["Rusty's crow brings it up early.", "rusty"],
-    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["Olive throws back at it once it is up.", "olive"], ["It comes up in the second square."],
+    ["It comes up in the second square. Leave a Shelly there.", "shelly"], ["Duke's boots reach it.", "duke"], ["Olive throws back at it once it is up.", "olive"],
+    ["Beside Flo, whoever it comes up on can put up with it.", "flo"], ["It comes up in the second square."],
   ],
-  wolf: [["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"], ["It wants everything you have in the lane."]],
+  wolf: [
+    ["Honey and crowing only half work on it."], ["Pepper takes a third of it at a go.", "pepper"], ["A Shelly in its way goes off under it.", "shelly"],
+    ["Dolly has it over to your best lane.", "dolly"], ["It wants everything you have in the lane."],
+  ],
   coat: [
     ["Two pairs of rats in one coat, and two in each pair."], ["A Pepper gets the lot at once.", "pepper"],
     ["A Shelly in its way goes off under it.", "shelly"], ["Ziggy's quills go through them all.", "ziggy"], ["It wants two throwers in the lane."],

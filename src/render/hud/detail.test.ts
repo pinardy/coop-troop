@@ -45,6 +45,8 @@ describe("what a bird does", () => {
   it("counts her upgrade in", () => {
     expect(doesWhat(newGame(QUIET, 1), "goldie")).toBe("25 corn every 24 seconds.");
     expect(doesWhat(newGame(QUIET, 1, { upgrades: ["goldie"] }), "goldie")).toBe("25 corn every 19 seconds.");
+    expect(doesWhat(newGame(QUIET, 1), "dolly")).toBe("Throws do half as much again to raiders staring at her.");
+    expect(doesWhat(newGame({ ...QUIET, rush: true }, 1), "dolly")).toBe("Throws nothing.");
     expect(doesWhat(newGame(QUIET, 1), "pip")).toBe("Two eggs every 1.4 seconds, 20 each.");
   });
 });

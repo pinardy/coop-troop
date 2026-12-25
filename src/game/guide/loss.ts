@@ -106,6 +106,12 @@ const LONG_RUN = 3;
 /** Fewer trips than this and no den was ever going to come down. */
 const TOO_FEW = 9;
 
+/** A lane beside this one with twice the throwers in it, three at the least, and no Dolly: where she would have done some good. */
+const strongBeside = (g: Game, row: number): number | undefined => {
+  const n = (r: number) => g.birds.filter((b) => b.row === r && throwsAhead(b.kind)).length;
+  return [row - 1, row + 1].find((r) => r >= 0 && n(r) >= Math.max(3, n(row) * 2) && !g.birds.some((b) => b.row === r && b.kind === "dolly"));
+};
+
 /** One line of advice that follows from what happened. The first that fits is the one, so the plainest mistakes come first. `hand` is the cards there were. */
 export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   const { tally } = g;
@@ -189,7 +195,10 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
     return `There was still tall corn in ${lane}, and nobody can throw at what she cannot see. ` + (has("dot")
       ? "Dot's lantern shows who is in it, and a chicken set down on it treads it flat."
       : "Set a chicken down on it to tread it flat.");
-  if (!throwing) return `Everything that threw in ${lane} was eaten. ${has("tom") ? "Stand a Tom in front of the throwers." : "Keep the throwers further back."}`;
+  if (!throwing)
+    return `Everything that threw in ${lane} was eaten. ` + (has("tom")
+      ? "Stand a Tom in front of the throwers."
+      : has("flo") ? "Have Flo next to them before they are bitten." : "Keep the throwers further back.");
   if (!g.belt && g.corn >= PLENTY) return `There were ${g.corn} corn unspent. Tap a thrower in a lane that is struggling to promote her.`;
   const late = halfLoss(g, who, has);
   if (late) return late;
@@ -248,6 +257,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
       ? "Ziggy's quills go through to it."
       : has("duke") ? "Duke's boots land on it." : "See off whoever is in front of it, and it is next.");
   if ((g.run?.n ?? 0) >= LONG_RUN) return `You had sent ${g.run!.n} waves early in a row. A run is only corn, so when a lane is thin let the next one come in its own time.`;
+  const drawn = has("dolly") && !isBoss(who) ? strongBeside(g, row) : undefined;
+  if (drawn !== undefined) return `There were more throwers in ${laneName(drawn)}. Dolly in front there has raiders over from both sides.`;
   if (throwing === 1) return `One thrower was not enough for ${named(who, "a")}. Two or three to a lane by the big raids.`;
   if ((who === "wolf" || who === "badger") && has("pepper")) return `Keep a Pepper back for ${named(who, "a")}. She does more to one than a whole lane of eggs.`;
   if (g.level.stand) return "The raids are the same every time. A lane with few raiders can spare a chicken for this one.";

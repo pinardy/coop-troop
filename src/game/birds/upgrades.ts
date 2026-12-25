@@ -53,7 +53,7 @@ export const SECOND: Record<FlockId, Upgrade> = {
   ember: { name: "Coals to spare", line: "Costs 50 corn, not 75.", mods: { cost: 2 / 3 } },
   flo: { name: "Spare aprons", line: "Costs 75 corn, not 100.", mods: { cost: 0.75 } },
   maggie: { name: "Sharp nails", line: "Nails hit a third harder.", mods: { dmg: 4 / 3 } },
-  dolly: { name: "Louder frock", line: "Raiders come over from a square further off.", mods: { reach: 1 } },
+  dolly: { name: "Louder frock", line: "Raiders come over, and stare, from a square further off.", mods: { reach: 1 } },
   olive: { name: "Job lot", line: "Costs 35 corn, not 50.", mods: { cost: 0.7 } },
   fidget: { name: "Good shoes", line: "Can be sent again after 8 seconds, not 12.", mods: {} },
   brolly: { name: "Well-oiled catch", line: "Snaps it open every 4½ seconds, not every 6.", mods: { pace: 0.75 } },

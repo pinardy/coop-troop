@@ -156,7 +156,7 @@ export interface Bird {
   power: number;
   /** Ember: ticks left of the bonfire a golden cob makes, which warms the whole yard. */
   blaze?: number;
-  /** Ticks before a Flo can mend her again. */
+  /** Ticks before a Flo can mend her again, for which she has a plaster on. */
   balm: number;
   /** Maggie: ticks until her magnet is ready, and what the bucket in front of her can still take. */
   pull: number;

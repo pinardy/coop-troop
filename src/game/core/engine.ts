@@ -19,7 +19,7 @@ import { RALLY_TICKS, BLAST, ENTRY, READY, RUSTY_EVERY, SHELLY_DIG, PAST, THROWS
 import { powerStep } from "../birds/powers";
 import { BACK_WALL, slip, throwBack } from "../birds/olive";
 import { trotStep } from "../birds/fidget";
-import { DOLLY_REACH, lure, magnet, nurse, tinTakes } from "../birds/helpers";
+import { DOLLY_REACH, lure, magnet, nurse, plastered, tinTakes, unwary } from "../birds/helpers";
 import { earlyRest, emptyPockets, inCompany, readTraits, takesTraits, type Traits } from "../birds/traits";
 import { readChicks, withChicks, type Chicks } from "../birds/chicks";
 import { BOILED, FLAT_SKIP, NEW_TUNE, fitSecond, hasSecond } from "../birds/upgrades";
@@ -490,8 +490,8 @@ function thud(g: Game, s: Shot) {
     if (r.kind === "magpie" || isHopping(r)) continue;
     const dx = Math.abs(r.x + 0.15 - s.x);
     if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) unpad(g, r);
-    if (r.row === s.row && dx <= 0.6) hurt(g, r, s.dmg, false, by);
-    else if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) hurt(g, r, s.dmg * BOOT_SPLASH, false, by);
+    if (r.row === s.row && dx <= 0.6) hurt(g, r, unwary(g, r, s.dmg), false, by);
+    else if (Math.abs(r.row - s.row) <= 1 && dx <= (s.reach ?? BOOT_REACH)) hurt(g, r, unwary(g, r, s.dmg * BOOT_SPLASH), false, by);
   }
   if (s.from !== undefined) spoil(g, s.from);
   if (g.harvest) flatten(g, (r, c) => r === s.row && Math.abs(c + 0.5 - s.x) <= 0.6);
@@ -507,7 +507,7 @@ function stick(g: Game, r: Raider, by: Doer | undefined) {
 /** What a shot does to the raider it hits. */
 function strike(g: Game, s: Shot, r: Raider) {
   const by = throwerOf(s);
-  const onBucket = hurt(g, r, s.dmg, s.kind === "quill", by);
+  const onBucket = hurt(g, r, unwary(g, r, s.dmg), s.kind === "quill", by);
   if (s.back && s.heavy) slip(r);
   else if (s.heavy && !isStubborn(r) && r.knock <= 0 && !r.flying && r.landAt === null) {
     r.knock = sec(KNOCK_EVERY);
@@ -679,7 +679,7 @@ function walk(g: Game, r: Raider, stuck: number) {
     g.events.push({ type: "swat", row: meal.row, col: meal.col });
   } else if (--r.biteCd <= 0) {
     r.biteCd = Math.round(sec(def.biteEvery) / stuck);
-    if (!meal.proof) meal.hp -= tinTakes(meal, coveredFrom(g, meal, biteOn(g, meal, def.bite)));
+    if (!meal.proof) meal.hp -= tinTakes(meal, plastered(g, meal, coveredFrom(g, meal, biteOn(g, meal, def.bite)), def.bite));
     meal.hurt = 8;
     if (meal.kind === "tom") credit(g, meal, "helped");
     spoil(g, meal.id);

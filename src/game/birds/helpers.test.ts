@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   BASKET_ID, DEALT, FLOCK_ORDER, HZ, LEVELS, POWERS, SPECIALS, act, birdAt, botStep, dailyLevel, doPower, doingWords, draftOffer, gild, newDraft,
-  newGame, pairLevel, pickLoadout, promote, step, undo, undoLeft, whyNotPower, type Cmd, type FlockId, type Game, type RaiderId, type Upgraded,
+  newGame, pairLevel, pickLoadout, promote, step, undo, undoLeft, whyNotPower, type Bird, type Cmd, type FlockId, type Game, type Level,
+  type Raider, type RaiderId, type Upgraded, ENDLESS, ROAD, RUSH, STAND_YARDS, draftYard, hardLevel, newWay,
 } from "../index";
-import { FLO_EVERY, FLO_MEND, MAGGIE_EVERY, TIN } from "./helpers";
+import { BALM, FLO_EVERY, FLO_MEND, GAWP, MAGGIE_EVERY, TIN, fusses, gawpsAt, hasPlaster } from "./helpers";
 import { Two, botIdeas, put, raider, run, ticks, yard } from "../testkit";
 
 /** Seconds Tom stands with so many of something eating him that nothing sees off, or `most` if he is still there. */
@@ -84,6 +85,91 @@ describe("Flo", () => {
     g.gold = 1;
     gild(g, 2, 2);
     expect([far.hp, g.birds.every((b) => b.proof > 0)]).toEqual([100, true]);
+  });
+});
+
+describe("Flo's plaster", () => {
+  /** What the next bite takes off somebody. */
+  const bite = (g: Game, b: Bird) => {
+    for (let i = 0; i < HZ; i++) {
+      const was = b.hp;
+      step(g);
+      if (b.hp < was) return was - b.hp;
+    }
+    return 0;
+  };
+  const bitten = (kind: FlockId, set: (g: Game) => void = () => {}, level: Partial<Level> = {}) => {
+    const g = yard(level);
+    const b = put(g, kind, 2, 4);
+    set(g);
+    raider(g, "badger", 2, 4.8, { hp: 1e7, maxHp: 1e7 });
+    return { g, b };
+  };
+
+  it("takes a third off what bites whoever she has just mended, for as long as it is on", () => {
+    const { g, b } = bitten("duke");
+    b.hp -= 100;
+    put(g, "flo", 2, 3).cd = 2;
+    expect(run(g, 1, () => hasPlaster(g, b))).toBe(true);
+    expect(b.hp).toBeGreaterThan(190);
+    expect(bite(g, b)).toBe(13);
+    // Off it comes, and she has to be mended again for another.
+    ticks(g, BALM);
+    b.hp = 150;
+    b.balm = 0;
+    g.birds.find((o) => o.kind === "flo")!.cd = 1e6;
+    expect(hasPlaster(g, b)).toBe(false);
+    expect(bite(g, b)).toBe(20);
+  });
+
+  it("does not come in Tom's size, or Dolly's", () => {
+    for (const kind of ["tom", "dolly"] as const) {
+      const { g, b } = bitten(kind);
+      b.hp -= 200;
+      put(g, "flo", 2, 3).cd = 1;
+      ticks(g, 2);
+      expect(b.balm).toBeGreaterThan(0);
+      expect(hasPlaster(g, b)).toBe(false);
+      expect(bite(g, b)).toBe(20);
+    }
+  });
+
+  it("lets half of a bite through, however many are looking after her", () => {
+    const { g, b } = bitten("henrietta", (y) => {
+      put(y, "tom", 1, 4);
+      put(y, "brolly", 3, 3);
+      promote(y, 3, 3, 2);
+    });
+    expect(bite(g, b)).toBe(12);
+    b.balm = BALM;
+    expect(bite(g, b)).toBe(10);
+  });
+
+  it("holds nobody up for good against a wolf by herself, or against two foxes", () => {
+    const stands = (kind: FlockId, foes: RaiderId[]) => {
+      const g = yard();
+      const b = put(g, kind, 2, 4);
+      put(g, "flo", 2, 3);
+      for (const f of foes) raider(g, f, 2, 4.8, { hp: 1e7, maxHp: 1e7 });
+      run(g, 60, () => !g.birds.includes(b));
+      return g.tick / HZ;
+    };
+    expect(stands("henrietta", ["wolf"])).toBeLessThan(4);
+    expect(stands("duke", ["wolf"])).toBeLessThan(5);
+    expect(stands("henrietta", ["fox", "fox"])).toBeLessThan(6);
+  });
+
+  it("goes on everyone she sees to, with her second promotion and her power", () => {
+    const g = yard();
+    const flo = put(g, "flo", 2, 2);
+    const near = [put(g, "henrietta", 1, 1), put(g, "pip", 3, 3)], far = put(g, "henrietta", 1, 6);
+    promote(g, 2, 2, 2);
+    for (const b of [...near, far]) b.hp = 20;
+    run(g, 1.6);
+    expect([...near, far].map((b) => hasPlaster(g, b))).toEqual([true, true, false]);
+    flo.power = 0;
+    doPower(g, 2, 2);
+    expect(hasPlaster(g, far)).toBe(true);
   });
 });
 
@@ -235,7 +321,91 @@ describe("Dolly", () => {
   });
 });
 
+describe("gawping at Dolly", () => {
+  /** What one of Henrietta's eggs does to a raider. */
+  const egg = (g: Game, r: Raider) => {
+    r.daze = 1e6;
+    const was = r.hp + r.armor;
+    g.shots.push({ id: g.nextId++, kind: "egg", row: r.row, x: r.x - 0.1, dmg: 20, hit: [], lob: null });
+    ticks(g, 2);
+    return was - r.hp - r.armor;
+  };
+
+  it("has throws do half as much again, to whoever is in front of her and near enough to come over", () => {
+    const g = yard();
+    put(g, "dolly", 2, 3);
+    put(g, "tom", 2, 4);
+    expect(egg(g, raider(g, "fox", 2, 6))).toBe(20 * GAWP);
+    expect(egg(g, raider(g, "bucket", 2, 5.2))).toBe(20 * GAWP);
+    g.raiders.length = 0;
+    expect(egg(g, raider(g, "fox", 2, 7))).toBe(20);
+    expect(egg(g, raider(g, "fox", 2, 2))).toBe(20);
+    expect(egg(g, raider(g, "fox", 4, 6))).toBe(20);
+  });
+
+  it("goes on while they eat her, and from further off with a louder frock", () => {
+    const g = Object.assign(yard(), { upgrades: ["dolly"], both: ["dolly"] });
+    put(g, "dolly", 2, 3);
+    const far = raider(g, "fox", 2, 7), eats = raider(g, "fox", 2, 3.6);
+    ticks(g, 2);
+    expect(eats.eating).toBe(true);
+    expect([far, eats].map((r) => !!gawpsAt(g, r))).toEqual([true, true]);
+  });
+
+  it("is beneath a boss, a stubborn one, and anything in the air, under the grass or on its way home", () => {
+    const g = yard();
+    put(g, "dolly", 2, 3);
+    const none = (["bruin", "reynard", "boreas", "tusker", "stilts", "magpie", "hawk", "mole"] as const).map((k) => raider(g, k, 2, 5));
+    none.push(raider(g, "fox", 2, 5, { mark: "stubborn" }), raider(g, "raccoon", 2, 5, { fleeing: true }));
+    expect(none.filter((r) => gawpsAt(g, r)).map((r) => r.kind)).toEqual([]);
+    for (const mark of ["padded", "quick", "sneaky", "rowdy"] as const) expect(gawpsAt(g, raider(g, "fox", 2, 5, { mark })), mark).toBeDefined();
+  });
+
+  it("is for what is thrown, over a shoulder or in a boot too, and not for what goes bang", () => {
+    const g = yard();
+    put(g, "dolly", 2, 3);
+    const [fox, by] = [raider(g, "badger", 2, 5, { daze: 1e6 }), raider(g, "badger", 1, 5, { daze: 1e6 })];
+    put(g, "olive", 2, 6);
+    run(g, 1);
+    expect((fox.maxHp - fox.hp) % (45 * GAWP)).toBe(0);
+    expect(fox.hp).toBeLessThan(fox.maxHp);
+    g.birds.pop();
+    g.shots.length = 0;
+    fox.hp = by.hp = 800;
+    g.shots.push({ id: g.nextId++, kind: "boot", row: 2, x: 5, dmg: 70, hit: [], lob: { from: 4, to: 5.15, t: 0, dur: 1 }, reach: 1.2 });
+    ticks(g, 1);
+    // The jolt in the next lane is no more than it was.
+    expect(800 - fox.hp).toBe(70 * GAWP);
+    expect(800 - by.hp).toBeLessThan(70);
+    expect((800 - by.hp) % 1).toBe(0);
+    fox.hp = 2000;
+    put(g, "pepper", 2, 4);
+    run(g, 2);
+    expect(fox.hp).toBe(2000 - 900);
+  });
+
+  it("is something she has done, so she cannot be taken back after", () => {
+    const g = yard();
+    const fox = raider(g, "fox", 2, 5);
+    put(g, "dolly", 2, 3);
+    expect(undoLeft(g)).toBeGreaterThan(0);
+    egg(g, fox);
+    expect(undo(g)).toBe(false);
+  });
+});
+
 describe("all three of them", () => {
+  it("are as they always were wherever one player is held up against another", () => {
+    const way = { ...LEVELS[8], given: ["goldie", "flo", "dolly"] as FlockId[], way: newWay(5) };
+    for (const l of [way, RUSH, pairLevel(RUSH), dailyLevel("2027-01-01"), draftYard(newDraft(7)), STAND_YARDS[0]]) expect(fusses(l), l.name).toBe(false);
+    for (const l of [...ROAD, ...SPECIALS.filter((o) => !o.given), hardLevel(ROAD[12]), pairLevel(ROAD[12]), ENDLESS]) expect(fusses(l), l.name).toBe(true);
+    const g = yard({ rush: true });
+    const b = put(g, "henrietta", 2, 4);
+    put(g, "dolly", 3, 3);
+    b.balm = 100;
+    expect([hasPlaster(g, b), gawpsAt(g, raider(g, "fox", 3, 5))]).toEqual([false, undefined]);
+  });
+
   it("cannot be taken back once they have done something", () => {
     for (const kind of ["flo", "maggie", "dolly"] as const) {
       const g = yard();
@@ -279,7 +449,7 @@ describe("all three of them", () => {
     const hands: [FlockId[], FlockId[]] = [["goldie", "henrietta", "flo", "tom"], ["goldie", "puddles", "maggie", "dolly"]];
     const bot = botIdeas(hands);
     let n = 0;
-    const night = pairLevel({ ...LEVELS[8], startCorn: 3000, lull: 5 });
+    const night = pairLevel({ ...LEVELS[8], startCorn: 3000, lull: 5, from: 12, to: 40 });
     const t = new Two(9, [newGame(night, 77), newGame(night, 77)], (g, who, now): Cmd[] => {
       const out = bot(g, who, now);
       if (now === 120) out.push(...hands[who].slice(2).map((bird, i): Cmd => ({ k: "place", bird, row: who * 2 + i, col: 4 })));
