@@ -105,7 +105,8 @@ export class Feat {
       this.said = at.state;
     }
     // Clear of the bar a boss has, which starts where the grass does.
-    const x = Math.max(4, Math.min(l.fx - 140, l.fx - 8 - this.w));
+    // With the henhouse in the middle the bar is on the right of it, so this goes under the grass on the left.
+    const x = l.whole ? l.whole.fx : Math.max(4, Math.min(l.fx - 140, l.fx - 8 - this.w));
     const y = Math.min(l.sh - H - 1, l.fy + l.rows * l.cell + 5);
     ctx.globalAlpha = (done && !g.again) || (at.state === "missed" && !at.back && !this.pop) ? 0.66 : 1;
     this.picture.show(ctx, Math.round(x * k), Math.round(y * k));

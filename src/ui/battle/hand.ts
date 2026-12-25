@@ -1,6 +1,6 @@
 import {
   FLOCK, HZ, isBig, POWERS, SEND_PRICE, act, barPrice, birdAt, boundFor, canCallEarly, GIFT, cornNear, costOf, doingWords, groundFor, isBarrowAt, isStill,
-  promotePrice, rebuildPrice, rowsOf, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, RAIDERS, whyNot, whyNotGild, whyNotLet,
+  promotePrice, rebuildPrice, rowsOf, isLane, sendPrice, toolAt, toolPrice, toolsLeft, undoLeft, TOOLS, dogReady, whyNotDog, RAIDERS, whyNot, whyNotGild, whyNotLet,
   whyNotBar, whyNotPower, whyNotPromote, whyNotSally, outAt, his, whyNotRaid, whyNotRebuild, whyNotSend, whyNotTool, type Act, type BeltCard, type Bird, type Cmd, type FlockId,
   type Game, type Lockstep, type RaiderId, type Tool, type ToolId,
 } from "../../game";
@@ -8,7 +8,7 @@ import { beltCardAt } from "../../render/hud/belt";
 import { cardAt, raiderAt, type CardRef } from "../../render/hud/detail";
 import { CARD_KEYS } from "../../render/hud/card";
 import { baleAt, onBubble, onButton, sends, type Focus } from "../../render/hud/focus";
-import { CELL, cellAt, inRect, type Layout } from "../../render/layout";
+import { CELL, cellAt, endAt, inRect, type Layout } from "../../render/layout";
 import { laneAt, onDog } from "../../render/yard/dog";
 import type { Stage, Ui } from "../../render/scene";
 import { play, unlockAudio } from "../../audio/sounds";
@@ -246,7 +246,8 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   /** Which lane a fence sends them to, and how to change that if it can be. */
   const fenceWords = (t?: Tool) => {
     if (!t) return "";
-    const both = t.row > 0 && t.row < rowsOf(yard.g.level) - 1;
+    const { level } = yard.g;
+    const both = isLane(level, t.row - 1) && isLane(level, t.row + 1);
     return `Raiders turn ${t.way > 0 ? "down" : "up"} a lane here.${both ? ` Tap the fence for ${t.way > 0 ? "up" : "down"}.` : ""}`;
   };
   /** A tap on a tool with nothing in hand turns a fence round, and any other says what it is for. */
@@ -477,7 +478,10 @@ export function handFor(yard: LiveYard, { showPause, onFast, showLook }: {
   /** Whether this is another finger than the one that is busy. */
   const notIts = (e: React.PointerEvent) => !!pressed && e.pointerId !== pressed.id;
   /** Where a point is on the grass, in squares, for picking corn up. Corn lies a little above where it is tapped. */
-  const onGrass = ({ x, y }: Point): [number, number] => [(x - yard.layout.fx) / CELL, (y - yard.layout.fy) / CELL + 0.06];
+  const onGrass = (at: Point): [number, number] => {
+    const { l, p } = endAt(yard.layout, at);
+    return [(p.x - l.fx) / CELL, (p.y - l.fy) / CELL + 0.06];
+  };
 
   const down = (e: React.PointerEvent, p: Point) => {
     unlockAudio();

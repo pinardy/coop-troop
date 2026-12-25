@@ -1,5 +1,5 @@
 import type { Game, Bird, Tool, FlockId } from "./types";
-import { COLS, isWater, rowsOf, sec } from "./grid";
+import { colsOf, isLane, isWater, sec } from "./grid";
 import type { Fire } from "../nights/harvest";
 import { isLamp } from "../nights/lamp";
 
@@ -18,7 +18,7 @@ export const toolAt = (g: Game, row: number, col: number): Tool | undefined => g
 export function groundFor(g: Game, kind: FlockId, row: number, col: number): "" | "off" | "mud" | "water" | "rail" | "fire" | "taken" {
   const { barrow } = g;
   if (g.eggs?.some((e) => e.row === row && e.col === col)) return "taken";
-  if (row < 0 || row >= rowsOf(g.level) || col < 0 || col >= COLS) return "off";
+  if (!isLane(g.level, row) || col < 0 || col >= colsOf(g.level)) return "off";
   if (isMud(g, row, col)) return "mud";
   if (isWater(g.level, row) && kind !== "puddles") return "water";
   if (isFlooded(g, row) && kind !== "puddles" && kind !== "brolly") return "water";

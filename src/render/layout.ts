@@ -1,4 +1,5 @@
-import { COLS, ROWS } from "../game/core/grid";
+import { COLS, ROWS, colsOf, isFar, otherEnd } from "../game/core/grid";
+import { BACK_WALL } from "../game/core/numbers";
 
 // Where everything goes. The yard is laid out in units of its own, a hundred to a cell, and
 // scaled to whatever screen it is given: wider screens get more yard either side, taller ones
@@ -27,8 +28,10 @@ export interface Layout {
   /** The top left corner of the grass. */
   fx: number;
   fy: number;
-  /** Lanes there are, how big a square is, and how far down the tray comes. */
+  /** Lanes there are, the number of the first and the squares to each, how big a square is, and how far down the tray comes. */
   rows: number;
+  first: number;
+  cols: number;
   cell: number;
   bar: number;
   corn: Rect;
@@ -58,6 +61,17 @@ export interface Layout {
    * on a phone. This is the same stage in units of theirs, where a square is less than a hundred. Without it they are one size.
    */
   signs?: Layout;
+  /**
+   * With a hedge at either end (see game/nights/ends.ts) all of this is the end on the right, and this is the other. It is
+   * laid out just as the right is, over the top of it, and turned about the middle of the henhouse as it is drawn and
+   * tapped, so whoever draws or looks for something there has the hedge on the right as always. `mid` is where that middle
+   * is, and `turned` marks the one that is to be turned.
+   */
+  far?: Layout;
+  mid?: number;
+  turned?: true;
+  /** And the two of them as one, for what goes by the whole of the yard, such as the bars under it. */
+  whole?: Layout;
 }
 
 /** From one tool to the next in the tray. */
@@ -67,8 +81,9 @@ const TOOL = 78;
 const THUMB = 41;
 const PLATE = 62;
 
-export function makeLayout(w: number, h: number, cards: number, tools = 0, two = false, rows = ROWS): Layout {
+export function makeLayout(w: number, h: number, cards: number, tools = 0, two = false, rows = ROWS, ends = false): Layout {
   const l = fiveLanes(w, h, cards, tools, two);
+  if (ends) return twoEnds(l);
   return rows > ROWS ? sixLanes(l, rows) : l;
 }
 
@@ -95,7 +110,7 @@ function fiveLanes(w: number, h: number, cards: number, tools: number, two: bool
   const shoo = { x: end + tools * TOOL + 4, y: 14, w: 70, h: BAR_H - 28 };
   const meter = { x: fx + COLS * CELL - 280, y: fy + ROWS * CELL + 12, w: 280, h: 14 };
   const gold = { x: Math.min(sw - 98, fx + COLS * CELL + 24), y: fy + ROWS * CELL - 72, w: 90, h: 90 };
-  const l: Layout = { w, h, u, sw, sh, fx, fy, rows: ROWS, cell: CELL, bar: BAR_H, gold, corn, cards: list, shoo, early, speed, pause, meter };
+  const l: Layout = { w, h, u, sw, sh, fx, fy, rows: ROWS, first: 0, cols: COLS, cell: CELL, bar: BAR_H, gold, corn, cards: list, shoo, early, speed, pause, meter };
   if (two) l.give = { x: fx + 430, y: fy + ROWS * CELL, w: 174, h: Math.min(foot + 12, sh - fy - ROWS * CELL) };
   if (!tools) return l;
   // They and Shoo are a little shorter, so that who is coming can hang below them.
@@ -131,11 +146,62 @@ function sixLanes(l: Layout, rows: number): Layout {
   const big = (r: Rect): Rect => ({ x: r.x * z, y: r.y * z, w: r.w * z, h: r.h * z });
   const { corn, cards, tools, shoo, early, speed, pause, meter, gold, gate, tab } = signs;
   return {
-    w: l.w, h: l.h, u, sw, sh, fx, fy, rows, cell: CELL, bar: BAR_H * z, signs,
+    w: l.w, h: l.h, u, sw, sh, fx, fy, rows, first: 0, cols: COLS, cell: CELL, bar: BAR_H * z, signs,
     corn: big(corn), cards: cards.map(big), shoo: big(shoo), early: big(early), speed: big(speed), pause: big(pause), meter: big(meter), gold: big(gold), gate: big(gate!),
     ...(tools && { tools: tools.map(big) }), ...(tab !== undefined && { tab: tab * z }),
   };
 }
+
+/** Squares from the middle of the henhouse to the grass, and what room a hedge wants past it, in the yard's units. */
+const INDOORS = -BACK_WALL;
+const HEDGE = 122;
+
+/** `l` with a hedge at either end: the tray keeps its size, and the two ends and the henhouse between them are made to fit across. */
+function twoEnds(l: Layout): Layout {
+  const cols = colsOf({ ends: { from: 1 } });
+  const around = BAR_H + OVER + UNDER;
+  const half = (INDOORS + cols) * CELL;
+  const foot = l.give ? Math.max(PLATE, THUMB / l.u) - UNDER : 0;
+  const u = Math.min(l.u, l.w / (2 * (half + HEDGE)), (l.h - (around + foot) * l.u) / (ROWS * CELL));
+  const z = l.u / u;
+  const sw = l.w / u, sh = l.h / u;
+  const mid = sw / 2;
+  const fx = mid + INDOORS * CELL;
+  const fy = (BAR_H + OVER) * z + (sh - ROWS * CELL - (around + foot) * z) * 0.6;
+  const cell = CELL / z;
+  const at = { rows: ROWS, first: 0, cols };
+  const end = (fx + cols * CELL) / z, bottom = (fy + ROWS * CELL) / z;
+  const signs = ends({
+    ...l, ...at, fx: fx / z, fy: fy / z, mid: mid / z, cell,
+    meter: { ...l.meter, x: end - l.meter.w, y: bottom + 8 },
+    gold: { ...l.gold, x: Math.min(l.sw - 98, end + 14), y: bottom - l.gold.h + 6 },
+    ...(l.give && { give: { ...l.give, x: mid / z - l.give.w / 2, y: bottom } }),
+  });
+  const big = (r: Rect): Rect => ({ x: r.x * z, y: r.y * z, w: r.w * z, h: r.h * z });
+  const { corn, cards, tools, shoo, early, speed, pause, meter, gold, look, give, tab } = signs;
+  return ends({
+    w: l.w, h: l.h, u, sw, sh, fx, fy, mid, ...at, cell: CELL, bar: BAR_H * z, signs,
+    corn: big(corn), cards: cards.map(big), shoo: big(shoo), early: big(early), speed: big(speed), pause: big(pause), meter: big(meter), gold: big(gold),
+    ...(tools && { tools: tools.map(big) }), ...(tab !== undefined && { tab: tab * z }), ...(look && { look: big(look) }), ...(give && { give: big(give) }),
+  });
+}
+
+/** Has a layout of one end know of the other, and of the whole. */
+function ends(l: Layout): Layout {
+  const first = otherEnd(0);
+  const left = 2 * l.mid! - l.fx - l.cols * l.cell;
+  return {
+    ...l, whole: { ...l, fx: left, cols: (2 * (l.mid! - left)) / l.cell },
+    far: { ...l, first, fy: l.fy - first * l.cell, turned: true, ...(l.signs && { signs: l.signs.far }) },
+  };
+}
+
+/** The end of the yard that a lane is at, which is all there is of most of them. */
+export const endOf = (l: Layout, row: number): Layout => (l.far && isFar(row) ? l.far : l);
+/** The end that a point on the screen is at, and where the point is there. Everything on the grass is looked for with these. */
+export const endAt = <P extends { x: number; y: number }>(l: Layout, p: P): { l: Layout; p: P } => (l.far && p.x < l.mid! ? { l: l.far, p: turnedTo(l.far, p) } : { l, p });
+/** Where a point on the screen is to one end of the yard, or the other way about. */
+export const turnedTo = <P extends { x: number; y: number }>(l: Layout, p: P): P => (l.turned ? { ...p, x: 2 * l.mid! - p.x } : p);
 
 /** The stage as the signs have it, and how many of the yard's units go to one of theirs. */
 export const signsOf = (l: Layout): { signs: Layout; z: number } => (l.signs ? { signs: l.signs, z: l.signs.u / l.u } : { signs: l, z: 1 });
@@ -144,10 +210,15 @@ export const inRect = (r: Rect, x: number, y: number, pad = 0) => x >= r.x - pad
 
 /** The cell under a point, or null off the grass. */
 export function cellAt(l: Layout, x: number, y: number): { row: number; col: number } | null {
+  if (l.far && x < l.mid!) return cellAt(l.far, 2 * l.mid! - x, y);
   const col = Math.floor((x - l.fx) / CELL);
   const row = Math.floor((y - l.fy) / CELL);
-  return row >= 0 && row < l.rows && col >= 0 && col < COLS ? { row, col } : null;
+  return row >= l.first && row < l.first + l.rows && col >= 0 && col < l.cols ? { row, col } : null;
 }
+
+/** The numbers of the lanes in a layout, from the top, and how far down the top of the grass is. */
+export const rowsIn = (l: Layout): number[] => Array.from({ length: l.rows }, (_, i) => l.first + i);
+export const grassTop = (l: Layout) => l.fy + l.first * l.cell;
 
 /** Where a bird in a cell stands: the middle of the cell, feet a little above its bottom edge. */
 export const standX = (l: Layout, col: number) => l.fx + (col + 0.5) * l.cell;

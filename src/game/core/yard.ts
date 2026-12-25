@@ -13,7 +13,7 @@ import { comeSlink } from "../raiders/showdown";
 import { madeOf, strengthOf } from "../raiders/halfway";
 import { next } from "./rng";
 import { hpOf } from "./stats";
-import { BACK_FROM, ENTRY, THROWS } from "./numbers";
+import { BACK_FROM, THROWS, entryOf } from "./numbers";
 
 // The small things that are done to a yard, whatever kind of night it is: a bird is stood on it, something is thrown, a
 // raider comes in, is hurt or is woken. The engine is built out of these, and so are the rules that only some nights have.
@@ -54,7 +54,7 @@ export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial
 
 export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
   if (kind === "slink") return comeSlink(g, row);
-  const r = makeRaider(g, kind, row, ENTRY + next(g) * 0.5);
+  const r = makeRaider(g, kind, row, entryOf(g.level) + next(g) * 0.5);
   const tough = g.level.endless ? toughness(g.wave) : isBoss(kind) ? 1 : toughened(g.level, g.wave - 1);
   if (g.level.endless || tough !== 1) {
     r.hp = r.maxHp = Math.round(r.hp * tough);

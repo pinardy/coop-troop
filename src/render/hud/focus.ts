@@ -1,5 +1,6 @@
 import type { Bird, Game } from "../../game/core/types";
 import { birdAt } from "../../game/core/ground";
+import { downYard } from "../../game/core/grid";
 import { fogAt } from "../../game/core/sight";
 import { doingWords } from "../../game/core/doings";
 import { FLOCK } from "../../game/birds/flock";
@@ -11,7 +12,7 @@ import { feetY } from "../yard/barrow";
 import { BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { drawRosette, rosetteOf } from "../figures/chicken";
 import { drawnIn } from "../figures/chicks";
-import { inRect, signsOf, standX, standY, type Layout, type Rect } from "../layout";
+import { endAt, endOf, inRect, signsOf, standX, standY, turnedTo, type Layout, type Rect } from "../layout";
 import { fontOf, text } from "../text";
 import { drawDen } from "../yard/dens";
 import { drawCorn, fillRound, roundRect } from "../yard/things";
@@ -53,9 +54,10 @@ export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip
   const w = wide + (out && !out.only ? SEND_W + GAP : 0);
   const head = HEAD + (f.kind === "bird" ? DONE : 0);
   const h = head + BUTTON_H * n + GAP * (n - 1) + PAD + 2;
-  const tip = f.kind === "bird" ? standX(l, f.col) : l.fx + BALE_X * l.cell;
-  const top = l.fy + f.row * l.cell;
-  const under = f.row < 2;
+  const end = endOf(l, f.row);
+  const tip = turnedTo(end, { x: f.kind === "bird" ? standX(l, f.col) : l.fx + BALE_X * l.cell, y: 0 }).x;
+  const top = end.fy + f.row * l.cell;
+  const under = downYard(f.row) < 2;
   const x = Math.max(EDGE, Math.min(l.sw - EDGE - w, tip - w / 2));
   // Close over her, or from the middle lane it would be under the tray.
   const y = under ? top + l.cell + 10 : top - 10 - h;
@@ -67,16 +69,17 @@ export function bubbleAt(l: Layout, f: Focus): { box: Rect; buttons: Rect[]; tip
 /** Whether the bubble is where the signs at the left of the strip go, which then wait until it has gone. */
 export function overSigns(l: Layout, f: Focus): boolean {
   const { box } = bubbleAt(l, f);
-  return box.y < l.fy + 4 && box.x < l.fx + 60;
+  return box.y < l.fy + 4 && box.x < (l.whole ?? l).fx + 60;
 }
 
 /** Whether a bale has gone from a lane and one could be built there again, now or when there is the corn and the room for it. */
 export const canRebuild = (g: Game, row: number) => ["", "corn", "raider"].includes(whyNotRebuild(g, row));
 
 /** The lane whose spent bale is under a point, or -1. */
-export function baleAt(g: Game, l: Layout, x: number, y: number): number {
+export function baleAt(g: Game, whole: Layout, px: number, y: number): number {
+  const { l, p: { x } } = endAt(whole, { x: px, y });
   const row = Math.floor((y - l.fy) / l.cell);
-  return x >= l.fx - 116 && x < l.fx - 6 && canRebuild(g, row) ? row : -1;
+  return x >= l.fx - 116 && x < l.fx - 6 && row >= l.first && row < l.first + l.rows && canRebuild(g, row) ? row : -1;
 }
 
 /** The bubble is one of the signs, and a point is in the yard's units, so they have to be brought together first. */

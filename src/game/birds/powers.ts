@@ -6,7 +6,7 @@ import { modsFor } from "../core/stats";
 import { birdAt, inBarrow, rolling } from "../core/ground";
 import { dropCorn } from "../core/corn";
 import { loose, wake } from "../core/yard";
-import { COLS, HZ, NOWHERE, fogFrom, lanesOf, rowsOf, sec } from "../core/grid";
+import { COLS, HZ, NOWHERE, colsOf, fogFrom, isLane, lanesOf, sec } from "../core/grid";
 import { isStill } from "../puzzles/stand";
 import { usedPower } from "../together/team";
 import { RAIDERS } from "../raiders/raiders";
@@ -17,7 +17,7 @@ import { pressing, takeCover } from "./brolly";
 import { charm, charmed, pullOff, rounds, tinned, wardOf } from "./helpers";
 import { keenly } from "./traits";
 import { workOf } from "./chicks";
-import { isPast } from "./olive";
+import { isPast, overThere } from "./olive";
 import { NEW_TUNE, hasSecond } from "./upgrades";
 
 // Powers. A promoted chicken has one, whichever way she was promoted, and it goes off when she is tapped. Each is
@@ -79,13 +79,13 @@ const DUST = 1.2;
 const SPILT = 7 * HZ;
 const FIRM = 4 * HZ;
 /** Any further out than this and a raider is still in the hedge. */
-const ON_GRASS = COLS + 0.4;
+const onGrass = (g: Game) => colsOf(g.level) + 0.4;
 
-const about = (g: Game, b: Bird) => [b.row, b.row - 1, b.row + 1].filter((r) => r >= 0 && r < rowsOf(g.level));
+const about = (g: Game, b: Bird) => [b.row, b.row - 1, b.row + 1].filter((r) => isLane(g.level, r));
 /** Whose go down every lane, or hers and the two beside it. */
 const downs = (g: Game, b: Bird) => (b.kind === "pip" ? about(g, b) : b.kind === "fidget" ? lanesOf(g.level) : [b.row]);
 /** Raiders on the grass in some lanes, on the wing or on foot, and not underground. */
-const inLanes = (g: Game, rows: readonly number[]) => g.raiders.filter((r) => rows.includes(r.row) && r.hp > 0 && !r.under && r.x < ON_GRASS);
+const inLanes = (g: Game, rows: readonly number[]) => g.raiders.filter((r) => rows.includes(r.row) && r.hp > 0 && !r.under && r.x < onGrass(g));
 const noPie = (r: Raider) => r.kind !== "magpie";
 
 /** Who a bird's power would do something to just now. She does not waste it on nobody. */
@@ -95,14 +95,14 @@ function marks(g: Game, b: Bird): Raider[] {
     case "clover":
     case "ember": return inLanes(g, about(g, b)).filter(noPie);
     // He is heard under the ground and in the fog, and by magpies too.
-    case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < ON_GRASS);
-    case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < ON_GRASS);
+    case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < onGrass(g));
+    case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < onGrass(g));
     // Out of the fog, or he would be throwing at nothing he could see.
     case "duke": return inLanes(g, lanesOf(g.level)).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
     case "dolly": return charmed(g, b);
     case "flo": return [];
     case "brolly": return pressing(g, b);
-    case "olive": return g.raiders.filter((r) => Math.abs(r.row - b.row) <= 1 && isPast(g, r, b.col));
+    case "olive": return g.raiders.filter((r) => (Math.abs(r.row - b.row) <= 1 && isPast(g, r, b.col)) || overThere(g, r, b.row, 1));
     default: return inLanes(g, downs(g, b)).filter((r) => r.x > b.col + 0.15 && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r));
   }
 }

@@ -1,7 +1,7 @@
 import type { Bird, Game } from "../core/types";
 import { type Mods, costOf, modsFor } from "../core/stats";
 import { FLOCK } from "./flock";
-import { HZ, rowsOf } from "../core/grid";
+import { HZ, isLane } from "../core/grid";
 import { spentOn, spoil } from "../core/doings";
 import { ribbonsOff } from "../nights/boons";
 import { loftOff, ribbonBox } from "../nights/farm";
@@ -71,7 +71,7 @@ export function rebuildPrice(g: Game): number {
 
 /** Why a bale cannot be built back up, or "" when it can. A raider whose nose is past the grass is standing where it goes. */
 export function whyNotRebuild(g: Game, row: number): "" | "over" | "belt" | "standing" | "raider" | "corn" {
-  if (g.status !== "playing" || row < 0 || row >= rowsOf(g.level) || g.level.hard || g.nests) return "over";
+  if (g.status !== "playing" || !isLane(g.level, row) || g.level.hard || g.nests) return "over";
   if (g.belt) return "belt";
   if (g.bales[row].state !== "gone") return "standing";
   if (g.raiders.some((r) => r.row === row && r.kind !== "magpie" && r.hp > 0 && r.x < 0)) return "raider";

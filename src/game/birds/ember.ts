@@ -4,7 +4,7 @@ import { spoil } from "../core/doings";
 import { THROWS } from "../core/numbers";
 import { hurt } from "../core/yard";
 import { EMBER_REACH } from "../nights/cold";
-import { COLS, HZ } from "../core/grid";
+import { HZ, colsOf } from "../core/grid";
 
 // Ember, and the brazier she carries. Keeping the others warm is in cold.ts, since it is only asked about when it is
 // cold. What is here is what she does to raiders, on any night: whoever comes up close is singed, once a second.
@@ -23,7 +23,7 @@ const BANKED = 7;
 
 /** The raiders near enough to be singed, on the wing or on foot, but not under the ground. `reach` is squares more than usual. */
 export const nearFire = (g: Game, b: Pick<Bird, "row" | "col">, reach: number): Raider[] =>
-  g.raiders.filter((r) => r.hp > 0 && !r.under && Math.abs(r.row - b.row) <= EMBER_REACH + reach && Math.abs(r.x - (b.col + 0.5)) <= EMBER_REACH + 0.5 + reach && r.x < COLS + 0.4);
+  g.raiders.filter((r) => r.hp > 0 && !r.under && Math.abs(r.row - b.row) <= EMBER_REACH + reach && Math.abs(r.x - (b.col + 0.5)) <= EMBER_REACH + 0.5 + reach && r.x < colsOf(g.level) + 0.4);
 
 /** Whether a tick counts twice for a thrower, for standing by an Ember with banked coals. */
 export const quickened = (g: Game, b: Bird) =>

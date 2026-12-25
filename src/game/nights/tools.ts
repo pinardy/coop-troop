@@ -1,7 +1,7 @@
 import type { Game, Kit, Level, Raider, Tool, ToolId } from "../core/types";
 import { isIce } from "./cold";
 import { tread, groundFor, isMud, birdAt, toolAt } from "../core/ground";
-import { COLS, HZ, rowsOf, sec } from "../core/grid";
+import { HZ, colsOf, isLane, lanesOf, sec } from "../core/grid";
 import { throwsAhead } from "../core/numbers";
 import { land, isBig, isStubborn } from "../raiders/basics";
 import { RAIDERS } from "../raiders/raiders";
@@ -94,8 +94,8 @@ export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" 
 
 /** Which way a fence starts out: into whichever lane beside has more that throws, or down if they are even. At the edge there is only one. */
 export function wayFrom(g: Game, row: number): 1 | -1 {
-  if (row <= 0) return 1;
-  if (row >= rowsOf(g.level) - 1) return -1;
+  if (!isLane(g.level, row - 1)) return 1;
+  if (!isLane(g.level, row + 1)) return -1;
   const throwers = (r: number) => g.birds.filter((b) => b.row === r && throwsAhead(b.kind)).length;
   return throwers(row - 1) > throwers(row + 1) ? -1 : 1;
 }
@@ -117,7 +117,7 @@ export function placeTool(g: Game, kind: ToolId, row: number, col: number): bool
 /** Turns a fence round, to send them the other way. */
 export function turnFence(g: Game, row: number, col: number): boolean {
   const t = toolAt(g, row, col);
-  if (g.status !== "playing" || t?.kind !== "fence" || row - t.way < 0 || row - t.way >= rowsOf(g.level)) return false;
+  if (g.status !== "playing" || t?.kind !== "fence" || !isLane(g.level, row - t.way)) return false;
   t.way = t.way > 0 ? -1 : 1;
   g.events.push({ type: "turn", row, col });
   return true;
@@ -207,10 +207,10 @@ export function toolCovers(g: Game, kind: ToolId, row: number, col: number, way 
   if (kind === "fence") return [[row + way, col]];
   const out: [number, number][] = [];
   if (kind === "sprinkler") {
-    for (let c = col + 1; c <= Math.min(COLS - 1, col + SPRAY); c++) if (canSpray(g, row, c)) out.push([row, c]);
+    for (let c = col + 1; c <= Math.min(colsOf(g.level) - 1, col + SPRAY); c++) if (canSpray(g, row, c)) out.push([row, c]);
     return out;
   }
-  for (let r = 0; r < rowsOf(g.level); r++) for (let c = 0; c < COLS; c++) if (Math.abs(r - row) <= SCARE.lanes && Math.abs(c - col) <= SCARE.reach) out.push([r, c]);
+  for (const r of lanesOf(g.level)) for (let c = 0; c < colsOf(g.level); c++) if (Math.abs(r - row) <= SCARE.lanes && Math.abs(c - col) <= SCARE.reach) out.push([r, c]);
   return out;
 }
 

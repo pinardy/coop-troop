@@ -16,7 +16,7 @@ import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../
 import { doPower } from "../birds/powers";
 import { trot, whyNotGo, whyNotStop } from "../birds/fidget";
 import { costOf, modsFor, withNeighbours } from "./stats";
-import { COLS, HZ, PADDOCK, isWater, lanesOf } from "./grid";
+import { COLS, HZ, PADDOCK, isFar, isWater, lanesOf, otherEnd } from "./grid";
 import { feelsCold, isCold, isWarm } from "../nights/cold";
 import { feelsFlood, isKeptDry } from "../nights/flood";
 import { callEarly, canCallEarly, collect, place, shoo, waveGap } from "./engine";
@@ -42,6 +42,8 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   if (has("pip")) order.push("pip");
   // Shelly is the cheap answer to a mole, until there is something better to spend a card on.
   else order.push(level.pool.mole ? "shelly" : "puddles");
+  // Who throws both ways, where there are two.
+  if (level.ends) order.push("olive");
   order.push("pepper");
   if (level.pool.mole || level.pool.hawk || level.boss === "boreas" || level.boss === "stilts") order.push("rusty");
   if (wantsLight(level)) order.push("dot");
@@ -96,6 +98,8 @@ export interface BotOptions {
 const READY_BY = 2;
 /** The lanes it minds: all of them, less one behind a gate that nobody is about to come by. */
 function lanesFor(g: Game, opts: BotOptions): number[] {
+  // Nor, for a while, those at the end that nobody comes by yet.
+  if (g.ends) return lanesOf(g.level).filter((row) => !isFar(row) || g.wave + READY_BY >= g.level.ends!.from);
   if (!g.gate || g.raiders.some((r) => r.row === PADDOCK)) return lanesOf(g.level).filter((row) => row !== PADDOCK || opts.gate !== "leave");
   const due = g.gate.barred ? null : nextOpening(g);
   return lanesOf(g.level).filter((row) => row !== PADDOCK || (due && opts.gate !== "leave" && g.wave + READY_BY >= due[0]));
@@ -199,19 +203,19 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const count = (k: FlockId, row = -1) => g.birds.filter((b) => b.kind === k && (row < 0 || b.row === row)).length;
   const deals = (b: Bird) => {
     const m = withNeighbours(g, b);
-    return ((DPS[b.kind] ?? 0) * m.dmg) / m.pace;
+    return ((g.ends && b.kind === "olive" ? DPS.henrietta! : DPS[b.kind] ?? 0) * m.dmg) / m.pace;
   };
   // Whoever is in the barrow is only passing through, so no lane counts on her.
   const rider = inBarrow(g);
   /** What a lane deals a second, upgrades, ranks and boons and all. */
-  const power = (row: number) => g.birds.reduce((sum, b) => (b.row !== row || b === rider ? sum : sum + deals(b)), 0);
+  const power = (row: number) => g.birds.reduce((sum, b) => ((b.row !== row && !(g.ends && b.kind === "olive" && b.row === otherEnd(row))) || b === rider ? sum : sum + deals(b)), 0);
   /** What throws in this lane: on water, only Puddles can. */
   const basic = (row: number): FlockId => {
     if (isWater(g.level, row) || (isFlooded(g, row) && flock.includes("puddles"))) return "puddles";
     return (["henrietta", "puddles", "fidget"] as const).find((k) => flock.includes(k)) ?? "pip";
   };
   /** Puts Rusty where his crow covers most: the second and fourth lanes, a few squares out. */
-  const rustyOut = () => [1, 3].some((row) => !count("rusty", row) && place(g, "rusty", row, spot(g, "rusty", row, 3, 5)));
+  const rustyOut = () => (g.ends ? [1, 11, 3, 13].filter((row) => lanes.includes(row)) : [1, 3]).some((row) => !count("rusty", row) && place(g, "rusty", row, spot(g, "rusty", row, 3, 5)));
   const plain = (["henrietta", "puddles", "pip", "fidget"] as const).some((k) => flock.includes(k));
 
   // With something to throw in every lane and the yard quiet, send for the next wave and take the corn.
@@ -233,8 +237,8 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (best.score >= 650 && place(g, "pepper", best.row, best.col)) return;
   }
 
-  // On a night with moles, Rusty goes out before they do.
-  if (g.level.pool.mole && can("rusty") && g.wave >= 2 + count("rusty") && count("rusty") < 2 && rustyOut()) return;
+  // On a night with moles, Rusty goes out before they do; but with twice the lanes to see to, not before there is somebody in all of them.
+  if (g.level.pool.mole && (!g.ends || ready) && can("rusty") && g.wave >= 2 + count("rusty") && count("rusty") < 2 && rustyOut()) return;
 
   // A mole on its way under: something for it to come up on.
   for (const r of g.raiders) {
@@ -284,11 +288,11 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   if (opts.cap !== undefined) wanted = Math.min(wanted, Math.max(4, Math.floor(opts.cap * 0.3)));
   const calm = need[0].short <= 0;
   if (goldies < wanted && can("goldie") && (calm || goldies < 2)) {
-    for (const col of [0, 1]) for (const row of [2, 1, 3, 0, 4, PADDOCK]) if (lanes.includes(row) && free(g, "goldie", row, col)) { place(g, "goldie", row, col); return; }
+    for (const col of [0, 1]) for (const row of [2, 1, 3, 0, 4, PADDOCK, 12, 11, 13, 10, 14]) if (lanes.includes(row) && free(g, "goldie", row, col)) { place(g, "goldie", row, col); return; }
   }
 
   const covered = need.filter((n) => power(n.row) > 0).length;
-  if ((g.level.pool.hawk || g.level.boss === "boreas" || g.level.boss === "stilts") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
+  if ((g.level.pool.hawk || g.level.boss === "boreas" || g.level.boss === "stilts") && can("rusty") && calm && covered >= (g.ends ? lanes.length : 4) && rustyOut()) return;
 
   // On a cold night a fire where it would do most, once there are enough to sit round it.
   if (isCold(g.level) && can("ember") && calm && covered >= 4) {
@@ -328,7 +332,9 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
     if (wantsLight(g.level) && power(row) >= 14 && count("dot", row) === 0) pick.push("dot");
     if (power(row) >= 28 && count("clover", row) === 0) pick.push("clover");
     if (power(row) >= 28 && count("duke", row) === 0) pick.push("duke");
-    pick.push("pip");
+    if (g.ends && !count("olive", row) && !count("olive", otherEnd(row))) pick.push("olive");
+    // An empty lane is not one to be saving up for.
+    if (!g.ends || power(row) > 0) pick.push("pip");
     if (power(row) < 28 || !flock.includes("pip")) pick.push("henrietta", "puddles", "fidget");
     // Dealt none of the plain throwers, it makes do.
     if (!plain) pick.push("ziggy", "dot", "clover", "duke", "maggie");

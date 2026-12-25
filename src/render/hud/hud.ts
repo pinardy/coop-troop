@@ -1,6 +1,6 @@
 import type { FlockDef, FlockId, Game, RaiderId, ToolId } from "../../game/core/types";
 import { RAIDERS } from "../../game/raiders/raiders";
-import { COLS, HZ, ROWS } from "../../game/core/grid";
+import { HZ, ROWS } from "../../game/core/grid";
 import { nightLabel } from "../../game/nights/levels";
 import { isBig, isBoss } from "../../game/raiders/basics";
 import { RIVAL_PLANS } from "../../game/raiders/rival";
@@ -11,6 +11,7 @@ import { isStill } from "../../game/puzzles/stand";
 import { isOut } from "../../game/puzzles/sandbox";
 import { canCallEarly, earlyBonus, lullLeft, nextWave, progress } from "../../game/core/engine";
 import { UNDO_TICKS, undoLeft } from "../../game/core/undo";
+import { byEnd } from "../../game/nights/ends";
 import { ROUNDS, clockWords, rushTime } from "../../game/nights/rush";
 import { densLeft } from "../../game/nights/siege";
 import { TOOLS, toolPrice, toolsLeft } from "../../game/nights/tools";
@@ -528,12 +529,15 @@ function nightBar(ctx: Ctx, g: Game, l: Layout) {
     ctx.fillStyle = CREAM;
     ctx.fillRect(x - 1.5, m.y - 16, 3, m.h + 14);
     ctx.fillStyle = g.wave > i ? CREAM_DEEP : STRAW;
-    ctx.beginPath();
-    ctx.moveTo(x + 1, m.y - 17);
-    ctx.lineTo(x + 17, m.y - 11);
-    ctx.lineTo(x + 1, m.y - 5);
-    ctx.closePath();
-    ctx.fill();
+    // It flies to the right, and to the left as well for one that is by both ends of the yard.
+    for (const way of g.ends && byEnd(w).far ? [1, -1] : [1]) {
+      ctx.beginPath();
+      ctx.moveTo(x + way, m.y - 17);
+      ctx.lineTo(x + 17 * way, m.y - 11);
+      ctx.lineTo(x + way, m.y - 5);
+      ctx.closePath();
+      ctx.fill();
+    }
   });
   oval(ctx, m.x + m.w * (1 - done), m.y + m.h / 2, 11, 11, "#e2742f");
   oval(ctx, m.x + m.w * (1 - done) - 4, m.y + m.h / 2 + 2, 5, 3.4, CREAM);
@@ -558,7 +562,7 @@ function advice(ctx: Ctx, g: Game, l: Layout, ui: Ui, edge: number, from: number
   const y = Math.min(BAR_H + 30, l.fy - 6);
   ctx.font = fontOf(600, 22);
   const w = ctx.measureText(line).width + 36;
-  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (COLS * l.cell) / 2));
+  const x = Math.max(from + w / 2 + 8, Math.min(edge - w / 2 - 8, l.fx + (l.cols * l.cell) / 2));
   fillRound(ctx, x - w / 2, y - 23, w, 32, 16, "rgba(43,26,18,0.82)");
   text(ctx, line, x, y, 22, CREAM, "center", 600, 0);
 }

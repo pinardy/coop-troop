@@ -1,7 +1,7 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
-  newWeather, noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks,
+  newWeather, noDoings, readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks, BACK_WALL, colsOf, isLane, newEnds,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
@@ -32,8 +32,10 @@ const isBargain = among(BARGAIN_ORDER);
 const isMark = (k: unknown) => k === undefined || MARK_ORDER.includes(k as never);
 /** How many lanes there are in the yard that is being looked at. */
 let lanes = ROWS;
-const isRow = (n: unknown) => whole(n, 0, lanes - 1);
-const onGrass = (x: Loose) => isRow(x.row) && whole(x.col, 0, COLS - 1);
+/** And the yard's ground: some numbers may be no lane's, and a lane may be a short one. */
+let ground: Level = LEVELS[0];
+const isRow = (n: unknown) => whole(n, 0, lanes - 1) && isLane(ground, n as number);
+const onGrass = (x: Loose) => isRow(x.row) && whole(x.col, 0, colsOf(ground) - 1);
 const isSquare = (m: unknown) => Array.isArray(m) && onGrass({ row: m[0], col: m[1] });
 const boons = (list: unknown) => allOf(list, among(Object.keys(BOONS)));
 /** What only some have, and most are without. */
@@ -84,7 +86,8 @@ function fitsHalf({ kind, half, maxHp }: Loose, level: Level): boolean {
 
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
   like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen") && isMark(r.mark)
-  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level);
+  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level)
+  && (r.round === undefined || (!!level.ends?.turns?.includes(r.kind as RaiderId) && among(["going", "been"])(r.round)));
 
 const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
 const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, fitsSpawn(level));
@@ -92,7 +95,8 @@ const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: []
 // ---- What is in the air or on the grass ----
 
 const fitsLob: Check = (l) => l === null || like(l, { from: 0, to: 0, t: 0, dur: 0 });
-const fitsShot: Check = (s) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && fitsLob(s.lob) && (s.back === undefined || s.back === true);
+const fitsShot: Check = (s) => like(s, { id: 0, kind: "", row: 0, x: 0, dmg: 0, hit: [] }) && isShot(s.kind) && isRow(s.row) && fitsLob(s.lob)
+  && [s.back, s.over].every((o) => o === undefined || o === true);
 const fitsCorn: Check = (d) => like(
   d, { id: 0, x: 0, y: 0, vx: 0, vy: 0, restY: 0, landed: true, life: 0, value: 0 }
 ) && (d.by === undefined || (like(d.by, { id: 0, kind: "" }) && isBird(d.by.kind)));
@@ -144,7 +148,8 @@ function fitsKit(k: Loose, birds: Game["birds"]): boolean {
 
 /** Fern somewhere she could be. */
 const fitsDog = (d: Loose) => isRow(d.row) && among(["home", "out", "bark", "back"])(d.doing) && (d.at as number) >= 0 && (d.at as number) <= lanes - 1
-  && (d.x as number) >= -1 && (d.x as number) <= COLS && whole(d.bark, 0, 1e4) && whole(d.rest, 0, 1e4) && whole(d.runs, 0, LOTS) && (d.trick === undefined || readTrick(d.trick) !== null);
+  && (d.x as number) >= (ground.ends ? BACK_WALL : -1) && (d.x as number) <= COLS
+  && whole(d.bark, 0, 1e4) && whole(d.rest, 0, 1e4) && whole(d.runs, 0, LOTS) && (d.trick === undefined || readTrick(d.trick) !== null);
 
 /** Tall corn no more than the night began with, and fires that are on the grass and not yet burnt out. */
 function fitsHarvest(h: unknown, level: Level): boolean {
@@ -231,6 +236,7 @@ const SOME = {
   marks: (x, _, model) => like(x.marks, model.marks!) && allOf(x.marks.met, (k) => k !== undefined && isMark(k)) && whole(x.marks.down, 0, LOTS),
   harvest: (x, level) => fitsHarvest(x.harvest, level),
   weather: (x, level) => fitsWeather(x.weather, level),
+  ends: (x, level) => like(x.ends, newEnds(level, 1)) && (x.ends.round === true || (x.wave as number) < level.ends!.from),
   siege: (x, level, model) => fitsSiege(x.siege, level, model.siege!),
   aim: (x, _, model) => fitsAim(x.aim, model.aim!),
   gate: (x, level) => fitsGate(x.gate, level),
@@ -248,6 +254,7 @@ const fitsLength = (n: number, { plan, siege }: Game) => (siege ? whole(n, plan.
 /** Whether `x` could be a yard of this level. */
 export function fits(x: unknown, level: Level): x is Game {
   lanes = rowsOf(level);
+  ground = level;
   const model = newGame(level, 1);
   if (!like(x, model) || !like(x.recharge, model.recharge) || !like(x.tally, model.tally) || !like(x.risen, model.risen)) return false;
   const wave = fitsWave(level);

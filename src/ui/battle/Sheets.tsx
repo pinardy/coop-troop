@@ -409,7 +409,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
         {starry && <LandingStars stars={stars} />}
         {line ? <p>{line}</p> : !level.showdown && (
           <p className="fine">
-            {game.aim ? `${aimWent(game)} ${aimNext(game)}` : stars === 3 ? "Every bale still standing." : `Keep all ${level.gate ? "six" : "five"} bales for three stars.`}
+            {game.aim ? `${aimWent(game)} ${aimNext(game)}` : stars === 3 ? "Every bale still standing." : `Keep all ${level.gate ? "six" : level.ends ? "ten" : "five"} bales for three stars.`}
             {!game.aim && stars < 3 && game.bales.some((b) => b.rebuilt) && " Rebuilt ones do not count."}
             {game.siege && ` The last den was down by wave ${game.wave}.`}
             {!!game.marks?.down && ` ${game.marks.down === 1 ? "One bounty" : `${game.marks.down} bounties`} earned.`}

@@ -5,7 +5,7 @@ import { birdAt, toolAt } from "../game/core/ground";
 import { bendAt } from "../game/nights/crossing";
 import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
-import { HZ, ROWS } from "../game/core/grid";
+import { ACROSS, COLS, HZ, ROWS, isFar } from "../game/core/grid";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
@@ -17,7 +17,7 @@ import { halfEffect } from "./halfeffects";
 import type { Cue } from "./cues";
 import { drawnIn } from "./figures/chicks";
 import { raiderHeight, raiderLength } from "./figures/critters";
-import { CELL, standX, standY, type Layout } from "./layout";
+import { CELL, standX, standY, turnedTo, type Layout } from "./layout";
 import { denX } from "./yard/dens";
 import type { Particles } from "./yard/particles";
 
@@ -152,7 +152,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     return "cheep";
   },
   collect: (e, { l, P, x, y, flyers }) => {
-    flyers.push({ x, y, t: 0 });
+    flyers.push(turnedTo(l, { x, y, t: 0 }));
     if (e.pop) {
       P.shards(x, y - 6, [CREAM, CREAM_DEEP], 9, 4);
       P.stars(x, y - 6, STRAW, 7);
@@ -626,9 +626,20 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     if (e.what === "open") jolt(6);
     return e.what === "open" ? ["crack", "thump"] : e.what === "held" ? ["thump", "ready"] : e.what === "shut" ? "clank" : ["bell3", "clank"];
   },
+  bothEnds: (_, { say, jolt }) => {
+    say("They have come round the back!");
+    jolt(6);
+    return ["bell3", "thump"];
+  },
+  goesRound: (_, { P, x, y }) => {
+    P.dust(x + 20, y, SOIL, 8);
+    P.word(x + 30, y - 84, "Round the back!", CREAM, 24);
+    return ["growl", "dirt"];
+  },
   halfway: (e, at) => halfEffect(e, at),
-  won: (_, { l, P }) => {
-    for (let i = 0; i < 8; i++) P.stars(l.fx + (0.5 + i * 1.1) * CELL, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
+  won: (_, { l: end, P }) => {
+    const l = end.whole ?? end;
+    for (let i = 0; i < 8; i++) P.stars(l.fx + ((0.5 + i * 1.1) * l.cols * CELL) / COLS, l.fy + 120 + (i % 3) * 110, i % 2 ? STRAW : CREAM, 6);
   },
   lost: (_, { jolt }) => jolt(10),
   // The sheet it was picked on has its own sound.
@@ -641,6 +652,9 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
 };
+
+/** Whether it was at the far end of a yard with a hedge at either end. */
+export const isAway = (e: GameEvent): boolean => ("row" in e ? isFar(e.row) : "y" in e && e.y > ACROSS - 2);
 
 /** Shows something that has happened, and returns the sounds for it. */
 export function effectOf(e: GameEvent, show: Show): Cue[] {

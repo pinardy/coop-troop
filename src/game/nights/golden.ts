@@ -1,5 +1,5 @@
 import type { Bird, Game, Raider, Spawn } from "../core/types";
-import { COLS, HZ, lanesOf, rowsOf, sec } from "../core/grid";
+import { COLS, HZ, colsOf, isLane, lanesOf, rowsOf, sec } from "../core/grid";
 import { HEADS_UP, headsUp } from "./harvest";
 import { RAIDERS } from "../raiders/raiders";
 import { CLEAR_TICKS, SHELLY_DIG, THROWS } from "../core/numbers";
@@ -53,7 +53,7 @@ export function carrier(g: Game, spawns: readonly Spawn[]): Spawn[] {
 
 /** The cob falls where whoever had it was seen off. */
 export function dropGold(g: Game, r: Raider) {
-  const x = Math.max(0.4, Math.min(COLS - 0.4, r.x + 0.3));
+  const x = Math.max(0.4, Math.min(colsOf(g.level) - 0.4, r.x + 0.3));
   Object.assign(dropCorn(g, x, r.row + 0.3, r.row + 0.78, 0, 1.6 / HZ), { gold: true, value: 0, life: GOLD_LIES });
   g.events.push({ type: "goldDrop", x, y: r.row + 0.5 });
 }
@@ -178,6 +178,6 @@ export function barrage(g: Game, b: Bird) {
   b.cd = sec(THROWS[b.kind]!.every);
   // A Fidget's go down every lane, and Pip's and Olive's down the lanes either side as well.
   const rows = b.kind === "fidget" ? lanesOf(g.level) : b.kind === "pip" || b.kind === "olive" ? [b.row, b.row - 1, b.row + 1] : [b.row];
-  for (const row of rows) if (row >= 0 && row < rowsOf(g.level)) loose(g, b, BIG_EGG, row, b.kind === "olive" ? { back: true } : {});
+  for (const row of rows) if (isLane(g.level, row)) loose(g, b, BIG_EGG, row, b.kind === "olive" ? { back: true } : {});
 }
 

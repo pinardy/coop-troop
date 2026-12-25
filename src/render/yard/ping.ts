@@ -1,4 +1,3 @@
-import { COLS } from "../../game/core/grid";
 import type { Who } from "../../game/core/types";
 import { BARN, CREAM, INK, STRAW } from "../../palette";
 import { CELL, standX, standY, type Layout, type Rect } from "../layout";
@@ -89,7 +88,7 @@ export function drawLooks(ctx: Ctx, l: Layout, looks: Look[], now: number, over:
     const fade = Math.min(1, (LOOK_MS - t) / 350);
     if (!over) {
       ctx.fillStyle = `rgba(255,232,150,${(0.4 + Math.sin(t * 0.012) * 0.12) * fade})`;
-      ctx.fillRect(l.fx, l.fy + look.row * CELL, COLS * CELL, CELL);
+      ctx.fillRect(l.fx, l.fy + look.row * CELL, l.cols * CELL, CELL);
       continue;
     }
     // The host's straw and the guest's red, the same on both screens.
@@ -104,7 +103,7 @@ export function drawLooks(ctx: Ctx, l: Layout, looks: Look[], now: number, over:
     // By the right-hand hedge it flies the other way, so the name is never off the edge.
     const x = standX(l, look.col);
     const y = standY(l, look.row) + drop;
-    const left = look.col > COLS - 3;
+    const left = look.col > l.cols - 3;
     ctx.fillStyle = "rgba(20,8,2,0.35)";
     ctx.fillRect(x - 13, y - 3, 26, 6);
     ctx.fillStyle = INK;

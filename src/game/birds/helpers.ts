@@ -4,7 +4,7 @@ import { seesTo } from "../core/sight";
 import { modsFor, withNeighbours, type Mods } from "../core/stats";
 import { inBarrow, rolling } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
-import { COLS, HZ, sec } from "../core/grid";
+import { COLS, HZ, isFar, sec } from "../core/grid";
 import { isBoss, isStubborn } from "../raiders/basics";
 
 // Three who win nothing by themselves and make the others better at it: Flo the nurse, Maggie with her magnet, and
@@ -146,7 +146,7 @@ const looks = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && !r.
  */
 function comes(g: Game, b: Bird, r: Raider, reach: number, lanes: number): boolean {
   const off = Math.abs(r.row - b.row);
-  if (!off || off > lanes || !looks(r) || r.eating || r.push > 0 || r.daze > 0) return false;
+  if (!off || off > lanes || isFar(r.row) !== isFar(b.row) || !looks(r) || r.eating || r.push > 0 || r.daze > 0) return false;
   if (r.x <= mid(b) + PAST || r.x > mid(b) + reach) return false;
   // Where the paths cross on the way to her, going over would only bring it out in another lane.
   for (const row of [r.row, b.row]) {

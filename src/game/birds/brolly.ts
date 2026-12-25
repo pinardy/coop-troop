@@ -2,7 +2,7 @@ import type { Bird, Game, Raider } from "../core/types";
 import type { Mods } from "../core/stats";
 import { spoil } from "../core/doings";
 import { USED_TO } from "../core/numbers";
-import { COLS, HZ, lanesOf, sec } from "../core/grid";
+import { HZ, colsOf, lanesOf, sec } from "../core/grid";
 import { hurt, wake } from "../core/yard";
 import { RAIDERS } from "../raiders/raiders";
 import { drain } from "../nights/flood";
@@ -62,7 +62,7 @@ export function takeCover(g: Game, b: Bird) {
 /** Down it comes, on everyone but the flock. Whatever was in the lanes already is washed away with it. */
 export function cloudburst(g: Game, b: Bird, on: readonly Raider[]) {
   for (const r of on) {
-    if (r.x > COLS + 0.4 || r.under) continue;
+    if (r.x > colsOf(g.level) + 0.4 || r.under) continue;
     hurt(g, r, BURST.dmg, false, b);
     wake(g, r, BURST.back, BURST.daze);
   }

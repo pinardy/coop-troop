@@ -1,6 +1,6 @@
 import type { Game, Raider } from "../game/core/types";
 import { bendOf } from "../game/nights/crossing";
-import { HZ, PADDOCK } from "../game/core/grid";
+import { HZ, PADDOCK, isFar } from "../game/core/grid";
 import { rolling } from "../game/core/ground";
 import { charging, gettingUpSpeed } from "../game/raiders/basics";
 import { hopTo, inWater } from "../game/raiders/spring";
@@ -18,16 +18,18 @@ import type { Particles } from "./yard/particles";
 /** Shows it for this tick, and returns the sounds. `unseen` is kept from one to the next: the stoats nobody could see, so that the moment one is spotted is noticed. */
 export function signs(g: Game, l: Layout, P: Particles, unseen: Set<number>): Cue[] {
   const cues: Cue[] = [];
+  // With a hedge at either end this is asked of each by itself.
+  const raiders = l.far ? g.raiders.filter((r) => isFar(r.row) === !!l.turned) : g.raiders;
   const snow = g.level.cold ? "#f4f9fd" : CREAM_DEEP;
   /** Where one is, on whatever way across the yard its lane takes. */
   const at = (r: Raider) => ({ x: l.fx + r.x * CELL, y: standY(l, r.row) + bendOf(g.level.terrain, r) * CELL });
-  for (const r of g.raiders) if ((r.slip || r.skid) && g.tick % 4 === 0) P.dust(l.fx + r.x * CELL + 50, standY(l, r.row), "#e6f7ff", 2);
-  for (const r of g.raiders) if (r.kind === "reynard" && r.windup === 1) {
+  for (const r of raiders) if ((r.slip || r.skid) && g.tick % 4 === 0) P.dust(l.fx + r.x * CELL + 50, standY(l, r.row), "#e6f7ff", 2);
+  for (const r of raiders) if (r.kind === "reynard" && r.windup === 1) {
     // Down on his belly: a scuff of earth, to turn an eye that way.
     P.dust(l.fx + r.x * CELL + 90, standY(l, r.row), SOIL, 5);
     cues.push("dirt");
   }
-  for (const r of g.raiders) {
+  for (const r of raiders) {
     const { x, y } = at(r);
     if (isHidden(g, r)) unseen.add(r.id);
     else if (unseen.delete(r.id) && r.hp > 0) {
@@ -43,21 +45,21 @@ export function signs(g: Game, l: Layout, P: Particles, unseen: Set<number>): Cu
       cues.push("growl");
     }
   }
-  for (const r of g.raiders) if (r.kind === "tusker" && r.hp > 0) {
+  for (const r of raiders) if (r.kind === "tusker" && r.hp > 0) {
     // He starts to paw the ground, throws up earth while he does, and more of it as he runs.
     const { x, y } = at(r);
     if (r.windup === 1) cues.push("snort");
     if (r.windup > 0 && r.windup % 26 === 13) P.dust(x + 90, y, SOIL, 5);
     if (charging(r) && g.tick % 2 === 0) P.dust(x + 150, y, SOIL, 3);
   }
-  for (const r of g.raiders) {
+  for (const r of raiders) {
     // Stilts draws her neck back, and a toad draws itself in when there is somebody it means to go over.
     if (r.wade && r.windup === 1) cues.push("kraak");
     if (r.kind === "toad" && r.windup === 1 && hopTo(g, r).over === "bird") cues.push("croak");
     // An otter comes up for air.
     if (r.kind === "otter" && r.shift === 1 && r.x > 0.5 && inWater(g, r.row)) P.drops(at(r).x + 20, at(r).y - 14, WATER, 4);
   }
-  for (const r of g.raiders) if (isMending(r) && (g.tick + r.id * 7) % 16 === 0) {
+  for (const r of raiders) if (isMending(r) && (g.tick + r.id * 7) % 16 === 0) {
     const { x, y } = at(r);
     P.mending(x + 60, y - 26, 1);
   }

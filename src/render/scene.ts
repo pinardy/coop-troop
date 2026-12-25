@@ -33,16 +33,16 @@ import { FOG_DRIFT, type Backdrop } from "./yard/field";
 import { canRebuild, drawBaleTag, drawFocus, markFocus, rosetteInFog, type Focus } from "./hud/focus";
 import { Hud } from "./hud/hud";
 import { drawPower, drawPreview, glowPower } from "./hud/power";
-import { CELL, cellAt, signsOf, standX, standY, type Layout } from "./layout";
+import { CELL, cellAt, grassTop, rowsIn, signsOf, standX, standY, turnedTo, type Layout } from "./layout";
 import { face } from "./hud/coming";
 import { Hedge } from "./yard/hedge";
 import { Mist } from "./yard/mist";
 import { Pictures } from "./pictures";
-import { PAIL, effectOf, type Flyer, type Gone, type Pail, type Show } from "./effects";
+import { PAIL, effectOf, isAway, type Flyer, type Gone, type Pail, type Show } from "./effects";
 import type { Cue } from "./cues";
 import { signs } from "./signs";
 import { Particles } from "./yard/particles";
-import { drawLooks, type Looks } from "./yard/ping";
+import { drawLooks, type Look, type Looks } from "./yard/ping";
 import { idlePose, poseOf } from "./figures/pose";
 import { drawReach, reachOf, type Reached } from "./yard/reach";
 import { drawBoosted, markPairs } from "./yard/pairs";
@@ -61,11 +61,12 @@ import { drawGate } from "./yard/gate";
 import { drawChill, drawCold, drawSnow, drawWarmth, lively } from "./yard/snow";
 import { coveredBy, drawTool, standTool } from "./yard/tools";
 import { River, bobOf, drawBreath, drawLapping, drawSodden, drawTub, sitsItOut } from "./yard/flood";
+import { drawSideArrow } from "./hud/sides";
 import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
-import { text } from "./text";
+import { text, turnWords } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval, roundRect } from "./yard/things";
 
 // One frame of the yard: the painted backdrop, then lane by lane from the back, then whatever
@@ -160,19 +161,27 @@ const PAIL_FLIES = 18;
 let shakes = true;
 export const setShake = (on: boolean) => void (shakes = on);
 
-export class Stage {
-  private particles = new Particles();
-  private pictures = new Pictures();
-  /** Where the yard is drawn, in pixels: how many to a unit, and how far it is shaken. */
-  private at = { k: 1, x: 0, y: 0 };
-  private gone: Gone[] = [];
+/** What is there only to be looked at: feathers and dust, and whoever is on the way out. */
+interface Bits {
+  particles: Particles;
+  gone: Gone[];
   /** Slink, running for it: he is out of the yard already, and only has to be seen to go. */
-  private runs: Flyer[] = [];
+  runs: Flyer[];
+  /** Buckets on their way to a Maggie. */
+  pails: Pail[];
+}
+const noBits = (): Bits => ({ particles: new Particles(), gone: [], runs: [], pails: [] });
+
+export class Stage {
+  private near = noBits();
+  /** And the same at the far end, on a night with a hedge at both. */
+  private far = noBits();
+  private pictures = new Pictures();
+  /** Where the yard is drawn, in pixels: how many to a unit, and how far it is shaken; and, while the far end is drawn, twice how far along the henhouse is, which is what it is turned about. */
+  private at = { k: 1, x: 0, y: 0, turned: 0 };
   private flyers: Flyer[] = [];
   private banner: { text: string; t: number } | null = null;
   private shake = 0;
-  /** Buckets on their way to a Maggie. */
-  private pails: Pail[] = [];
   /** Counts every step, for the tray and the bird in hand. */
   private clock = 0;
   /** Counts steps since the yard stopped, so the winners can go on hopping. */
@@ -231,13 +240,14 @@ export class Stage {
     if (g.raiders.some((r) => r.wade && r.x <= STILTS.out)) this.announce("stilts");
     this.river.step(g);
     const show: Show = {
-      g, l, P: this.particles, gone: this.gone, runs: this.runs, flyers: this.flyers, pails: this.pails,
+      g, l, P: this.near.particles, ...this.near, flyers: this.flyers,
       say: (words) => this.say(words),
       jolt: (size) => this.jolt(size),
       announce: (kind) => this.announce(kind),
-      hear: (e) => this.hud.team.hear(e, g, l, this.particles),
+      hear: (e) => this.hud.team.hear(e, g, l, this.near.particles),
     };
-    return [...signs(g, l, this.particles, this.unseen), ...g.events.flatMap((e) => effectOf(e, show))];
+    const away: Show | null = l.far ? { ...show, l: l.far, P: this.far.particles, ...this.far } : null;
+    return [...signs(g, l, this.near.particles, this.unseen), ...(away ? signs(g, away.l, away.P, this.unseen) : []), ...g.events.flatMap((e) => effectOf(e, away && isAway(e) ? away : show))];
   }
 
   /** The wind getting up and dropping, and the moon coming out and going in, each over about a second. */
@@ -253,7 +263,6 @@ export class Stage {
   step(running = true) {
     this.clock++;
     if (!running) this.after++;
-    this.particles.step();
     if (this.shake > 0) this.shake *= 0.86;
     if (this.shake < 0.3) this.shake = 0;
     this.made?.step();
@@ -262,12 +271,13 @@ export class Stage {
     const before = this.flyers.length;
     this.flyers = this.flyers.filter((f) => f.t < 26);
     if (this.flyers.length < before) this.hud.swell();
-    for (const p of this.pails) p.t++;
-    this.pails = this.pails.filter((p) => p.t < PAIL_FLIES);
-    for (const d of this.gone) d.t++;
-    this.gone = this.gone.filter((d) => d.t < 34);
-    for (const d of this.runs) d.t++;
-    this.runs = this.runs.filter((d) => d.t < RUNS_FOR);
+    for (const bits of [this.near, this.far]) {
+      bits.particles.step();
+      for (const f of [...bits.pails, ...bits.gone, ...bits.runs]) f.t++;
+      bits.pails = bits.pails.filter((p) => p.t < PAIL_FLIES);
+      bits.gone = bits.gone.filter((d) => d.t < 34);
+      bits.runs = bits.runs.filter((d) => d.t < RUNS_FOR);
+    }
   }
 
   draw(ctx: Ctx, g: Game, l: Layout, ui: Ui, backdrop: Backdrop, sharp: number) {
@@ -278,12 +288,72 @@ export class Stage {
     const sx = shake && (Math.random() - 0.5) * shake;
     const sy = shake && (Math.random() - 0.5) * shake;
     this.pictures.begin(k);
-    this.at = { k, x: sx * k, y: sy * k };
+    this.at = { k, x: sx * k, y: sy * k, turned: 0 };
     ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
+    const now = ui.looks ? performance.now() : 0;
+    const looks = ui.looks?.live(now) ?? [];
+    const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
+    // Each end of the yard by itself, where it has two.
+    const ends = l.far ? [l, l.far] : [l];
+    for (const e of ends) this.atEnd(ctx, e, ui, (mine) => this.inYard(ctx, g, e, mine, hover, looks, now));
+    if (this.ys.size > g.raiders.length + 24) {
+      const live = new Set(g.raiders.map((r) => r.id));
+      for (const id of this.ys.keys()) if (!live.has(id)) this.ys.delete(id);
+    }
+
+    for (const e of ends) this.atEnd(ctx, e, ui, (mine) => this.overYard(ctx, g, e, mine, hover, looks, now, backdrop));
+    // It is not for turning round, so where there are two ends it waits for both of them.
+    if (ui.focus && l.mid) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
+
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    this.callOut(ctx, l);
+    if (ui.hud) asSign(ctx, l, (s, z) => this.hud.draw(ctx, g, s, ui, k * z, this.clock));
+    for (const f of this.flyers) {
+      const u = f.t / 26;
+      const e = u * u * (3 - 2 * u);
+      const tx = l.corn.x + 30;
+      const ty = l.corn.y + l.corn.h / 2;
+      drawCorn(ctx, f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(u * Math.PI) * 40, 19 - u * 5, -0.5 + u * 3);
+    }
+    if (ui.hud && g.team) this.hud.team.flying(ctx, l);
+  }
+
+  /** Has something drawn at one end of the yard, or in all of it where it has only the one. The far end is drawn as any yard is, and turned round. */
+  private atEnd(ctx: Ctx, l: Layout, ui: Ui, draw: (ui: Ui) => void) {
+    if (!l.mid) return draw(ui);
+    this.at.turned = l.turned ? 2 * l.mid : 0;
+    this.base(ctx);
+    ctx.save();
+    // Whoever is at the other end has a place here too, a long way up or down, and is not to be seen there.
+    ctx.beginPath();
+    ctx.rect(l.mid - l.sw, grassTop(l) - 250, l.sw * 2, l.rows * CELL + 500);
+    ctx.clip();
+    turnWords(!!l.turned);
+    draw(l.turned ? { ...ui, pointer: ui.pointer && turnedTo(l, ui.pointer) } : ui);
+    turnWords(false);
+    ctx.restore();
+    this.at.turned = 0;
+    this.base(ctx);
+  }
+
+  /** Has the pen draw in the yard's units, from wherever it was. */
+  private base(ctx: Ctx) {
+    const { k, x, y, turned } = this.at;
+    ctx.setTransform(turned ? -k : k, 0, 0, k, turned * k + x, y);
+  }
+
+  /** What is there only to be looked at, at one end or the other. */
+  private of(l: Layout): Bits {
+    return l.turned ? this.far : this.near;
+  }
+
+  /** The grass and all who are on it, lane by lane. */
+  private inYard(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null, looks: Look[], now: number) {
     if (g.nests) this.line(ctx, l);
+    if (ui.hud && g.ends) drawSideArrow(ctx, g, l, this.clock);
     drawWarmth(ctx, g, l, this.clock);
     if (g.aim) drawAimUnder(ctx, g, l, this.clock);
     if (g.harvest) drawCut(ctx, g, l);
@@ -291,7 +361,6 @@ export class Stage {
     drawBent(ctx, g, l, this.clock, this.blow);
     this.river.draw(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
-    const hover = ui.pointer ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     this.marks(ctx, g, l, ui, hover);
     markSpring(ctx, g, l, this.clock);
     if (g.level.halfway) markHalfway(ctx, g, l);
@@ -299,13 +368,11 @@ export class Stage {
     if (ui.selected) markPairs(ctx, g, l, ui.selected, hover, this.clock);
     if (ui.focus) markFocus(ctx, l, ui.focus);
     if (ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, false);
-    const now = ui.looks ? performance.now() : 0;
-    const looks = ui.looks?.live(now);
     if (looks?.length) drawLooks(ctx, l, looks, now, false);
 
     const mood = g.status === "playing" ? "play" : g.status;
     const tick = g.tick + this.after;
-    for (let row = 0; row < l.rows; row++) {
+    for (const row of rowsIn(l)) {
       const bale = g.bales[row];
       const y = standY(l, row);
       if (bale.state === "ready") this.bale(ctx, l.fx - 62, y + 4);
@@ -348,7 +415,7 @@ export class Stage {
       for (const s of g.shots) if (s.row === row) this.shot(ctx, l, s, y, g.tick);
     }
 
-    for (const d of this.gone) {
+    for (const d of this.of(l).gone) {
       // Seen off: up, back the way it came, and gone.
       const u = d.t / 34;
       ctx.save();
@@ -360,7 +427,7 @@ export class Stage {
       ctx.restore();
     }
 
-    for (const d of this.runs) {
+    for (const d of this.of(l).runs) {
       // Up on his toes for a moment, and then as fast as he can go, without whatever it was he came with.
       const far = Math.max(0, d.t - 14);
       ctx.save();
@@ -370,22 +437,22 @@ export class Stage {
       ctx.restore();
     }
 
-    for (const p of this.pails) {
+    for (const p of this.of(l).pails) {
       const u = p.t / PAIL_FLIES;
       drawPail(ctx, p.x + (p.tx - p.x) * u, p.y + (p.ty - p.y) * u - Math.sin(u * Math.PI) * 46, 1, (1 - u) * 5);
     }
+  }
 
-    if (this.ys.size > g.raiders.length + 24) {
-      const live = new Set(g.raiders.map((r) => r.id));
-      for (const id of this.ys.keys()) if (!live.has(id)) this.ys.delete(id);
-    }
-
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  /** The hedge, and what goes over everybody. */
+  private overYard(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null, looks: Look[], now: number, backdrop: Backdrop) {
+    const { k } = this.at;
     const { front, fog } = backdrop;
+    if (l.turned) ctx.setTransform(-1, 0, 0, 1, Math.round(2 * l.mid! * k), 0);
+    else ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(front.canvas, front.x, front.y);
     // The fog drifts a little, so it does not look painted on. Whole pixels only, or the browser resamples it every frame.
     if (fog) this.mist.draw(ctx, l, k, this.lampFog.layer(g, l, fog, k), fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
-    ctx.setTransform(k, 0, 0, k, sx * k, sy * k);
+    this.base(ctx);
     drawMoonlight(ctx, l, this.clock, this.moon);
     if (g.siege) drawDens(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     // Over the fog, which is as thick there as anywhere.
@@ -399,8 +466,7 @@ export class Stage {
     if (g.level.halfway) overHalfway(ctx, g, l, this.clock);
     if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
-    if (ui.focus) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
-
+    if (ui.focus && !l.mid) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
     drawCaller(ctx, g, l);
     for (const d of g.drops) this.drop(ctx, l, d, g.tick);
     if (g.level.storm) drawRain(ctx, l, this.clock);
@@ -409,21 +475,9 @@ export class Stage {
       drawSnow(ctx, l, this.clock, this.chill);
     }
     drawWind(ctx, g, l, this.clock, this.blow);
-    this.particles.draw(ctx, signsOf(l).z);
+    this.of(l).particles.draw(ctx, signsOf(l).z);
     if (looks?.length) drawLooks(ctx, l, looks, now, true);
-    this.ghost(ctx, g, l, ui, hover);
-
-    ctx.setTransform(k, 0, 0, k, 0, 0);
-    this.callOut(ctx, l);
-    if (ui.hud) asSign(ctx, l, (s, z) => this.hud.draw(ctx, g, s, ui, k * z, this.clock));
-    for (const f of this.flyers) {
-      const u = f.t / 26;
-      const e = u * u * (3 - 2 * u);
-      const tx = l.corn.x + 30;
-      const ty = l.corn.y + l.corn.h / 2;
-      drawCorn(ctx, f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(u * Math.PI) * 40, 19 - u * 5, -0.5 + u * 3);
-    }
-    if (ui.hud && g.team) this.hud.team.flying(ctx, l);
+    if (!l.mid || !ui.pointer || ui.pointer.x >= l.mid) this.ghost(ctx, g, l, ui, hover);
   }
 
   private shot(ctx: Ctx, l: Layout, s: Shot, y: number, tick: number) {
@@ -483,7 +537,7 @@ export class Stage {
     const size = 0.7 + Math.min(1, t / 10) * 0.3;
     ctx.save();
     ctx.globalAlpha = Math.min(1, (170 - t) / 30);
-    ctx.translate(l.fx + (COLS * CELL) / 2, l.fy + l.rows * CELL * 0.42);
+    ctx.translate(l.mid ?? l.fx + (l.cols * CELL) / 2, l.fy + l.rows * CELL * 0.42);
     ctx.scale(size, size);
     ctx.rotate(-0.03);
     text(ctx, this.banner.text, 0, 0, 62, STRAW, "center", 700, 5);
@@ -502,12 +556,12 @@ export class Stage {
     if (ui.looking) {
       // The lane that would be shown, or a hint of all of them.
       ctx.fillStyle = `rgba(255,232,150,${hover ? 0.3 : 0.12 + Math.sin(this.clock * 0.1) * 0.04})`;
-      ctx.fillRect(l.fx, l.fy + (hover ? hover.row * CELL : 0), COLS * CELL, hover ? CELL : l.rows * CELL);
+      ctx.fillRect(l.fx, l.fy + (hover ? hover.row : l.first) * CELL, l.cols * CELL, hover ? CELL : l.rows * CELL);
     }
     if ((ui.selected || ui.tool) && !hover) {
       // Nothing pointed at yet (a finger is up): light the whole grid a little, to say "somewhere here".
       ctx.fillStyle = `rgba(255,246,227,${0.07 + Math.sin(this.clock * 0.1) * 0.03})`;
-      ctx.fillRect(l.fx, l.fy, COLS * CELL, l.rows * CELL);
+      ctx.fillRect(l.fx, grassTop(l), l.cols * CELL, l.rows * CELL);
     }
     if (g.barrow) {
       // Dragged, it is only how far down the rail the finger is that counts.
@@ -528,8 +582,8 @@ export class Stage {
     if (ui.sending) {
       ctx.fillStyle = `rgba(255,246,227,${0.12 + Math.sin(this.clock * 0.1) * 0.04})`;
       // In a versus night they come in at the hedge, and any square of a lane will do to say which.
-      const from = g.nests ? LINE : COLS - 1;
-      for (let row = 0; row < l.rows; row++) if (!g.nests?.[row]) ctx.fillRect(l.fx + from * CELL, l.fy + row * CELL, (COLS - from) * CELL, CELL);
+      const from = g.nests ? LINE : l.cols - 1;
+      for (const row of rowsIn(l)) if (!g.nests?.[row]) ctx.fillRect(l.fx + from * CELL, l.fy + row * CELL, (l.cols - from) * CELL, CELL);
     }
     if (!hover) return;
     const here = birdAt(g, hover.row, hover.col);
@@ -580,7 +634,7 @@ export class Stage {
     if (ui.sending && hover && (g.nests || g.vs || g.sand) && !cannotSend(g, ui.sending, hover.row, hover.col)) {
       ctx.save();
       ctx.globalAlpha = 0.6;
-      ctx.translate(l.fx + ((g.nests ? hover.col : COLS - 1) + 0.3) * CELL, standY(l, hover.row));
+      ctx.translate(l.fx + ((g.nests ? hover.col : l.cols - 1) + 0.3) * CELL, standY(l, hover.row));
       drawRaider(ctx, ui.sending, { ...STILL, flying: ui.sending === "hawk", tick: this.clock });
       ctx.restore();
     }
@@ -706,17 +760,18 @@ export class Stage {
     if (b.kind === "shelly" && !sits) drawMound(ctx, x, y, b.armed && !swept, tick);
     if (b.kind === "shelly" && swept && !sits) drawBreath(ctx, x, y, tick);
     // Not until it has got there.
-    if (b.tin > 0 && !this.pails.some((p) => p.tx === x + PAIL && p.ty === standY(l, b.row) + 2)) drawPail(ctx, x + PAIL, y + 2, b.tin / TIN);
+    if (b.tin > 0 && !this.of(l).pails.some((p) => p.tx === x + PAIL && p.ty === standY(l, b.row) + 2)) drawPail(ctx, x + PAIL, y + 2, b.tin / TIN);
     if (b.hp < b.maxHp && b.kind !== "pepper") drawBar(ctx, x, feet + 8, 46, b.hp / b.maxHp, "ours");
   }
 
   /** Copies a picture on to the yard at a place in its units: on whole pixels, unless it is something that drifts, which would be seen to jump. Says whether there was one. */
   private copy(ctx: Ctx, x: number, y: number, show: (px: number, py: number) => boolean, whole = true): boolean {
-    const { k, x: sx, y: sy } = this.at;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const px = x * k + sx, py = y * k + sy;
+    const { k, x: sx, y: sy, turned } = this.at;
+    if (turned) ctx.setTransform(-1, 0, 0, 1, Math.round(turned * k), 0);
+    else ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const px = x * k + (turned ? -sx : sx), py = y * k + sy;
     const shown = whole ? show(Math.round(px), Math.round(py)) : show(px, py);
-    ctx.setTransform(k, 0, 0, k, sx, sy);
+    this.base(ctx);
     return shown;
   }
 
@@ -772,7 +827,7 @@ export class Stage {
     if (r.mark === "rowdy" && r.daze <= 0) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(l.fx, l.fy, (COLS + 1) * CELL, l.rows * CELL);
+      ctx.rect(l.fx, l.fy, (l.cols + 1) * CELL, l.rows * CELL);
       ctx.clip();
       ctx.strokeStyle = "rgba(181,57,44,0.55)";
       ctx.lineWidth = 3;
@@ -808,7 +863,7 @@ export class Stage {
     this.ys.set(r.id, y);
     const len = raiderLength(r.kind);
     const mid = r.fleeing ? x - len / 2 : x + len / 2;
-    const wet = (isWater(g.level, r.row) || (isFlooded(g, r.row) && !r.under && r.x < COLS && this.river.deep(r.row))) && !r.flying && !isHopping(r);
+    const wet = (isWater(g.level, r.row) || (isFlooded(g, r.row) && !r.under && r.x < l.cols && this.river.deep(r.row))) && !r.flying && !isHopping(r);
     const every = Math.max(1, def.biteEvery * HZ);
     // Reynard stretches out to change lane as well as to dash, and while he is down he looks where he means to go.
     const sly = r.kind === "reynard";

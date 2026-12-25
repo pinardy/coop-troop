@@ -52,6 +52,7 @@ export * from "./nights/popcorn";
 export * from "./nights/barrow";
 export * from "./nights/dog";
 export * from "./guide/loss";
+export * from "./guide/ends";
 export * from "./puzzles/yards";
 export * from "./puzzles/stand";
 export * from "./puzzles/sandbox";

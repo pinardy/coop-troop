@@ -1,6 +1,6 @@
 import type { Game } from "../../game/core/types";
 import { nextWave, waveGap } from "../../game/core/engine";
-import { COLS, HZ, ROWS, sec } from "../../game/core/grid";
+import { HZ, ROWS, isFar, sec } from "../../game/core/grid";
 import { isCold } from "../../game/nights/cold";
 import { isHarvestYard } from "../../game/nights/harvest";
 import { denUp } from "../../game/nights/siege";
@@ -36,6 +36,8 @@ export function stirring(g: Game): boolean[] {
     if (!due(s.at)) break;
     if (s.kind !== "slink" || !out) lanes[s.row] = true;
   }
+  // And whoever has gone round, and is about to look in at the other end.
+  if (g.ends) for (const r of g.raiders) if (r.round === "going" && !r.fleeing) lanes[r.row] = true;
   // In the sandbox nobody comes on the clock.
   if (g.queue.length || g.sand) return lanes;
   const start = sec(waveGap(g));
@@ -111,9 +113,10 @@ export class Hedge {
     const [, light, tip] = hedgeOf(g.level.time, isCold(g.level), isHarvestYard(g.level), !!g.level.flood);
     const moves = lively();
     // On the edge of the leaves, or as near as there is room for.
-    const edge = Math.min(l.sw - 34, l.fx + COLS * CELL + 104);
+    const edge = Math.min(l.sw - 34, l.fx + l.cols * CELL + 104);
     this.shown.forEach((shown, row) => {
-      if (!shown) return;
+      // Each end of the yard sees to its own.
+      if (!shown || isFar(row) !== !!l.turned) return;
       // The golden cobs in hand are in front of the last lane's hedge, so there it is a tuft on this side of them.
       const door = !!denUp(g, row);
       const x = door ? doorX(l) : row === ROWS - 1 && g.gold > 0 ? l.gold.x - 40 : edge;

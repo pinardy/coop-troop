@@ -265,7 +265,22 @@ const SIEGE_NIGHTS: readonly Level[] = [
 ];
 
 /** Those they come from both ends on: see ends.ts. */
-const ENDS_NIGHTS: readonly Level[] = [];
+const ENDS_NIGHTS: readonly Level[] = [
+  {
+    id: 112, name: "Round the back", line: "The henhouse has a back to it. It has taken them until now to go and look.", time: "dusk", special: true, after: 12,
+    startCorn: 500, sky: 3.5, lull: 28, gap: 31, waves: 12, from: 1.5, to: 30, bigEvery: 5,
+    pool: { fox: [1, 0], bucket: [0.4, 0.15], weasel: [0.4, 0.15], hawk: [0.25, 0.35], badger: [0.35, 0.4] },
+    ends: { from: 7 }, challenge: { kind: "maxBirds", n: 50 },
+  },
+  {
+    id: 113, name: "Both ends at once", line: "A badger who has had enough of one end goes round and tries the other.", time: "night", special: true, after: 22,
+    startCorn: 450, sky: 3.2, lull: 28, gap: 31, waves: 13, from: 1.5, to: 40, bigEvery: 4,
+    pool: {
+      fox: [1, 0], bucket: [0.4, 0.1], weasel: [0.45, 0.1], hawk: [0.25, 0.2], badger: [0.45, 0.25], mole: [0.2, 0.3], coat: [0.15, 0.4], hedgehog: [0.12, 0.45], wolf: [0.05, 0.7],
+    },
+    ends: { from: 5, mix: 0.4, turns: ["badger"] }, challenge: { kind: "without", birds: ["pepper"] },
+  },
+];
 
 /** Nights that only two can hold: see duo.ts. */
 export const DUO_NIGHTS: readonly Level[] = [];

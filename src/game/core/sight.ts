@@ -1,6 +1,6 @@
 import type { Bird, Game, MarkId, RaiderId, Wave } from "./types";
 import { isBoss } from "../raiders/basics";
-import { NOWHERE, fogFrom, rowsOf } from "./grid";
+import { NOWHERE, colsOf, fogFrom, rowsOf } from "./grid";
 import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
 import { lampLight } from "../nights/lamp";
@@ -10,8 +10,9 @@ import { CLOSE, CLEAR_TICKS } from "./numbers";
 // What the throwers can see, and what lifts the fog: a crow, for a few seconds, and Dot's lantern
 // for as long as she stands there.
 
-/** The furthest a chicken will throw at a raider. */
+/** The furthest a chicken will throw at a raider, which is a little way past the grass. */
 const THROW_TO = 9.45;
+const throwTo = (g: Game) => (g.level.ends ? colsOf(g.level) + 0.45 : THROW_TO);
 
 /** How far into the fog Rusty can hear a raider, in squares. */
 const EARSHOT = 1.5;
@@ -31,7 +32,7 @@ export function fogAt(g: Game, row: number): number {
 
 /** How far along lane `row` a bird in column `col` can throw at anything, which is not as far against the wind. `lit` is for asking about a lane as if it had a lantern. */
 export const seesTo = (g: Game, row: number, col: number, lit = false): number =>
-  Math.min(THROW_TO, windOf(g) < 0 ? col + 0.5 + CARRY : THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
+  Math.min(throwTo(g), windOf(g) < 0 ? col + 0.5 + CARRY : THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
 
 /** Whether a bird in column `col` who throws behind her sees that far back. The wind that is against her is the one the rest have at their backs. */
 export const seesBehind = (g: Game, row: number, col: number, x: number): boolean =>
