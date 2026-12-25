@@ -26,6 +26,7 @@ import { useInstallPrompt } from "./ui/common/pwa";
 import { Puzzles } from "./ui/pages/Puzzles";
 import { Sandbox } from "./ui/sandbox/Sandbox";
 import { ReplyTab } from "./ui/together/ReplyTab";
+import { flagsFor } from "./ui/save/again";
 import { forgetNight, keepBetween, keepNight, nightText, nightWords, waitingNight, wayIn, yardFor, type Night, type Yard } from "./ui/save/resume";
 import { RUNS } from "./ui/save/runs";
 import { Settings, applySettings } from "./ui/pages/Settings";
@@ -384,6 +385,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onC
       from={at.from}
       waiting={waiting}
       onKeep={(now) => (now ? keepNight(at, now) : forgetNight())}
+      flags={flagsFor(at, start.level)}
       onFast={onFast}
       onTools={onTools}
       onTrick={onTrick}

@@ -42,7 +42,7 @@ export class AimSign {
     const w = wide(g);
     this.picture.wipe(w * k, H * k, k);
     fillRound(pen, 0, 0, w, H, H / 2, "rgba(43,26,18,0.82)");
-    if (a.kind === "lantern") return gauge(pen, a.oil / LAMP_FULL, a.low);
+    if (a.kind === "lantern") return gauge(pen, a.oil / LAMP_FULL, a.low, !g.again);
     const n = a.kind === "chicks" ? CHICKS : BASKETS;
     // Those that are safe from the left, those that are gone from the right, and whoever is out in between.
     for (let i = 0; i < n; i++) {
@@ -62,12 +62,12 @@ export class AimSign {
   }
 }
 
-/** How much oil there is, with a star at each mark that it is worth one not to go under. One that has gone is only a hole. */
-function gauge(pen: Ctx, full: number, low: number) {
+/** How much oil there is, with a star at each mark that it is worth one not to go under. One that has gone is only a hole. On a night gone back to they are not to be had. */
+function gauge(pen: Ctx, full: number, low: number, starred: boolean) {
   drawLampSmall(pen, full);
   fillRound(pen, LEAD, H / 2 - 6, GAUGE, 12, 6, "rgba(255,246,227,0.25)");
   if (full > 0) fillRound(pen, LEAD, H / 2 - 6, Math.max(12, GAUGE * full), 12, 6, full * LAMP_FULL < LAMP_LOW ? BARN : STRAW);
-  for (const at of [LAMP_LOW, LAMP_BRIGHT]) {
+  if (starred) for (const at of [LAMP_LOW, LAMP_BRIGHT]) {
     const x = LEAD + (GAUGE * at) / LAMP_FULL;
     drawStar(pen, x, H / 2, 13, INK);
     drawStar(pen, x, H / 2, 9, low >= at ? CREAM : "#7a6a5c");

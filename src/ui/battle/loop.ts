@@ -38,12 +38,14 @@ export interface Runs {
   setQuiet(quiet: boolean): void;
   /** Writes the night down. */
   keep(): void;
+  /** Told after every tick, on a night that can be taken up again from a flag. */
+  remember?(): void;
   /** The night is over, and the sheet about it is to come up. */
   onOver(): void;
 }
 
 /** Sets the yard going on its canvas. Returns what stops it. */
-export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met, pair, slow, setPhase, setQuiet, keep, onOver }: Runs): () => void {
+export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met, pair, slow, setPhase, setQuiet, keep, remember, onOver }: Runs): () => void {
   const ctx = canvas.getContext("2d")!;
   const { g, stage, ui } = yard;
   const { level } = g;
@@ -69,6 +71,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     // What was tapped since the last tick is in the list, and step is about to clear it.
     if (g.events.length) hear(stage.consume(g, yard.layout), now);
     as(g, 0, () => step(g));
+    remember?.();
     if (asks()) setPhase("boon");
     for (const { kind } of g.raiders) {
       met.add(kind);

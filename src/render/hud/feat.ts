@@ -10,6 +10,7 @@ import { drawStar, fillRound, roundRect } from "../yard/things";
 import { Kept } from "./tray";
 
 // How the night's challenge stands, on a small sign at the bottom left, under the henhouse, where there is nothing else.
+// On a night taken up again from a flag there is none to be had, and it says what the night is worth instead.
 // It is a picture, painted again when there is something new to say.
 
 type Ctx = CanvasRenderingContext2D;
@@ -79,6 +80,9 @@ function sign(pen: Ctx, { state, back }: Standing, x: number, y: number, ink: st
   pen.stroke();
 }
 
+/** What there is to say on a night that has been gone back to. */
+const AGAIN: Standing = { state: "on" };
+
 export class Feat {
   private picture = new Kept();
   private w = 0;
@@ -92,9 +96,9 @@ export class Feat {
 
   /** `done` is that it was met on some night before this, and then it keeps quieter. */
   draw(ctx: Ctx, g: Game, l: Layout, k: number, done: boolean) {
-    const at = g.status === "lost" ? null : challengeStands(g);
+    const at = g.status === "lost" ? null : g.again ? AGAIN : challengeStands(g);
     if (!at) return;
-    const words = wordsOf(g, at);
+    const words = g.again ? "1 at most" : wordsOf(g, at);
     if (this.picture.stale(`${at.state} ${words}`, l, k)) this.paint(g, at, words, k);
     if (at.state !== this.said) {
       if (this.said && !done) this.pop = 1;
@@ -103,7 +107,7 @@ export class Feat {
     // Clear of the bar a boss has, which starts where the grass does.
     const x = Math.max(4, Math.min(l.fx - 140, l.fx - 8 - this.w));
     const y = Math.min(l.sh - H - 1, l.fy + l.rows * l.cell + 5);
-    ctx.globalAlpha = done || (at.state === "missed" && !at.back && !this.pop) ? 0.66 : 1;
+    ctx.globalAlpha = (done && !g.again) || (at.state === "missed" && !at.back && !this.pop) ? 0.66 : 1;
     this.picture.show(ctx, Math.round(x * k), Math.round(y * k));
     ctx.globalAlpha = 1;
     if (!this.pop) return;
@@ -116,8 +120,8 @@ export class Feat {
   }
 
   private paint(g: Game, at: Standing, words: string, k: number) {
-    const c = g.level.challenge!;
-    const faces = at.state === "on" && c.kind === "without" ? c.birds : [];
+    const c = g.level.challenge;
+    const faces = !g.again && at.state === "on" && c?.kind === "without" ? c.birds : [];
     const { pen } = this.picture;
     pen.font = fontOf(600, SIZE);
     this.w = LEAD + faces.length * FACE + (words ? pen.measureText(words).width : -6) + PAD;

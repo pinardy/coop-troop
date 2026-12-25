@@ -484,6 +484,12 @@ const PICTURES = {
       <path d="M4.6 16.2l5-1.4M9.4 19l6.4-2.4M14.6 14.4l5 1.2" {...line(CUT, 1.4)} />
     </>
   ),
+  flag: (
+    <>
+      <path d="M5.2 21.5V3" {...line(BODY, 2.8)} />
+      <path d="M6.6 3l14.2 5.6-14.2 5.6z" fill={GOLD} />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PICTURES;

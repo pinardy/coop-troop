@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   FLOCK, FLOCK_ORDER, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
-  WEATHER, AIM_LOST, aimNext, aimSoFar, aimWent, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
+  WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type TrickId, type FlockId, type Game, type HandicapId, type HatId, type RaiderId, type ToolId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
@@ -11,6 +11,7 @@ import { HowItWent, LandingStars } from "./HowItWent";
 import { useLanding } from "./landing";
 import type { Outcome } from "./outcome";
 import type { Theirs } from "./usePairing";
+import type { Night } from "../save/resume";
 import type { FarmHere, Medals, Save } from "../save/save";
 import { BarnNews, FarmOff } from "./FarmLines";
 import { BoonList } from "./BoonSheet";
@@ -37,7 +38,8 @@ import { ToolNews, ToolPicture } from "./ToolSheet";
 import { ChickNews } from "../flock/Chicks";
 import { useChicksHere } from "../flock/chicksHere";
 import { AskWho } from "./WhoDid";
-import { eyebrowOf, featLine, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
+import "../../styles/again.css";
+import { againLine, eyebrowOf, featLine, groundNotes, heldHead, heldLine, lostWords, teamWords, type About } from "./words";
 
 // The sheets that go over the yard before a night, while it is paused, and once it is over.
 
@@ -312,7 +314,9 @@ export function Brief({
   );
 }
 
-export function Paused({ about: { level, hard, streak, own, pair }, game, before, reunited, stays, onGo, onAgain, onSettings, onExit }: Told & {
+export function Paused({ about: { level, hard, streak, own, pair }, game, before, fresh, reunited, stays, onGo, onAgain, onSettings, onExit }: Told & {
+  /** It has just been gone back to from the sheet for a night that was lost. */
+  fresh: boolean;
   /** The other player has only just come back, and the pause is so that both can find their feet. */
   reunited: boolean;
   /** The night is kept if it is left. */
@@ -325,8 +329,9 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
   const [sure, setSure] = useState(false);
   return (
     <Sheet label="Paused" game={game}>
-      <h2>{reunited ? "Both back" : "Paused"}</h2>
+      <h2>{reunited ? "Both back" : fresh ? `Back before wave ${game.again}` : "Paused"}</h2>
       <p className="fine">{label === level.name ? label : `${label}: ${level.name}`}{hard ? ", on Hard" : level.easy ? ", on Easy" : ""}</p>
+      {!!game.again && <p>{againLine(game, hard, fresh)}</p>}
       {game.aim && <p>{aimSoFar(game)}</p>}
       <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
@@ -361,7 +366,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
   const { level, hard, streak, own } = about;
   const { stars, feat } = result;
   const { prize, newTools, newTrick, featDone, medals } = before;
-  const played: Difficulty = hard ? "hard" : level.easy ? "easy" : "normal";
+  const played: Difficulty = countsAs(hard ? "hard" : level.easy ? "easy" : "normal", game.again);
   const puzzle = isPuzzle(level);
   const line = heldLine(about, result, before, hasNext);
   const starry = !level.hard && !puzzle && !own && !level.rush && !level.showdown;
@@ -372,7 +377,10 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
     <>
       {medals && !medals[played] && <MedalNews of={played} />}
       {level.challenge && (
-        <ChallengeLine word={feat ? "Challenge met" : featDone ? "Challenge already met" : "Challenge missed"} done={feat || featDone}>{challengeText(level.challenge)}</ChallengeLine>
+        <ChallengeLine
+          word={feat ? "Challenge met" : featDone ? "Challenge already met" : game.again ? "Challenge not counted" : "Challenge missed"}
+          done={feat || featDone}
+        >{challengeText(level.challenge)}</ChallengeLine>
       )}
       <HandicapsHeld points={result.handicaps ?? 0} best={before.handicapBest ?? 0} />
     </>
@@ -386,7 +394,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
-      {level.showdown ? <ShowdownNews first={!!medals && !Object.values(medals).some(Boolean)} /> : <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />}
+      {level.showdown ? <ShowdownNews first={!!medals && !Object.values(medals).some(Boolean)} /> : <RivalNews goes={game.again ? undefined : game.rival} beaten={rival?.beaten ?? 0} />}
       <BarnNews corn={result.barn} all={barn} />
       {spend > 0 && <p className="fine spend-note">You have {spend} ★ to spend on the flock.</p>}
     </>
@@ -395,7 +403,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
     <Sheet label="Night held" className="sheet won" told="won-said" game={game}>
       <HowItWent id="won-said" stars={starry ? stars : 0} over={over} lines={lines} news={news}>
         <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
-        <h2>{heldHead(about, stars)}</h2>
+        <h2>{heldHead(about, stars, result.again)}</h2>
         {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
         {starry && <LandingStars stars={stars} />}
         {line ? <p>{line}</p> : !level.showdown && (
@@ -418,7 +426,10 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
   );
 }
 
-export function Lost({ about, game, result, before, hand, newHats, newTraits, rival, barn, onAgain, onExit }: Ended & {
+export function Lost({ about, game, result, before, hand, newHats, newTraits, rival, barn, offers, onBack, onAgain, onExit }: Ended & {
+  /** The night as it was at a flag or two, to go back to in place of starting over, the last one first. */
+  offers: readonly Night[];
+  onBack(night: Night): void;
   /** What is in the barn now. The endless night puts some in, though it is never held. */
   barn?: number;
   /** Every card there was to play tonight, between both players if there are two. */
@@ -427,7 +438,7 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ri
   const { eyebrow, head, line } = lostWords(about, result, before.best, before.far, before.way);
   const { daily } = about.level;
   return (
-    <Sheet label="Night lost" game={game}>
+    <Sheet label="Night lost" className={offers.length > 1 ? "sheet two-flags" : "sheet"} game={game}>
       <p className="eyebrow">{eyebrow}</p>
       <h2>{game.aim?.failed ? AIM_LOST[game.aim.kind] : head}</h2>
       {line && <p>{line}</p>}
@@ -438,9 +449,13 @@ export function Lost({ about, game, result, before, hand, newHats, newTraits, ri
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
-      {!about.level.showdown && <RivalNews goes={game.rival} beaten={rival?.beaten ?? 0} />}
+      {!about.level.showdown && <RivalNews goes={game.again ? undefined : game.rival} beaten={rival?.beaten ?? 0} />}
       <BarnNews corn={result.barn} all={barn} />
       <Ways about={about} to="try again" onExit={onExit}>
+        {offers.length > 0 && <p className="again-said" id="again-said">From a flag, a win is worth one star at most{about.hard && ", and no gold medal"}.</p>}
+        {[...offers].reverse().map((night) => (
+          <button key={night.g.again} className="ghost" aria-describedby="again-said" onClick={() => onBack(night)}><Icon name="flag" />From wave {night.g.again}</button>
+        ))}
         <button onClick={onAgain} autoFocus><Icon name="again" />{about.level.way ? "Set out again" : about.streak ? "Start over" : "Try again"}</button>
       </Ways>
     </Sheet>

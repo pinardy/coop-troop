@@ -1,7 +1,7 @@
 import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, TERMS, TOOL_ORDER, WEATHER_WARNING, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newWeather, noDoings,
-  readChicks, readTraits, readTrick, rowsOf, sec, settle, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
+  readChicks, readTraits, readTrick, rowsOf, sec, settle, takesAgain, takesTraits, withChicks, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type Siege, type Traits,
 } from "../../game";
 
 // Whether something that was kept could be a yard. It is held up against a new one of the same level, so that whatever a
@@ -248,6 +248,7 @@ export function fits(x: unknown, level: Level): x is Game {
     && [x.upgrades, x.second, x.both, x.dealt].every((list) => allOf(list, isBird))
     && fitsTraits(x.traits, level) && fitsChicks(x.chicks, x.traits, level)
     && fitsTally(x.tally)
+    && (x.again === undefined || (takesAgain(level) && whole(x.again, 2, (x.wave as number) + 1)))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
     && allOf(x.mud, isSquare) && (x.wet === null || isSquare(x.wet))
     && allOf(x.clear, Number.isFinite) && x.clear.length === lanes

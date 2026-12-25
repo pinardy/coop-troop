@@ -50,15 +50,18 @@ export function adoptNight(text: unknown) {
   if (typeof text === "string" && nightText() === null) memory = text;
 }
 
-export function keepNight(yard: Yard, { g, hard, handicaps, loadout, met, tools }: Going) {
+export const keepNight = (yard: Yard, now: Going) => write(textOf(yard, now));
+
+/** A night as it stands just now, as text that `readNight` makes the same night of. */
+export function textOf(yard: Yard, { g, hard, handicaps, loadout, met, tools }: Going): string {
   const { level, go, streak, corn, bales, draft, way } = yard;
   // The level is worked out again from its number and all that was done to it, and what happened this tick has been seen already.
   const { daily, easy, farm, weather, pedlar, rival, showdown } = g.level;
-  write(JSON.stringify({
+  return JSON.stringify({
     v: VERSION, yard: { level, go, streak, corn, bales, draft, way: movesOf(way) }, day: daily,
     hard, easy, handicaps: handicaps?.length ? handicaps : undefined, farm, weather, pedlar, rival, acts: showdown,
     loadout, tools: tools?.length ? tools : undefined, met, g: { ...g, level: undefined, events: [] },
-  }));
+  });
 }
 
 /**

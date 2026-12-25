@@ -915,20 +915,20 @@ export function step(g: Game) {
 export const keptBales = (g: Game) => g.bales.filter((b) => b.state === "ready" && !b.rebuilt).length;
 
 /**
- * Bales kept all night: three stars for every one, two if no more than two are gone, one otherwise. One is all there is on Easy.
- * Where there is something else to do, they are for how well that was done.
+ * Bales kept all night: three stars for every one, two if no more than two are gone, one otherwise. One is all there is on Easy,
+ * and after another go from a flag. Where there is something else to do, they are for how well that was done.
  */
 export function stars(g: Game): number {
-  if (g.level.easy) return 1;
+  if (g.level.easy || g.again) return 1;
   if (g.aim) return aimStars(g.aim);
   const left = keptBales(g);
   const all = rowsOf(g.level);
   return left === all ? 3 : left >= all - 2 ? 2 : 1;
 }
 
-/** Whether the night's challenge was met. Only a night that was held counts. */
+/** Whether the night's challenge was met. Only a night that was held counts, and in one go. */
 export function challengeMet(g: Game, c: Challenge | undefined = g.level.challenge): boolean {
-  if (!c || g.status !== "won") return false;
+  if (!c || g.status !== "won" || g.again) return false;
   switch (c.kind) {
     case "noLoss": return g.tally.lost === 0;
     case "maxBirds": return g.tally.placed <= c.n;
@@ -951,10 +951,10 @@ export interface Standing {
 
 /**
  * How the night's challenge stands just now. A count to reach can be met before the night is over, and a thing not to do
- * only when it is. Once a night is over it says what challengeMet does.
+ * only when it is. Once a night is over it says what challengeMet does. After another go from a flag it is not to be had.
  */
 export function challengeStands(g: Game, c: Challenge | undefined = g.level.challenge): Standing | null {
-  if (!c) return null;
+  if (!c || g.again) return null;
   const { tally } = g;
   const over = g.status !== "playing";
   /** Not to be done: kept to as far as it goes, or broken. `spare` is whether it would not be but for the last chicken out. */

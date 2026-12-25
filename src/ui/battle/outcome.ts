@@ -1,5 +1,5 @@
 import {
-  challengeMet, handicapPoints, intoBarn, intoPurse, keptBales, nightWork, rivalNight, roundsDown, rushTime, scoreOf, spentBales, stars,
+  challengeMet, countsAs, handicapPoints, intoBarn, intoPurse, keptBales, nightWork, rivalNight, roundsDown, rushTime, scoreOf, spentBales, stars,
   type Difficulty, type FlockId, type Game, type Level, type MarkId, type NightWork, type RaiderId, type RivalNight,
 } from "../../game";
 import type { Before } from "./Sheets";
@@ -23,6 +23,8 @@ export interface Outcome {
   handicaps?: number;
   /** Corn left, which a run of the foxes' yards carries on with. */
   corn: number;
+  /** It was held or lost after another go from a flag, and this is the wave: see again.ts. */
+  again?: number;
   /** For the daily yard. */
   score: number;
   /** The cards that were taken, to offer again next time. */
@@ -51,9 +53,11 @@ export function outcomeOf(g: Game, { hard, loadout, met, fillsBarn }: { hard: bo
   const won = g.status === "won";
   return {
     won, stars: won ? stars(g) : 0, bales: keptBales(g), waves: Math.max(0, g.wave - 1), met: [...met], marks: g.marks?.met,
-    feat: challengeMet(g), hard, easy: level.easy, handicaps: won ? handicapPoints(level.handicaps) : 0,
+    feat: challengeMet(g), hard, easy: level.easy, handicaps: won && !g.again ? handicapPoints(level.handicaps) : 0,
     corn: g.corn, score: scoreOf(g), loadout: takesCards(level) ? loadout : [],
-    spent: spentBales(g), barn: fillsBarn ? intoBarn(g) : 0, work: nightWork(g), rival: rivalNight(g),
+    spent: spentBales(g), barn: fillsBarn ? intoBarn(g) : 0, work: nightWork(g),
+    // Slink made what he could of it when it was lost, and does not learn from the same night twice, or lose to the player in it twice.
+    rival: g.again ? undefined : rivalNight(g), again: g.again,
     ...(level.way && { purse: intoPurse(g) }),
     ...(g.rush && { time: rushTime(g), rounds: roundsDown(g) }),
   };
@@ -64,7 +68,7 @@ export const bettered = (b: Before, result: Outcome, level: Level, diff: Difficu
   ...b,
   best: !level.rush ? Math.max(b.best, level.endless ? result.waves : result.score) : result.won && !(b.best && b.best < result.time!) ? result.time! : b.best,
   far: Math.max(b.far ?? 0, result.rounds ?? 0),
-  featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [diff]: true } : b.medals, prize: result.won ? null : b.prize,
+  featDone: b.featDone || result.feat, medals: b.medals && result.won ? { ...b.medals, [countsAs(diff, result.again)]: true } : b.medals, prize: result.won ? null : b.prize,
   newTools: b.newTools && !result.won, newTrick: result.won ? null : b.newTrick,
   handicapBest: Math.max(b.handicapBest ?? 0, result.handicaps ?? 0),
 });

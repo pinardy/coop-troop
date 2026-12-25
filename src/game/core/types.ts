@@ -801,6 +801,8 @@ export interface Game {
   flood?: Flood;
   /** Only on a night the pedlar calls: see pedlar.ts. */
   pedlar?: Pedlar;
+  /** The flagged wave this night was gone back to after it had been lost, if it was: see again.ts. */
+  again?: number;
   /** The next wave has been sent for. */
   called: boolean;
   status: "playing" | "won" | "lost";

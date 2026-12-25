@@ -3,7 +3,7 @@ import {
   groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, isSpring, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, PEDLAR, isSpell,
-  feelsFlood, floodComing, isFlooded, isKeptDry, isSodden,
+  feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, laneName, whyNotSally,
   type MarkId, type FlockId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
@@ -383,7 +383,8 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   return isHarvest(level.id) ? `Harvest: night ${level.id} of ${ROAD.length}` : isWinter(level.id) ? `Winter: night ${level.id} of ${ROAD.length}` : `Night ${level.id} of ${LEVELS.length}`;
 }
 
-export function heldHead({ level, hard, own }: About, stars: number): string {
+export function heldHead({ level, hard, own }: About, stars: number, again?: number): string {
+  if (again) return "Held in the end";
   if (level.showdown) return "Slink gives in";
   if (hard || ((own || level.daily) && level.hard)) return "Held with nothing to spare";
   if (level.easy) return "The eggs are safe";
@@ -404,6 +405,12 @@ const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"] }, hasNext: boolean): string {
   // The rest of that story is told on the sheet itself, and a medal says how it was held.
   if (level.showdown) return "";
+  // On Easy that is all there is anyway.
+  if (r.again && !level.easy) {
+    const worth = `Held from wave ${r.again}, so it ${hard ? "counts as Normal and " : ""}is worth one star at most.`;
+    const more = [hard ? !before.medals?.hard && "the gold medal" : "the rest", level.handicaps?.length && "the handicap points"].filter(Boolean);
+    return more.length ? `${worth} Hold it from the start for ${more.join(" and ")}.` : worth;
+  }
   if (hard) return before.medals?.hard ? "Again." : "No bales, and nothing got through. That is worth another ★ to spend.";
   if (level.easy) return `One star is the most there is on Easy. The rest are ${level.aim ? "" : "for bales, "}on Normal.`;
   if (level.stand) return r.corn ? `And ${r.corn} corn to spare.` : "And not a cob to spare.";
@@ -434,6 +441,14 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   const { best } = before;
   const beside = r.score <= best ? `. Best today ${best.toLocaleString()}` : best > 0 ? `, up from ${best.toLocaleString()}` : "";
   return `Score ${r.score.toLocaleString()}${beside}.`;
+}
+
+/** Part way through a night that has been taken up again from a flag: how long there is, if it has just been, and what it is worth now. */
+export function againLine(g: Game, hard: boolean, fresh: boolean): string {
+  const worth = `one star at most${hard ? ", and no gold medal" : ""}.`;
+  if (!fresh) return `Gone back to wave ${g.again}. A win is worth ${worth}`;
+  const left = Math.max(0, Math.round(waveGap(g) - g.waveClock / HZ));
+  return `The yard is as it was, with ${g.called ? "the raid already sent for" : `${left} seconds in hand`}. A win from here is worth ${worth}`;
 }
 
 /** What the two did for each other over a night, or "" if they kept themselves to themselves. */
