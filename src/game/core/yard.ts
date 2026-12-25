@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
-import { NEWT, OTTER, STOAT, TOAD, TUSKER, charging, hush, isBoss, isDucked, isReeling, isStubborn, land, makeRaider, surface } from "../raiders/basics";
+import { NEWT, OTTER, PERCIVAL, STOAT, TOAD, TUSKER, charging, hush, isBoss, isDucked, isReeling, isShowing, isStubborn, land, makeRaider, surface } from "../raiders/basics";
 import { sec } from "./grid";
 import { toughness } from "../nights/plan";
 import { toughened } from "../nights/swell";
@@ -9,6 +9,7 @@ import { comeMarked, softened } from "../raiders/marks";
 import { tread } from "./ground";
 import { gale } from "../nights/weather";
 import { startle } from "../raiders/harvest";
+import { dropTail } from "../raiders/summer";
 import { comeSlink } from "../raiders/showdown";
 import { madeOf, strengthOf } from "../raiders/halfway";
 import { next } from "./rng";
@@ -74,6 +75,7 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
   if (isDucked(r) && !through && by?.kind !== "puddles") dmg *= OTTER.under;
   // Everything does more to Tusker while he reels, and to Stilts with her beak stuck.
   if (isReeling(r)) dmg *= TUSKER.soft;
+  if (isShowing(r)) dmg *= PERCIVAL.soft;
   if (r.half) dmg *= madeOf(r, through);
   credit(g, by, "dealt", takenOff(r, dmg, through));
   if (r.kind === "newt") r.shift = sec(NEWT.rest);
@@ -89,6 +91,7 @@ export function hurt(g: Game, r: Raider, dmg: number, through = false, by?: Doer
     return true;
   }
   r.hp -= dmg;
+  if (r.kind === "lizard" && r.hp <= 0 && !through) dropTail(g, r);
   return false;
 }
 

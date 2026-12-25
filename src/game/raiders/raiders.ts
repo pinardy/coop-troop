@@ -112,6 +112,21 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     blurb: "A grey heron as tall as the henhouse. She steps over the first two chickens in a lane, then stops dead and stabs one marked square. Shoo whoever is on it, or leave Tom there, and her beak sticks fast: hit her then. Rusty's crow spoils it. Half beaten, she calls the river up and takes to her wings, and on her own night she marks two squares: the second is for if nobody is on the first.",
     hp: 9500, armor: 0, speed: 0.12, bite: 60, biteEvery: 0.5, weight: 0, give: 0.3,
   },
+  lizard: {
+    id: "lizard", name: "Lizard",
+    blurb: "Runs on sunshine. Out in the sun nothing else on foot is as quick, and in the shade it can hardly lift its feet. The throw that would finish it only gets its tail, once, and off it darts without. Quills and blasts get the whole of it.",
+    hp: 170, armor: 0, speed: 0.25, bite: 9, biteEvery: 0.4, weight: 1.8, give: 1,
+  },
+  goat: {
+    id: "goat", name: "Goat",
+    blurb: "Puts its head down at the first chicken it comes to and butts her back a square. With somebody or something right behind her she stays where she is, but takes the knock. Tom does not budge, and it is the goat that sees stars. It then eats like anyone else, until it has its breath back.",
+    hp: 400, armor: 0, speed: 0.21, bite: 15, biteEvery: 0.5, weight: 2.8, give: 0.8,
+  },
+  percival: {
+    id: "percival", name: "Percival",
+    blurb: "A peacock, and he knows it. He stops, shakes out his tail and opens it, and nobody in his lane can look at him to throw. But a boot or an egg from the next lane, a blast, a power or a golden cob all get him, and do half as much again. Rusty's crow shuts it, and so does Fern. He will not open it in the wet, and beside Dolly he soon gives up. On his own night, once half beaten, it dazzles the lanes either side as well.",
+    hp: 9500, armor: 0, speed: 0.12, bite: 55, biteEvery: 0.5, weight: 0, give: 0.3,
+  },
 };
 
 /**
@@ -120,5 +135,5 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
  */
 export const RAIDER_ORDER: readonly RaiderId[] = [
   "fox", "bucket", "weasel", "magpie", "hawk", "badger", "mole", "wolf", "coat", "hedgehog", "newt", "stoat", "sledge", "raccoon", "reynard", "bruin",
-  "boreas", "tusker", "otter", "toad", "stilts",
+  "boreas", "tusker", "otter", "toad", "stilts", "lizard", "goat", "percival",
 ];

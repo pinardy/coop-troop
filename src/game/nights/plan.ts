@@ -29,7 +29,7 @@ export function goldAt(level: Level, n: number, spawns: readonly Spawn[]): numbe
 /** The wave each raider first joins the endless night in. */
 const ENDLESS_FROM: Record<RaiderId, number> = {
   fox: 0, weasel: 2, bucket: 3, magpie: 4, hawk: 5, badger: 7, mole: 9, wolf: 11, coat: 13, hedgehog: 15, newt: 17, stoat: 999, sledge: 999,
-  raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, slink: 999, rats: 999, rat: 999, otter: 999, toad: 999, stilts: 999,
+  raccoon: 999, reynard: 999, bruin: 999, boreas: 999, tusker: 999, slink: 999, rats: 999, rat: 999, otter: 999, toad: 999, stilts: 999, lizard: 999, goat: 999, percival: 999,
 };
 
 export function hash(s: string): number {

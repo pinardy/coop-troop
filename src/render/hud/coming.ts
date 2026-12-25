@@ -31,6 +31,7 @@ const FACE: Record<RaiderId, [x: number, y: number, r: number]> = {
   hedgehog: [8, -10, 11.5], newt: [15, -10, 9.5], stoat: [14.5, -10.5, 8.5], sledge: [6, -17, 16], reynard: [13.5, -15.5, 10.5],
   bruin: [15.5, -20, 11.5], boreas: [15.5, -20, 13], raccoon: [11.5, -13.6, 9.6], tusker: [15, -17, 13.5], slink: [14, -20.5, 12],
   otter: [16.5, -11, 9.5], toad: [6, -11, 12], stilts: [15, -34.5, 12.5],
+  lizard: [16, -8, 9], goat: [14, -19, 12], percival: [13, -33, 12],
 };
 
 /** A raider's face in a round frame, with its badge at the corner if it is a marked one. */

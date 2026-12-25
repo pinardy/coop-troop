@@ -11,6 +11,7 @@ export const LATER: Partial<Record<RaiderId, string>> = {
   boreas: "Half beaten, he howls the cold in.",
   tusker: "Half beaten, he rolls in mud, and eggs do half.",
   stilts: "Half beaten, she marks two squares.",
+  percival: "Half beaten, his tail dazzles three lanes.",
 };
 
 type Turned = Pick<Raider, "kind" | "windup"> & { half?: Raider["half"] };

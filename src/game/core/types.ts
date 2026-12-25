@@ -79,7 +79,8 @@ export interface ChickenDef {
 export type FlockId = "goldie" | "henrietta" | "tom" | "shelly" | "pepper" | "clover" | "puddles" | "rusty" | "pip" | "ziggy" | "duke" | "dot" | "ember"
   | "flo" | "maggie" | "dolly" | "olive" | "fidget" | "brolly";
 export type RaiderId = "fox" | "bucket" | "weasel" | "magpie" | "hawk" | "badger" | "mole" | "wolf" | "coat" | "rats" | "rat" | "hedgehog" | "newt"
-  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts";
+  | "stoat" | "sledge" | "raccoon" | "reynard" | "bruin" | "boreas" | "tusker" | "slink" | "otter" | "toad" | "stilts"
+  | "lizard" | "goat" | "percival";
 /** What can be different about an ordinary raider: see raiders/marks.ts. */
 export type MarkId = "padded" | "quick" | "stubborn" | "sneaky" | "rowdy";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod" | "nail" | "olive";
@@ -228,6 +229,9 @@ export interface Raider {
    *   Otter       1 in water, 2 with its head under before it can put its head under again   into looking at the next lane
    *   Toad        where its last hop was from       of sitting before its next hop       into a crouch
    *   Stilts      to the next stab                  left of getting her beak out         into whatever `wade` says
+   *   Lizard      left of its dart                  1 while it has its tail
+   *   Goat                                          before it will butt anybody again     into putting its head down
+   *   Percival    to the next time his tail goes up  of it being open, or below 0 his health when it began to go up   into that
    *
    * They keep these names because nights that have been kept have them written down. Tusker's `landAt` is where a charge
    * ends, and a toad's where a hop does.
@@ -728,6 +732,10 @@ export type GameEvent =
   | { type: "bargain"; id: BargainId | null }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
   | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
+  /** What the raiders of summer do: see raiders/summer.ts. */
+  | { type: "tailOff"; row: number; x: number }
+  | { type: "butt"; row: number; col: number; into: "back" | "stay" | "tom" }
+  | { type: "tail"; what: "open" | "shut" | "wet"; row: number; x: number }
   | { type: "won" }
   | { type: "lost"; row: number };
 

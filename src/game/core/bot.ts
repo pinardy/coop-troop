@@ -43,7 +43,7 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   // Shelly is the cheap answer to a mole, until there is something better to spend a card on.
   else order.push(level.pool.mole ? "shelly" : "puddles");
   order.push("pepper");
-  if (level.pool.mole || level.pool.hawk || level.boss === "boreas" || level.boss === "stilts") order.push("rusty");
+  if (level.pool.mole || level.pool.hawk || level.boss === "boreas" || level.boss === "stilts" || level.boss === "percival") order.push("rusty");
   if (wantsLight(level)) order.push("dot");
   if (isCold(level)) order.push("ember");
   if (level.flood) order.push("brolly");
@@ -288,7 +288,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
 
   const covered = need.filter((n) => power(n.row) > 0).length;
-  if ((g.level.pool.hawk || g.level.boss === "boreas" || g.level.boss === "stilts") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
+  if ((g.level.pool.hawk || g.level.boss === "boreas" || g.level.boss === "stilts" || g.level.boss === "percival") && can("rusty") && calm && covered >= 4 && rustyOut()) return;
 
   // On a cold night a fire where it would do most, once there are enough to sit round it.
   if (isCold(g.level) && can("ember") && calm && covered >= 4) {
@@ -304,7 +304,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   // Something for the big ones to chew on.
   for (const n of need) {
-    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker", "toad", "stilts"].includes(r.kind));
+    const heavy = n.rs.some((r) => ["badger", "wolf", "bucket", "coat", "newt", "sledge", "reynard", "boreas", "tusker", "toad", "stilts", "goat", "percival"].includes(r.kind));
     if (!heavy || !can("tom") || count("tom", n.row) > 0) continue;
     const col = spot(g, "tom", n.row, 6, 4);
     if (col >= 0 && n.closest > col + 1) { place(g, "tom", n.row, col); return; }
