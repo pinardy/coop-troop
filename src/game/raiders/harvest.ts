@@ -2,7 +2,8 @@ import type { Bird, Game, Raider, Tool } from "../core/types";
 import { credit, spoil } from "../core/doings";
 import { refundOf } from "../core/stats";
 import { ENTRY, throwsAhead } from "../core/numbers";
-import { birdAt, groundFor, isMud, tread } from "../core/ground";
+import { birdAt, flattenWall, groundFor, isMud, tread } from "../core/ground";
+import type { CartThing } from "../nights/cartway";
 import { tinTakes } from "../birds/helpers";
 import { COLS, HZ, isWater, rowsOf, sec } from "../core/grid";
 import { toolRefund } from "../nights/tools";
@@ -152,7 +153,7 @@ export function haulEnds(g: Game, r: Raider) {
 
 // ---- Tusker ----
 
-type Stop = { x: number; into: "tom" | "fence" | "mud" | "bird"; bird?: Bird; tool?: Tool };
+type Stop = { x: number; into: "tom" | "fence" | "mud" | "bird"; bird?: Bird; tool?: Tool; wall?: CartThing };
 
 /** The first thing ahead of him that would stop a charge, and where he would be when it did. */
 function ahead(g: Game, r: Raider): Stop | null {
@@ -160,6 +161,7 @@ function ahead(g: Game, r: Raider): Stop | null {
   const nearer = (x: number) => !at || x > at.x;
   for (const [row, col] of g.mud) if (row === r.row && col + 1 <= r.x + 1e-6 && nearer(col + 1)) at = { x: col + 1, into: "mud" };
   for (const t of g.kit?.out ?? []) if (t.kind === "fence" && nose(r, t) < 99 && nose(r, t) > -0.35 && nearer(t.col + 0.9)) at = { x: t.col + 0.9, into: "fence", tool: t };
+  for (const t of g.cart?.things ?? []) if (t.kind === "wall" && nose(r, t) < 99 && nose(r, t) > -0.35 && nearer(t.col + 0.9)) at = { x: t.col + 0.9, into: "fence", wall: t };
   for (const b of g.birds) {
     // An armed Shelly does not stop him. She goes off under him instead.
     if (b.row !== r.row || nose(r, b) <= -0.35 || (b.kind === "shelly" && b.armed) || !nearer(b.col + 0.9)) continue;
@@ -199,6 +201,7 @@ function meets(g: Game, r: Raider, at: Stop) {
     return shove(g, at.bird!);
   }
   if (at.tool) at.tool.hp = 0;
+  if (at.wall) flattenWall(g, at.wall);
   if (at.bird) {
     if (!at.bird.proof) at.bird.hp -= tinTakes(at.bird, TUSKER.butt);
     at.bird.hurt = 8;

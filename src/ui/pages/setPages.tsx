@@ -34,7 +34,11 @@ export const SET_PAGES: Readonly<Record<SetId, SetWords>> = {
     intro: "You lead the raid, and somebody else keeps the yard. Send raiders down the lanes and get one into the henhouse before dawn. Play them in any order.",
     foot: "They get harder as they go on. The keeper is no cheat: it pays for its chickens, and has no more of them than it says, give or take a Pepper.",
   },
-  cart: { icon: "way", line: "The henhouse is on a cart.", one: "Night", done: "Held", not: "Not held yet", intro: "The henhouse is on a cart, and the yard goes by underneath." },
+  cart: {
+    icon: "way", line: "The henhouse is on a cart, and the country goes by.", one: "Night", done: "Held", not: "Not held yet",
+    intro: "The henhouse is on a cart, and the yard goes by underneath. Look down the road before you set anybody down. Play them in any order.",
+    foot: "There is a donkey. It is further along, where it cannot hear what is said about its driving.",
+  },
   gang: { icon: "raiders", line: "They have talked it over first.", one: "Night", done: "Held", not: "Not held yet", intro: "Raiders who come at a yard together." },
   hers: { icon: "flock", line: "One for each of the flock.", one: "Night", done: "Held", not: "Not held yet", intro: "A short night for each of the flock." },
 };

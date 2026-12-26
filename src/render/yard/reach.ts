@@ -81,7 +81,7 @@ export function reachOf(g: Game, kind: FlockId, row: number, col: number, rank: 
     if (g.ends) for (const [r, from] of [[row, col], [otherEnd(row), 0]]) lane(r, from, colsOf(g.level), 0.5);
   } else if (THROWS[kind]) {
     // Her lantern comes with her, so Dot sees all of a lane that is still dark.
-    const far = seesTo(g, row, col, kind === "dot");
+    const far = seesTo(g, row, col, kind === "dot", kind === "duke");
     lane(row, col + 0.15, far);
     // Side eggs go when there is something to be seen in the lanes beside, from where she stands.
     if (kind === "pip" && rank === 2) for (const r of [row - 1, row + 1]) lane(r, col + 0.15, seesTo(g, r, col));

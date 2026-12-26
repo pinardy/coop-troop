@@ -104,6 +104,9 @@ const NO_ROOM: Partial<Record<ReturnType<typeof whyNot>, string>> = {
   rail: "Only the wheelbarrow stands on the rail. Put her in that.",
   fire: "Nobody will stand in a fire, but for Ember.",
   cow: `${COW} is standing there.`,
+  wall: "There is a wall there. Wait for it to go by.",
+  hedge: "There is no room in a hedge. Wait for it to go by.",
+  bough: "She would be swept straight off. Only Tom or a little one can go there.",
   still: "Pepper goes off at once. Keep the corn, and call her when they are close.",
   barren: "Nothing grows on your side. A Goldie would find nothing to scratch up.",
 };

@@ -5,6 +5,7 @@ import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
 import { lampLight } from "../nights/lamp";
 import { CARRY, isMoonlit, windOf } from "../nights/weather";
+import { hedgeFrom } from "./ground";
 import { overWall } from "../nights/duo";
 import { CLOSE, CLEAR_TICKS } from "./numbers";
 
@@ -31,9 +32,13 @@ export function fogAt(g: Game, row: number): number {
   return g.aim?.kind === "lantern" ? lampLight(g.aim, row, from) : from;
 }
 
-/** How far along lane `row` a bird in column `col` can throw at anything, which is not as far against the wind, or over a tall fence. `lit` is for asking about a lane as if it had a lantern. */
-export const seesTo = (g: Game, row: number, col: number, lit = false): number =>
-  Math.min(throwTo(g), windOf(g) < 0 ? col + 0.5 + CARRY : THROW_TO, g.duo ? overWall(g, row, col) : THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
+/**
+ * How far along lane `row` a bird in column `col` can throw at anything, which is not as far against the wind, or over a tall fence.
+ * `lit` is for asking about a lane as if it had a lantern, and `over` for what goes over a hedge.
+ */
+export const seesTo = (g: Game, row: number, col: number, lit = false, over = false): number =>
+  Math.min(throwTo(g), g.cart && !over ? hedgeFrom(g, row, col) + 0.4 : THROW_TO,
+    windOf(g) < 0 ? col + 0.5 + CARRY : THROW_TO, g.duo ? overWall(g, row, col) : THROW_TO, Math.max(lit ? NOWHERE : fogAt(g, row), col + 0.5 + CLOSE));
 
 /** Whether a bird in column `col` who throws behind her sees that far back. The wind that is against her is the one the rest have at their backs. */
 export const seesBehind = (g: Game, row: number, col: number, x: number): boolean =>

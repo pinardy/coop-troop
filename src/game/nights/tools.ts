@@ -1,6 +1,6 @@
 import type { Game, Kit, Level, Raider, Tool, ToolId } from "../core/types";
 import { isIce } from "./cold";
-import { tread, groundFor, isMud, birdAt, toolAt } from "../core/ground";
+import { tread, groundFor, isMud, birdAt, toolAt, type Barred } from "../core/ground";
 import { HZ, colsOf, isLane, lanesOf, sec } from "../core/grid";
 import { throwsAhead } from "../core/numbers";
 import { land, isBig, isStubborn } from "../raiders/basics";
@@ -63,7 +63,7 @@ const REFUND = 0.5;
  * The nights with a difficulty have tools, and the endless night and the sandbox. Not one with a belt, where there is
  * no corn, nor a versus night. With two playing they share them: see PAIR_TOOLS.
  */
-export const takesTools = (l: Level) => !l.belt && !l.given && !l.versus && !l.own && (hasDifficulty({ ...l, pair: undefined }) || !!l.sandbox || (!!l.endless && l.id === 0));
+export const takesTools = (l: Level) => !l.belt && !l.given && !l.versus && !l.own && !l.cart && (hasDifficulty({ ...l, pair: undefined }) || !!l.sandbox || (!!l.endless && l.id === 0));
 
 export const newKit = (): Kit => ({ out: [], used: { fence: 0, sprinkler: 0, scarecrow: 0 }, wet: [], dried: 0 });
 
@@ -82,7 +82,7 @@ export function toolsLeft(g: Game, kind: ToolId): number {
 }
 
 /** Why a tool cannot go on a square, or "" when it can. The ground is as it is for a chicken, but that nothing goes on the rail or the water. */
-export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): "" | "over" | "off" | "mud" | "water" | "rail" | "fire" | "taken" | "cow" | "fence" | "barren" | "spent" | "corn" {
+export function whyNotTool(g: Game, kind: ToolId, row: number, col: number): Barred | "over" | "spent" | "corn" {
   if (g.status !== "playing" || !g.kit) return "over";
   if (!Number.isInteger(row) || !Number.isInteger(col)) return "off";
   if (g.barrow?.col === col) return "rail";

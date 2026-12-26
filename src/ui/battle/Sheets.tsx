@@ -5,6 +5,7 @@ import {
   type RaiderId, type ToolId, type PocketId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
+import { cartTally } from "./cartWords";
 import { feteTally } from "./feteWords";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import type { Extras } from "./extras";
@@ -362,6 +363,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
       {!!game.again && <p>{againLine(game, hard, fresh)}</p>}
       {game.aim && <p>{aimSoFar(game)}</p>}
       {game.wave > 0 && feteTally(game) && <p className="fine">{feteTally(game)}</p>}
+      {game.wave > 0 && cartTally(game) && <p className="fine">{cartTally(game)}</p>}
       <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
@@ -449,6 +451,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
         )}
         {level.second?.was === ROAD.length && <p className="fine">There is no third year. The foxes have asked.</p>}
         {feteTally(game) && <p className="fine">{feteTally(game)}</p>}
+        {cartTally(game) && <p className="fine">{cartTally(game)}</p>}
         {level.week && !hasNext && <WeekDone week={level.week} />}
         {bestRun(game) && <p className="fine">{bestRun(game)}</p>}
         {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}
