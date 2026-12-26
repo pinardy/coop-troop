@@ -387,7 +387,8 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
     const level = yardFor(at);
     const { id } = level;
     // A night on the main road has another after it, and a puzzle the next of its kind. A run knows for itself.
-    const hasNext = RUNS[at.level]?.more(at) ?? (setOf(level) ? setNext(save, level) : isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : level.second ? isSecondOpen(save, id + 1) : id > 0 && id < ROAD.length);
+    const hasNext = RUNS[at.level]?.more(at)
+      ?? (setOf(level) ? setNext(save, level) : isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : level.second ? isSecondOpen(save, id + 1) : id > 0 && id < ROAD.length);
     return {
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory),
       money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way, week: save.week,

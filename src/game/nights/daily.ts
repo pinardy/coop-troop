@@ -85,4 +85,6 @@ export function dealtLevel(key: string): Level {
 }
 
 export const levelById = (id: number): Level =>
-  id === DAILY_ID ? dailyLevel(todayKey()) : [ENDLESS, ...ROAD, ...SPECIALS, ...DUO_NIGHTS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH, SHOWDOWN, ...SECOND_YEAR, ...CALENDAR, ...Object.values(SETS).flat()].find((l) => l.id === id)!;
+  id === DAILY_ID ? dailyLevel(todayKey()) : [
+    ENDLESS, ...ROAD, ...SPECIALS, ...DUO_NIGHTS, ...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS, RUSH, SHOWDOWN, ...SECOND_YEAR, ...CALENDAR, ...Object.values(SETS).flat(),
+  ].find((l) => l.id === id)!;
