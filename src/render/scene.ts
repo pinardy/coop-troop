@@ -74,6 +74,7 @@ import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
 import { drawVisitorLane, drawVisitorOver, drawVisitorPost, drawVisitorUnder } from "./yard/visitor";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { WRIGGLES, drawDropped, markSummer, summerPose, winced, winces, type Dropped } from "./yard/summer";
+import { actPose, barOver, barUnder, besideAct, drawBehind, drawInHole, overActs, stanceOf } from "./yard/gang";
 import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
 import { text, turnWords } from "./text";
@@ -498,6 +499,7 @@ export class Stage {
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
     overHead(ctx, g, l, this.clock);
     if (g.level.halfway) overHalfway(ctx, g, l, this.clock);
+    if (g.level.gang) overActs(ctx, g, l, this.clock);
     if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
     if (ui.focus && !l.mid) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
@@ -940,10 +942,14 @@ export class Stage {
     const look = plan && "row" in plan ? (plan.row < r.row ? -1 : 1) : 0;
     const hidden = isHidden(g, r);
     if (r.kind === "stoat" && g.level.cold && !wet) this.prints(ctx, x + len * 0.8, y, r);
-    const up = hopHeight(r);
+    // Behind a mole, or in the hole he came out of, where there is only so much of her to be seen.
+    if (r.with && r.under && r.kind !== "mole") return drawInHole(ctx, g, r, x, y, tick);
+    const stance = stanceOf(g, r, tick);
+    const up = hopHeight(r) + (stance?.up ?? 0);
+    if (r.with) drawBehind(ctx, g, r, x, y);
     const ducked = isDucked(r);
     if (isSwimming(r)) drawWake(ctx, x, y, len, tick + r.id * 7, ducked);
-    if (!r.under && !wet) oval(ctx, mid, y + 1, len * (0.4 - up * 0.0012), 7 - up * 0.03, `rgba(20,8,2,${hidden ? 0.07 : 0.22})`);
+    if (!r.under && !wet && !stance?.off) oval(ctx, mid, y + 1, len * (0.4 - up * 0.0012), 7 - up * 0.03, `rgba(20,8,2,${hidden ? 0.07 : 0.22})`);
     if (r.keen) this.streaks(ctx, x + len + 6, y - raiderHeight(r.kind) * 0.55, tick + r.id * 7);
     ctx.save();
     if (wet) {
@@ -952,7 +958,8 @@ export class Stage {
       ctx.rect(x - len, y - 300, len * 3, 296);
       ctx.clip();
       ctx.translate(x, y + 9);
-    } else ctx.translate(x, y - up);
+    } else ctx.translate(x + (stance?.along ?? 0), y - up);
+    if (stance?.lean) ctx.rotate(stance.lean);
     if (r.half) ctx.rotate(sway(r, tick));
     // In the shade of the corn: there to be seen by whoever is playing, though not by whoever is throwing.
     if (lostInCorn(g, r)) ctx.globalAlpha = 0.62;
@@ -968,7 +975,7 @@ export class Stage {
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
       laden: !!r.haul, reel: isReeling(r), swim: isSwimming(r), ducked, hop: isHopping(r) ? hopOf(r) : undefined,
       ...(r.wade && { does: r.wade.does, far: stabAt(r), out: neckOut(r), dash: Math.abs(want - y) > 8 && !r.windup && !r.daze }),
-      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r), ...summerPose(r, this.fans),
+      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r), ...summerPose(r, this.fans), ...actPose(r),
     });
     drawSheet(ctx, r, tick + r.id * 13);
     ctx.restore();
@@ -992,6 +999,7 @@ export class Stage {
     drawGawping(ctx, g, r, x, y - up, tick);
     if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);
     // While a newt grows back the bar is going the wrong way. A raccoon's is by its feet, with its arms full over its head.
-    if (barred) drawBar(ctx, mid, r.haul ? y + 8 : y - up - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? "mending" : "theirs");
+    if (r.with) besideAct(ctx, g, r, x, y, tick);
+    if (barred) drawBar(ctx, mid, r.haul || barUnder(r) ? y + 8 : y - up - raiderHeight(r.kind) - 16 - barOver(r), 54, r.hp / r.maxHp, isMending(r) ? "mending" : "theirs");
   }
 }

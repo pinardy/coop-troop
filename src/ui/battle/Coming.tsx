@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { FLOCK, RAIDERS, type FlockId, type Level, type RaiderId } from "../../game";
+import { ACTS, FLOCK, RAIDERS, type ActId, type FlockId, type Level, type RaiderId } from "../../game";
 import { adviceOn } from "../../render/hud/advice";
+import { adviceOnAct } from "../../render/hud/gangadvice";
 import { Portrait } from "../common/Portrait";
 import { store, stored } from "../save/store";
 import { useBriefHere } from "./briefHere";
@@ -14,22 +15,22 @@ const ASKED = "coop-troop/asked";
 
 export interface Asking {
   /** Who has been asked about, if anybody. */
-  asked: RaiderId | null;
-  ask(k: RaiderId): void;
-  /** What there is to say of each, by those the player could have tonight. */
-  told: { kind: RaiderId; name: string; words: string; good: FlockId[] }[];
+  asked: RaiderId | ActId | null;
+  ask(k: RaiderId | ActId): void;
+  /** What there is to say of each, by those the player could have tonight. What they do together comes after whoever comes alone. */
+  told: { kind: RaiderId | ActId; act?: ActId; name: string; words: string; good: FlockId[] }[];
   /** Whoever is good against the one that has been asked about. */
   good: readonly FlockId[];
   /** The player has yet to find out that they can. */
   hint: boolean;
 }
 
-/** `hand` is every chicken there is to be had tonight. */
-export function useAsking(raiders: readonly RaiderId[], hand: readonly FlockId[], halfway = false): Asking {
+/** `hand` is every chicken there is to be had tonight, and `acts` whatever the raiders have arranged between them. */
+export function useAsking(raiders: readonly RaiderId[], hand: readonly FlockId[], halfway = false, acts: readonly ActId[] = []): Asking {
   const { met } = useBriefHere();
-  const [asked, setAsked] = useState<RaiderId | null>(null);
+  const [asked, setAsked] = useState<RaiderId | ActId | null>(null);
   const [hint] = useState(() => stored(ASKED) === null);
-  const told = raiders.map((kind) => {
+  const alone = raiders.map((kind) => {
     const { name } = RAIDERS[kind];
     // The sheet shows what it looks like, and that is all there is to know until it has been.
     if (!met.includes(kind)) return { kind, name, good: [], words: "Not met yet. Once you have, this says who is good to have along." };
@@ -37,7 +38,13 @@ export function useAsking(raiders: readonly RaiderId[], hand: readonly FlockId[]
     const more = also.map((k) => FLOCK[k].name).join(", ").replace(/, ([^,]*)$/, " and $1");
     return { kind, name, good, words: [...lines, ...(more ? [`Also good: ${more}.`] : [])].join(" ") };
   });
-  const ask = (k: RaiderId) => {
+  // These are told of whether they have been met or not: nobody could guess at a ladder.
+  const together = acts.map((act) => {
+    const { lines, good } = adviceOnAct(act, hand);
+    return { kind: act, act, name: ACTS[act].name, good, words: lines.join(" ") };
+  });
+  const told: Asking["told"] = [...alone, ...together];
+  const ask = (k: RaiderId | ActId) => {
     setAsked(asked === k ? null : k);
     store(ASKED, "1");
   };
@@ -73,14 +80,15 @@ export function BriefHead({ level, asking: { asked, told, hint } }: { level: Lev
   );
 }
 
-/** The row of them, each a button. */
-export function ComingRow({ word, asking: { asked, ask, told } }: { word: string; asking: Asking }) {
+/** The row of them, each a button: whoever comes, or with `acts` whatever they do together. */
+export function ComingRow({ word, acts = false, asking: { asked, ask, told } }: { word: string; acts?: boolean; asking: Asking }) {
+  const here = told.filter((t) => !!t.act === acts);
   return (
-    <div className="coming asks" role="group" aria-label="Coming tonight">
+    <div className="coming asks" role="group" aria-label={acts ? "Coming together tonight" : "Coming tonight"}>
       <span aria-hidden="true">{word}</span>
-      {told.map(({ kind, name }) => (
+      {here.map(({ kind, act, name }) => (
         <button key={kind} className={kind === asked ? "ask on" : "ask"} aria-pressed={kind === asked} aria-label={name} title={name} onClick={() => ask(kind)}>
-          <Portrait raider={kind} size={told.length > 5 ? 32 : 38} />
+          {act ? <Portrait act={act} size={38} /> : <Portrait raider={kind as RaiderId} size={here.length > 5 ? 32 : 38} />}
         </button>
       ))}
     </div>

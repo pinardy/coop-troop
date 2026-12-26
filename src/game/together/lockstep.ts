@@ -3,6 +3,7 @@ import { FLOCK_ORDER } from "../birds/flock";
 import { act, as, sitAs, type Act } from "./pair";
 import { SHARE_ORDER, calledBy } from "./shares";
 import { step } from "../core/engine";
+import { ACT_ORDER } from "../raiders/acts";
 import { MARK_ORDER } from "../raiders/marks";
 import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
@@ -56,6 +57,7 @@ export function fingerprint(g: Game): number {
     for (const { wade: w } of g.raiders) if (w) for (const n of [w.row * 9 + w.col, w.wings, ...w.over]) mix(n);
     for (const { half: f } of g.raiders) if (f) for (const n of [f.turn, f.next, f.at, f.on, f.was, f.to]) mix(n);
     for (const r of g.raiders) if (SUMMERS.includes(r.kind)) { mix(r.windup); mix(r.shift); mix(r.roar); }
+    for (const { with: w } of g.raiders) if (w) for (const n of [ACT_ORDER.indexOf(w.act), w.id, +w.lead, w.t, w.at ?? -1, w.sat ?? -1]) mix(n);
     if (g.dog) { mix(g.dog.x); mix(g.dog.at); mix(g.dog.row); mix(g.dog.rest); mix(TRICK_ORDER.indexOf(g.dog.trick!)); }
     if (g.friend) for (const n of [FRIEND_ORDER.indexOf(g.friend.id), g.friend.x, g.friend.at, g.friend.row, g.friend.t, g.friend.rest, g.friend.prey, g.friend.n]) mix(n);
     if (g.barrow) { mix(g.barrow.at); mix(g.barrow.want); mix(g.barrow.rest); }

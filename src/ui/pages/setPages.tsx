@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LEAD_YARDS, leadPack, type Level, type SetId } from "../../game";
+import { ACTS, LEAD_YARDS, actsOf, leadPack, type Level, type SetId } from "../../game";
 import type { IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
 import type { Save } from "../save/save";
@@ -35,6 +35,11 @@ export const SET_PAGES: Readonly<Record<SetId, SetWords>> = {
     foot: "They get harder as they go on. The keeper is no cheat: it pays for its chickens, and has no more of them than it says, give or take a Pepper.",
   },
   cart: { icon: "way", line: "The henhouse is on a cart.", one: "Night", done: "Held", not: "Not held yet", intro: "The henhouse is on a cart, and the yard goes by underneath." },
-  gang: { icon: "raiders", line: "They have talked it over first.", one: "Night", done: "Held", not: "Not held yet", intro: "Raiders who come at a yard together." },
+  gang: {
+    icon: "raiders", line: "They have talked it over first.", one: "Night", done: "Held", not: "Not held yet",
+    intro: "Raiders who come at a yard in pairs. Each pair has a way of being broken up, and that does more than throwing harder.",
+    foot: "Before a night, tap a pair to see how they go about it and who is good against them.",
+    faces: (level) => actsOf(level).map((act, _, all) => <Portrait key={act} raider={ACTS[act].lead} act={act} size={all.length > 1 ? 26 : 36} />),
+  },
   hers: { icon: "flock", line: "One for each of the flock.", one: "Night", done: "Held", not: "Not held yet", intro: "A short night for each of the flock." },
 };

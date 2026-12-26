@@ -93,6 +93,7 @@ export * from "./nights/busyweek";
 export * from "./nights/weekbot";
 export * from "./raiders/lead";
 export * from "./raiders/gang";
+export * from "./raiders/acts";
 export * from "./nights/cart";
 export * from "./nights/hers";
 export * from "./nights/sets";

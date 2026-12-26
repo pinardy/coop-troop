@@ -72,6 +72,8 @@ export interface RaiderPose {
   fan?: number;
   /** One of Slink's gang, with his scarf on. Foxes and weasels have one. */
   scarf?: boolean;
+  /** A wolf sat down to it: how far back his head is, from 0 to 1. */
+  howl?: number;
 }
 
 /** Standing still, for a picture of one. */
@@ -237,10 +239,33 @@ function badger(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.restore();
 }
 
+/** What a wolf sits on, and the front feet he is sat up over. */
+function haunches(ctx: Ctx, c: (hex: string) => string) {
+  oval(ctx, -9, -6.6, 7, 6.8, c("#474e5a"));
+  oval(ctx, -5, -1.3, 5, 1.7, c("#3b414c"));
+  ctx.lineCap = "round";
+  ctx.lineWidth = 2.6;
+  for (const [x, hex] of [[7.6, "#2a2f38"], [5, "#3b414c"]] as const) {
+    ctx.strokeStyle = c(hex);
+    ctx.beginPath();
+    ctx.moveTo(x - 1.5, -13);
+    ctx.lineTo(x, -1);
+    ctx.stroke();
+  }
+}
+
 function wolf(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   const run = Math.sin(p.stride) * 1;
   const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
-  legs(ctx, [-9, 8], -9, 9.5, p.stride, c("#3b414c"), c("#2a2f38"), 2.4);
+  const sat = p.howl !== undefined, back = p.howl ?? 0;
+  if (sat) haunches(ctx, c);
+  else legs(ctx, [-9, 8], -9, 9.5, p.stride, c("#3b414c"), c("#2a2f38"), 2.4);
+  if (sat) {
+    // Up on his front feet, from where he sits.
+    ctx.translate(-10, -6);
+    ctx.rotate(-0.42);
+    ctx.translate(10, 8);
+  }
   oval(ctx, -17, -12 - run * 0.3, 8.5, 3.8, c("#474e5a"), 0.5);
   oval(ctx, -21, -9.4 - run * 0.3, 3, 2.4, c("#2a2f38"), 0.5);
   oval(ctx, 0, -14 + run * 0.2, 13.5, 6.6, c("#5c6472"));
@@ -249,6 +274,13 @@ function wolf(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   // A ruff at the neck.
   oval(ctx, 9.5, -15, 5.2, 6.2, c("#6a7280"), 0.5);
   ctx.save();
+  if (sat) {
+    // His nose goes up as he gets his breath, and stays there.
+    ctx.translate(10, -17);
+    ctx.rotate(0.42 - back * 1.15);
+    ctx.translate(-10, 17);
+  }
+  if (back > 0.8) tri(ctx, c("#7d2a22"), 16, -15.4, 24, -15, 17.5, -11);
   ctx.translate(lunge * 4.5, lunge * 2 + run * 0.2);
   oval(ctx, 13.5, -19, 6.4, 5.4, c("#5c6472"));
   tri(ctx, c("#474e5a"), 9.4, -22, 10.4, -30, 13.4, -23);

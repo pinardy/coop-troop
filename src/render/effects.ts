@@ -15,6 +15,7 @@ import type { Dropped } from "./yard/summer";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
+import { gangEffect } from "./gangeffects";
 import { halfEffect } from "./halfeffects";
 import { feteEffect, treatTaken } from "./feteeffects";
 import { cowEffect, owlEffect } from "./visitoreffects";
@@ -59,7 +60,7 @@ const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
-  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway",
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway", "gang",
 ]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
@@ -747,6 +748,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     return ["growl", "dirt"];
   },
   halfway: (e, at) => halfEffect(e, at),
+  gang: (e, at) => gangEffect(e, at),
   won: (_, at) => {
     if (!at.g.lead) cheer(at);
   },

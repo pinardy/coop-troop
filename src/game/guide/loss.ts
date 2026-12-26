@@ -22,6 +22,7 @@ import { COW, cowLane, cowOut } from "../nights/cow";
 import { OWL, owlOf, tooNear } from "../nights/owl";
 import { endsLoss, sideName } from "./ends";
 import { feteLoss } from "./feteloss";
+import { gangLoss } from "./gangloss";
 import { sunLoss } from "./sunloss";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
@@ -207,6 +208,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   const cow = cowOut(g);
   if (cow && throwing && cowLane(cow) === row)
     return `${COW} was standing in ${lane}, and nothing thrown got past her. ${shooer(g) ? `${shooer(g)} can send her home, or a little` : "A little"} corn left near her will bring her along.`;
+  const between = gangLoss(g, has, lane);
+  if (between) return between;
   if (who === "mole") {
     if (has("olive")) return "Moles come up behind the throwers. Olive throws that way, so stand her a few squares out in any lane they make for.";
     if (has("shelly")) return "Moles come up behind the throwers. A Shelly in the second square of a lane is waiting for them.";
