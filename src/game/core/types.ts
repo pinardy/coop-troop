@@ -13,6 +13,7 @@ import type { Ends, EndsRule } from "../nights/ends";
 import type { Friend } from "../nights/friend";
 import type { Heat, HeatRule } from "../nights/heat";
 import type { Pocket, PocketId } from "../nights/pocket";
+import type { AirId } from "../nights/vane";
 import type { CowNews } from "../nights/cow";
 import type { OwlNews } from "../nights/owl";
 import type { Visitor, VisitorId } from "../nights/visitor";
@@ -830,6 +831,8 @@ export type GameEvent =
   /** Something out of a pocket has been used, and a firework has got to the end of its lane: see nights/pocket.ts. */
   | { type: "pocket"; id: PocketId; row: number }
   | { type: "firework"; row: number; x: number }
+  /** The weathervane has been turned to something, or that is over: see nights/turning.ts. */
+  | { type: "vane"; what: "on" | "over"; to: AirId }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
   | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
   /** Somebody in the sun has had all she can take, and somebody has been handed a glass: see heat.ts and minty.ts. */

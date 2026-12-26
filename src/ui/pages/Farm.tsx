@@ -105,7 +105,7 @@ export function FarmPage({ save, onBuild, onUnbuild, onStock, onUnstock, onUse, 
   const shelf = (
     <section className="shelf-part">
       <h3>For your pocket</h3>
-      <p className="fine">One a night, picked under Extras, for nights with stars on Easy or Normal. Used once, and then it is gone.</p>
+      <p className="fine">One a night, picked under Extras, for nights with stars on Easy or Normal. Once it is used, it is gone.</p>
       <ul className="perks shelves">
         {POCKET_ORDER.map((id) => <Shelved key={id} id={id} save={save} onStock={onStock} onUnstock={onUnstock} />)}
       </ul>

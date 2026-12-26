@@ -43,6 +43,8 @@ import { endsStep, fromBothEnds, goesRound, newEnds, overRoof, skyHere } from ".
 import { friendStep } from "../nights/friend";
 import { drooping, heatStep, newHeat } from "../nights/heat";
 import { heldBack, pocketStep } from "../nights/pocket";
+import { LONG, airOf, isThick } from "../nights/vane";
+import { astray, drips, footing } from "../nights/turning";
 import { newVisitor, visitorStep } from "../nights/visitor";
 import { cowBetween, cowStops, queueAt } from "../nights/cow";
 import { holdBack } from "../nights/graze";
@@ -314,7 +316,8 @@ function target(g: Game, row: number, col: number, over = false): Raider | null 
 }
 
 function waves(g: Game) {
-  g.waveClock++;
+  // Nobody sets out into a fog like that, so the clock waits with them.
+  if (!isThick(g)) g.waveClock++;
   // Send whoever is due.
   while (g.queue.length && g.queue[0].at <= g.waveClock) {
     const s = g.queue.shift()!;
@@ -416,7 +419,7 @@ function throwAt(g: Game, b: Bird, mods: Mods) {
     const from = b.col + 0.6;
     // Thrown at where the raider will be, if it keeps walking.
     const lead = aim.eating || aim.push > 0 ? 0 : RAIDERS[aim.kind].speed * paceOf(aim) * quickness(g, aim) * (g.level.haste ?? 1) * (BOOT_TICKS / HZ);
-    const to = Math.max(b.col + 0.9, aim.x - lead - 0.15);
+    const to = Math.max(b.col + 0.9, aim.x - lead - 0.15) + (airOf(g) === "wind" ? LONG : 0);
     loose(g, b, dmg, b.row, { x: from, lob: { from, to, t: 0, dur: BOOT_TICKS }, reach: BOOT_REACH + mods.reach });
     return;
   }
@@ -444,7 +447,7 @@ function birds(g: Game) {
     inCompany(g, b);
     // On the move she can only hold on, and whatever she was waiting for waits too. A Pepper is lit already.
     if (b === rider && b.kind !== "pepper") continue;
-    if (b.cd > 0 && !numb(g, b) && !bobbing(g, b) && !drooping(g, b)) b.cd--;
+    if (b.cd > 0 && !numb(g, b) && !bobbing(g, b) && !drooping(g, b) && !drips(g, b)) b.cd--;
     if (b.rank) powerStep(g, b);
     if (b.rally > 0 && b.rally-- % 2 && b.cd > 0) b.cd--;
     if (b.cd > 0 && quickened(g, b)) b.cd--;
@@ -704,7 +707,7 @@ function walk(g: Game, r: Raider, stuck: number) {
   if (!meal && g.visitor && r.x <= (queueAt(g, r) ?? -9)) return;
   if (!meal) {
     r.windup = 0;
-    const wading = isMud(g, r.row, Math.floor(r.x)) || isWading(g, r) ? WADING : 1;
+    const wading = Math.min(isMud(g, r.row, Math.floor(r.x)) || isWading(g, r) ? WADING : 1, footing(g, r));
     const step = (def.speed * stuck * wading) / HZ;
     r.x -= step;
     r.stride += step * 14;
@@ -776,6 +779,7 @@ function raiders(g: Game) {
     if (r.thick > 0) r.thick--;
     if (r.knock > 0) r.knock--;
     if (g.kit && r.flying && !r.fleeing) spook(g, r);
+    if (g.pocket?.turned && astray(g, r)) continue;
     if (r.kind === "magpie") {
       magpie(g, r, stuck);
       continue;
@@ -880,7 +884,7 @@ function drops(g: Game) {
     }
     d.life--;
     // A golden cob is too heavy for the wind to move.
-    const blown = g.weather && !d.gold ? rolls(g, d) : "";
+    const blown = (g.weather || g.pocket?.turned) && !d.gold ? rolls(g, d) : "";
     if (blown === "home" && !d.pop) {
       collect(g, d.id);
       continue;
@@ -953,7 +957,7 @@ export function step(g: Game) {
   if (g.pop) popcornStep(g);
   if (g.belt) beltStep(g);
   // In the sandbox it only rains while there is a raid on, or the yard would be all mud before it was set out.
-  if (g.level.storm && (!g.sand || isOut(g))) stormStep(g);
+  if (g.level.storm && airOf(g) !== "wind" && (!g.sand || isOut(g))) stormStep(g);
   if (g.level.cold) coldStep(g);
   // Nor does anything catch fire there before a raid is on.
   if (g.harvest && (!g.sand || isOut(g))) harvestStep(g);

@@ -2,7 +2,8 @@ import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, SUN_MOST, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
   newVisitor, newWeather, CUD, GATE_OUT, STAYS_MOST, hasPostOn, isWater, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES,
-  HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, FIREWORK, POCKETS, withChicks, BACK_WALL, colsOf, isLane, newEnds, newFete, TREATS, FETES,
+  HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, readAir, lasts, FIREWORK, POCKETS, withChicks, BACK_WALL, colsOf, isLane, newEnds, newFete,
+  TREATS, FETES,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type PocketId, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
@@ -126,9 +127,11 @@ function fitsTrots(list: unknown, birds: Game["birds"]): boolean {
 
 /** No more goes had than there are in it, and those only counted where there is more than one. */
 const fitsGoes = ({ id, used, had }: Loose) => (used && POCKETS[id as PocketId].goes ? whole(had, 1, POCKETS[id as PocketId].goes!) : had === undefined);
-/** What was in the pocket, whether it has been used, and where a firework has got to if one is on its way. */
+/** What was in the pocket, whether it has been used, and where a firework has got to if one is on its way, or how long there is to go of what a weathervane was turned to. */
 function fitsPocket(level: Level, p: unknown, wave: number): boolean {
   if (!like(p, { id: "", used: 0 }) || !readPocket(p.id) || !whole(p.used, 0, wave) || !fitsGoes(p) || (p.paid !== undefined && p.paid !== true)) return false;
+  const t = p.turned;
+  if (t !== undefined && !(p.id === "vane" && (p.used as number) > 0 && like(t, { to: "", left: 0 }) && !!readAir(t.to) && whole(t.left, 1, lasts(readAir(t.to)!)))) return false;
   const f = p.fly;
   return f === undefined || (p.id === "firework" && (p.used as number) > 0 && like(f, { row: 0, at: 0, past: [] }) && whole(f.row, 0, rowsOf(level) - 1)
     && (f.at as number) >= FIREWORK.from && (f.at as number) <= FIREWORK.to && allOf(f.past, (id) => whole(id, 0, LOTS)));

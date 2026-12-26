@@ -1,6 +1,7 @@
 import {
   HZ, as, isAsking, birdAt, gotIn, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, playTick, pocketLeft, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep,
 } from "../../game";
+import { airBoardAt } from "../../render/yard/vane";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
 import { cardAt } from "../../render/hud/detail";
@@ -173,6 +174,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     // With two, the other may have sent her first.
     if (!helperReady(g)) ui.dogging = false;
     if (!pocketLeft(g.pocket)) ui.pocketing = false;
+    if (ui.pocketing && ui.pointer) ui.air = airBoardAt(l, ui.pointer.x, ui.pointer.y);
     const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     const bird = under ? birdAt(g, under.row, under.col) : undefined;
     ui.shoos = bird ?? null;

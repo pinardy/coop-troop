@@ -3,6 +3,7 @@ import { fork, next } from "../core/rng";
 import { COLS, HZ, NOWHERE, fogFrom, ownRules, sec } from "../core/grid";
 import { ENDLESS, ROAD, SPECIALS } from "./levels";
 import { seedFor } from "./plan";
+import { GUSTY, airOf, isOutdone, isOvercast } from "./vane";
 
 // Weather that turns part way through a night, for one that has been held before. One plain rule for each kind, and
 // each cuts both ways, so that a night with it is about as hard as a night without.
@@ -116,9 +117,9 @@ export const spellComing = (g: Game) => !!g.weather && g.weather.t > 0 && !isSpe
 /** Seconds to go of the warning, or of the spell. */
 export const spellLeft = (g: Game) => (!g.weather?.t ? 0 : (isSpell(g) ? sec(WEATHER_WARNING + SPELL) - g.weather.t : sec(WEATHER_WARNING) - g.weather.t) / HZ);
 
-/** Which way the wind is blowing: 1 out to the hedge, -1 in to the henhouse, 0 with none. */
-export const windOf = (g: Game): 1 | -1 | 0 => (g.level.weather === "wind" && isSpell(g) ? g.weather!.way : 0);
-export const isMoonlit = (g: Game) => g.level.weather === "moon" && isSpell(g);
+/** Which way the wind is blowing: 1 out to the hedge, -1 in to the henhouse, 0 with none. A weathervane has the say if one has been turned: see vane.ts. */
+export const windOf = (g: Game): 1 | -1 | 0 => (airOf(g) === "wind" ? 1 : g.level.weather === "wind" && isSpell(g) && !isOutdone(g) ? g.weather!.way : 0);
+export const isMoonlit = (g: Game) => g.level.weather === "moon" && isSpell(g) && !isOvercast(g);
 
 /** What the wind makes of the pace of a throw, and of its weight. `to` is 1 for one thrown out towards the hedge, and -1 for one thrown back to the henhouse. */
 export const gust = (g: Game, to: 1 | -1 = 1) => { const way = windOf(g) * to; return way > 0 ? GALE.quick : way < 0 ? GALE.slow : 1; };
@@ -128,7 +129,7 @@ export const gale = (g: Game, to: 1 | -1 = 1) => (windOf(g) * to > 0 ? GALE.hard
 export function rolls(g: Game, d: { x: number }): "" | "home" | "gone" {
   const way = windOf(g);
   if (!way) return "";
-  const x = d.x + (way * ROLL) / HZ;
+  const x = d.x + (way * ROLL * (airOf(g) === "wind" ? GUSTY : 1)) / HZ;
   d.x = Math.max(EDGE, Math.min(COLS - EDGE, x));
   return way < 0 && x <= EDGE ? "home" : way > 0 && x >= COLS - EDGE ? "gone" : "";
 }
@@ -136,7 +137,7 @@ export function rolls(g: Game, d: { x: number }): "" | "home" | "gone" {
 /** One tick of the weather. Only called on a night that has some. */
 export function weatherStep(g: Game) {
   const w = g.weather!;
-  const say = (what: "coming" | "on" | "over") => g.events.push({ type: "weather", id: g.level.weather!, what, way: w.way });
+  const say = (what: "coming" | "on" | "over") => !isOutdone(g) && g.events.push({ type: "weather", id: g.level.weather!, what, way: w.way });
   if (w.t === 0) {
     // In the sandbox there is some with every wave that is sent.
     const due = g.sand ? g.sand.on && g.waveClock === HZ : w.wave > 0 && (g.level.endless || g.wave < g.level.waves) && (g.wave > w.wave || (g.wave === w.wave && g.waveClock >= w.after));

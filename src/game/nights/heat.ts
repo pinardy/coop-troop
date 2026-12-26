@@ -4,6 +4,7 @@ import { COLS, HZ, isWater, sec } from "../core/grid";
 import { isFlooded } from "../core/ground";
 import { modsFor } from "../core/stats";
 import { feelsCold } from "./cold";
+import { isOvercast } from "./vane";
 
 // The heat of the summer, and the shade there is from it. One rule for each side of it, as in the winter and the spring.
 //
@@ -58,7 +59,7 @@ export const shadeNext = (g: Game): number => (g.heat && g.wave < g.level.waves 
 const underTree = (g: Game, row: number, col: number) => !!g.level.heat?.trees?.some(([r, c]) => r === row && c === col);
 
 /** Whether a square is out of the sun, as every one is on a night without any. It goes by the middle of the square. `col` may be how far along somebody is. */
-export const isShaded = (g: Game, row: number, col: number): boolean => !g.heat || Math.floor(col) + 0.5 < g.heat.shade || underTree(g, row, Math.floor(col));
+export const isShaded = (g: Game, row: number, col: number): boolean => !g.heat || isOvercast(g) || Math.floor(col) + 0.5 < g.heat.shade || underTree(g, row, Math.floor(col));
 
 // ---- What keeps it off ----
 

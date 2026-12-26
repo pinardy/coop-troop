@@ -7,6 +7,7 @@ import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
 import { ACROSS, COLS, HZ, ROWS, isFar } from "../game/core/grid";
 import type { PocketId } from "../game/nights/pocket";
+import type { AirId } from "../game/nights/vane";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
@@ -76,6 +77,8 @@ export interface Show {
   say(words: string): void;
   /** Shakes the yard. */
   jolt(size: number): void;
+  /** The weathervane has come round to something. */
+  turned(to: AirId): void;
   /** Calls out a boss's name, the first time he does something. */
   announce(kind: RaiderId): void;
   /** Something the two playing have done, which the plate at the foot of the yard has its own way of showing. */
@@ -767,6 +770,15 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
   pocket: (e, at) => pocketEffect(e.id, at),
+  vane: ({ what, to }, { say, turned }) => {
+    if (what === "over") {
+      say({ wind: "The wind has dropped", rain: "The rain has stopped", fog: "The fog has lifted" }[to]);
+      return "ready";
+    }
+    turned(to);
+    say({ wind: "Wind at your back!", rain: "Down comes the rain!", fog: "Down comes the fog!" }[to]);
+    return ({ wind: "gust", rain: "rain", fog: "wind" } as const)[to];
+  },
   fete: (e, at) => feteEffect(e, at),
   firework: (_, { P, x, y, jolt }) => {
     P.boom(x - 40, y - 40, 70, STRAW, false);
@@ -793,6 +805,8 @@ function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue {
       for (let row = 0; row < l.rows; row++) for (let col = 1; col < COLS; col += 2) P.dust(standX(l, col), standY(l, row) - 40, CREAM, 5);
       for (const r of g.raiders) P.dust(l.fx + r.x * CELL + 30, standY(l, r.row) - 40, CREAM, 6);
       return "sneeze";
+    // What it brings has its own say.
+    case "vane": return "squeak";
   }
 }
 

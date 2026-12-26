@@ -16,7 +16,7 @@ export function PocketChoice({ on, shelf, onPick }: { on: PocketId | null; shelf
   return (
     <>
       <p className="fine">
-        One thing a night, to use once. Unused, it goes back on the shelf. It costs no stars. The farm sells more.
+        One thing a night, to use once unless it says otherwise. Unused, it goes back on the shelf. It costs no stars. The farm sells more.
       </p>
       <div className="tool-grid two pocket-grid">
         {POCKET_ORDER.map((id) => {

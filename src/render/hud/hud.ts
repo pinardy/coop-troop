@@ -35,6 +35,8 @@ import { wornBy } from "../figures/hats";
 import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
 import { hasPocket, pocketButton } from "../yard/pocket";
+import { drawAirBoards, drawAirSign } from "../yard/vane";
+import { airOf, isOutdone } from "../../game/nights/vane";
 import { drawPassButton, passShows } from "../yard/duo";
 import { passIn } from "../../game/nights/duo";
 import { overSigns } from "./focus";
@@ -202,11 +204,17 @@ export class Hud {
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    const ground = () => drawHeatSign(ctx, g, l, drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock))));
+    /** The vane's own first, and the night's after it unless that is out of it for now. */
+    const weather = () => {
+      const from = drawAirSign(ctx, g, l, airOf(g) === "rain" ? 0 : drawColdSign(ctx, g, l, clock));
+      return isOutdone(g) ? from : drawWeatherSign(ctx, g, l, clock, from);
+    };
+    const ground = () => drawHeatSign(ctx, g, l, drawFloodSign(ctx, g, l, clock, weather()));
     const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawVisitorSign(ctx, g, l, clock, ground());
     const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
     if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
+    if (ui.pocketing && g.pocket?.id === "vane") drawAirBoards(ctx, g, l, ui.air ?? null, clock);
   }
 }
 

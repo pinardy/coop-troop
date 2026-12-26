@@ -123,6 +123,27 @@ describe("a night kept with something in the pocket", () => {
     expect(readNight(nightText()!)!.g.pocket).toEqual(back.g.pocket);
   });
 
+  it("comes back with a weathervane still turned, and one go left in it", () => {
+    const g = newGame(tonight(levelById(7), { diff: "normal" }), 4);
+    fillPocket(g, "vane");
+    play(g, 70 * HZ);
+    g.raiders.push(makeRaider(g, "fox", 1, 8));
+    usePocket(g, undefined, "rain");
+    play(g, 5 * HZ);
+    const text = keep(g);
+    const back = readNight(text)!;
+    expect(back.g.pocket).toMatchObject({ id: "vane", had: 1, turned: { to: "rain", left: g.pocket!.turned!.left } });
+    for (const x of [g, back.g]) play(x, 30 * HZ);
+    expect(whole(back.g)).toBe(whole(g));
+    const { used } = JSON.parse(text).g.pocket;
+    const bad = [null, 3, {}, { to: "snow", left: 9 }, { to: "rain" }, { to: "rain", left: 0 }, { to: "rain", left: 9e6 }, { to: "rain", left: 1.5 }, { left: 9 }];
+    for (const turned of bad) expect(changed(text, (o) => void (o.pocket = { id: "vane", used, had: 1, turned })), JSON.stringify(turned)).toBeNull();
+    const fine = { to: "fog", left: 9 };
+    expect(changed(text, (o) => void (o.pocket = { id: "vane", used, had: 1, turned: fine }))).not.toBeNull();
+    expect(changed(text, (o) => void (o.pocket = { id: "vane", used: 0, turned: fine }))).toBeNull();
+    expect(changed(text, (o) => void (o.pocket = { id: "bell", used, turned: fine }))).toBeNull();
+  });
+
   it("is refused with anything else in it, or on a night without", () => {
     const text = keep(begun());
     const bad = [

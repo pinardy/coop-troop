@@ -352,6 +352,19 @@ function paintFog(ctx: Ctx, l: Layout, from: number) {
   for (let i = 0; i < 9; i++) oval(ctx, x0 - 10 + rnd() * 40, top + rnd() * h, 50 + rnd() * 30, 24 + rnd() * 12, "rgba(190,200,226,0.45)");
 }
 
+/** A bank of fog on a layer of its own, for one that comes down part way through a night: see vane.ts. `k` is pixels to a unit. */
+export function fogLayer(l: Layout, k: number, from: number): Layer {
+  const { x0, y0, x1, y1 } = fogBox(l, from);
+  const x = Math.max(0, Math.floor(x0 * k)), y = Math.max(0, Math.floor(y0 * k));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(x1 * k) - x);
+  canvas.height = Math.max(1, Math.ceil(Math.min(l.sh, y1) * k) - y);
+  const ctx = canvas.getContext("2d")!;
+  ctx.setTransform(k, 0, 0, k, -x, -y);
+  paintFog(ctx, l, from);
+  return { canvas, x, y };
+}
+
 /** Paints something the other way about, as if in a glass stood on end at `x`. */
 function turnedAbout(ctx: Ctx, x: number, paint: () => void) {
   ctx.save();

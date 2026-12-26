@@ -81,6 +81,8 @@ export * from "./nights/heat";
 export * from "./nights/ends";
 export * from "./nights/friend";
 export * from "./nights/pocket";
+export * from "./nights/vane";
+export * from "./nights/turning";
 export * from "./nights/visitor";
 export * from "./nights/cow";
 export * from "./nights/graze";

@@ -76,6 +76,9 @@ import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { WRIGGLES, drawDropped, markSummer, summerPose, winced, winces, type Dropped } from "./yard/summer";
 import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
+import { airOf, isOutdone, type AirId } from "../game/nights/vane";
+import { fogAt } from "../game/core/sight";
+import { Airs } from "./yard/vane";
 import { text, turnWords } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval, roundRect } from "./yard/things";
 
@@ -132,6 +135,8 @@ export interface Ui {
   dogging?: boolean;
   /** What was in the pocket is in hand, waiting for a lane. */
   pocketing?: boolean;
+  /** The weather that is pointed at, by a mouse or the keys, while a weathervane is in hand: see yard/vane.ts. */
+  air?: AirId | null;
   /** The Fidget in hand, by her number, waiting for a square: see yard/trot.ts. While she is dragged, `dragging` too. */
   trotting?: number | null;
   /** On a night with a fence, handing somebody over it is what is in hand: her number, or `ANYONE` until one is picked: see yard/duo.ts. */
@@ -219,6 +224,8 @@ export class Stage {
   /** How hard the wind looks to be blowing, and which way by its sign, and how bright the moon is, from 0 to 1. A little of either is the sign of one on its way. */
   private blow = 0;
   private moon = 0;
+  /** And whatever a weathervane has brought. */
+  private airs = new Airs();
   /** How far up the river looks to be in each lane. */
   private river = new River();
   /** The squares the bird in hand would reach, or none. */
@@ -252,7 +259,8 @@ export class Stage {
     this.mist.step(g);
     this.hedge.step(g);
     this.chill = Math.max(0, Math.min(1, this.chill + (isSnap(g) ? 0.02 : -0.02)));
-    if (g.weather) this.weather(g);
+    if (g.weather || g.pocket) this.weather(g);
+    if (g.pocket) this.airs.step(g, (row) => fogAt(g, row) >= COLS);
     // As she comes out of the hedge, and not over the top of the first square she marks.
     if (g.raiders.some((r) => r.wade && r.x <= STILTS.out)) this.announce("stilts");
     this.river.step(g);
@@ -260,6 +268,7 @@ export class Stage {
       g, l, P: this.near.particles, ...this.near, flyers: this.flyers, tails: this.tails,
       say: (words) => this.say(words),
       jolt: (size) => this.jolt(size),
+      turned: (to) => this.airs.turned(to),
       announce: (kind) => this.announce(kind),
       hear: (e) => this.hud.team.hear(e, g, l, this.near.particles),
       at: (row) => (l.far && isFar(row) ? { l: l.far, P: this.far.particles } : { l, P: this.near.particles }),
@@ -270,8 +279,8 @@ export class Stage {
 
   /** The wind getting up and dropping, and the moon coming out and going in, each over about a second. */
   private weather(g: Game) {
-    const soon = spellComing(g) ? 0.35 : 0;
-    const wind = g.level.weather === "wind" ? windOf(g) || soon * g.weather!.way : 0;
+    const soon = spellComing(g) && !isOutdone(g) ? 0.35 : 0;
+    const wind = windOf(g) || (g.level.weather === "wind" ? soon * g.weather!.way : 0);
     const moon = isMoonlit(g) ? 1 : g.level.weather === "moon" ? soon : 0;
     this.blow += Math.max(-0.02, Math.min(0.02, wind - this.blow));
     this.moon += Math.max(-0.02, Math.min(0.02, moon - this.moon));
@@ -329,6 +338,7 @@ export class Stage {
     if (ui.focus && l.mid) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
 
     ctx.setTransform(k, 0, 0, k, 0, 0);
+    this.airs.flourish(ctx, l);
     this.callOut(ctx, l);
     if (ui.hud) drawYardBell(ctx, g, l, g.who, this.clock, ui.keys);
     if (ui.hud) asSign(ctx, l, (s, z) => this.hud.draw(ctx, g, s, ui, k * z, this.clock));
@@ -382,6 +392,7 @@ export class Stage {
     if (g.harvest) drawCut(ctx, g, l);
     if (g.harvest) drawEmbers(ctx, g, l, this.clock);
     if (g.fete) drawFeteUnder(ctx, g, l, this.clock);
+    this.airs.under(ctx, l, this.clock);
     drawBent(ctx, g, l, this.clock, this.blow);
     this.river.draw(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
@@ -486,14 +497,16 @@ export class Stage {
     // The fog drifts a little, so it does not look painted on. Whole pixels only, or the browser resamples it every frame.
     if (fog) this.mist.draw(ctx, l, k, this.lampFog.layer(g, l, fog, k), fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
     this.base(ctx);
+    this.airs.fog(ctx, g, l, k, this.clock);
     drawMoonlight(ctx, l, this.clock, this.moon);
     if (g.siege) drawDens(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     // Over the fog, which is as thick there as anywhere.
     if (ui.hud) this.hedge.draw(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     if (g.level.duo?.leans && ui.hud) drawLean(ctx, g, l, this.clock);
     if (g.gate && l.gate) asSign(ctx, l, (s) => drawGate(ctx, g, s, this.clock, ui.hud));
-    if (fog) drawReach(ctx, l, this.reached, true);
-    if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
+    const dim = fog || this.airs.foggy;
+    if (dim) drawReach(ctx, l, this.reached, true);
+    if (dim && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * drawnIn(g, b.kind).size);
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
     overHead(ctx, g, l, this.clock);
@@ -505,10 +518,11 @@ export class Stage {
     if (g.visitor) drawVisitorOver(ctx, g, l, this.clock, ui.hud, !!(ui.selected || ui.tool));
     if (g.fete) drawFeteOver(ctx, g, l, this.clock);
     for (const d of g.drops) this.drop(ctx, l, d, g.tick, g.level.fete === "snowmen");
-    if (g.level.storm) drawRain(ctx, l, this.clock);
+    if (g.level.storm && airOf(g) !== "wind") drawRain(ctx, l, this.clock);
+    this.airs.over(ctx, g, l, this.clock);
     if (isCold(g.level)) {
       drawChill(ctx, l, this.chill);
-      drawSnow(ctx, l, this.clock, this.chill);
+      if (airOf(g) !== "rain") drawSnow(ctx, l, this.clock, this.chill);
     }
     drawWind(ctx, g, l, this.clock, this.blow);
     this.of(l).particles.draw(ctx, signsOf(l).z);

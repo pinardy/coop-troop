@@ -5,6 +5,7 @@ import { MARK_ORDER } from "../raiders/marks";
 import { RAIDER_ORDER } from "../raiders/raiders";
 import { lampLight } from "../nights/lamp";
 import { CARRY, isMoonlit, windOf } from "../nights/weather";
+import { fogOf } from "../nights/vane";
 import { overWall } from "../nights/duo";
 import { CLOSE, CLEAR_TICKS } from "./numbers";
 
@@ -21,11 +22,13 @@ const EARSHOT = 1.5;
 const FAR_ENOUGH = 1;
 
 /** Whether there is the light of a lantern down a lane, or of a clear moon down all of them. */
-export const lantern = (g: Game, row: number) => isMoonlit(g) || g.birds.some((b) => b.kind === "dot" && Math.abs(b.row - row) <= (b.rank === 2 ? 1 : 0));
+export const lantern = (g: Game, row: number) => isMoonlit(g) || dotLights(g, row);
+/** Whether a Dot has the light down a lane. */
+export const dotLights = (g: Game, row: number) => g.birds.some((b) => b.kind === "dot" && Math.abs(b.row - row) <= (b.rank === 2 ? 1 : 0));
 
 /** The first column lost in the fog in this lane just now, or a number past the end of it when the lane is clear. */
 export function fogAt(g: Game, row: number): number {
-  const from = fogFrom(g.level);
+  const from = fogOf(g);
   if (from >= NOWHERE || g.clear[row] > 0) return NOWHERE;
   if (lantern(g, row)) return NOWHERE;
   return g.aim?.kind === "lantern" ? lampLight(g.aim, row, from) : from;
@@ -51,7 +54,7 @@ export function hearsFog(g: Game, b: Bird, reachesTo: number): boolean {
 
 /** Blows the fog off the lanes a crow covers. Nothing happens on a night without any. */
 export function blowClear(g: Game, row: number) {
-  if (fogFrom(g.level) >= NOWHERE) return;
+  if (fogOf(g) >= NOWHERE) return;
   const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < rowsOf(g.level));
   for (const r of rows) g.clear[r] = CLEAR_TICKS;
   g.events.push({ type: "clear", rows });

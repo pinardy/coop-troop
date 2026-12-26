@@ -127,12 +127,14 @@ const strongBeside = (g: Game, row: number): number | undefined => {
 };
 
 /** What was still in the pocket, and what it would have done about it. */
-function pocketLoss(id: PocketId, who: RaiderId, lane: string): string {
+function pocketLoss(id: PocketId, who: RaiderId, lane: string, some = false): string {
   switch (id) {
     case "firework": return `There was a firework in your pocket. It would have ${isBoss(who) || who === "slink" ? `given ${named(who)} a fright` : `cleared ${lane}`}.`;
     case "bell": return "There was a supper bell in your pocket. Ring it between two raids that come too close together.";
     case "lolly": return "There were lollies in your pocket. They make every card and power ready at once.";
     case "flour": return "There was a bag of flour in your pocket. It stops everybody in the yard for a few seconds.";
+    case "vane": return some ? "There was another turn left in the weathervane. The second is best kept for the last big raid."
+      : "There was a weathervane in your pocket. Rain slows whoever is on foot, and throws hit harder with the wind behind them.";
   }
 }
 
@@ -200,7 +202,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
-  if (g.pocket && pocketLeft(g.pocket)) return pocketLoss(g.pocket.id, who, lane);
+  if (g.pocket && pocketLeft(g.pocket)) return pocketLoss(g.pocket.id, who, lane, g.pocket.used > 0);
   const day = g.fete ? feteLoss(g, row, lane, has) : "";
   if (day) return day;
   if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
