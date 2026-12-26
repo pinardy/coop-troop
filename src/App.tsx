@@ -274,7 +274,7 @@ export default function App({ first }: { first: Save }) {
             save={save}
             settings={(close) => <Settings save={save} pair onChange={change} onBack={close} />}
             onName={(name) => change({ name })}
-            onHeld={(level, o) => setSave((s) => afterPair(s, level, o))}
+            onHeld={(level, o, week) => setSave((s) => afterPair(s, level, o, week))}
             onBack={home}
           />
         );

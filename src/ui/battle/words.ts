@@ -432,7 +432,7 @@ export function groundNotes(level: Level, fern = true): string[] {
 /** The small line over a sheet's heading. */
 export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
-  if (level.week) return `${WEEK_NAME}: ${dayOf(level.week)}`;
+  if (level.week) return `${WEEK_NAME}${pair ? ", for two" : ""}: ${dayOf(level.week)}`;
   if (level.leg) return `${LONG_NAME}: ${level.leg} of ${LEVELS.length}`;
   if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
   if (level.way) return `${WINDING_NAME}: ${level.way.path.length} of ${WAY_STEPS}`;
@@ -446,6 +446,8 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
   if (level.rush) return `Against the clock${two}`;
+  if (pair && level.second) return `Second year${two}: night ${level.second.was}`;
+  if (pair && level.fete) return `A night by the calendar${two}`;
   if (pair) return level.special ? `Off the main road${two}` : `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
@@ -479,7 +481,7 @@ export function heldHead({ level, hard, own }: About, stars: number, again?: num
 const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
-export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"]; week?: Save["week"] }, hasNext: boolean): string {
+export function heldLine({ level, hard, streak, kept, own, pair }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"]; week?: Save["week"] }, hasNext: boolean): string {
   // The rest of that story is told on the sheet itself, and a medal says how it was held.
   if (level.showdown) return "";
   // On Easy that is all there is anyway.
@@ -515,6 +517,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (level.eggs) return streak !== undefined ? "The next one is worse." : "All cracked, and nothing got through.";
   if (own && level.hard) return "No bales, and nothing got through.";
   if (own) return r.stars === 3 ? "Every bale still standing." : `${FEW[r.bales]} of the five bales still standing.`;
+  if (level.fete && pair) return "It stays open to the two of you now, whatever the date.";
   if (level.fete) return "It stays open to you now, whatever the date: it is on the Special tab.";
   if (!level.daily) return "";
   const { best } = before;

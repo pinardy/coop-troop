@@ -1,5 +1,5 @@
 import { fromB64, squeeze, toB64, unsqueeze } from "../codec";
-import type { FlockId, FriendId, LockMessage, RaiderId, ToolId, TrickId, VisitorId, WeatherId, Who, Worn } from "../game";
+import type { FlockId, FriendId, Hands, LockMessage, RaiderId, ToolId, TrickId, VisitorId, WeatherId, Week, Who, Worn } from "../game";
 import { grow, mark, passwordIn, shrink } from "./sdp";
 
 // The link between two players, as Cluck & Cover has it: there is no server. They swap a pair of codes by any
@@ -9,15 +9,21 @@ export type NetMessage =
   | LockMessage
   /**
    * Hello, with a name and the version of the rules. `ask` asks for one back. `has` is the night this device has kept
-   * from before the link dropped, and whose seat it is in. `hats` is what this player's birds wear.
+   * from before the link dropped, and whose seat it is in. `hats` is what this player's birds wear. `more` is the nights
+   * of the second year and by the calendar that are open to this player, and `week` a busy week for two that was left.
    */
-  | { k: "hi"; name: string; v: number; ask: boolean; has: { seed: number; seat: Who } | null; hats?: Worn }
-  /** The host has picked a night, and the seed it is to be played from. NO_NIGHT is back to the list. */
-  | { k: "night"; id: number; seed: number; weather?: WeatherId; pedlar?: boolean; visitor?: VisitorId }
+  | { k: "hi"; name: string; v: number; ask: boolean; has: { seed: number; seat: Who } | null; hats?: Worn; more?: number[]; week?: Week | null }
+  /**
+   * The host has picked a night, and the seed it is to be played from. NO_NIGHT is back to the list. For a night of a
+   * busy week there is the week as well, and once both have picked who works, the two hands. Without those it is the page to pick them on.
+   */
+  | { k: "night"; id: number; seed: number; weather?: WeatherId; pedlar?: boolean; visitor?: VisitorId; week?: Week; hands?: Hands }
+  /** Who this player has picked so far for a night of a busy week, whether they are ready, and the flock they bring. `ask` asks for the other's. */
+  | { k: "picks"; s: number; cards: FlockId[]; ready: boolean; flock: FlockId[]; ask: boolean }
   /** The cards and tools this player means to take, who is to help and the trick for Fern, which only the one who invited has a say in, and whether they are ready. `ask` asks for the other's. */
   | { k: "cards"; s: number; cards: FlockId[]; tools: ToolId[]; trick: TrickId | null; friend: FriendId; ready: boolean; ask: boolean }
   /** The night as it was when the link dropped, for a player who has come back, and which seat is theirs. */
-  | { k: "back"; id: number; seed: number; seat: Who; kept: Kept | null; weather?: WeatherId; pedlar?: boolean; visitor?: VisitorId }
+  | { k: "back"; id: number; seed: number; seat: Who; kept: Kept | null; weather?: WeatherId; pedlar?: boolean; visitor?: VisitorId; week?: Week; hands?: Hands }
   /** Look here: a square pointed at for the other player. Not part of the yard. */
   | { k: "look"; s: number; row: number; col: number }
   | { k: "bye" }

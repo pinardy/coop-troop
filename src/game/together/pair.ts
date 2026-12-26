@@ -22,6 +22,7 @@ import { crack, send } from "../puzzles/puzzles";
 import { clearSand, letIn, pickWave, type Laid, PLENTY } from "../puzzles/sandbox";
 import { undo } from "../core/undo";
 import { oddForTwo, PAIR_SPECIALS } from "./oddnights";
+import { moreForTwo, PAIR_MORE } from "./pairmore";
 import { noteShare } from "./shares";
 import { give } from "./team";
 import { pass, pull } from "./fence";
@@ -95,6 +96,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
   if (g.vs && !vsMay(g, a, who)) return false;
   // Whoever leads the raid sends raiders, and has no more to do with the yard than that.
   if (g.lead && a.k !== "send") return false;
+  const had = g.fete?.had ?? 0;
   const done = as(g, who, () => {
     switch (a.k) {
       case "place": return place(g, a.bird, a.row, a.col);
@@ -130,15 +132,15 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       default: return false;
     }
   });
-  if (done) noteShare(g, a, who);
+  if (done) noteShare(g, a, who, (g.fete?.had ?? 0) - had);
   return done;
 }
 
 /** How many cards each player takes. */
 export const PAIR_CARDS = 4;
 
-/** What there is for two to hold together: every night on the road, those off it, the boss rush, and the night with no end. */
-export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...PAIR_SPECIALS, ...DUO_NIGHTS, RUSH, ENDLESS];
+/** What there is for two to hold together: every night on the road, those off it, the boss rush, the night with no end, the second year and those by the calendar. */
+export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...PAIR_SPECIALS, ...DUO_NIGHTS, RUSH, ENDLESS, ...PAIR_MORE];
 
 /**
  * A night for two: the same raiders, and more of them. In the winter and at harvest, by when they know each other, more
@@ -147,7 +149,7 @@ export const PAIR_NIGHTS: readonly Level[] = [...ROAD, ...PAIR_SPECIALS, ...DUO_
 export const pairLevel = (level: Level): Level => (level.duo
   // One made for two is the size it was made.
   ? { ...level, pair: true }
-  : { ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level), ...oddForTwo(level) });
+  : { ...level, pair: true, challenge: undefined, from: level.from * 1.6, to: level.to * crowdFor(level), ...oddForTwo(level), ...moreForTwo(level) });
 /** Tusker is handful enough without as many as that behind him. */
 const crowdFor = (level: Level) => (level.boss === "tusker" ? 1.7 : isWinter(level.id) || isHarvest(level.id) || isSpring(level.id) || isSummer(level.id) ? 2.3 : 1.75);
 

@@ -6,7 +6,7 @@ import {
   readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns,
   hasHard, type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
   type Deeds, type Difficulty, type SetId, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
-  type TraitId, type Nest, type RivalRecord,
+  type TraitId, type Nest, type RivalRecord, type Week,
 } from "../../game";
 import type { Outcome } from "../battle/outcome";
 import { readHeldWith, readLineups, type HeldWith, type Lineup } from "./lineups";
@@ -18,8 +18,10 @@ import { store, stored } from "./store";
 export const STARRED: readonly Level[] = [...ROAD, ...SPECIALS];
 /** Nights held together before those that are made for two can be picked. */
 export const DUO_AFTER = 5;
+/** The nights two have held between them, of whatever sort. */
+export const pairHeld = ({ together, pairMore }: Pick<Save, "together" | "pairMore">) => [together, pairMore].reduce((n, of) => n + Object.values(of).filter(Boolean).length, 0);
 /** Whether they can. */
-export const hasDuo = (save: Save) => Object.values(save.together).filter(Boolean).length >= DUO_AFTER;
+export const hasDuo = (save: Save) => pairHeld(save) >= DUO_AFTER;
 export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
 
 /** The nights whose number is theirs alone and where the player picks the cards, so that it is worth remembering what each was held with. */
@@ -351,9 +353,12 @@ export const showdownIn = (save: Save) => (save.showdown ? 0 : Math.max(0, SHOWD
 /** He wants to settle it, and it has not been. */
 export const showdownWaits = (save: Save) => !save.showdown && !showdownIn(save);
 
+/** Whether a night has ever been held with somebody. */
+const hasPaired = (save: Save) => pairHeld(save) > 0 || save.pairWeek.nights > 0;
+
 /** Someone who has yet to do anything at all, and someone who has still to hold a night: who the tutorial is offered to, and how strongly. */
 export const isNew = (save: Save) => needsTeaching(save) && !save.met.length;
-export const needsTeaching = (save: Save) => !save.taught && !Object.keys(save.stars).length && !Object.keys(save.together).length;
+export const needsTeaching = (save: Save) => !save.taught && !Object.keys(save.stars).length && !hasPaired(save);
 
 /** The first night not held yet, which is the one the title offers. Any night may be played, whatever has been held. */
 export const reach = (save: Save) => Math.min(ROAD.length, held(save) + 1);
@@ -451,7 +456,7 @@ export function deeds(save: Save): Deeds {
     stars: sum(STARRED, stars), feats: sum(STARRED, feats), hard: sum(STARRED, hard),
     roadStars: sum(LEVELS, stars), roadFeats: sum(LEVELS, feats), roadHard: sum(LEVELS, hard), nights: LEVELS.length,
     eggs: sum(EGG_YARDS, done), eggYards: EGG_YARDS.length, den: sum(DEN_YARDS, done), denYards: DEN_YARDS.length,
-    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length, second: secondHeld(save), nightsAgain: SECOND_YEAR.length,
+    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length || Number(hasPaired(save)), second: secondHeld(save), nightsAgain: SECOND_YEAR.length,
     dates: Object.keys(save.dates).length,
   };
 }
@@ -575,12 +580,21 @@ const remembered = ({ memory, nest }: Save, { work }: Outcome) => ({ memory: rem
 /** Whichever yard it was, and however it went: who was met, and the cards that were taken. */
 export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, ...metIn(save, o), ...remembered(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
 
+/** What two have done at all there is besides, which none of it adds to: a night of the second year, one by the calendar, or a night of a busy week, with the week as it came into that. */
+function afterPairMore(save: Save, id: number, o: Outcome, week?: Week): Save {
+  if (!o.won) return save;
+  if (!week) return { ...save, pairMore: { ...save.pairMore, [id]: Math.max(save.pairMore[id] ?? 0, o.stars) } };
+  const nights = week.held + 1, bales = week.bales + o.bales;
+  return weekBeats(nights, bales, save.pairWeek) ? { ...save, pairWeek: { nights, bales } } : save;
+}
+
 /** A night played by two, held or not. */
-export function afterPair(before: Save, id: number, o: Outcome): Save {
+export function afterPair(before: Save, id: number, o: Outcome, week?: Week): Save {
   const save = { ...before, ...metIn(before, o), ...remembered(before, o) };
   const best = save.pairBest;
   if (id === 0) return { ...save, pairBest: { ...best, waves: Math.max(best.waves, o.waves) } };
   if (id === RUSH_ID) return { ...save, pairBest: { ...best, ...afterRush(best, o) } };
+  if (week || ROWS_OF_STARS.pairMore.includes(id)) return afterPairMore(save, id, o, week);
   return o.won ? { ...save, together: { ...save.together, [id]: Math.max(save.together[id] ?? 0, o.stars) } } : save;
 }
 

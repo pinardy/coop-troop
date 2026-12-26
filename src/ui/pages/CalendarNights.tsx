@@ -10,7 +10,7 @@ import "../../styles/calendar.css";
 // have been held before, and a line on what comes next. There is no list of the ones that are shut.
 
 /** What is in the yard, as wide as its card. */
-function FetePicture({ level }: { level: Level }) {
+export function FetePicture({ level }: { level: Level }) {
   const ref = useRef<HTMLCanvasElement>(null);
   usePainted(ref, [level.id], (canvas, w, h) => {
     const sharp = sharpness();

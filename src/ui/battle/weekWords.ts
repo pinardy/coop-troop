@@ -25,11 +25,16 @@ export function tiredWords(w: Week, k: FlockId, on: boolean): { short: string; l
     : { short: "Tiring", long: `${he} worked last night. There is one more night in ${him}.` };
 }
 
+/** How far the other of two has got with picking. */
+export const palWords = ({ pal, theirs, palReady }: { pal: string; theirs: readonly FlockId[]; palReady: boolean }) =>
+  (palReady ? `${pal} is ready.` : theirs.length ? `${pal} has picked ${theirs.length}.` : `${pal} is choosing.`);
+
 /** The line under the cards: how it works to begin with, and after that who is asleep and why. */
-export function restWords(w: Week, flock: readonly FlockId[], best: Save["week"]): string {
+export function restWords(w: Week, flock: readonly FlockId[], best: Save["week"], two = false): string {
   const out = flock.filter((k) => isAsleep(w, k));
   if (out.length) return `Asleep after two nights running: ${names(out)}.${tomorrow(w) && ` Back on ${tomorrow(w)}.`}`;
   if (w.held) return "Nobody is asleep tonight. Anyone tiring has one more night in her, and then sleeps through the next.";
+  if (two) return "One flock between you, and four each a night. Whoever works two nights running sleeps through the next, whoever had her. The first night lost ends the week.";
   return `Whoever works two nights running sleeps through the next. The first night lost ends the week.${best.nights ? ` ${bestWeek(best)}.` : ""}`;
 }
 export const bestWeek = ({ nights, bales }: Save["week"]) => `Best: ${nights === WEEK_NIGHTS ? "all seven nights" : many(nights, "night")}, ${many(bales, "bale")}`;
