@@ -55,6 +55,8 @@ import { harvestStep, headsUp, isHarvestYard, lostInCorn, newHarvest } from "../
 import { comeRound, haulEnds, raccoon, tusker } from "../raiders/harvest";
 import { rivalPlan, slink, slinkDown } from "../raiders/rival";
 import { otter, springStep, stilts, toad } from "../raiders/spring";
+import { gangPlan, callRider, steered } from "../raiders/acts";
+import { gangStep, keepTogether, parted, putOff as putOut } from "../raiders/together";
 import { goat, isDazzled, percival, summerStep } from "../raiders/summer";
 import { halfStep, halfway, isShamming, putOff } from "../raiders/halfway";
 import { grandStep } from "../raiders/grand";
@@ -134,7 +136,8 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     birds: [], raiders: [], shots: [], drops: [], events: [], put: [null, null], gold: 0, autoCollect: false,
     // A number that no lane has (see `isLane`) has no bale either.
     bales: lanes((row) => ({ ...READY, state: level.hard || level.den || level.lead?.gone?.includes(row) || !isLane(level, row) ? "gone" : "ready" })),
-    plan: fromBothEnds(level, markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), seed), wave: 0, waveClock: 0, queue: [],
+    plan: gangPlan(level,
+      fromBothEnds(level, markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), seed), seedFor(level, seed)), wave: 0, waveClock: 0, queue: [],
     called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
     // Nor to one they are there to rob, whose chickens are somebody else's, nor to a night made for one chicken as she is.
@@ -323,7 +326,7 @@ function waves(g: Game) {
   // Send whoever is due.
   while (g.queue.length && g.queue[0].at <= g.waveClock) {
     const s = g.queue.shift()!;
-    spawn(g, s.kind, s.row, s.gold, s.mark);
+    spawn(g, s.kind, s.row, s.gold, s.mark, s.act);
   }
   if (g.sand) return sandStep(g);
   if (g.rush) rushStep(g, g.rush);
@@ -661,14 +664,14 @@ function bruin(g: Game, r: Raider) {
   if (--r.roar <= 0) {
     r.roar = sec(BRUIN.roarEvery);
     g.events.push({ type: "roar", row: r.row, x: r.x });
-    for (let i = 0; i < 2; i++) spawn(g, next(g) < 0.6 ? "fox" : "weasel", Math.floor(next(g) * ROWS));
+    for (let i = callRider(g, r) ? 1 : 0; i < 2; i++) spawn(g, next(g) < 0.6 ? "fox" : "weasel", Math.floor(next(g) * ROWS));
   }
   // Half beaten, he goes where his nose takes him: see halfway.ts.
   if (r.half) return;
   if (--r.shift <= 0 && !r.eating) {
     r.shift = sec(BRUIN.shiftEvery * between(g, 0.8, 1.2));
     const lanes = beside(r.row);
-    if (lanes.length) r.row = lanes[Math.floor(next(g) * lanes.length)];
+    if (lanes.length) r.row = steered(r, lanes, (row) => g.birds.filter((b) => b.row === row && throwsAhead(b.kind)).length) ?? lanes[Math.floor(next(g) * lanes.length)];
   }
 }
 
@@ -792,6 +795,7 @@ function raiders(g: Game) {
       r.eating = false;
       r.windup = 0;
       if (r.half) putOff(g, r);
+      if (r.with) putOut(g, r);
       if (r.push > 0) {
         skids(g, r);
         const d = Math.min(r.push, 0.07);
@@ -803,6 +807,7 @@ function raiders(g: Game) {
       continue;
     }
     if (r.kind === "slink" && slink(g, r, stuck)) continue;
+    if (r.with && gangStep(g, r, stuck)) continue;
     if (r.under) {
       r.x -= (MOLE_PACE * stuck) / HZ;
       r.stride += 0.3;
@@ -836,6 +841,7 @@ function raiders(g: Game) {
   // Wherever their feet, or a crow, have taken them.
   if (g.level.terrain?.cross) all.forEach((r, i) => follow(g, r, were[i]));
   lure(g, (b) => DOLLY_REACH + modsFor(g, b.kind, b).reach);
+  if (g.level.gang) keepTogether(g);
 }
 
 function bales(g: Game) {
@@ -934,6 +940,7 @@ function sweep(g: Game) {
     g.events.push({ type: "raiderDown", row: r.row, x: r.x, kind: r.kind, flying: r.flying });
     spill(g, r);
     tumble(g, r);
+    if (r.with) parted(g, r);
   }
 }
 

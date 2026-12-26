@@ -1,9 +1,11 @@
-import type { Game, MarkId, RaiderId } from "../../game/core/types";
+import type { ActId, Game, MarkId, RaiderId } from "../../game/core/types";
 import { isBoss } from "../../game/raiders/basics";
 import { nextWave } from "../../game/core/engine";
+import { ACTS } from "../../game/raiders/acts";
 import { whoComes } from "../../game/core/sight";
 import { BARN, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
 import { SIZE, STILL, drawRaider } from "../figures/critters";
+import { drawLadder, drawRings } from "../figures/gang";
 import { drawMark } from "../figures/marks";
 import { BAR_H, type Layout } from "../layout";
 import { text } from "../text";
@@ -44,8 +46,21 @@ const FACE: Record<RaiderId, [x: number, y: number, r: number]> = {
   lizard: [16, -8, 9], goat: [14, -19, 12], percival: [13, -33, 12],
 };
 
-/** A raider's face in a round frame, with its badge at the corner if it is a marked one. */
-export function face(ctx: Ctx, kind: RaiderId, x: number, y: number, mark?: MarkId) {
+/** Whoever else is in on it, smaller and up at the corner, and what they have with them. */
+function company(ctx: Ctx, act: ActId, x: number, y: number) {
+  if (act === "howl") drawRings(ctx, x - 3, y + 1, 26, 0.22, 1);
+  if (act === "ladder") drawLadder(ctx, x - 17, y + 15, x + 2, y - 15, 9);
+  const { second } = ACTS[act];
+  if (!second) return;
+  ctx.save();
+  ctx.translate(x + 13, y - 9);
+  ctx.scale(0.62, 0.62);
+  face(ctx, second, 0, 0);
+  ctx.restore();
+}
+
+/** A raider's face in a round frame, with its badge at the corner if it is a marked one, or with whoever it has come with. */
+export function face(ctx: Ctx, kind: RaiderId, x: number, y: number, mark?: MarkId, act?: ActId) {
   const { z, nose } = SIZE[kind];
   const [fx, fy, r] = FACE[kind];
   oval(ctx, x, y, R + 2.5, R + 2.5, isBoss(kind) ? BARN : CREAM_DEEP);
@@ -61,6 +76,7 @@ export function face(ctx: Ctx, kind: RaiderId, x: number, y: number, mark?: Mark
   drawRaider(ctx, kind, { ...STILL, flying: kind === "hawk" || kind === "magpie" });
   ctx.restore();
   if (mark) drawMark(ctx, mark, x + 13.5, y - 8.5, 9);
+  if (act) company(ctx, act, x, y);
 }
 
 export class Coming {
@@ -74,7 +90,7 @@ export class Coming {
     const wave = g.status === "playing" ? nextWave(g) : null;
     if (!wave) return l.sw;
     const sides: Side[] = g.ends ? sidesOf(wave) : [{ who: whoComes(wave) }];
-    const said = sides.map((s) => `${s.way ?? ""}${s.who.map((w) => `${w.kind}${w.n}${w.mark ?? ""}`).join(" ")}`).join("|");
+    const said = sides.map((s) => `${s.way ?? ""}${s.who.map((w) => `${w.kind}${w.n}${w.mark ?? ""}${w.act ?? ""}`).join(" ")}`).join("|");
     if (this.picture.stale(`${said} ${wave.big}`, l, k)) this.paint(sides, wave.big, l, k);
     this.picture.show(ctx, this.x, this.y);
     return this.left;
@@ -113,8 +129,8 @@ export class Coming {
       if (i) x += HOUSE;
       if (way === -1) drawWay(pen, x + ARROW / 2 - 3, 0, 1, 1);
       if (way === -1) x += ARROW;
-      for (const { kind, n, mark } of who) {
-        face(pen, kind, x + PITCH / 2 - 2, 0, mark);
+      for (const { kind, n, mark, act } of who) {
+        face(pen, kind, x + PITCH / 2 - 2, 0, mark, act);
         if (n > 1) {
           const wide = n > 9 ? 12 : 9.5;
           oval(pen, x + PITCH - 9, 11, wide, 9.5, INK);

@@ -1,7 +1,8 @@
-import type { Bird, Game, MarkId, RaiderId, Wave } from "./types";
+import type { ActId, Bird, Game, MarkId, RaiderId, Wave } from "./types";
 import { isBoss } from "../raiders/basics";
 import { NOWHERE, colsOf, fogFrom, rowsOf } from "./grid";
 import { MARK_ORDER } from "../raiders/marks";
+import { ACT_ORDER } from "../raiders/acts";
 import { RAIDER_ORDER } from "../raiders/raiders";
 import { lampLight } from "../nights/lamp";
 import { CARRY, isMoonlit, windOf } from "../nights/weather";
@@ -65,9 +66,13 @@ export function sightStep(g: Game) {
   for (let row = 0; row < g.clear.length; row++) if (g.clear[row] > 0) g.clear[row]--;
 }
 
-/** Who is in a wave, and how many of each: a boss first, then the rest in the order they are met. One with a mark is apart from the others of its kind, and comes after them. */
-export function whoComes(w: Wave): { kind: RaiderId; n: number; mark?: MarkId }[] {
-  const of = (kind: RaiderId, mark?: MarkId) => ({ kind, n: w.spawns.filter((s) => s.kind === kind && s.mark === mark).length, ...(mark && { mark }) });
-  const out = RAIDER_ORDER.flatMap((kind) => [of(kind), ...MARK_ORDER.map((mark) => of(kind, mark))]).filter((o) => o.n > 0);
+/**
+ * Who is in a wave, and how many of each: a boss first, then the rest in the order they are met. One with a mark is apart
+ * from the others of its kind, and comes after them, and so is one of a pair, who is there for both.
+ */
+export function whoComes(w: Wave): { kind: RaiderId; n: number; mark?: MarkId; act?: ActId }[] {
+  const of = (kind: RaiderId, mark?: MarkId, act?: ActId) =>
+    ({ kind, n: w.spawns.filter((s) => s.kind === kind && s.mark === mark && s.act === act).length, ...(mark && { mark }), ...(act && { act }) });
+  const out = RAIDER_ORDER.flatMap((kind) => [of(kind), ...MARK_ORDER.map((mark) => of(kind, mark)), ...ACT_ORDER.map((act) => of(kind, undefined, act))]).filter((o) => o.n > 0);
   return [...out.filter((o) => isBoss(o.kind)), ...out.filter((o) => !isBoss(o.kind))];
 }

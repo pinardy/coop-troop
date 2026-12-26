@@ -5,6 +5,7 @@ import { modsFor, withNeighbours, type Mods } from "../core/stats";
 import { inBarrow, rolling } from "../core/ground";
 import { crossingIn } from "../nights/crossing";
 import { COLS, HZ, isFar, sec } from "../core/grid";
+import { isTagging } from "../raiders/acts";
 import { isBoss, isStubborn } from "../raiders/basics";
 
 // Three who win nothing by themselves and make the others better at it: Flo the nurse, Maggie with her magnet, and
@@ -137,7 +138,7 @@ const NOSE = 0.35;
 const mid = (b: Bird) => b.col + 0.5;
 
 /** Whether a raider would give her a second look: it is up and about, and not a boss, a thief on its way home or one who will not be turned. */
-const looks = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && !r.fleeing && r.kind !== "magpie" && !isBoss(r.kind) && !isStubborn(r);
+const looks = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && !r.fleeing && r.kind !== "magpie" && !isBoss(r.kind) && !isStubborn(r) && !isTagging(r);
 
 /**
  * Whether a raider could come over into a Dolly's lane: on foot, in front of her and no further off than `reach`,

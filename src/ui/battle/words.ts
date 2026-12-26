@@ -7,7 +7,7 @@ import {
   feelsHeat, isHot, keptCool, shadeIn, shadeNext, sunIn, WILTS_AFTER,
   WEEK_NAME, WEEK_NIGHTS, dayOf,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, endsWords, ENDS_TIP, laneName, whyNotSally,
-  type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
+  ACTS, actSaid, type ActId, type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { OLD_WAYS, fusses } from "../../game/birds/helpers";
 import { cellAt, type Layout } from "../../render/layout";
@@ -60,6 +60,9 @@ export interface Lesson {
   /** The marks there is nothing more to say about, and the one the line is about now, with the tick it goes at. */
   marks?: MarkId[];
   mark?: { id: MarkId; kind: RaiderId; until: number } | null;
+  /** The same for what raiders have arranged between them. */
+  acts?: ActId[];
+  act?: { id: ActId; kind: RaiderId; until: number } | null;
   /** How the night's challenge stood last, and until which tick that is news. */
   feat?: { stood: string; until: number };
 }
@@ -118,6 +121,16 @@ export function meetMark(g: Game, lesson: Lesson) {
   if (!r) return;
   (lesson.marks ??= []).push(r.mark!);
   lesson.mark = { id: r.mark!, kind: r.kind, until: g.tick + MARK_FOR };
+}
+
+/** And an act that has not. A bear with somebody up on him is told of as the first of those is. */
+export function meetAct(g: Game, lesson: Lesson) {
+  if (lesson.act && g.tick >= lesson.act.until) lesson.act = null;
+  if (!g.level.gang || lesson.act) return;
+  const r = g.raiders.find((o) => o.with?.lead && o.x < COLS && !lesson.acts?.includes(o.with.act));
+  if (!r) return;
+  (lesson.acts ??= []).push(r.with!.act);
+  lesson.act = { id: r.with!.act, kind: r.kind, until: g.tick + MARK_FOR };
 }
 
 /** How near a raider is when that is first worth saying, in squares, and ticks it is said for. */
@@ -202,6 +215,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   const aim = playing && g.aim && !ui.focus && aimHint(g, ui.keys);
   if (aim) return aim;
   if (playing && !ui.focus && pedlarWords(g)) return pedlarWords(g);
+  if (playing && lesson.act && !ui.focus) return `${actSaid(lesson.act.id, lesson.act.kind)}: ${ACTS[lesson.act.id].short}`;
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
   if (playing && g.gate && !ui.focus) {
     const words = gateWords(g);

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  FLOCK, FLOCK_ORDER, ROAD, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, herHeld, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
+  FLOCK, FLOCK_ORDER, ROAD, actsOf, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, herHeld, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
   WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type FriendId, type TrickId, type FlockId, type Game, type HandicapId, type HatId,
   type RaiderId, type ToolId, type PocketId,
 } from "../../game";
@@ -221,7 +221,7 @@ export function Brief({
   };
   /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
   const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
-  const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway);
+  const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway, actsOf(level));
   /** With two there are four cards each, and what is good beside one friend is not beside another, so no hands are kept. */
   const hands = choosing && !pair ? { level, flock, most, loadout } : null;
   const [over, setOver] = useState<"" | "extras" | "lineups">("");
@@ -244,6 +244,7 @@ export function Brief({
         {level.second && <p className="twist"><strong>What has changed:</strong> {level.second.what}</p>}
         {twist && <p className="twist"><strong>Today: {twist.name}</strong> {twist.line}</p>}
         {coming.length > 1 && <ComingRow word={level.eggs ? "In the eggs:" : "Coming:"} asking={asking} />}
+        {level.gang && <ComingRow word="Together:" acts asking={asking} />}
         <RivalLine rival={level.rival} />
         {level.showdown && <ShowdownBrief acts={level.showdown} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}

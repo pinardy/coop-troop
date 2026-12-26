@@ -274,7 +274,31 @@ export interface Raider {
   half?: Half;
   /** Come as a ghost: 0 with the sheet on, the number of the chicken it is going through, or -1 once it is off. See nights/fete.ts. */
   sheet?: number;
+  /** What it has arranged with another, for as long as that lasts: see raiders/together.ts. */
+  with?: Tie;
+  /** Which of those it came to do, if it came to do any. It is still written down once that is over, for whatever is said afterwards. */
+  came?: ActId;
 }
+
+/** What raiders do together: see raiders/acts.ts. */
+export type ActId = "rider" | "ladder" | "hole" | "howl";
+export interface Tie {
+  act: ActId;
+  /** The other one, or 0 for whoever does it by himself. */
+  id: number;
+  /** Whoever goes in front, and whoever goes where that one does. */
+  lead: boolean;
+  /**
+   * Ticks into it. A rider: 0 while she is still running to get up, 1 once she is. The ladder: since they stopped to put
+   * it up. The hole: since the mole came out of it. The howl: of getting his breath, and below 0 while he has been shut up.
+   */
+  t: number;
+  /** The chicken a ladder is up against. For a howl, his health when he sat down to it. */
+  at?: number;
+  /** Ticks he has been sat there. */
+  sat?: number;
+}
+export type GangNews = "off" | "hop" | "vault" | "up" | "prop" | "over" | "drop" | "sit" | "howl" | "shush" | "rise" | "out" | "cavein" | "left";
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
 export type ToolId = "fence" | "sprinkler" | "scarecrow";
@@ -410,6 +434,8 @@ export interface Spawn {
   row: number;
   gold?: boolean;
   mark?: MarkId;
+  /** It comes as one of a pair, or with something else arranged. `kind` is then whoever goes in front: see raiders/acts.ts. */
+  act?: ActId;
 }
 
 export interface Wave {
@@ -641,6 +667,8 @@ export interface Level {
   week?: Week;
   /** Which set of nights it is one of, where it is: see nights/sets.ts. */
   set?: SetId;
+  /** What the raiders have arranged between them, wave by wave, on top of who comes anyway: see raiders/acts.ts. */
+  gang?: readonly (readonly ActId[])[];
 }
 
 /** The sets of nights with a page and stars of their own: Slink's yards, the travelling coop, the gangs, and one night each for the flock. */
@@ -849,7 +877,9 @@ export type GameEvent =
   /** Corn brought home to the den, where the player is the one it goes to: see raiders/lead.ts. */
   | { type: "stash"; row: number; x: number; value: number }
   | { type: "won" }
-  | { type: "lost"; row: number };
+  | { type: "lost"; row: number }
+  /** What raiders who have arranged it between them are up to: see raiders/together.ts. */
+  | { type: "gang"; what: GangNews; act: ActId; row: number; x: number };
 
 export interface Game {
   level: Level;

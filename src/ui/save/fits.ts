@@ -5,7 +5,8 @@ import {
   HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, readAir, lasts, FIREWORK, POCKETS, withChicks, BACK_WALL, colsOf, isLane, newEnds, newFete,
   TREATS, FETES,
   WON, canBeWon, jobOf,
-  type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type PocketId, type RaiderId, type Siege, type Traits,
+  ACTS, ACT_ORDER, HUSH,
+  type ActId, type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type PocketId, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
 
@@ -93,12 +94,24 @@ function fitsHalf({ kind, half, maxHp }: Loose, level: Level): boolean {
 /** Whether it came as a ghost, which is only for the night that has any. */
 const fitsSheet = ({ sheet }: Loose, level: Level) => sheet === undefined || (level.fete === "sheets" && whole(sheet, -1, LOTS));
 
+/** What one has arranged with another, on a night that has any of that: an act that is its own to be in, and somebody to be in it with. */
+function fitsTie({ id, kind, came, with: tie }: Loose, level: Level, all: readonly unknown[]): boolean {
+  if (came !== undefined && !(level.gang && among(ACT_ORDER)(came))) return false;
+  if (tie === undefined) return true;
+  if (!level.gang || !like(tie, { act: "", id: 0, lead: true, t: 0 }) || !among(ACT_ORDER)(tie.act)) return false;
+  const act = ACTS[tie.act as ActId];
+  if (kind !== (tie.lead ? act.lead : act.second) && !(kind === "bruin" && tie.lead && act.id === "rider")) return false;
+  if (!whole(tie.t, tie.act === "howl" ? HUSH : 0, 1e5) || !maybe(tie, "at", "sat") || !!act.second !== !!tie.id) return false;
+  return !act.second || all.some((o) => isThing(o) && o.id === tie.id && isThing(o.with) && o.with.id === id && o.with.act === tie.act && o.with.lead === !tie.lead);
+}
+
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
   like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen", "sip") && isMark(r.mark)
   && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level) && fitsSheet(r, level)
   && (r.round === undefined || (!!level.ends?.turns?.includes(r.kind as RaiderId) && among(["going", "been"])(r.round)));
 
-const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
+const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark)
+  && (s.act === undefined || (!!level.gang && among(ACT_ORDER)(s.act) && (s.kind === ACTS[s.act as ActId].lead || (s.kind === "bruin" && s.act === "rider"))));
 const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, fitsSpawn(level));
 
 // ---- What is in the air or on the grass ----
@@ -332,6 +345,7 @@ export function fits(x: unknown, level: Level): x is Game {
   const wave = fitsWave(level);
   return among(["playing", "won", "lost"])(x.status)
     && allOf(x.birds, isHen) && fitsTrots(x.trots, x.birds as Game["birds"]) && allOf(x.raiders, fitsRaider(level, !!model.kit))
+    && (x.raiders as Loose[]).every((r) => fitsTie(r, level, x.raiders as Loose[]))
     && allOf(x.shots, fitsShot) && allOf(x.drops, fitsCorn)
     && allOf(x.bales, fitsBale) && x.bales.length === lanes
     && allOf(x.plan, wave) && fitsLength(x.plan.length, model) && whole(x.wave, 0, level.endless ? LOTS : x.plan.length)
