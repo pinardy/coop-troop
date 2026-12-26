@@ -16,7 +16,7 @@ import { isBoss, isStubborn } from "../raiders/basics";
  * against what was done before that, they are as they always were: on the winding road, in the boss rush, and in any
  * yard that comes out of a date, a code or a hat.
  */
-export const fusses = (l: Level): boolean => !(l.way || l.rush || l.draft || l.daily || l.own || l.versus || l.given);
+export const fusses = (l: Level): boolean => !(l.way || l.rush || l.draft || l.daily || l.own || l.versus || (l.given && l.set !== "hers"));
 /** All there is to say of them there. */
 export const OLD_WAYS: Partial<Record<FlockId, string>> = {
   flo: "Flo mends whoever is worst hurt in the squares round her.", dolly: "Raiders in the lanes beside Dolly come over into hers.",

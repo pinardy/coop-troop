@@ -188,7 +188,7 @@ function outPose(s: Sally, tick: number): Pose {
 /** A chicken who is out. `size` is how big she is drawn. */
 export function drawOut(ctx: Ctx, g: Game, l: Layout, s: Sally, size: number, worn: Parameters<typeof drawChicken>[5], tick: number) {
   const b = s.bird;
-  const def = drawnIn(g, b.kind);
+  const def = drawnIn(g, b.kind, b.by !== g.who);
   const x = standX(l, b.col), y = standY(l, b.row) + 3;
   oval(ctx, x, y + 2, 28 * size, 8, "rgba(20,8,2,0.22)");
   ctx.save();

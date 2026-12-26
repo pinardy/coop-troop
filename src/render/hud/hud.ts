@@ -32,6 +32,7 @@ import { DetailView } from "./detail";
 import { Feat } from "./feat";
 import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
+import { lookOn } from "../figures/looks";
 import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
 import { hasPocket, pocketButton } from "../yard/pocket";
@@ -166,7 +167,7 @@ export class Hud {
     const moves = (c: Card) => c.picked && !!c.bird;
     for (const c of cards) {
       const hat = c.bird && wornBy(c.bird);
-      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${c.heart} ${c.def?.young} ${hat}`;
+      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${c.heart} ${c.def?.young} ${hat} ${c.bird && lookOn(c.bird)}`;
       tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
         cardFace(pen, c, 0);
         if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);

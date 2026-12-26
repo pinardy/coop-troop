@@ -26,6 +26,7 @@ import type { Going, Night } from "../save/resume";
 import { fenceLabel } from "./duoWords";
 import type { FarmHere, Shelf } from "../save/save";
 import { Brief, Lost, Paused, Won, type Before } from "./Sheets";
+import type { LookWon } from "../flock/Looks";
 import type { TraitTold } from "../flock/Traits";
 import "../../styles/resume.css";
 
@@ -133,6 +134,8 @@ interface Props extends Before {
   slow: boolean;
   /** Hats this night has won, once it is over. */
   newHats: readonly HatId[];
+  /** The look of her own that holding this night wins, if it has not been held before. */
+  look?: LookWon;
   /** And whoever has a trait to pick for it, or one that has grown. */
   newTraits?: readonly TraitTold[];
   hasNext: boolean;
@@ -161,6 +164,7 @@ export function Battle({
   onPocket, onUsed, marks, held = false, rival, auto, fast,
   slow,
   best, far, way, featDone, handicapBest, newHats, newTraits, newTools, newTrick, newFriend, prize, hasNext, from, onKeep, flags, waiting, onFast, onDone, onNext, onAgain, onRepick, onExit, week,
+  look,
 }: Props) {
   const { w, h, top, sharp, size, at } = useYardCanvas(sand?.height);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -449,7 +453,7 @@ export function Battle({
       {(phase === "won" || phase === "lost") && result && level.lead && <LeadOver game={g} onAgain={again} onNext={hasNext ? () => onNext(0) : undefined} onExit={onExit} />}
       {phase === "won" && result && !level.versus && !level.lead && (
         <Won
-          {...told} result={result} newHats={newHats} newTraits={newTraits} rival={rival} spend={spend} barn={farm?.corn} hasNext={hasNext}
+          {...told} result={result} newHats={newHats} look={look} newTraits={newTraits} rival={rival} spend={spend} barn={farm?.corn} hasNext={hasNext}
           onNext={onNext}
         />
       )}

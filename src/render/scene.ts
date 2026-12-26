@@ -25,6 +25,7 @@ import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow }
 import { coldPalette, drawChicken, flashPalette, hotPalette } from "./figures/chicken";
 import { drawnIn } from "./figures/chicks";
 import { wornBy } from "./figures/hats";
+import { lookOn } from "./figures/looks";
 import type { Detail } from "./hud/detail";
 import { SLINK, planOf } from "../game/raiders/rival";
 import { STILL, drawRaider, hopHeight, raiderHeight, raiderLength } from "./figures/critters";
@@ -707,7 +708,7 @@ export class Stage {
         ctx.save();
         ctx.translate(x, y - liftOf(g, rider));
         ctx.scale(size, size);
-        drawChicken(ctx, drawnIn(g, rider.kind), idlePose(this.clock, 3), undefined, rider.rank);
+        drawChicken(ctx, drawnIn(g, rider.kind, rider.by !== g.who), idlePose(this.clock, 3), undefined, rider.rank);
         ctx.restore();
       }
       drawBarrowFront(ctx, x, y, ui.pointer.y * 0.07, 1);
@@ -751,7 +752,7 @@ export class Stage {
     if (free) ctx.translate(standX(l, hover.col), standY(l, hover.row));
     else ctx.translate(at.x, at.y + 30);
     ctx.scale(size, size);
-    drawChicken(ctx, drawnIn(g, b.kind), idlePose(this.clock, 3), undefined, b.rank);
+    drawChicken(ctx, drawnIn(g, b.kind, b.by !== g.who), idlePose(this.clock, 3), undefined, b.rank);
     ctx.restore();
     if (free) sunOver(ctx, g, l, b.kind, hover);
   }
@@ -760,7 +761,7 @@ export class Stage {
   private passing(ctx: Ctx, g: Game, l: Layout, at: { x: number; y: number }, hover: { row: number; col: number } | null, b: Bird | null, dragging: boolean) {
     const free = b && hover && !whyNotLand(g, b, hover.row, hover.col);
     if (!b || (!free && !dragging)) return;
-    const def = drawnIn(g, b.kind);
+    const def = drawnIn(g, b.kind, b.by !== g.who);
     const size = BIRD * def.size * (b.rank ? PROUD : 1);
     ctx.save();
     ctx.globalAlpha = free ? 0.6 : 0.85;
@@ -772,7 +773,8 @@ export class Stage {
   }
 
   private bird(ctx: Ctx, g: Game, l: Layout, b: Bird, mood: "play" | "won" | "lost", tick: number) {
-    const def = drawnIn(g, b.kind);
+    const pal = b.by !== g.who;
+    const def = drawnIn(g, b.kind, pal);
     const size = def.size * (b.rank ? PROUD : 1);
     const x = standX(l, b.col);
     const feet = feetY(g, l, b);
@@ -794,11 +796,12 @@ export class Stage {
     else if (sits) drawTub(ctx, x, y, b, false);
     else if (swept) drawRipple(ctx, x, y - 3, 62, tick + b.id * 11);
     else if (!aboard) drawShadow(ctx, g, b, x, y, size);
-    const worn = wornBy(b.kind, b.by !== g.who);
+    const worn = wornBy(b.kind, pal);
+    const look = `${b.kind} ${def.young ?? 0} ${b.rank} ${worn} ${lookOn(b.kind, pal)}`;
     const plain = !flash && !cold && !hot && !afloat && !this.blow && b.kind !== "shelly";
     if (!plain || !this.copy(
       ctx, x, y,
-      (px, py) => this.pictures.bird(ctx, `${b.kind} ${def.young ?? 0} ${b.rank} ${worn}`, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn))
+      (px, py) => this.pictures.bird(ctx, look, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn))
     )) {
       ctx.save();
       if ((b.kind === "shelly" && !sits) || afloat) {
@@ -932,7 +935,7 @@ export class Stage {
     if (tool) drawTool(ctx, tool.kind, { whole: tool.hp / tool.maxHp, way: tool.way });
     else if (bird) {
       ctx.scale(BIRD * drawnIn(g, bird.kind).size, BIRD * drawnIn(g, bird.kind).size);
-      drawChicken(ctx, drawnIn(g, bird.kind), idlePose(tick, bird.id), undefined, bird.rank, wornBy(bird.kind, bird.by !== g.who));
+      drawChicken(ctx, drawnIn(g, bird.kind, bird.by !== g.who), idlePose(tick, bird.id), undefined, bird.rank, wornBy(bird.kind, bird.by !== g.who));
     }
     ctx.restore();
   }

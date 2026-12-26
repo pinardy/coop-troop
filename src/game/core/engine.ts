@@ -126,6 +126,7 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
   const recharge = Object.fromEntries(FLOCK_ORDER.map((id) => [id, 0])) as Record<FlockId, number>;
   const lanes = <T>(fill: (row: number) => T) => Array.from({ length: rowsOf(level) }, (_, row) => fill(row));
   const chicks = takesTraits(level) ? readChicks(opts.chicks) : {};
+  const fixed = level.daily || level.stand || level.lead || level.set === "hers";
   const g: Game = {
     level, seed: seedFor(level, seed), tick: 0, nextId: 1, status: "playing", lostRow: -1, lostTo: null,
     corn: level.startCorn, recharge, who: 0, mate: level.pair ? { corn: level.startCorn, recharge: { ...recharge }, ...(level.belt && { belt: newOwnBelt() }) } : null,
@@ -135,10 +136,10 @@ export function newGame(level: Level, seed: number, opts: { upgrades?: readonly 
     plan: fromBothEnds(level, markPlan(level, showdownPlan(level, rivalPlan(level, makePlan(level, seed), seed)), seedFor(level, seed)), seed), wave: 0, waveClock: 0, queue: [],
     called: false, upcoming: null, skyClock: sec(Math.min(5, level.sky)),
     // The daily yard and a last stand are the same for everyone, so nobody brings upgrades to them.
-    // Nor to one they are there to rob, whose chickens are somebody else's.
-    upgrades: level.daily || level.stand || level.lead ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
-    second: level.daily || level.stand || level.lead ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
-    both: level.daily || level.stand || level.lead ? [] : fitSecond(opts.both ?? [], opts.upgrades ?? []),
+    // Nor to one they are there to rob, whose chickens are somebody else's, nor to a night made for one chicken as she is.
+    upgrades: fixed ? [] : [...(opts.upgrades ?? [])], boons: [], offer: null, offered: 0, risen: { wave: 0, n: 0 },
+    second: fixed ? [] : fitSecond(opts.second ?? [], opts.upgrades ?? []),
+    both: fixed ? [] : fitSecond(opts.both ?? [], opts.upgrades ?? []),
     traits: takesTraits(level) ? withChicks(readTraits(opts.traits), chicks) : {}, chicks,
     belt: level.belt ? [] : null, beltClock: 0, dealt: [], eggs: null, nests: null, barrow: newBarrow(level), pop: newPopcorn(level, seed),
     mud: (level.terrain?.mud ?? []).map(([r, c]) => [r, c]), wet: null, stormClock: level.storm ? sec(level.storm.every) : 0, clear: lanes(() => 0),

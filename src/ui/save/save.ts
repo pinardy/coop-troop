@@ -260,6 +260,9 @@ export function readSave(from?: unknown): Save {
 
 /** Whose night in a set of their own has been held, and so who has a look to put on. */
 export const looksWon = ({ hers }: Pick<Save, "hers">): FlockId[] => FLOCK_ORDER.filter((_, i) => hers[HERS_ID + i + 1] > 0);
+/** Puts it on her, or takes it off. */
+export const wearLook = (s: Save, k: FlockId, on: boolean): Save =>
+  ({ ...s, looks: on ? looksWon(s).filter((o) => o === k || s.looks.includes(o)) : s.looks.filter((o) => o !== k) });
 const readLooks = (from: unknown, save: Save) => (Array.isArray(from) ? looksWon(save).filter((k) => from.includes(k)) : []);
 
 /** A whole number from nothing up, whatever was stored. */

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { LEAD_YARDS, leadPack, type Level, type SetId } from "../../game";
+import { FLOCK, LEAD_YARDS, SETS, herOf, leadPack, setGoesOn, setNo, setOf, type Level, type SetId } from "../../game";
 import type { IconName } from "../common/Icon";
 import { Portrait } from "../common/Portrait";
-import type { Save } from "../save/save";
+import { joinsWhen } from "../flock/joins";
+import { flockOf, type Save } from "../save/save";
 
 // What there is to say about each of the sets of nights: on its card, and on the page behind it.
 
@@ -17,9 +18,13 @@ interface SetWords {
   done: string;
   not: string;
   /** Pictures for a card on the page, if it has any. */
-  faces?(level: Level, i: number): ReactNode;
+  faces?(level: Level, i: number, shut: boolean): ReactNode;
+  /** What a card says in place of the line of its night, where that is too long for one. */
+  short?(level: Level): string;
   /** Whether it may be played yet. All of them may, if this is not here. */
   open?(save: Save, level: Level): boolean;
+  /** What the card of one that is not open says, in place of all there is to know about it. */
+  shut?(level: Level): [name: string, line: string];
 }
 
 /** Whoever a yard has to send that the ones before it had not. */
@@ -36,5 +41,18 @@ export const SET_PAGES: Readonly<Record<SetId, SetWords>> = {
   },
   cart: { icon: "way", line: "The henhouse is on a cart.", one: "Night", done: "Held", not: "Not held yet", intro: "The henhouse is on a cart, and the yard goes by underneath." },
   gang: { icon: "raiders", line: "They have talked it over first.", one: "Night", done: "Held", not: "Not held yet", intro: "Raiders who come at a yard together." },
-  hers: { icon: "flock", line: "One for each of the flock.", one: "Night", done: "Held", not: "Not held yet", intro: "A short night for each of the flock." },
+  hers: {
+    icon: "flock", line: "One for each of the flock.", one: "Night", done: "Held", not: "Not held yet",
+    intro: "A short night for each of the flock, made of what she is best at. Hold it, and she has a look of her own to wear. No upgrades and no farm: they are the same for everybody.",
+    faces: (l, _, shut) => <Portrait bird={herOf(l)} size={52} dim={shut} />,
+    short: (l) => `${FLOCK[herOf(l)].name} · ${FLOCK[herOf(l)].role}`,
+    open: (save, l) => flockOf(save).includes(herOf(l)),
+    shut: (l) => ["Not yet met", joinsWhen(herOf(l))],
+  },
+};
+
+/** Whether there is another after one of them, and it can be played. */
+export const setNext = (save: Save, level: Level): boolean => {
+  const set = setOf(level)!, { open } = SET_PAGES[set];
+  return setGoesOn(level) && (!open || open(save, SETS[set][setNo(level)]));
 };

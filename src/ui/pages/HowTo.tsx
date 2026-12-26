@@ -73,7 +73,7 @@ function hen(ctx: Ctx, kind: FlockId, x: number, y: number, z: number, pose: Par
   oval(ctx, x, y, 26 * z, 6 * z, "rgba(20,8,2,0.2)");
   ctx.translate(x, y);
   ctx.scale(z, z);
-  drawChicken(ctx, FLOCK[kind], { ...REST, rot: 0.05, hx: 2, ...pose });
+  drawChicken(ctx, drawnAt(kind), { ...REST, rot: 0.05, hx: 2, ...pose });
   ctx.restore();
 }
 

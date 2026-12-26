@@ -5,6 +5,7 @@ import { HZ } from "../../game/core/grid";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
 import { cardBird, cardKey } from "./card";
 import { wornBy } from "../figures/hats";
+import { lookOn } from "../figures/looks";
 import { inRect, type Layout, type Rect } from "../layout";
 import { text } from "../text";
 import { fillRound } from "../yard/things";
@@ -95,7 +96,7 @@ export class BeltView {
     const r = cardRect(belt, c);
     const x = px(r.x);
     const y = px(r.y + (picked ? 6 : 0));
-    ctx.drawImage(this.keep(`${c.kind} ${def.young} ${picked} ${wornBy(c.kind)}`, CARD_W, CARD_H + 3, k, (pen) => face(pen, def, picked)), x, y);
+    ctx.drawImage(this.keep(`${c.kind} ${def.young} ${picked} ${wornBy(c.kind)} ${lookOn(c.kind)}`, CARD_W, CARD_H + 3, k, (pen) => face(pen, def, picked)), x, y);
     if (keys && i < 9) ctx.drawImage(this.keep(`key ${i}`, 18, 18, k, (pen) => cardKey(pen, 9, 9, i + 1)), x + px(3), y + px(3));
   }
 

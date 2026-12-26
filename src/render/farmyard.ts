@@ -4,6 +4,7 @@ import type { KeepsakeId } from "../game/raiders/rival";
 import { FLOCK } from "../game/birds/flock";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { REST, drawChicken, drawRosette } from "./figures/chicken";
+import { drawnAt } from "./figures/chicks";
 import { ENAMEL, SCARF, STILL, drawRaider } from "./figures/critters";
 import { drawBale, drawCorn, oval } from "./yard/things";
 
@@ -42,7 +43,7 @@ function bird(ctx: Ctx, kind: FlockId, x: number, y: number, z: number, left = f
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(left ? -z : z, z);
-  drawChicken(ctx, FLOCK[kind], { ...REST, rot: 0.05, hx: 2 });
+  drawChicken(ctx, drawnAt(kind), { ...REST, rot: 0.05, hx: 2 });
   ctx.restore();
 }
 
@@ -218,7 +219,7 @@ function perch(ctx: Ctx, longer: boolean) {
     ctx.translate(x + by * (i + 0.5), y - 2);
     const z = FLOCK[k].breed === "rooster" ? 0.3 : 0.36;
     ctx.scale(z, z);
-    drawChicken(ctx, FLOCK[k], { ...REST, rot: 0.05, hx: 2 });
+    drawChicken(ctx, drawnAt(k), { ...REST, rot: 0.05, hx: 2 });
     ctx.restore();
   });
   if (!longer) bird(ctx, "duke", x + w + 24, y + 22, 0.36, true);
