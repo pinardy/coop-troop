@@ -29,7 +29,7 @@ interface AirDef {
 export const AIRS: Record<AirId, AirDef> = {
   wind: { name: "Wind", good: "Throws hit harder. Hawks are blown back.", bad: "Corn rolls away. Duke's boots land long.", lasts: 22 },
   rain: { name: "Rain", good: "Raiders on foot are slow. Fires go out.", bad: "Goldies are a third slower.", lasts: 22 },
-  fog: { name: "Fog", good: "Raiders in it stop, and no more set out.", bad: "Nobody can throw into it.", lasts: 20 },
+  fog: { name: "Fog", good: "Raiders in it stop, and no more set out.", bad: "Nobody can throw into it.", lasts: 15 },
 };
 
 /** What rain leaves of the pace of a raider on foot. */

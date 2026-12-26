@@ -47,9 +47,9 @@ describe("a weathervane", () => {
     expect([airOf(g), pocketLeft(g.pocket), whyNotPocket(g, undefined, "wind")]).toEqual(["fog", 0, "used"]);
   });
 
-  it("lasts between twenty seconds and thirty, whichever it is, and says what is good about it and what is bad", () => {
+  it("lasts fifteen seconds to thirty, whichever it is, and says what is good about it and what is bad", () => {
     for (const id of AIR_ORDER) {
-      expect(AIRS[id].lasts).toBeGreaterThanOrEqual(16);
+      expect(AIRS[id].lasts).toBeGreaterThanOrEqual(15);
       expect(AIRS[id].lasts).toBeLessThanOrEqual(30);
       expect(AIRS[id].good && AIRS[id].bad).toBeTruthy();
     }
