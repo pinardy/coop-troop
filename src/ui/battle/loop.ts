@@ -1,19 +1,22 @@
 import {
-  HZ, as, isAsking, birdAt, gotIn, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, playTick, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep,
+  HZ, as, isAsking, birdAt, gotIn, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, playTick, pocketLeft, timeToPromote, toolAt, vsWinner, whyNotGild,
+  type RaiderId, type Lockstep,
 } from "../../game";
+import { airBoardAt } from "../../render/yard/vane";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
 import { cardAt } from "../../render/hud/detail";
 import { stillThere } from "../../render/hud/focus";
 import { cellAt, type Layout } from "../../render/layout";
 import { inHand } from "../../render/yard/trot";
+import { dressCart } from "../../render/yard/cart";
 import { dressFront, dressYard } from "../../render/yard/fetedress";
 import { ANYONE, inPass, paintSides } from "../../render/yard/duo";
 import { buildBackdrop, soak, type Backdrop } from "../../render/yard/field";
 import { cuePlayer } from "./canvas";
 import type { LiveYard, Phase } from "./hand";
 import { tellRun } from "./runWords";
-import { hintFor, meetFeat, meetMark, pairsUnder } from "./words";
+import { hintFor, meetAct, meetFeat, meetMark, pairsUnder } from "./words";
 
 // The loop that runs a yard and draws it. It draws only when a tick has run or something has asked for it, since many
 // screens refresh faster than the game ticks, and it stops altogether while the yard rests.
@@ -159,7 +162,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     const muddy = !!level.storm || !!g.kit;
     if (!backdrop || paintedFor !== l || dried !== (g.kit?.dried ?? 0) || (muddy && !soak(backdrop, l, sharp, g.mud, level.time, !!level.storm, ...season))) {
       backdrop = buildBackdrop(l, level.time, sharp, muddy ? { ...level.terrain, mud: g.mud } : level.terrain, !!level.storm, ...season,
-        level.fete ? (pen) => dressYard(pen, l, level) : g.duo && ((pen) => paintSides(pen, g, l, g.who, yard.ui.pal ?? "")));
+        level.cart ? (pen) => dressCart(pen, l, level) : level.fete ? (pen) => dressYard(pen, l, level) : g.duo && ((pen) => paintSides(pen, g, l, g.who, yard.ui.pal ?? "")));
       if (level.fete) dressFront(backdrop, l, sharp, level);
       paintedFor = l;
       dried = g.kit?.dried ?? 0;
@@ -172,7 +175,8 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     if (ui.passing && ui.passing !== ANYONE && !inPass(g, ui.passing)) ui.passing = null;
     // With two, the other may have sent her first.
     if (!helperReady(g)) ui.dogging = false;
-    if (!g.pocket || g.pocket.used) ui.pocketing = false;
+    if (!pocketLeft(g.pocket)) ui.pocketing = false;
+    if (ui.pocketing && ui.pointer) ui.air = airBoardAt(l, ui.pointer.x, ui.pointer.y);
     const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     const bird = under ? birdAt(g, under.row, under.col) : undefined;
     ui.shoos = bird ?? null;
@@ -182,6 +186,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     const { lesson, note } = yard;
     if (lesson.from < 0 && (level.id === 2 || level.id === 3) && timeToPromote(g)) lesson.from = g.tick;
     meetMark(g, lesson);
+    meetAct(g, lesson);
     meetFeat(g, lesson, ui.featDone);
     ui.hint = phase !== "play" || ui.detail?.kind === "card" ? "" : now < note.until ? note.text : hintFor(g, ui, lesson, l);
     stage.draw(ctx, g, l, ui, backdrop, sharp);

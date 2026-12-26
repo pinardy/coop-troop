@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
 import {
-  FLOCK, FLOCK_ORDER, ROAD, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
+  FLOCK, FLOCK_ORDER, ROAD, actsOf, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, herHeld, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
   WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type FriendId, type TrickId, type FlockId, type Game, type HandicapId, type HatId,
   type RaiderId, type ToolId, type PocketId,
 } from "../../game";
 import { BriefHead, ComingRow, useAsking } from "./Coming";
+import { cartTally } from "./cartWords";
 import { feteTally } from "./feteWords";
 import { DifficultyLine, DifficultyPick, MedalNews } from "./Difficulty";
 import type { Extras } from "./extras";
@@ -38,6 +39,7 @@ import { GuestWaits } from "../together/Rejoin";
 import { shareText } from "./share";
 import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
+import { LookNews, type LookWon } from "../flock/Looks";
 import { FriendNews } from "./FriendSheet";
 import { alongWords } from "./friendWords";
 import { TrickNews } from "./TrickSheet";
@@ -209,9 +211,9 @@ export function Brief({
   const meet = level.meet && !level.leg ? RAIDERS[level.meet] : null;
   const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special && !level.second && !level.week;
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
-  const picking = choosing || !!level.given || (!!pair && !level.belt);
+  const picking = choosing || !!level.given || (!!pair && !level.belt && !level.week);
   /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
-  const same = !!(level.daily || level.stand);
+  const same = !!(level.daily || level.stand || level.set === "hers");
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
@@ -220,7 +222,7 @@ export function Brief({
   };
   /** Whoever is to be had tonight one way or another, to say who is good against what is coming. */
   const had = level.given ?? (level.eggs ? inside : level.belt ? dealt : flock);
-  const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway);
+  const asking = useAsking(coming.length > 1 ? coming : [], level.rider ? [...had, level.rider] : had, level.halfway, actsOf(level));
   /** With two there are four cards each, and what is good beside one friend is not beside another, so no hands are kept. */
   const hands = choosing && !pair ? { level, flock, most, loadout } : null;
   const [over, setOver] = useState<"" | "extras" | "lineups">("");
@@ -243,12 +245,13 @@ export function Brief({
         {level.second && <p className="twist"><strong>What has changed:</strong> {level.second.what}</p>}
         {twist && <p className="twist"><strong>Today: {twist.name}</strong> {twist.line}</p>}
         {coming.length > 1 && <ComingRow word={level.eggs ? "In the eggs:" : "Coming:"} asking={asking} />}
+        {level.gang && <ComingRow word="Together:" acts asking={asking} />}
         <RivalLine rival={level.rival} />
         {level.showdown && <ShowdownBrief acts={level.showdown} />}
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
         {level.way && <WayBrief way={level.way} />}
-        {level.week && <WeekBrief week={level.week} />}
+        {level.week && <WeekBrief week={level.week} mine={pair && loadout} />}
         {level.rush && <RushBrief best={best} far={before.far ?? 0} pair={!!pair} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         <DifficultyLine level={level} hard={hard} />
@@ -331,7 +334,7 @@ export function Brief({
           </div>
         )}
         {own?.extra}
-        {(medals || level.second || level.fete) && <DifficultyPick level={level} on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
+        {!pair && (medals || level.second || level.fete || level.set) && <DifficultyPick level={level} on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
         {(tools || friend || trick || handicaps || sky || caller || pocket || guest || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || (!!pair && !level.belt)) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
@@ -362,6 +365,7 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
       {!!game.again && <p>{againLine(game, hard, fresh)}</p>}
       {game.aim && <p>{aimSoFar(game)}</p>}
       {game.wave > 0 && feteTally(game) && <p className="fine">{feteTally(game)}</p>}
+      {game.wave > 0 && cartTally(game) && <p className="fine">{cartTally(game)}</p>}
       <ChallengeSoFar game={game} done={before.featDone} />
       {level.twist && <p className="fine">Today: {twistWords(level)!.name}.</p>}
       {level.weather && !level.sandbox && <p className="fine">Weather: {WEATHER[level.weather].name}.</p>}
@@ -387,9 +391,10 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
   );
 }
 
-export function Won({ about, game, result, before, newHats, newTraits, rival, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
+export function Won({ about, game, result, before, newHats, look, newTraits, rival, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
   /** Stars to spend on the flock, or 0 if that needs no saying. */
   spend: number;
+  look?: LookWon;
   /** What is in the barn now, tonight's included. */
   barn?: number;
   hasNext: boolean;
@@ -424,6 +429,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       {newTools && <ToolNews />}
       {newTrick && <TrickNews trick={newTrick} />}
       {newFriend && <FriendNews id={newFriend} />}
+      {look && <LookNews {...look} />}
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
@@ -437,6 +443,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       <HowItWent id="won-said" stars={starry ? stars : 0} over={over} lines={lines} news={news}>
         <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
         <h2>{heldHead(about, stars, result.again)}</h2>
+        {level.set === "hers" && <p>{herHeld(level)}</p>}
         {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
         {starry && <LandingStars stars={stars} />}
         {line ? <p>{line}</p> : !level.showdown && (
@@ -448,7 +455,8 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
           </p>
         )}
         {level.second?.was === ROAD.length && <p className="fine">There is no third year. The foxes have asked.</p>}
-        {feteTally(game) && <p className="fine">{feteTally(game)}</p>}
+        {feteTally(game) && !game.team?.did?.treat && <p className="fine">{feteTally(game)}</p>}
+        {cartTally(game) && <p className="fine">{cartTally(game)}</p>}
         {level.week && !hasNext && <WeekDone week={level.week} />}
         {bestRun(game) && <p className="fine">{bestRun(game)}</p>}
         {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}

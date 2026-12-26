@@ -1,0 +1,122 @@
+/* What the host of two picks from: whatever will not wait, the tabs, and the lists. And the other's picks on the page of a busy week. */
+.pair-now {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5em 0.8em;
+}
+
+.pair-now .fete-now {
+  grid-template-columns: 5.4em minmax(0, 1fr);
+  min-height: 3.6em;
+}
+
+.pair-now .fete-words {
+  gap: 0.1em;
+  padding: 0.3em 0.8em;
+}
+
+.pair-now .fete-name {
+  font-size: 1.1em;
+}
+
+.pair-now .fete-now .stars {
+  color: rgba(43, 26, 18, 0.25);
+}
+
+.pair-now .fete-now .stars .on {
+  color: var(--straw);
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+/* On one line where there is the width for it, so that the nights themselves are not pushed off a phone. */
+.pair-head,
+.pair-which {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em 0.8em;
+}
+
+.pair-head p,
+.pair-head .row,
+.pair-which .row {
+  margin: 0;
+}
+
+.pair-tabs {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+.pair-tabs .chip,
+.together .year-pick .chip,
+.together .modes .chip {
+  min-height: 40px;
+}
+
+.together .year-pick {
+  justify-content: flex-start;
+  margin: 0;
+}
+
+.pair-nights .night:has(.fete-picture) {
+  grid-template-columns: 2.6em 1fr auto;
+}
+
+.pair-nights .night-no:has(.fete-picture) {
+  width: 2.2em;
+  height: 1.6em;
+  overflow: hidden;
+  border-radius: 0.3em;
+}
+
+.pair-nights .night small {
+  font-size: max(0.85em, 11px);
+}
+
+.pair-nights .night.puzzle {
+  min-height: 40px;
+}
+
+.pair-which {
+  column-gap: 0.4em;
+}
+
+.pair-tabs,
+.pair-which .year-pick {
+  gap: 0.22em;
+}
+
+.pair-tabs .icon {
+  display: none;
+}
+
+.pair-which .chip {
+  padding-inline: 0.55em;
+}
+
+/* Somebody the other has picked: as good as out of the coop, and with their name on her. */
+.week-flock .pick.pals {
+  opacity: 1;
+  background: #3f5f7a;
+  box-shadow: inset 0 0 0 2px #a9dcf0;
+}
+
+.week-pals {
+  position: absolute;
+  top: 0.15em;
+  left: 0.15em;
+  max-width: calc(100% - 0.3em);
+  padding: 0 0.4em;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: max(var(--least), 0.8em);
+  font-style: normal;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  background: #a9dcf0;
+}

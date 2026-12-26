@@ -10,6 +10,7 @@ import { birdAt, isFlooded, isMud, toolAt, SMOULDER, isStalk, tread, fireAt, isB
 import { hurt } from "../core/yard";
 import { isBoss } from "../raiders/basics";
 import { isIce } from "./cold";
+import { airOf } from "./vane";
 import { windOf } from "./weather";
 
 // Harvest nights: tall corn left standing in the yard, and fires in the dry. One rule for each, as in the winter.
@@ -97,7 +98,7 @@ export const isDamp = (g: Game, row: number, col: number): boolean =>
 /** Whether a square would burn at all. */
 export const canBurn = (g: Game, row: number, col: number): boolean =>
   row >= 0 && row < rowsOf(g.level) && col >= SAFE_COLS && col < COLS && !isMud(g, row, col) && !isPond(g.level, row) && !isFlooded(g, row) && !isIce(g, row, col)
-  && g.barrow?.col !== col && !isDamp(g, row, col);
+  && g.barrow?.col !== col && airOf(g) !== "rain" && !isDamp(g, row, col);
 
 function kindle(g: Game, h: Harvest, row: number, col: number) {
   h.fires.push({ row, col, t: 0 });

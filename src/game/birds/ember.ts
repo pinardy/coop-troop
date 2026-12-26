@@ -4,6 +4,7 @@ import { spoil } from "../core/doings";
 import { THROWS } from "../core/numbers";
 import { hurt } from "../core/yard";
 import { EMBER_REACH } from "../nights/cold";
+import { airOf } from "../nights/vane";
 import { HZ, colsOf } from "../core/grid";
 
 // Ember, and the brazier she carries. Keeping the others warm is in cold.ts, since it is only asked about when it is
@@ -32,7 +33,8 @@ export const quickened = (g: Game, b: Bird) =>
 /** One tick of Ember. */
 export function emberStep(g: Game, b: Bird, mods: Mods) {
   if (b.blaze && !--b.blaze) delete b.blaze;
-  if (b.cd > 0) return;
+  // The rain has it out for as long as it lasts, bonfire and all.
+  if (b.cd > 0 || airOf(g) === "rain") return;
   const near = nearFire(g, b, mods.reach);
   if (!near.length) return;
   b.cd = Math.round(SINGE_EVERY * mods.pace);

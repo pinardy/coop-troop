@@ -14,14 +14,17 @@ import { densLeft } from "../nights/siege";
 import { isFlooded, isSodden } from "../nights/flood";
 import { isHot } from "../nights/heat";
 import { FULL_BY } from "../nights/swell";
-import type { PocketId } from "../nights/pocket";
+import { pocketLeft, type Pocket } from "../nights/pocket";
+import { canBeWon } from "../nights/won";
 import { shooer } from "../nights/friend";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
 import { COW, cowLane, cowOut } from "../nights/cow";
 import { OWL, owlOf, tooNear } from "../nights/owl";
 import { endsLoss, sideName } from "./ends";
+import { cartLoss } from "./cartloss";
 import { feteLoss } from "./feteloss";
+import { gangLoss } from "./gangloss";
 import { sunLoss } from "./sunloss";
 
 // What to say about a night that has been lost: what happened, in numbers, and the one thing most worth
@@ -127,12 +130,17 @@ const strongBeside = (g: Game, row: number): number | undefined => {
 };
 
 /** What was still in the pocket, and what it would have done about it. */
-function pocketLoss(id: PocketId, who: RaiderId, lane: string): string {
+function pocketLoss({ id, used }: Pocket, who: RaiderId, lane: string): string {
   switch (id) {
     case "firework": return `There was a firework in your pocket. It would have ${isBoss(who) || who === "slink" ? `given ${named(who)} a fright` : `cleared ${lane}`}.`;
     case "bell": return "There was a supper bell in your pocket. Ring it between two raids that come too close together.";
     case "lolly": return "There were lollies in your pocket. They make every card and power ready at once.";
+    case "treats": return used
+      ? "There was a treat left in the tin. A badger or a goat that has had one will stand in a lane and hold it for you."
+      : `There was a tin of treats in your pocket. ${canBeWon(who) ? `The ${RAIDERS[who].name.toLowerCase()} that got in` : "Somebody near the front"} could have been on your side.`;
     case "flour": return "There was a bag of flour in your pocket. It stops everybody in the yard for a few seconds.";
+    case "vane": return used ? "There was another turn left in the weathervane. The second is best kept for the last big raid."
+      : "There was a weathervane in your pocket. Rain slows whoever is on foot, and throws hit harder with the wind behind them.";
   }
 }
 
@@ -183,6 +191,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (never && cross) return `Nothing in ${lane} could throw. Whoever starts in ${laneName(cross.to)} comes out there, past the crossing.`;
   if (never && !g.ends && g.birds.some((b) => b.row === row && b.kind === "olive"))
     return `Olive throws behind her, so nothing in ${lane} could throw at what was in front. She wants a thrower with her.`;
+  const road = g.cart ? cartLoss(g, row, lane, has) : "";
+  if (road) return road;
   if (never)
     return !g.belt && g.corn >= 100
       ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.`
@@ -200,13 +210,15 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
-  if (g.pocket && !g.pocket.used) return pocketLoss(g.pocket.id, who, lane);
+  if (g.pocket && pocketLeft(g.pocket)) return pocketLoss(g.pocket, who, lane);
   const day = g.fete ? feteLoss(g, row, lane, has) : "";
   if (day) return day;
   if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;
   const cow = cowOut(g);
   if (cow && throwing && cowLane(cow) === row)
     return `${COW} was standing in ${lane}, and nothing thrown got past her. ${shooer(g) ? `${shooer(g)} can send her home, or a little` : "A little"} corn left near her will bring her along.`;
+  const between = gangLoss(g, has, lane);
+  if (between) return between;
   if (who === "mole") {
     if (has("olive")) return "Moles come up behind the throwers. Olive throws that way, so stand her a few squares out in any lane they make for.";
     if (has("shelly")) return "Moles come up behind the throwers. A Shelly in the second square of a lane is waiting for them.";

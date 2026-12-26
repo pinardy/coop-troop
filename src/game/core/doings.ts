@@ -1,5 +1,6 @@
 import type { Bird, Doings, FlockId, Game, Raider, Shot } from "./types";
 import { NOWHERE, fogFrom } from "./grid";
+import { fogOf } from "../nights/vane";
 import { isMoonlit } from "../nights/weather";
 import { CLOSE } from "./numbers";
 
@@ -42,7 +43,7 @@ export function forget(g: Game, b: Bird) {
 
 /** The Dot whose lantern a thrower has to thank for seeing what she is aiming at, if it is one that has done it. */
 export function litBy(g: Game, b: Bird, aim: Raider): Bird | undefined {
-  const from = fogFrom(g.level);
+  const from = fogOf(g);
   if (from >= NOWHERE || isMoonlit(g) || g.clear[aim.row] > 0 || aim.x <= Math.max(from, b.col + 0.5 + CLOSE)) return undefined;
   return g.birds.find((o) => o.kind === "dot" && o !== b && Math.abs(o.row - aim.row) <= (o.rank === 2 ? 1 : 0));
 }

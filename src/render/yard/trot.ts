@@ -65,7 +65,7 @@ export const laneOf = (t: Trot) => Math.round(trotAt(t).row);
 export function drawTrot(ctx: Ctx, g: Game, l: Layout, t: Trot, size: number, tick: number) {
   const { row, col } = trotAt(t);
   const x = standX(l, col), y = l.fy + (row + 0.84) * CELL;
-  const def = drawnIn(g, t.bird.kind);
+  const def = drawnIn(g, t.bird.kind, t.bird.by !== g.who);
   const s = size * def.size;
   oval(ctx, x, y + 2, 27 * def.size, 7, "rgba(20,8,2,0.22)");
   ctx.save();

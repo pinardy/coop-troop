@@ -2,6 +2,7 @@ import type { Bird, Game, Raider } from "../core/types";
 import type { Mods } from "../core/stats";
 import { credit, spoil } from "../core/doings";
 import { COLS, sec } from "../core/grid";
+import { isTagging } from "../raiders/acts";
 import { charging, isBig, isHopping, isStubborn } from "../raiders/basics";
 import { hurt } from "../core/yard";
 
@@ -22,7 +23,8 @@ const PARTY = 6;
 const ON_GRASS = COLS + 0.4;
 
 /** Whether somebody would take a glass if it was held out: on foot, not on the way home, and neither a boss nor one that will not be stopped. */
-const thirsty = (r: Raider) => r.hp > 0 && !r.flying && !r.under && !r.fled && !r.fleeing && r.kind !== "magpie" && !isBig(r) && !isStubborn(r) && !charging(r) && !isHopping(r) && r.x < ON_GRASS;
+const thirsty = (r: Raider) =>
+  r.hp > 0 && !r.flying && !r.under && !r.fled && !r.fleeing && r.kind !== "magpie" && !isBig(r) && !isStubborn(r) && !charging(r) && !isHopping(r) && !isTagging(r) && r.x < ON_GRASS;
 
 /** Whether a raider is stood there with a glass just now. */
 export const isSipping = (r: Raider) => (r.sip ?? 0) > 0 && r.daze > 0;

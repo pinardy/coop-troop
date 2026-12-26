@@ -192,10 +192,11 @@ describe("what is in a pocket", () => {
       nearlyDue(g);
       come(g, "fox", 1, 5);
       const was = fingerprint(g);
-      expect(act(g, { k: "pocket", row: 1 }), id).toBe(true);
+      // Only a weathervane asks which way, and it does not go the same way twice while that lasts.
+      expect(act(g, { k: "pocket", row: 1, to: "rain" }), id).toBe(true);
       expect(g.pocket!.used).toBe(g.wave);
       expect(fingerprint(g)).not.toBe(was);
-      expect(act(g, { k: "pocket", row: 1 })).toBe(false);
+      expect(act(g, { k: "pocket", row: 1, to: "rain" })).toBe(false);
     }
     const g = yard("bell");
     expect([0, 1].map((who) => vsMay(g, { k: "pocket" }, who as 0 | 1))).toEqual([false, false]);

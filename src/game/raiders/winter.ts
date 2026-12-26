@@ -8,6 +8,7 @@ import { follow } from "../nights/crossing";
 import { ROWS, beside, sec } from "../core/grid";
 import { MOONLIT, isMoonlit } from "../nights/weather";
 import { hurry } from "./marks";
+import { spurred } from "./acts";
 import { basking } from "./summer";
 import { isHalf, CHILL } from "./halfway";
 import { letOut, toughOf } from "./tricks";
@@ -36,6 +37,7 @@ export function winterStep(r: Raider) {
  */
 export function quickness(g: Game, r: Raider): number {
   let q = (r.keen ? BOREAS.hurry : 1) * hurry(r) * (isMoonlit(g) ? MOONLIT : 1);
+  if (r.with) q *= spurred(r);
   if (isSwimming(r) && !r.eating) q *= isDucked(r) ? OTTER.swim : OTTER.up;
   if (r.kind === "lizard" && !r.eating) q *= basking(g, r);
   if (isShowing(r)) q *= PERCIVAL.strut;

@@ -32,9 +32,12 @@ import { DetailView } from "./detail";
 import { Feat } from "./feat";
 import { drawnIn } from "../figures/chicks";
 import { wornBy } from "../figures/hats";
+import { lookOn } from "../figures/looks";
 import { BAR_H, type Layout, type Rect } from "../layout";
 import { drawLookButton } from "../yard/ping";
 import { hasPocket, pocketButton } from "../yard/pocket";
+import { drawAirBoards, drawAirSign } from "../yard/vane";
+import { airOf, isOutdone } from "../../game/nights/vane";
 import { drawPassButton, passShows } from "../yard/duo";
 import { passIn } from "../../game/nights/duo";
 import { overSigns } from "./focus";
@@ -49,6 +52,7 @@ import { fontOf, text } from "../text";
 import { drawCorn, drawGoldCob, drawHeart, drawStar, fillRound, oval, roundRect } from "../yard/things";
 import { TeamView } from "./team";
 import { Tray } from "./tray";
+import { AFTER_MOVES } from "../yard/cart";
 
 // Everything over the yard that is not in it: the tray along the top with its cards and buttons, who is coming,
 // how far through the night it is, and the line of advice. What does not move is kept in pictures: see tray.ts.
@@ -164,7 +168,7 @@ export class Hud {
     const moves = (c: Card) => c.picked && !!c.bird;
     for (const c of cards) {
       const hat = c.bird && wornBy(c.bird);
-      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${c.heart} ${c.def?.young} ${hat}`;
+      const show = `${c.bird ?? c.raider ?? c.tool} ${c.left} ${c.picked} ${c.poor} ${c.grey} ${ui.keys} ${c.price} ${c.stars} ${c.heart} ${c.def?.young} ${hat} ${c.bird && lookOn(c.bird)}`;
       tray.piece(CARDS + c.i, c.r, shaking(c) ? "" : show, (pen) => {
         cardFace(pen, c, 0);
         if (!moves(c)) cardPicture(pen, c, 0, ui.keys, 0);
@@ -202,11 +206,17 @@ export class Hud {
     if (ui.pal) this.team.plate(ctx, g, l, ui.pal, ui.keys);
 
     if (still) this.ahead.draw(ctx, g.level, l, k);
-    const ground = () => drawHeatSign(ctx, g, l, drawFloodSign(ctx, g, l, clock, drawWeatherSign(ctx, g, l, clock, drawColdSign(ctx, g, l, clock))));
+    /** The vane's own first, and the night's after it unless that is out of it for now. */
+    const weather = () => {
+      const from = drawAirSign(ctx, g, l, airOf(g) === "rain" ? 0 : drawColdSign(ctx, g, l, clock));
+      return isOutdone(g) ? from : drawWeatherSign(ctx, g, l, clock, from);
+    };
+    const ground = () => drawHeatSign(ctx, g, l, drawFloodSign(ctx, g, l, clock, weather()));
     const from = ui.focus && overSigns(l, ui.focus) ? 0 : drawVisitorSign(ctx, g, l, clock, ground());
     const edge = still ? l.sw : this.coming.draw(ctx, g, l, k);
     if (!ui.pal || !this.team.say(ctx, g, l, ui.pal, edge, from)) advice(ctx, g, l, ui, edge, from);
     if (ui.detail) this.details.draw(ctx, g, l, ui, k);
+    if (ui.pocketing && g.pocket?.id === "vane") drawAirBoards(ctx, g, l, ui.air ?? null, clock);
   }
 }
 
@@ -499,10 +509,12 @@ function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: 
 function bossBar(ctx: Ctx, g: Game, l: Layout) {
   const bosses = g.raiders.filter(isBig);
   const m = l.meter;
-  const each = 420 / bosses.length;
-  const w = bosses.length > 1 ? each - 92 : 300;
+  // On the road, how long until the ground moves is there already, and that is no time to lose sight of it.
+  const from = g.cart ? AFTER_MOVES : 0;
+  const each = (420 - from) / bosses.length;
+  const w = bosses.length > 1 ? each - 92 : from ? 112 : 300;
   bosses.forEach((boss, i) => {
-    const x = l.fx + i * each;
+    const x = l.fx + from + i * each;
     fillRound(ctx, x - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
     fillRound(ctx, x, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, BOSS_BAR[boss.kind] ?? "#7a4f2e");
     // A notch for each of the tricks Slink has to get through.

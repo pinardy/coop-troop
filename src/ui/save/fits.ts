@@ -2,8 +2,12 @@ import {
   BARGAIN_ORDER, BARROW_REST, BASKETS, BOONS, CHICKS, CHICK_LASTS, CHICK_WAITS, COLS, COMING, EGGS_KEEP, FLOCK_ORDER, GOING, LAMP_FULL, LEVELS, MARK_ORDER, RAIDERS, RATTLE,
   RIVAL_PLANS, ROWS, SIEGE, SPELL, STILTS, SUN_MOST, TERMS, TOOL_ORDER, TURNING, WEATHER_WARNING, isBoss, makeRaider, newFlood, newGame, newGate, newHarvest, newKit, newPedlar, newRun,
   newVisitor, newWeather, CUD, GATE_OUT, STAYS_MOST, hasPostOn, isWater, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES,
-  HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, FIREWORK, withChicks, BACK_WALL, colsOf, isLane, newEnds, newFete, TREATS, FETES,
-  type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type RaiderId, type Siege, type Traits,
+  HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, readAir, lasts, FIREWORK, POCKETS, withChicks, BACK_WALL, colsOf, isLane, newEnds, newFete,
+  TREATS, FETES,
+  WON, canBeWon, jobOf,
+  ACTS, ACT_ORDER, HUSH,
+  type ActId, CART_THINGS, CLIMB, cornOnWay, newCart,
+  type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type PocketId, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
 
@@ -91,12 +95,28 @@ function fitsHalf({ kind, half, maxHp }: Loose, level: Level): boolean {
 /** Whether it came as a ghost, which is only for the night that has any. */
 const fitsSheet = ({ sheet }: Loose, level: Level) => sheet === undefined || (level.fete === "sheets" && whole(sheet, -1, LOTS));
 
+/** What one has arranged with another, on a night that has any of that: an act that is its own to be in, and somebody to be in it with. */
+function fitsTie({ id, kind, came, with: tie }: Loose, level: Level, all: readonly unknown[]): boolean {
+  if (came !== undefined && !(level.gang && among(ACT_ORDER)(came))) return false;
+  if (tie === undefined) return true;
+  if (!level.gang || !like(tie, { act: "", id: 0, lead: true, t: 0 }) || !among(ACT_ORDER)(tie.act)) return false;
+  const act = ACTS[tie.act as ActId];
+  if (kind !== (tie.lead ? act.lead : act.second) && !(kind === "bruin" && tie.lead && act.id === "rider")) return false;
+  if (!whole(tie.t, tie.act === "howl" ? HUSH : 0, 1e5) || !maybe(tie, "at", "sat") || !!act.second !== !!tie.id) return false;
+  return !act.second || all.some((o) => isThing(o) && o.id === tie.id && isThing(o.with) && o.with.id === id && o.with.act === tie.act && o.with.lead === !tie.lead);
+}
+
+/** How far along the road it has got over a wall, and how far it is up the next, where there is a road. */
+const fitsClimb = ({ stile, climb }: Loose, level: Level) => (stile === undefined || (!!level.cart && whole(stile, 0, LOTS)))
+  && (climb === undefined || (!!level.cart && whole(climb, 0, sec(CLIMB) * 40)));
+
 const fitsRaider = (level: Level, tools: boolean): Check => (r) =>
   like(r, RAIDER) && isRaider(r.kind) && slinks(r, level) && fitsTrick(r, level) && isRow(r.row) && maybe(r, "slip", "slid", "keen", "sip") && isMark(r.mark)
-  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level) && fitsSheet(r, level)
-  && (r.round === undefined || (!!level.ends?.turns?.includes(r.kind as RaiderId) && among(["going", "been"])(r.round)));
+  && (r.spent === undefined || r.spent === true) && (r.herded === undefined || r.herded === true) && fitsHaul(r, tools) && fitsWade(r) && fitsHalf(r, level)
+  && fitsSheet(r, level) && fitsClimb(r, level) && (r.round === undefined || (!!level.ends?.turns?.includes(r.kind as RaiderId) && among(["going", "been"])(r.round)));
 
-const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark);
+const fitsSpawn = (level: Level): Check => (s) => like(s, { at: 0, kind: "", row: 0 }) && isRaider(s.kind) && slinks(s, level) && isRow(s.row) && isMark(s.mark)
+  && (s.act === undefined || (!!level.gang && among(ACT_ORDER)(s.act) && (s.kind === ACTS[s.act as ActId].lead || (s.kind === "bruin" && s.act === "rider"))));
 const fitsWave = (level: Level): Check => (w) => like(w, { big: true, spawns: [] }) && allOf(w.spawns, fitsSpawn(level));
 
 // ---- What is in the air or on the grass ----
@@ -124,13 +144,28 @@ function fitsTrots(list: unknown, birds: Game["birds"]): boolean {
   return !list.length || new Set(all).size === all.length;
 }
 
-/** What was in the pocket, whether it has been used, and where a firework has got to if one is on its way. */
+/** No more goes had than there are in it, and those only counted where there is more than one. */
+const fitsGoes = ({ id, used, had }: Loose) => (used && POCKETS[id as PocketId].goes ? whole(had, 1, POCKETS[id as PocketId].goes!) : had === undefined);
+/** What was in the pocket, whether it has been used, and where a firework has got to if one is on its way, or how long there is to go of what a weathervane was turned to. */
 function fitsPocket(level: Level, p: unknown, wave: number): boolean {
-  if (!like(p, { id: "", used: 0 }) || !readPocket(p.id) || !whole(p.used, 0, wave) || (p.paid !== undefined && p.paid !== true)) return false;
+  if (!like(p, { id: "", used: 0 }) || !readPocket(p.id) || !whole(p.used, 0, wave) || !fitsGoes(p) || (p.paid !== undefined && p.paid !== true)) return false;
+  const t = p.turned;
+  if (t !== undefined && !(p.id === "vane" && (p.used as number) > 0 && like(t, { to: "", left: 0 }) && !!readAir(t.to) && whole(t.left, 1, lasts(readAir(t.to)!)))) return false;
   const f = p.fly;
   return f === undefined || (p.id === "firework" && (p.used as number) > 0 && like(f, { row: 0, at: 0, past: [] }) && whole(f.row, 0, rowsOf(level) - 1)
     && (f.at as number) >= FIREWORK.from && (f.at as number) <= FIREWORK.to && allOf(f.past, (id) => whole(id, 0, LOTS)));
 }
+
+/** Whoever has been won over: no more of them than there have been treats given, each somewhere along a lane and about something that one of its kind does. */
+const fitsWon = (won: unknown, p: unknown): boolean => {
+  if (!like(p, { id: "", used: 0 }) || p.id !== "treats" || !p.used) return false;
+  const model = { id: 0, kind: "", row: 0, x: 0, hp: 0, maxHp: 0, hurt: 0, stride: 0, doing: "", t: 0, shook: 0, wait: 0, left: 0, prey: 0, lane: 0 };
+  return allOf(won, (w) => like(w, model) && isRaider(w.kind) && canBeWon(w.kind as RaiderId) && isRow(w.row) && isRow(w.lane) && (w.x as number) >= -1 && (w.x as number) <= COLS + 4
+    && (w.hp as number) >= 0 && (w.hp as number) <= (w.maxHp as number) && (w.maxHp as number) <= 1e5 && (w.stride as number) >= 0
+    && among(jobOf(w.kind as RaiderId) === "hold" ? ["eats", "work", "off"] : ["eats", "work", "out", "back", "off"])(w.doing)
+    && [w.id, w.hurt, w.t, w.shook, w.wait, w.prey].every((n) => whole(n, 0, LOTS)) && whole(w.left, 0, Math.max(WON.few, WON.cobs, WON.goes, WON.leafs)))
+    && (won as unknown[]).length <= ((p as Loose).had as number);
+};
 
 // ---- What has been counted ----
 
@@ -177,11 +212,11 @@ const fitsFriend = (f: Loose) => isRow(f.row) && isRow(f.to) && among(f.id === "
   && (f.at as number) >= 0 && (f.at as number) <= lanes - 1 && (f.x as number) >= HELPER_HOME && (f.x as number) <= COLS
   && whole(f.t, 0, 1e3) && whole(f.rest, 0, 1e4) && whole(f.prey, 0, LOTS) && whole(f.n, 0, LOTS);
 
-/** Tall corn no more than the night began with, and fires that are on the grass and not yet burnt out. */
+/** Tall corn no more than the night began with, unless there is more of it down the road, and fires that are on the grass and not yet burnt out. */
 function fitsHarvest(h: unknown, level: Level): boolean {
   if (!like(h, newHarvest(level, 1)) || !allOf(h.stalks, isSquare) || !allOf(h.shown, (n) => whole(n, 0, 1e4)) || h.shown.length !== lanes) return false;
   const grew = (level.terrain?.stalks ?? []).map(([r, c]) => r * COLS + c);
-  return (h.stalks as number[][]).every(([r, c]) => grew.includes(r * COLS + c)) && whole(h.seed, ...SEED) && whole(h.clock, 0, LOTS) && whole(h.burnt, 0, LOTS)
+  return (h.stalks as number[][]).every(([r, c]) => cornOnWay(level) || grew.includes(r * COLS + c)) && whole(h.seed, ...SEED) && whole(h.clock, 0, LOTS) && whole(h.burnt, 0, LOTS)
     && allOf(h.fires, (f) => like(f, { row: 0, col: 0, t: 0 }) && onGrass(f) && whole(f.t, 0, 1e5));
 }
 
@@ -248,6 +283,15 @@ function fitsFete(f: unknown, level: Level): boolean {
     && allOf(f.things, (t) => like(t, { id: 0, row: 0, col: 0, t: 0, hp: 0 }) && onGrass(t) && whole(t.t, 0, LOTS) && (t.hp as number) >= 0) && f.things.length <= lanes * COLS;
 }
 
+/** What there is on the road and has come of it: no two things on a square, and the ground never longer about moving than it is. */
+function fitsCart(c: unknown, level: Level): boolean {
+  const model = newCart(level, 1);
+  if (!like(c, model) || !like(c.told, model.told) || !Object.values(c.told as Loose).every((n) => whole(n, 0, LOTS))) return false;
+  const thing: Check = (t) => like(t, { kind: "", row: 0, col: 0 }) && among(CART_THINGS)(t.kind) && onGrass(t);
+  return whole(c.seed, ...SEED) && whole(c.at, 0, LOTS) && whole(c.clock, 1, sec(level.cart!.every)) && whole(c.swept, 0, LOTS) && whole(c.snapped, 0, LOTS)
+    && allOf(c.things, thing) && new Set((c.things as unknown as { row: number; col: number }[]).map((t) => t.row * COLS + t.col)).size === c.things.length;
+}
+
 /** The river in none but the lanes it goes into, or that Stilts can call it into where she is coming, and not on its way into some while it is still in others. */
 function fitsFlood(f: unknown, level: Level, plan: Game["plan"]): boolean {
   if (!like(f, newFlood(level, 1))) return false;
@@ -292,6 +336,7 @@ const SOME = {
   visitor: (x, level) => fitsVisitor(x.visitor, level),
   flood: (x, level) => fitsFlood(x.flood, level, x.plan as Game["plan"]),
   fete: (x, level) => fitsFete(x.fete, level),
+  cart: (x, level) => fitsCart(x.cart, level),
   run: (x) => fitsRun(x.run, x.tally as Loose),
   heat: (x, _, model) => like(x.heat, model.heat!) && (x.heat.shade as number) >= 0 && (x.heat.shade as number) <= COLS,
   // No corn that has not come in, and no more gone out than there was a chance to send.
@@ -315,6 +360,7 @@ export function fits(x: unknown, level: Level): x is Game {
   const wave = fitsWave(level);
   return among(["playing", "won", "lost"])(x.status)
     && allOf(x.birds, isHen) && fitsTrots(x.trots, x.birds as Game["birds"]) && allOf(x.raiders, fitsRaider(level, !!model.kit))
+    && (x.raiders as Loose[]).every((r) => fitsTie(r, level, x.raiders as Loose[]))
     && allOf(x.shots, fitsShot) && allOf(x.drops, fitsCorn)
     && allOf(x.bales, fitsBale) && x.bales.length === lanes
     && allOf(x.plan, wave) && fitsLength(x.plan.length, model) && whole(x.wave, 0, level.endless ? LOTS : x.plan.length)
@@ -325,6 +371,7 @@ export function fits(x: unknown, level: Level): x is Game {
     && fitsTally(x.tally)
     && (x.again === undefined || (takesAgain(level) && whole(x.again, 2, (x.wave as number) + 1)))
     && (x.pocket === undefined || (takesPocket(level) && fitsPocket(level, x.pocket, x.wave as number)))
+    && (x.won === undefined || fitsWon(x.won, x.pocket))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
     && allOf(x.mud, isSquare) && (x.wet === null || isSquare(x.wet))
     && allOf(x.clear, Number.isFinite) && x.clear.length === lanes

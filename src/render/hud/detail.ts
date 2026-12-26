@@ -1,4 +1,4 @@
-import type { FlockId, Game, MarkId, Raider, RaiderId, ToolId } from "../../game/core/types";
+import type { ActId, FlockId, Game, MarkId, Raider, RaiderId, ToolId } from "../../game/core/types";
 import { BLAST, RUSTY_EVERY, SHELLY_DIG, THROWS } from "../../game/core/numbers";
 import { GOLDIE_EVERY, PEPPER_REACH } from "../../game/core/engine";
 import { FLOCK } from "../../game/birds/flock";
@@ -25,6 +25,7 @@ import { chickIs, chickName } from "../../game/birds/chicks";
 import { upgradesOf } from "../../game/birds/upgrades";
 import { BARN, CREAM, CREAM_DEEP, INK, LEAF, STRAW_DEEP } from "../../palette";
 import { dealWith, thiefLines, type Tip } from "./advice";
+import { actLines, actTitle } from "./gangadvice";
 import { beltCardAt } from "./belt";
 import { face } from "./coming";
 import { hopHeight, raiderHeight, raiderLength } from "../figures/critters";
@@ -265,6 +266,7 @@ interface Content {
   hearts: string[];
   face: RaiderId | null;
   mark?: MarkId;
+  act?: ActId;
   bars: { now: number; full: number; color: string; word: string }[];
 }
 
@@ -287,12 +289,17 @@ function content(g: Game, ui: Ui, d: Detail): Content | null {
     }
     if (g.level.ends?.turns?.includes(r.kind)) lines.splice(1, 1, r.round ? "It has been round to this end already, and will not go again." : "Half beaten, it goes out and round to the other end.");
     if (gawpsAt(g, r)) lines.splice(r.mark ? lines.length : 1, 1, "It is staring at Dolly. Throws do half as much again.");
+    const act = actLines(g, r, hand);
+    if (act) lines.splice(0, lines.length, ...act);
     const hp = Math.ceil(r.hp);
     const armor = Math.ceil(r.armor);
     const bars = [{ now: hp, full: r.maxHp, color: LEAF, word: `Health ${hp}` }];
     // The bucket goes first, so it is the bar on top.
     if (armor > 0) bars.unshift({ now: armor, full: Math.max(r.kind === "slink" ? SLINK.bucket : def.armor, armor), color: STEEL, word: `Bucket ${armor}` });
-    return { ...blank, key: `${r.id} ${hp} ${armor} ${lines.join()}`, w: 330, title: markedName(r.kind, r.mark), lines, face: r.kind, mark: r.mark, bars };
+    const title = r.with ? actTitle(g, r) : markedName(r.kind, r.mark);
+    return {
+      ...blank, key: `${r.id} ${hp} ${armor} ${title} ${lines.join()}`, w: 330, title, lines, face: r.kind, mark: r.mark, act: r.with?.lead ? r.with.act : undefined, bars,
+    };
   }
   const { bird, raider, tool } = d.card;
   if (raider) {
@@ -411,7 +418,7 @@ export class DetailView {
       pen.save();
       pen.translate(PAD + 23, PAD + 24);
       pen.scale(1.2, 1.2);
-      face(pen, c.face, 0, 0, c.mark);
+      face(pen, c.face, 0, 0, c.mark, c.act);
       pen.restore();
     }
     text(pen, c.title, PAD + left, y + 25, TITLE, INK, "left", 700, 0);

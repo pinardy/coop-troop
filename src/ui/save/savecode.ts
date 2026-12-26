@@ -11,7 +11,7 @@ const GOES: Record<keyof Save, boolean> = {
   streak: true, streakKey: true, streakBest: true, hats: true,
   upgrades: true, second: true, both: true, memory: true, nest: true, loadout: true, lineups: true, heldWith: true, tools: true, puzzles: true, basket: true, long: true, den: true,
   draft: true, way: true, rush: true, met: true, marks: true, name: true, taught: true, barn: true, rival: true, showdown: true,
-  year2: true, dates: true, led: true, week: true,
+  year2: true, dates: true, led: true, week: true, cart: true, gang: true, hers: true, looks: true, pairMore: true, pairWeek: true,
   trick: false, friend: false, pocket: false, farming: false, diff: false, sfx: false, music: false, auto: false, fast: false, slow: false, sfxVol: false, musicVol: false, shake: false,
   buzz: false, large: false,
 };
@@ -21,11 +21,12 @@ const MARK = "CT1";
 
 const empty = (x: unknown) => !x || (typeof x === "object" && Object.keys(x).length === 0);
 /** Two have done nothing yet that is kept there. Most have not, and it need not make the code longer. */
-const unpaired = (k: keyof Save, x: unknown) => (k === "pairBest" || k === "week") && !Object.values(x as Save["pairBest" | "week"]).some(Boolean);
+const unpaired = (k: keyof Save, x: unknown) => (k === "pairBest" || k === "week" || k === "pairWeek") && !Object.values(x as Save["pairBest" | "week" | "pairWeek"]).some(Boolean);
 /** What is kept as a short word or a few, and is left out if there is nothing in it. */
 const PACKS: { [K in keyof Save]?: (x: Save[K]) => unknown } = {
   memory: packMemory, nest: packNest, rival: (x) => x && packRival(x), lineups: packLineups, heldWith: packHeldWith,
   year2: packStars("year2"), dates: packStars("dates"), led: packStars("led"),
+  cart: packStars("cart"), gang: packStars("gang"), hers: packStars("hers"), pairMore: packStars("pairMore"),
 };
 const packed = <K extends keyof Save>(save: Save, k: K): unknown => (PACKS[k] ? PACKS[k](save[k]) : save[k]);
 

@@ -1,13 +1,13 @@
 import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
-  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, LEAD_ID, LEAD_NAME, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
+  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, LEAD_ID, LEAD_NAME, SETS, SET_NAMES, setNo, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, isSpring, isSummer, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
   feelsHeat, isHot, keptCool, shadeIn, shadeNext, sunIn, WILTS_AFTER,
   WEEK_NAME, WEEK_NIGHTS, dayOf,
   spellComing, spellLeft, challengeStands, nextOpening, gateIn, PADDOCK, RATTLE, SIEGE, THROWS, his, isBuilding, endsWords, ENDS_TIP, laneName, whyNotSally,
-  type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
+  ACTS, actSaid, type ActId, type MarkId, type FlockId, type FriendId, type Game, type Level, type RaiderId, type Sand, type Standing,
 } from "../../game";
 import { OLD_WAYS, fusses } from "../../game/birds/helpers";
 import { cellAt, type Layout } from "../../render/layout";
@@ -18,10 +18,12 @@ import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { shareWords } from "./pairWords";
+import { cartHint, cartNotes } from "./cartWords";
 import { feteHint, feteNotes } from "./feteWords";
 import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
 import { pocketHint } from "./pocket";
+import { treatHint } from "./treats";
 import { weekHeld, weekLost } from "./weekWords";
 import { nearPost, visitorWords } from "./visitorWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
@@ -59,6 +61,9 @@ export interface Lesson {
   /** The marks there is nothing more to say about, and the one the line is about now, with the tick it goes at. */
   marks?: MarkId[];
   mark?: { id: MarkId; kind: RaiderId; until: number } | null;
+  /** The same for what raiders have arranged between them. */
+  acts?: ActId[];
+  act?: { id: ActId; kind: RaiderId; until: number } | null;
   /** How the night's challenge stood last, and until which tick that is news. */
   feat?: { stood: string; until: number };
 }
@@ -119,6 +124,16 @@ export function meetMark(g: Game, lesson: Lesson) {
   lesson.mark = { id: r.mark!, kind: r.kind, until: g.tick + MARK_FOR };
 }
 
+/** And an act that has not. A bear with somebody up on him is told of as the first of those is. */
+export function meetAct(g: Game, lesson: Lesson) {
+  if (lesson.act && g.tick >= lesson.act.until) lesson.act = null;
+  if (!g.level.gang || lesson.act) return;
+  const r = g.raiders.find((o) => o.with?.lead && o.x < COLS && !lesson.acts?.includes(o.with.act));
+  if (!r) return;
+  (lesson.acts ??= []).push(r.with!.act);
+  lesson.act = { id: r.with!.act, kind: r.kind, until: g.tick + MARK_FOR };
+}
+
 /** How near a raider is when that is first worth saying, in squares, and ticks it is said for. */
 const DOG_NEAR = 4;
 const DOG_LESSON = 14 * HZ;
@@ -140,7 +155,7 @@ function gateWords(g: Game): string {
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
 export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   // It is gone once it is used, so how that is done comes before anything else.
-  if (ui.pocketing && g.pocket) return pocketHint(g.pocket.id);
+  if (ui.pocketing && g.pocket) return (g.pocket.id === "treats" && treatHint(g, ui, l)) || pocketHint(g.pocket.id);
   const feat = featWords(g, lesson);
   if (feat) return feat;
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;
@@ -201,6 +216,7 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   const aim = playing && g.aim && !ui.focus && aimHint(g, ui.keys);
   if (aim) return aim;
   if (playing && !ui.focus && pedlarWords(g)) return pedlarWords(g);
+  if (playing && lesson.act && !ui.focus) return `${actSaid(lesson.act.id, lesson.act.kind)}: ${ACTS[lesson.act.id].short}`;
   if (playing && lesson.mark && !ui.focus) return `A ${markedName(lesson.mark.kind, lesson.mark.id).toLowerCase()}: ${MARKS[lesson.mark.id].short}`;
   if (playing && g.gate && !ui.focus) {
     const words = gateWords(g);
@@ -242,6 +258,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   }
   if (playing && !ui.focus && g.fete) {
     const line = feteHint(g, ui);
+    if (line) return line;
+  }
+  if (playing && !ui.focus && g.cart) {
+    const line = cartHint(g, ui, l);
     if (line) return line;
   }
   if (playing && !ui.focus && g.harvest) {
@@ -405,7 +425,7 @@ export function groundNotes(level: Level, fern = true): string[] {
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.aim) notes.push(aimRules(level.aim.kind));
-  notes.push(...fenceNotes(level), ...feteNotes(level));
+  notes.push(...fenceNotes(level), ...feteNotes(level), ...cartNotes(level));
   if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.siege) {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");
@@ -432,7 +452,7 @@ export function groundNotes(level: Level, fern = true): string[] {
 /** The small line over a sheet's heading. */
 export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (own) return own.eyebrow;
-  if (level.week) return `${WEEK_NAME}: ${dayOf(level.week)}`;
+  if (level.week) return `${WEEK_NAME}${pair ? ", for two" : ""}: ${dayOf(level.week)}`;
   if (level.leg) return `${LONG_NAME}: ${level.leg} of ${LEVELS.length}`;
   if (level.draft) return `${DRAFT_NAME}: ${level.draft.held + 1} of ${DRAFT_YARDS}`;
   if (level.way) return `${WINDING_NAME}: ${level.way.path.length} of ${WAY_STEPS}`;
@@ -446,10 +466,13 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   const two = pair ? ", for two" : "";
   if (level.endless) return `The endless night${two}`;
   if (level.rush) return `Against the clock${two}`;
+  if (pair && level.second) return `Second year${two}: night ${level.second.was}`;
+  if (pair && level.fete) return `A night by the calendar${two}`;
   if (pair) return level.special ? `Off the main road${two}` : `Night ${level.id}${two}`;
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
   if (level.fete) return "A night by the calendar";
+  if (level.set) return `${SET_NAMES[level.set]}: ${setNo(level)} of ${SETS[level.set].length}`;
   if (level.special) return "A night off the main road";
   if (level.second) return `The second year: night ${level.second.was} of ${ROAD.length}`;
   if (isSummer(level.id)) return `Summer: night ${level.id} of ${ROAD.length}`;
@@ -478,7 +501,7 @@ export function heldHead({ level, hard, own }: About, stars: number, again?: num
 const FEW = ["None", "One", "Two", "Three", "Four"] as const;
 
 /** How well it was held, or "" for an ordinary night, which has its stars to say so. */
-export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"]; week?: Save["week"] }, hasNext: boolean): string {
+export function heldLine({ level, hard, streak, kept, own, pair }: About, r: Outcome, before: { best: number; medals?: Medals; way?: Save["way"]; week?: Save["week"] }, hasNext: boolean): string {
   // The rest of that story is told on the sheet itself, and a medal says how it was held.
   if (level.showdown) return "";
   // On Easy that is all there is anyway.
@@ -514,6 +537,7 @@ export function heldLine({ level, hard, streak, kept, own }: About, r: Outcome, 
   if (level.eggs) return streak !== undefined ? "The next one is worse." : "All cracked, and nothing got through.";
   if (own && level.hard) return "No bales, and nothing got through.";
   if (own) return r.stars === 3 ? "Every bale still standing." : `${FEW[r.bales]} of the five bales still standing.`;
+  if (level.fete && pair) return "It stays open to the two of you now, whatever the date.";
   if (level.fete) return "It stays open to you now, whatever the date: it is on the Special tab.";
   if (!level.daily) return "";
   const { best } = before;

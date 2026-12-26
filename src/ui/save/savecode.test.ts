@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CALENDAR, FLOCK_ORDER, LEAD_YARDS, OFFERS, RAIDER_ORDER, ROAD } from "../../game";
+import { CALENDAR, CART_NIGHTS, FLOCK_ORDER, GANG_NIGHTS, HER_NIGHTS, LEAD_YARDS, OFFERS, RAIDER_ORDER, ROAD, SECOND_YEAR } from "../../game";
 import { STARRED, readSave, type Save } from "./save";
 import { codeOf, compare, readCode } from "./savecode";
 
 const all = (v: number | boolean) => Object.fromEntries(STARRED.map((l) => [l.id, v]));
+/** Three stars for each of them. */
+const every = (nights: readonly { id: number }[]) => Object.fromEntries(nights.map((l) => [l.id, 3]));
 /** Everything done, which makes the longest code there can be. */
 const full = readSave({
   stars: all(3), feats: all(true), hard: all(true), together: all(3), endless: 41, daily: { key: "2026-12-23", best: 2480, won: true }, streak: 12, streakKey: "2026-12-23",
@@ -15,8 +17,10 @@ const full = readSave({
     chicks: FLOCK_ORDER.slice(9, 12).map((kind, i) => ({ kind, traits: [OFFERS[kind][0], OFFERS[kind][1]], name: 9 + i * 8, age: 1 + i, along: i > 0 })),
   },
   rival: { birds: { goldie: 61, henrietta: 47, tom: 33, ziggy: 21, rusty: 9 }, lanes: [31, 52, 63, 47, 28], beaten: 117, foiled: "spade", came: true },
-  year2: Object.fromEntries(ROAD.map((l) => [l.id, 3])), dates: Object.fromEntries(CALENDAR.map((l) => [l.id, 3])), led: Object.fromEntries(LEAD_YARDS.map((l) => [l.id, 3])),
+  year2: every(ROAD), dates: every(CALENDAR), led: every(LEAD_YARDS),
   week: { nights: 7, bales: 33 },
+  cart: every(CART_NIGHTS), gang: every(GANG_NIGHTS), hers: every(HER_NIGHTS), looks: FLOCK_ORDER,
+  pairMore: every([...SECOND_YEAR, ...CALENDAR]), pairWeek: { nights: 7, bales: 35 },
 });
 const fresh = readSave({ sfx: false, music: false, auto: true, slow: false, fast: true, name: "Here" });
 

@@ -7,6 +7,7 @@ import { runOf } from "../game/nights/earlyrun";
 import { GOLDEN_NAME } from "../game/nights/golden";
 import { ACROSS, COLS, HZ, ROWS, isFar } from "../game/core/grid";
 import type { PocketId } from "../game/nights/pocket";
+import type { AirId } from "../game/nights/vane";
 import { ROUNDS } from "../game/nights/rush";
 import { HEDGEHOG } from "../game/raiders/basics";
 import type { RivalPlan } from "../game/raiders/rival";
@@ -15,7 +16,9 @@ import type { Dropped } from "./yard/summer";
 import { JOINTS } from "../game/together/team";
 import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
+import { gangEffect } from "./gangeffects";
 import { halfEffect } from "./halfeffects";
+import { cartEffect } from "./carteffects";
 import { feteEffect, treatTaken } from "./feteeffects";
 import { cowEffect, owlEffect } from "./visitoreffects";
 import type { Cue } from "./cues";
@@ -59,7 +62,7 @@ const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
-  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway",
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway", "wonOver", "gang",
 ]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
@@ -76,6 +79,8 @@ export interface Show {
   say(words: string): void;
   /** Shakes the yard. */
   jolt(size: number): void;
+  /** The weathervane has come round to something. */
+  turned(to: AirId): void;
   /** Calls out a boss's name, the first time he does something. */
   announce(kind: RaiderId): void;
   /** Something the two playing have done, which the plate at the foot of the yard has its own way of showing. */
@@ -115,7 +120,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
       P.shards(x + 14, y - 34, [SOIL, CREAM_DEEP], 3);
       return "dirt";
     }
-    P.feathers(x + 14, y - 40, b ? drawnIn(g, b.kind).colors.body : CREAM, 2, 1.6);
+    P.feathers(x + 14, y - 40, b ? drawnIn(g, b.kind, b.by !== g.who).colors.body : CREAM, 2, 1.6);
     return "peck";
   },
   birdDown: (e, { g, P, x, y }) => {
@@ -747,6 +752,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     return ["growl", "dirt"];
   },
   halfway: (e, at) => halfEffect(e, at),
+  gang: (e, at) => gangEffect(e, at),
   won: (_, at) => {
     if (!at.g.lead) cheer(at);
   },
@@ -767,7 +773,18 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
   pocket: (e, at) => pocketEffect(e.id, at),
+  vane: ({ what, to }, { say, turned }) => {
+    if (what === "over") {
+      say({ wind: "The wind has dropped", rain: "The rain has stopped", fog: "The fog has lifted" }[to]);
+      return "ready";
+    }
+    turned(to);
+    say({ wind: "Wind at your back!", rain: "Down comes the rain!", fog: "Down comes the fog!" }[to]);
+    return ({ wind: "gust", rain: "rain", fog: "wind" } as const)[to];
+  },
+  wonOver: (e, at) => wonEffect(e, at),
   fete: (e, at) => feteEffect(e, at),
+  cart: (e, at) => cartEffect(e, at),
   firework: (_, { P, x, y, jolt }) => {
     P.boom(x - 40, y - 40, 70, STRAW, false);
     for (const [i, c] of [STRAW, CREAM, "#ee8f3b", BARN].entries()) P.stars(x - 80 + i * 30, y - 70 + (i % 2) * 50, c, 7);
@@ -776,8 +793,40 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   },
 };
 
+/** What somebody who has been won over is about. What it is doing can be seen, so there is not much said. */
+function wonEffect(e: Of<"wonOver">, { P, x, y, jolt }: At): Cue | Cue[] | void {
+  const over = y - raiderHeight(e.kind);
+  switch (e.what) {
+    case "over":
+      P.stars(x + 40, over - 10, STRAW, 8);
+      P.word(x + 40, over - 44, "All yours", CREAM, 26);
+      return ["munch", "gift"];
+    case "bite": return void P.spark(x + 8, y - 34, 12);
+    case "beaten":
+    case "tired":
+      P.dust(x - 30, y, CREAM_DEEP, 7);
+      P.word(x - 20, over - 20, e.what === "tired" ? "Done its bit" : "Had enough", CREAM, 24);
+      return "yip";
+    case "corn":
+      if (e.kind !== "mole") return "kernels";
+      P.dust(x - 6, y - 4, SOIL, 8);
+      return "dig";
+    case "leaf":
+      P.mending(x, y - 60, 5);
+      return "mend";
+    case "swoop":
+      P.feathers(x, y - 50, "#a5703f", 6);
+      P.spark(x + 14, y - 40, 20);
+      return "flap";
+    case "bowled":
+      P.dust(x - 30, y, CREAM_DEEP, 9);
+      jolt(4);
+      return "thump";
+  }
+}
+
 /** Something out of a pocket. A firework is seen going by, so there is only the sound of it. */
-function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue {
+function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue | void {
   switch (id) {
     case "firework": return "fizz";
     case "bell":
@@ -788,11 +837,15 @@ function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue {
       say("Lollies!");
       for (const b of g.birds) P.stars(standX(l, b.col), standY(l, b.row) - 60, STRAW, 4);
       return "power";
+    // There is more to say of whoever had it: see above.
+    case "treats": return;
     case "flour":
       say("Atishoo!");
       for (let row = 0; row < l.rows; row++) for (let col = 1; col < COLS; col += 2) P.dust(standX(l, col), standY(l, row) - 40, CREAM, 5);
       for (const r of g.raiders) P.dust(l.fx + r.x * CELL + 30, standY(l, r.row) - 40, CREAM, 6);
       return "sneeze";
+    // What it brings has its own say.
+    case "vane": return "squeak";
   }
 }
 

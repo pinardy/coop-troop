@@ -3,7 +3,7 @@ import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, isFar, isWater } from "../game/core/grid";
 import { STILTS, charging, hasLeaves, hopOf, isBig, isDucked, isHopping, isReeling, isSwimming, windupOf } from "../game/raiders/basics";
 import { scheme } from "../game/raiders/bosses";
-import { birdAt, groundFor, toolAt, inBarrow } from "../game/core/ground";
+import { birdAt, groundFor, toolAt, inBarrow, isWet } from "../game/core/ground";
 import { WET_TICKS } from "../game/nights/storm";
 import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
 import { feelsFlood, floodComing, isKeptDry, isFlooded, isSodden } from "../game/nights/flood";
@@ -25,6 +25,7 @@ import { barrowNow, drawBarrowBack, drawBarrowFront, feetY, liftOf, markBarrow }
 import { coldPalette, drawChicken, flashPalette, hotPalette } from "./figures/chicken";
 import { drawnIn } from "./figures/chicks";
 import { wornBy } from "./figures/hats";
+import { lookOn } from "./figures/looks";
 import type { Detail } from "./hud/detail";
 import { SLINK, planOf } from "../game/raiders/rival";
 import { STILL, drawRaider, hopHeight, raiderHeight, raiderLength } from "./figures/critters";
@@ -38,6 +39,7 @@ import { face } from "./hud/coming";
 import { Hedge } from "./yard/hedge";
 import { Mist } from "./yard/mist";
 import { Pictures, type Subject } from "./pictures";
+import { Country, cornOf, drawBoards, drawMoves, drawWarnings, overBy, slid, upBy } from "./yard/cart";
 import { drawFeteLane, drawFeteOver, drawFeteUnder, drawPinched, drawRibbon, drawSheet, drawTreat } from "./yard/fete";
 import { PAIL, effectOf, isAway, type Flyer, type Gone, type Pail, type Show } from "./effects";
 import type { Cue } from "./cues";
@@ -58,6 +60,7 @@ import { drawRest, drawTrot, inHand, laneOf, markTrots } from "./yard/trot";
 import { laneAt, yardDog } from "./yard/dog";
 import { helperInHand, markHelper, markPrey, yardFriend } from "./yard/friend";
 import { drawFirework, markPocket } from "./yard/pocket";
+import { drawWon, labelTreats, ringTreats } from "./yard/won";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawGawping, drawPlaster } from "./yard/fuss";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
@@ -74,8 +77,12 @@ import { drawBent, drawMoonlight, drawWind } from "./yard/weather";
 import { drawVisitorLane, drawVisitorOver, drawVisitorPost, drawVisitorUnder } from "./yard/visitor";
 import { drawWake, markSpring, neckOut, overHead, stabAt } from "./yard/spring";
 import { WRIGGLES, drawDropped, markSummer, summerPose, winced, winces, type Dropped } from "./yard/summer";
+import { actPose, barOver, barUnder, besideAct, drawBehind, drawInHole, overActs, stanceOf } from "./yard/gang";
 import { halfPose, markHalfway, overHalfway, sway } from "./yard/halfway";
 import { isMoonlit, spellComing, windOf } from "../game/nights/weather";
+import { airOf, isOutdone, type AirId } from "../game/nights/vane";
+import { fogAt } from "../game/core/sight";
+import { Airs } from "./yard/vane";
 import { text, turnWords } from "./text";
 import { drawBale, drawBar, drawCorn, drawEgg, drawGoldCob, drawMound, drawPad, drawPail, drawRipple, drawShot, oval, roundRect } from "./yard/things";
 
@@ -132,6 +139,10 @@ export interface Ui {
   dogging?: boolean;
   /** What was in the pocket is in hand, waiting for a lane. */
   pocketing?: boolean;
+  /** The weather that is pointed at, by a mouse or the keys, while a weathervane is in hand: see yard/vane.ts. */
+  air?: AirId | null;
+  /** Who the keys have picked for a treat, for as long as nothing else is pointed at: see yard/won.ts. */
+  treating?: { id: number; at: { x: number; y: number } };
   /** The Fidget in hand, by her number, waiting for a square: see yard/trot.ts. While she is dragged, `dragging` too. */
   trotting?: number | null;
   /** On a night with a fence, handing somebody over it is what is in hand: her number, or `ANYONE` until one is picked: see yard/duo.ts. */
@@ -219,8 +230,12 @@ export class Stage {
   /** How hard the wind looks to be blowing, and which way by its sign, and how bright the moon is, from 0 to 1. A little of either is the sign of one on its way. */
   private blow = 0;
   private moon = 0;
+  /** And whatever a weathervane has brought. */
+  private airs = new Airs();
   /** How far up the river looks to be in each lane. */
   private river = new River();
+  /** What goes by, on the nights the henhouse is on a cart. */
+  private country = new Country();
   /** The squares the bird in hand would reach, or none. */
   private reached: Reached[] = [];
 
@@ -252,7 +267,8 @@ export class Stage {
     this.mist.step(g);
     this.hedge.step(g);
     this.chill = Math.max(0, Math.min(1, this.chill + (isSnap(g) ? 0.02 : -0.02)));
-    if (g.weather) this.weather(g);
+    if (g.weather || g.pocket) this.weather(g);
+    if (g.pocket) this.airs.step(g, (row) => fogAt(g, row) >= COLS);
     // As she comes out of the hedge, and not over the top of the first square she marks.
     if (g.raiders.some((r) => r.wade && r.x <= STILTS.out)) this.announce("stilts");
     this.river.step(g);
@@ -260,6 +276,7 @@ export class Stage {
       g, l, P: this.near.particles, ...this.near, flyers: this.flyers, tails: this.tails,
       say: (words) => this.say(words),
       jolt: (size) => this.jolt(size),
+      turned: (to) => this.airs.turned(to),
       announce: (kind) => this.announce(kind),
       hear: (e) => this.hud.team.hear(e, g, l, this.near.particles),
       at: (row) => (l.far && isFar(row) ? { l: l.far, P: this.far.particles } : { l, P: this.near.particles }),
@@ -270,8 +287,8 @@ export class Stage {
 
   /** The wind getting up and dropping, and the moon coming out and going in, each over about a second. */
   private weather(g: Game) {
-    const soon = spellComing(g) ? 0.35 : 0;
-    const wind = g.level.weather === "wind" ? windOf(g) || soon * g.weather!.way : 0;
+    const soon = spellComing(g) && !isOutdone(g) ? 0.35 : 0;
+    const wind = windOf(g) || (g.level.weather === "wind" ? soon * g.weather!.way : 0);
     const moon = isMoonlit(g) ? 1 : g.level.weather === "moon" ? soon : 0;
     this.blow += Math.max(-0.02, Math.min(0.02, wind - this.blow));
     this.moon += Math.max(-0.02, Math.min(0.02, moon - this.moon));
@@ -329,6 +346,7 @@ export class Stage {
     if (ui.focus && l.mid) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
 
     ctx.setTransform(k, 0, 0, k, 0, 0);
+    this.airs.flourish(ctx, l);
     this.callOut(ctx, l);
     if (ui.hud) drawYardBell(ctx, g, l, g.who, this.clock, ui.keys);
     if (ui.hud) asSign(ctx, l, (s, z) => this.hud.draw(ctx, g, s, ui, k * z, this.clock));
@@ -373,6 +391,10 @@ export class Stage {
 
   /** The grass and all who are on it, lane by lane. */
   private inYard(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null, looks: Look[], now: number) {
+    if (g.cart) {
+      this.country.ground(ctx, g, l, this.at.k, (x, y, show) => this.copy(ctx, x, y, show));
+      this.country.wheels(ctx, g, l);
+    }
     if (g.nests) this.line(ctx, l);
     if (ui.hud && g.ends) drawSideArrow(ctx, g, l, this.clock);
     drawHaze(ctx, g, l, this.clock);
@@ -382,6 +404,7 @@ export class Stage {
     if (g.harvest) drawCut(ctx, g, l);
     if (g.harvest) drawEmbers(ctx, g, l, this.clock);
     if (g.fete) drawFeteUnder(ctx, g, l, this.clock);
+    this.airs.under(ctx, l, this.clock);
     drawBent(ctx, g, l, this.clock, this.blow);
     this.river.draw(ctx, g, l, this.clock);
     if (g.wet) drawWet(ctx, l, g.wet[0], g.wet[1], 1 - g.stormClock / WET_TICKS);
@@ -413,9 +436,10 @@ export class Stage {
       }
       this.glow(ctx, g, l, row);
       if (g.fete) drawFeteLane(ctx, g, l, row, this.still(ctx));
+      if (g.cart) this.country.lane(ctx, g, l, row, false, this.still(ctx));
       if (g.visitor) drawVisitorPost(ctx, g, l, row, this.clock);
       if (g.harvest) {
-        drawTallCorn(ctx, g, l, row, this.clock, false);
+        this.tallCorn(ctx, g, l, row, false);
         drawFires(ctx, g, l, row, this.clock, false);
       }
       if (g.kit) for (const t of g.kit.out) if (t.row === row) {
@@ -439,10 +463,12 @@ export class Stage {
       // Furthest back first, so the one in front is drawn over the one behind.
       const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
       for (const r of here) this.raider(ctx, g, l, r, tick);
+      if (g.won) for (const w of g.won) if (w.row === row) drawWon(ctx, g, l, w, this.clock, this.after);
       if (g.harvest) {
-        drawTallCorn(ctx, g, l, row, this.clock, true);
+        this.tallCorn(ctx, g, l, row, true);
         drawFires(ctx, g, l, row, this.clock, true);
       }
+      if (g.cart) this.country.lane(ctx, g, l, row, true, this.still(ctx));
       if (bale.state === "rolling") drawBale(ctx, l.fx + bale.x * CELL, y + 4, 34, (bale.x * CELL) / 34);
       for (const s of g.shots) if (s.row === row) this.shot(ctx, l, s, y, g.tick);
       if (g.pocket?.fly) drawFirework(ctx, g, l, row, this.clock);
@@ -486,34 +512,53 @@ export class Stage {
     // The fog drifts a little, so it does not look painted on. Whole pixels only, or the browser resamples it every frame.
     if (fog) this.mist.draw(ctx, l, k, this.lampFog.layer(g, l, fog, k), fog.x + Math.round(Math.sin(this.clock * 0.012) * FOG_DRIFT * k));
     this.base(ctx);
+    this.airs.fog(ctx, g, l, k, this.clock);
     drawMoonlight(ctx, l, this.clock, this.moon);
     if (g.siege) drawDens(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
+    if (g.cart && ui.hud) {
+      drawBoards(ctx, g, l, this.still(ctx));
+      drawMoves(ctx, g, l);
+    }
     // Over the fog, which is as thick there as anywhere.
     if (ui.hud) this.hedge.draw(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     if (g.level.duo?.leans && ui.hud) drawLean(ctx, g, l, this.clock);
     if (g.gate && l.gate) asSign(ctx, l, (s) => drawGate(ctx, g, s, this.clock, ui.hud));
-    if (fog) drawReach(ctx, l, this.reached, true);
-    if (fog && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
+    const dim = fog || this.airs.foggy;
+    if (dim) drawReach(ctx, l, this.reached, true);
+    if (dim && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * drawnIn(g, b.kind).size);
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
+    if (g.pocket?.id === "treats" && ui.pocketing) labelTreats(ctx, g, l, ui);
     overHead(ctx, g, l, this.clock);
     if (g.level.halfway) overHalfway(ctx, g, l, this.clock);
+    if (g.level.gang) overActs(ctx, g, l, this.clock);
     if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
     // The bubble goes over the birds and under the corn, which is always there to be picked up.
     if (ui.focus && !l.mid) asSign(ctx, l, (s) => drawFocus(ctx, g, s, ui.focus!));
     drawCaller(ctx, g, l);
     if (g.visitor) drawVisitorOver(ctx, g, l, this.clock, ui.hud, !!(ui.selected || ui.tool));
     if (g.fete) drawFeteOver(ctx, g, l, this.clock);
+    if (g.cart && ui.hud) drawWarnings(ctx, g, l, this.clock);
     for (const d of g.drops) this.drop(ctx, l, d, g.tick, g.level.fete === "snowmen");
-    if (g.level.storm) drawRain(ctx, l, this.clock);
+    if (g.level.storm && airOf(g) !== "wind") drawRain(ctx, l, this.clock);
+    this.airs.over(ctx, g, l, this.clock);
     if (isCold(g.level)) {
       drawChill(ctx, l, this.chill);
-      drawSnow(ctx, l, this.clock, this.chill);
+      if (airOf(g) !== "rain") drawSnow(ctx, l, this.clock, this.chill);
     }
     drawWind(ctx, g, l, this.clock, this.blow);
     this.of(l).particles.draw(ctx, signsOf(l).z);
     if (looks?.length) drawLooks(ctx, l, looks, now, true);
     if (!l.mid || !ui.pointer || ui.pointer.x >= l.mid) this.ghost(ctx, g, l, ui, hover);
+  }
+
+  /** Half of the tall corn in a lane, which goes by with the rest of the ground on the nights that does. */
+  private tallCorn(ctx: Ctx, g: Game, l: Layout, row: number, front: boolean) {
+    if (!g.cart) return drawTallCorn(ctx, g, l, row, this.clock, front);
+    ctx.save();
+    ctx.translate(-slid(g) * CELL, 0);
+    drawTallCorn(ctx, cornOf(g), l, row, this.clock, front);
+    ctx.restore();
   }
 
   private shot(ctx: Ctx, l: Layout, s: Shot, y: number, tick: number) {
@@ -615,7 +660,8 @@ export class Stage {
     }
     if (g.duo && ui.passing) markPass(ctx, g, l, ui.passing, hover, this.clock);
     if ((g.dog || g.friend) && ui.dogging) markHelper(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
-    if (g.pocket && ui.pocketing) markPocket(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
+    if (g.pocket?.id === "treats" && ui.pocketing) ringTreats(ctx, g, l, ui);
+    else if (g.pocket && ui.pocketing) markPocket(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (ui.gilding) {
       // Everyone who could have it, lit.
       ctx.fillStyle = `rgba(255,210,74,${0.3 + Math.sin(this.clock * 0.12) * 0.1})`;
@@ -693,7 +739,7 @@ export class Stage {
         ctx.save();
         ctx.translate(x, y - liftOf(g, rider));
         ctx.scale(size, size);
-        drawChicken(ctx, drawnIn(g, rider.kind), idlePose(this.clock, 3), undefined, rider.rank);
+        drawChicken(ctx, drawnIn(g, rider.kind, rider.by !== g.who), idlePose(this.clock, 3), undefined, rider.rank);
         ctx.restore();
       }
       drawBarrowFront(ctx, x, y, ui.pointer.y * 0.07, 1);
@@ -737,7 +783,7 @@ export class Stage {
     if (free) ctx.translate(standX(l, hover.col), standY(l, hover.row));
     else ctx.translate(at.x, at.y + 30);
     ctx.scale(size, size);
-    drawChicken(ctx, drawnIn(g, b.kind), idlePose(this.clock, 3), undefined, b.rank);
+    drawChicken(ctx, drawnIn(g, b.kind, b.by !== g.who), idlePose(this.clock, 3), undefined, b.rank);
     ctx.restore();
     if (free) sunOver(ctx, g, l, b.kind, hover);
   }
@@ -746,7 +792,7 @@ export class Stage {
   private passing(ctx: Ctx, g: Game, l: Layout, at: { x: number; y: number }, hover: { row: number; col: number } | null, b: Bird | null, dragging: boolean) {
     const free = b && hover && !whyNotLand(g, b, hover.row, hover.col);
     if (!b || (!free && !dragging)) return;
-    const def = drawnIn(g, b.kind);
+    const def = drawnIn(g, b.kind, b.by !== g.who);
     const size = BIRD * def.size * (b.rank ? PROUD : 1);
     ctx.save();
     ctx.globalAlpha = free ? 0.6 : 0.85;
@@ -758,14 +804,15 @@ export class Stage {
   }
 
   private bird(ctx: Ctx, g: Game, l: Layout, b: Bird, mood: "play" | "won" | "lost", tick: number) {
-    const def = drawnIn(g, b.kind);
+    const pal = b.by !== g.who;
+    const def = drawnIn(g, b.kind, pal);
     const size = def.size * (b.rank ? PROUD : 1);
     const x = standX(l, b.col);
-    const feet = feetY(g, l, b);
+    const feet = feetY(g, l, b) - (g.cart ? upBy(g, b) : 0);
     // In the barrow she sits up out of the grass, behind its near side.
     const aboard = g.barrow?.col === b.col;
     // In a flood she goes up and down with whatever she is sitting in.
-    const swept = this.river.deep(b.row), sits = swept && sitsItOut(b);
+    const swept = this.river.deep(b.row) || isWet(g, b.row, b.col), sits = swept && sitsItOut(b);
     const y = aboard ? barrowNow(g, l).y - liftOf(g, b) : sits ? feet + bobOf(b, tick) : feet;
     let pose = poseOf(b, tick, mood);
     if (mood === "play" && winces(g, b)) pose = winced(pose, tick, b.id);
@@ -780,11 +827,12 @@ export class Stage {
     else if (sits) drawTub(ctx, x, y, b, false);
     else if (swept) drawRipple(ctx, x, y - 3, 62, tick + b.id * 11);
     else if (!aboard) drawShadow(ctx, g, b, x, y, size);
-    const worn = wornBy(b.kind, b.by !== g.who);
+    const worn = wornBy(b.kind, pal);
+    const look = `${b.kind} ${def.young ?? 0} ${b.rank} ${worn} ${lookOn(b.kind, pal)}`;
     const plain = !flash && !cold && !hot && !afloat && !this.blow && b.kind !== "shelly";
     if (!plain || !this.copy(
       ctx, x, y,
-      (px, py) => this.pictures.bird(ctx, `${b.kind} ${def.young ?? 0} ${b.rank} ${worn}`, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn))
+      (px, py) => this.pictures.bird(ctx, look, pose, BIRD * size, px, py, (pen) => drawChicken(pen, def, pose, undefined, b.rank, worn))
     )) {
       ctx.save();
       if ((b.kind === "shelly" && !sits) || afloat) {
@@ -918,7 +966,7 @@ export class Stage {
     if (tool) drawTool(ctx, tool.kind, { whole: tool.hp / tool.maxHp, way: tool.way });
     else if (bird) {
       ctx.scale(BIRD * drawnIn(g, bird.kind).size, BIRD * drawnIn(g, bird.kind).size);
-      drawChicken(ctx, drawnIn(g, bird.kind), idlePose(tick, bird.id), undefined, bird.rank, wornBy(bird.kind, bird.by !== g.who));
+      drawChicken(ctx, drawnIn(g, bird.kind, bird.by !== g.who), idlePose(tick, bird.id), undefined, bird.rank, wornBy(bird.kind, bird.by !== g.who));
     }
     ctx.restore();
   }
@@ -932,7 +980,7 @@ export class Stage {
     this.ys.set(r.id, y);
     const len = raiderLength(r.kind);
     const mid = r.fleeing ? x - len / 2 : x + len / 2;
-    const wet = (isWater(g.level, r.row) || (isFlooded(g, r.row) && !r.under && r.x < l.cols && this.river.deep(r.row))) && !r.flying && !isHopping(r);
+    const wet = (isWater(g.level, r.row) || (isFlooded(g, r.row) && !r.under && r.x < l.cols && this.river.deep(r.row)) || isWet(g, r.row, Math.floor(r.x))) && !r.flying && !isHopping(r);
     const every = Math.max(1, def.biteEvery * HZ);
     // Reynard stretches out to change lane as well as to dash, and while he is down he looks where he means to go.
     const sly = r.kind === "reynard";
@@ -940,10 +988,14 @@ export class Stage {
     const look = plan && "row" in plan ? (plan.row < r.row ? -1 : 1) : 0;
     const hidden = isHidden(g, r);
     if (r.kind === "stoat" && g.level.cold && !wet) this.prints(ctx, x + len * 0.8, y, r);
-    const up = hopHeight(r);
+    // Behind a mole, or in the hole he came out of, where there is only so much of her to be seen.
+    if (r.with && r.under && r.kind !== "mole") return drawInHole(ctx, g, r, x, y, tick);
+    const stance = stanceOf(g, r, tick);
+    const up = hopHeight(r) + (stance?.up ?? 0) + (g.cart ? overBy(g, r) : 0);
+    if (r.with) drawBehind(ctx, g, r, x, y);
     const ducked = isDucked(r);
     if (isSwimming(r)) drawWake(ctx, x, y, len, tick + r.id * 7, ducked);
-    if (!r.under && !wet) oval(ctx, mid, y + 1, len * (0.4 - up * 0.0012), 7 - up * 0.03, `rgba(20,8,2,${hidden ? 0.07 : 0.22})`);
+    if (!r.under && !wet && !stance?.off) oval(ctx, mid, y + 1, len * (0.4 - up * 0.0012), 7 - up * 0.03, `rgba(20,8,2,${hidden ? 0.07 : 0.22})`);
     if (r.keen) this.streaks(ctx, x + len + 6, y - raiderHeight(r.kind) * 0.55, tick + r.id * 7);
     ctx.save();
     if (wet) {
@@ -952,7 +1004,8 @@ export class Stage {
       ctx.rect(x - len, y - 300, len * 3, 296);
       ctx.clip();
       ctx.translate(x, y + 9);
-    } else ctx.translate(x, y - up);
+    } else ctx.translate(x + (stance?.along ?? 0), y - up);
+    if (stance?.lean) ctx.rotate(stance.lean);
     if (r.half) ctx.rotate(sway(r, tick));
     // In the shade of the corn: there to be seen by whoever is playing, though not by whoever is throwing.
     if (lostInCorn(g, r)) ctx.globalAlpha = 0.62;
@@ -968,7 +1021,7 @@ export class Stage {
       dash: charging(r) || (sly && (r.landAt !== null || (Math.abs(want - y) > 8 && !r.windup && !r.daze))),
       laden: !!r.haul, reel: isReeling(r), swim: isSwimming(r), ducked, hop: isHopping(r) ? hopOf(r) : undefined,
       ...(r.wade && { does: r.wade.does, far: stabAt(r), out: neckOut(r), dash: Math.abs(want - y) > 8 && !r.windup && !r.daze }),
-      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r), ...summerPose(r, this.fans),
+      look, whole: r.kind === "newt" || r.kind === "sledge" ? r.hp / r.maxHp : 1, hidden, leaf: hasLeaves(r), ...halfPose(r), ...summerPose(r, this.fans), ...actPose(r),
     });
     drawSheet(ctx, r, tick + r.id * 13);
     ctx.restore();
@@ -992,6 +1045,7 @@ export class Stage {
     drawGawping(ctx, g, r, x, y - up, tick);
     if (isEgged(g, r)) drawMark(ctx, "rowdy", mid + 20, y - raiderHeight(r.kind) - 2, 5.5);
     // While a newt grows back the bar is going the wrong way. A raccoon's is by its feet, with its arms full over its head.
-    if (barred) drawBar(ctx, mid, r.haul ? y + 8 : y - up - raiderHeight(r.kind) - 16, 54, r.hp / r.maxHp, isMending(r) ? "mending" : "theirs");
+    if (r.with) besideAct(ctx, g, r, x, y, tick);
+    if (barred) drawBar(ctx, mid, r.haul || barUnder(r) ? y + 8 : y - up - raiderHeight(r.kind) - 16 - barOver(r), 54, r.hp / r.maxHp, isMending(r) ? "mending" : "theirs");
   }
 }

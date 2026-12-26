@@ -29,9 +29,9 @@ const SWELL: Partial<Record<number, number>> = {
  * Slink's own and those with rules all of their own, and nothing else. A last stand with two ends is still a puzzle.
  */
 export const hasDifficulty = (level: Level) => takesHandicaps({ ...level, easy: undefined, siege: undefined })
-  || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends || !!level.second || !!level.fete) && !level.pair && !level.stand);
+  || ((!!level.showdown || !!level.aim || !!level.gate || !!level.ends || !!level.second || !!level.fete || !!level.set) && !level.pair && !level.stand);
 /** Whether there is a Hard to it. In the second year there is not, since what has changed is what is hard about it, nor on a night by the calendar, which is for whoever turns up on the day. */
-export const hasHard = (level: Level) => hasDifficulty(level) && !level.second && !level.fete;
+export const hasHard = (level: Level) => hasDifficulty(level) && !level.second && !level.fete && !level.set;
 
 const spending = (level: Level, by: typeof EASY): Partial<Level> =>
   level.belt ? { belt: { ...level.belt, every: level.belt.every * by.belt } } : { startCorn: fives(level.startCorn * by.corn), price: (level.price ?? 1) * by.price };

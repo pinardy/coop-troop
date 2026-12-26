@@ -4,6 +4,7 @@ import { ROWS } from "../../game/core/grid";
 import { stillStruck, type BargainId } from "../../game/nights/pedlar";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { REST, drawChicken, drawRosette, rigOf } from "../figures/chicken";
+import { drawnAt } from "../figures/chicks";
 import { SIZE, STILL, drawRaider } from "../figures/critters";
 import { pedlarPicture } from "../figures/pedlar";
 import { drawMark } from "../figures/marks";
@@ -57,7 +58,7 @@ function drawFace(ctx: Ctx, kind: FlockId, eye?: "closed") {
   ctx.save();
   ctx.translate(50 - (headX + 3) * 1.7, 56 + (hipY + bodyUp + headUp - 3) * 1.7);
   ctx.scale(1.7, 1.7);
-  drawChicken(ctx, FLOCK[kind], { ...REST, ...(eye && { eye }) });
+  drawChicken(ctx, drawnAt(kind), { ...REST, ...(eye && { eye }) });
   ctx.restore();
 }
 

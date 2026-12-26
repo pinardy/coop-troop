@@ -18,16 +18,16 @@
   border-radius: 0.9em;
   text-align: left;
   color: var(--ink);
-  background: linear-gradient(#a9dcf0 0 38%, #7cc46c 38%);
+  background: linear-gradient(#a9dcf0 0 var(--horizon, 38%), #7cc46c var(--horizon, 38%));
   box-shadow: 0 0.22em 0 rgba(20, 8, 2, 0.45);
 }
 
 .night.at-dusk {
-  background: linear-gradient(#f2a877 0 38%, #7aa862 38%);
+  background: linear-gradient(#f2a877 0 var(--horizon, 38%), #7aa862 var(--horizon, 38%));
 }
 
 .night.at-night {
-  background: linear-gradient(#2f3f68 0 38%, #3d6f5c 38%);
+  background: linear-gradient(#2f3f68 0 var(--horizon, 38%), #3d6f5c var(--horizon, 38%));
 }
 
 .night-no {

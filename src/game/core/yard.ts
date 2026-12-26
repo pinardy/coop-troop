@@ -1,4 +1,4 @@
-import type { Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
+import type { ActId, Bird, FlockId, Game, MarkId, Raider, RaiderId, Shot } from "./types";
 import { NEWT, OTTER, PERCIVAL, STOAT, TOAD, TUSKER, charging, hush, isBoss, isDucked, isReeling, isShowing, isStubborn, land, makeRaider, surface } from "../raiders/basics";
 import { sec } from "./grid";
 import { toughness } from "../nights/plan";
@@ -6,6 +6,7 @@ import { toughened } from "../nights/swell";
 import { RAIDERS } from "../raiders/raiders";
 import { cameOut, credit, noDoings, spentOn, takenOff, type Doer } from "./doings";
 import { comeMarked, softened } from "../raiders/marks";
+import { comeTogether } from "../raiders/acts";
 import { tread } from "./ground";
 import { gale } from "../nights/weather";
 import { startle } from "../raiders/harvest";
@@ -53,7 +54,7 @@ export function loose(g: Game, b: Bird, dmg: number, row = b.row, extra: Partial
 
 // ---- Raiders ----
 
-export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId) {
+export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?: MarkId, act?: ActId) {
   if (kind === "slink") return comeSlink(g, row);
   const r = makeRaider(g, kind, row, entryOf(g.level) + next(g) * 0.5);
   const tough = g.level.endless ? toughness(g.wave) : isBoss(kind) ? 1 : toughened(g.level, g.wave - 1);
@@ -65,6 +66,7 @@ export function spawn(g: Game, kind: RaiderId, row: number, gold = false, mark?:
   r.gold = gold;
   if (mark) comeMarked(g, r, mark);
   g.raiders.push(r);
+  if (act) comeTogether(g, r, act, tough);
 }
 
 /** Hurts a raider. Buckets take it first, unless it goes straight through. `by` is the bird whose doing it is, if it is anyone's. Returns whether the bucket took it. */

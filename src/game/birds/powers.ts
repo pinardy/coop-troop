@@ -6,7 +6,8 @@ import { modsFor } from "../core/stats";
 import { birdAt, inBarrow, rolling } from "../core/ground";
 import { dropCorn } from "../core/corn";
 import { loose, wake } from "../core/yard";
-import { COLS, HZ, NOWHERE, colsOf, fogFrom, isLane, lanesOf, sec } from "../core/grid";
+import { COLS, HZ, NOWHERE, colsOf, isLane, lanesOf, sec } from "../core/grid";
+import { fogOf } from "../nights/vane";
 import { isStill } from "../puzzles/stand";
 import { usedPower } from "../together/team";
 import { RAIDERS } from "../raiders/raiders";
@@ -101,7 +102,8 @@ function marks(g: Game, b: Bird): Raider[] {
     case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < onGrass(g));
     case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < onGrass(g));
     // Out of the fog, or he would be throwing at nothing he could see.
-    case "duke": return inLanes(g, lanesOf(g.level)).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
+    case "duke": return inLanes(g, lanesOf(g.level))
+      .filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col, false, true) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
     case "dolly": return charmed(g, b);
     case "flo": return [];
     case "brolly": return pressing(g, b);
@@ -216,7 +218,7 @@ export function doPower(g: Game, row: number, col: number): boolean {
 /** Takes the fog off some lanes for as long as a crow does, and shows who is in the tall corn. */
 function lift(g: Game, rows: readonly number[]) {
   headsUp(g, rows);
-  if (fogFrom(g.level) >= NOWHERE) return;
+  if (fogOf(g) >= NOWHERE) return;
   for (const r of rows) g.clear[r] = Math.max(g.clear[r], CLEAR_TICKS);
   g.events.push({ type: "clear", rows: [...rows] });
 }

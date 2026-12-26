@@ -88,7 +88,7 @@ const skyFor = (time: Daylight, rain: boolean, snow = false, ripe = false, fresh
   : dry ? { ...SKIES[time], ...HOT[time] } : fresh ? { ...SKIES[time], ...FRESH[time] } : ripe ? { ...SKIES[time], ...RIPE[time] } : snow ? { ...SKIES[time], ...WINTER[time] } : SKIES[time]);
 
 /** Cheap repeatable noise so scattered details stay put between repaints. */
-function scatter(seed: number) {
+export function scatter(seed: number) {
   let s = seed;
   return () => {
     s = (s * 16807) % 2147483647;
@@ -117,7 +117,7 @@ function cloud(ctx: Ctx, x: number, y: number, s: number, fill: string) {
   oval(ctx, x + 8 * s, y - 9 * s, 16 * s, 11 * s, fill);
 }
 
-function fence(ctx: Ctx, x0: number, x1: number, y: number, post: string, rail: string) {
+export function fence(ctx: Ctx, x0: number, x1: number, y: number, post: string, rail: string) {
   rect(ctx, x0, y + 7, x1 - x0, 4.5, rail);
   rect(ctx, x0, y + 18, x1 - x0, 4.5, rail);
   for (let x = x0 + 6; x < x1; x += 30) {
@@ -236,7 +236,7 @@ function pond(ctx: Ctx, l: Layout, row: number) {
 }
 
 /** A square of mud: too soft to stand a chicken on. A low, wet, uneven patch that fills its square. */
-function mud(ctx: Ctx, l: Layout, row: number, col: number) {
+export function mud(ctx: Ctx, l: Layout, row: number, col: number) {
   const rnd = scatter(300 + row * 31 + col * 7);
   const x = l.fx + (col + 0.5) * CELL;
   const y = l.fy + (row + 0.5) * CELL + 8;
@@ -350,6 +350,19 @@ function paintFog(ctx: Ctx, l: Layout, from: number) {
     oval(ctx, x, y, r * 1.5, r * 0.6, i % 3 ? "rgba(205,214,236,0.4)" : "rgba(150,164,198,0.3)");
   }
   for (let i = 0; i < 9; i++) oval(ctx, x0 - 10 + rnd() * 40, top + rnd() * h, 50 + rnd() * 30, 24 + rnd() * 12, "rgba(190,200,226,0.45)");
+}
+
+/** A bank of fog on a layer of its own, for one that comes down part way through a night: see vane.ts. `k` is pixels to a unit. */
+export function fogLayer(l: Layout, k: number, from: number): Layer {
+  const { x0, y0, x1, y1 } = fogBox(l, from);
+  const x = Math.max(0, Math.floor(x0 * k)), y = Math.max(0, Math.floor(y0 * k));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(x1 * k) - x);
+  canvas.height = Math.max(1, Math.ceil(Math.min(l.sh, y1) * k) - y);
+  const ctx = canvas.getContext("2d")!;
+  ctx.setTransform(k, 0, 0, k, -x, -y);
+  paintFog(ctx, l, from);
+  return { canvas, x, y };
 }
 
 /** Paints something the other way about, as if in a glass stood on end at `x`. */
@@ -494,6 +507,9 @@ function paintFront(ctx: Ctx, l: Layout, time: Daylight, snow: boolean, ripe: bo
   if (fresh) paintMay(ctx, l, x0);
   if (dry) paintRoses(ctx, l, x0);
 }
+
+/** What a plain bit of country is painted in at a time of day: its grass, the hill behind it, and the wash that goes over them. */
+export const plainOf = (time: Daylight) => ({ grass: GRASS, near: SKIES[time].near, wash: SKIES[time].wash });
 
 /** What the hedge is painted in: see Sky. */
 export const hedgeOf = (time: Daylight, snow: boolean, ripe: boolean, fresh = false, dry = false) => skyFor(time, false, snow, ripe, fresh, dry).hedge;

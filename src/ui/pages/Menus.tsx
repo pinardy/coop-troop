@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  LEAD_NAME, LEAD_YARDS, LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
+  SETS, SET_NAMES, SET_ORDER, LONG_NAME, BOTH_COST, DAILY_ID, DIFFICULTIES, DIFFICULTY_NAMES, DRAFT_ID, DRAFT_NAME, DRAFT_YARDS, ENDLESS, LONG_ID, FLOCK, FLOCK_ORDER,
   GOLDEN_LINE, LEVELS, MARKS, MARK_ORDER, RAIDERS, RAIDER_ORDER, RANKS, ROUNDS, SHOWDOWN, SHOWDOWN_ID, RUSH, RUSH_ID, SPECIALS, UPGRADE_COST,
   WAY_STEPS, WEEK_ID, WEEK_NAME, WEEK_NIGHTS,
   WINDING_ID, WINDING_NAME, WINTER, HARVEST, SPRING, SUMMER, challengeText, clockWords, dailyLevel, isHarvest, isSpring, isSummer, isWinter, nightLabel, todayKey, twistWords,
-  ROAD, SECOND_YEAR, YEAR_TWO, levelById, wasNight, type FlockId, type HatId, type Level, type TraitId, type Nest,
+  ROAD, SECOND_YEAR, YEAR_TWO, levelById, wasNight, type FlockId, type HatId, type Level, type SetId, type TraitId, type Nest,
 } from "../../game";
 import { Badge, BirdSheet } from "../flock/BirdSheet";
+import { SET_PAGES } from "./setPages";
 import { CalendarNights } from "./CalendarNights";
 import { Demo } from "./Demo";
 import { FarmButton } from "./FarmButton";
@@ -26,6 +27,7 @@ import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
+import { joinsWhen } from "../flock/joins";
 import { TraitDot, TraitMark, TraitWaits } from "../flock/Traits";
 import { NestDot, NestPage } from "../flock/NestPage";
 import "../../styles/nights.css";
@@ -40,7 +42,7 @@ import "../../styles/gate.css";
 import "../../styles/spring.css";
 import "../../styles/summer.css";
 import "../../styles/secondyear.css";
-import "../../styles/lead.css";
+import "../../styles/sets.css";
 
 // Everything that is not the yard: the title, the list of nights and the almanac.
 
@@ -243,7 +245,7 @@ const TABS: readonly [Tab, IconName, string][] = [
 const SEASONS: Partial<Record<Tab, readonly Level[]>> = { ten: LEVELS, winter: WINTER, harvest: HARVEST, spring: SPRING, summer: SUMMER };
 
 /** Which year the nights of a season are shown from. */
-const YearPick = ({ again, onPick }: { again: boolean; onPick(again: boolean): void }) => (
+export const YearPick = ({ again, onPick }: { again: boolean; onPick(again: boolean): void }) => (
   <div className="row chips year-pick" role="group" aria-label="Which year">
     {[false, true].map((two) => (
       <button key={+two} className={two === again ? "chip on" : "chip"} aria-pressed={two === again} onClick={() => onPick(two)}>{two ? "Second year" : "First year"}</button>
@@ -260,7 +262,7 @@ const SecondTally = ({ save }: { save: Save }) => (
 );
 
 /** `from` is the yard just come away from, if there was one, and `open` a tab that was asked for. */
-export function Nights({ save, from, open, onPick, onLead, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onLead(): void; onFarm(): void; onBack(): void }) {
+export function Nights({ save, from, open, onPick, onSet, onFarm, onBack }: { save: Save; from?: number; open?: Tab; onPick(id: number): void; onSet(set: SetId): void; onFarm(): void; onBack(): void }) {
   const [tab, setTab] = useState<Tab>(() => open ?? tabFor(save, from));
   const [again, setAgain] = useState(() => isSecondFrom(from));
   const season = SEASONS[tab], second = again && !!season;
@@ -285,7 +287,7 @@ export function Nights({ save, from, open, onPick, onLead, onFarm, onBack }: { s
       }
     >
       {season && hasSecond(save) && <YearPick again={again} onPick={setAgain} />}
-      {!season ? <Specials save={save} onPick={onPick} onLead={onLead} /> : second ? (
+      {!season ? <Specials save={save} onPick={onPick} onSet={onSet} /> : second ? (
         <ol className={`nights ${tab} second-year`}>
           {season.map((l) => <SecondCard key={l.id} save={save} level={levelById(YEAR_TWO + l.id)} onPick={onPick} />)}
         </ol>
@@ -301,14 +303,13 @@ export function Nights({ save, from, open, onPick, onLead, onFarm, onBack }: { s
 }
 
 /** Everything off the main road: the four with a rule of their own and stars to win, and those that go on for as long as the player does. */
-function Specials({ save, onPick, onLead }: { save: Save; onPick(id: number): void; onLead(): void }) {
+function Specials({ save, onPick, onSet }: { save: Save; onPick(id: number): void; onSet(set: SetId): void }) {
   const today = todayKey();
   const twist = twistWords(dailyLevel(today));
   const played = save.daily?.key === today ? save.daily : null;
   const streak = streakOn(save, today);
   const { nights, bales } = save.long;
   const left = showdownIn(save);
-  const ledStars = LEAD_YARDS.reduce((n, l) => n + (save.led[l.id] ?? 0), 0);
   return (
     <>
       <CalendarNights save={save} today={today} onPick={onPick} />
@@ -357,18 +358,26 @@ function Specials({ save, onPick, onLead }: { save: Save; onPick(id: number): vo
           look="rush" icon="rush" name={RUSH.name} line="Boss after boss, against the clock." onPick={() => onPick(RUSH_ID)}
           best={save.rush.rounds > 0 && (save.rush.time ? `Best: ${clockWords(save.rush.time, true)}` : `Best: ${save.rush.rounds} of ${ROUNDS.length} rounds`)}
         />
-        <Special
-          look="led" icon="raiders" name={LEAD_NAME} line="You lead the raid, in seven yards." onPick={onLead}
-          best={ledStars > 0 && `${ledStars} of ${LEAD_YARDS.length * 3} stars`}
-        />
+      </div>
+      <h3 className="specials-head">Further afield</h3>
+      <div className="specials two">
+        {SET_ORDER.filter((set) => SETS[set].length).map((set) => {
+          const stars = SETS[set].reduce((n, l) => n + (save[set][l.id] ?? 0), 0);
+          return (
+            <Special
+              key={set} look={set} icon={SET_PAGES[set].icon} name={SET_NAMES[set]} line={SET_PAGES[set].line} onPick={() => onSet(set)}
+              best={stars > 0 && `${stars} of ${SETS[set].length * 3} stars`}
+            />
+          );
+        })}
       </div>
     </>
   );
 }
 
-export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear, onBack }: {
+export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear, onLook, onBack }: {
   save: Save; /** Does something to the nest, given the save as it is when it is done. */ onNest(turn: (save: Save) => Nest): void;
-  onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void
+  onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onLook(k: FlockId, on: boolean): void; onBack(): void
 } & Buying) {
   const [tab, setTab] = useState<"flock" | "raiders">("flock");
   /** The bird that is open. */
@@ -378,14 +387,10 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear
   const [hats, setHats] = useState<{ bird?: FlockId } | null>(null);
   const mine = flockOf(save);
   const waiting = traitsWaiting(save);
-  const joinsAfter = (k: FlockId) => {
-    const level = STARRED.find((l) => l.unlock === k);
-    return !level || level.special ? level?.name : `night ${level.id}`;
-  };
   /** The nest is open. */
   const [nesting, setNesting] = useState(false);
   if (nesting) return <NestPage save={save} onNest={onNest} onBack={() => setNesting(false)} />;
-  if (hats) return <Wardrobe save={save} first={hats.bird} onWear={onWear} onBack={() => setHats(null)} />;
+  if (hats) return <Wardrobe save={save} first={hats.bird} onWear={onWear} onLook={onLook} onBack={() => setHats(null)} />;
   return (
     <Page
       title="The flock"
@@ -432,7 +437,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear
                       {waiting.includes(k) && <TraitWaits />}
                     </>
                   ) : (
-                    <p className="fine">{joinsAfter(k) ? `Joins when ${joinsAfter(k)} is held.` : "Joins further on."}</p>
+                    <p className="fine">{joinsWhen(k)}</p>
                   )}
                 </div>
                 {have && (

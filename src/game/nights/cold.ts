@@ -3,6 +3,7 @@ import type { Doer } from "../core/doings";
 import { COLS, HZ, isPond } from "../core/grid";
 import { RAIDERS } from "../raiders/raiders";
 import { THROWS } from "../core/numbers";
+import { airOf } from "./vane";
 
 // Winter nights: ice on the grass, ponds that have frozen over, and cold snaps. One rule for each, so that a
 // player can learn it by watching it happen once.
@@ -84,9 +85,9 @@ function turn(g: Game) {
 /** Ticks left of any cold that Boreas has called for himself, which is counted on him: see raiders/halfway.ts. */
 const calledFor = (g: Game) => (g.level.halfway ? g.raiders.find((r) => r.kind === "boreas" && r.half)?.half!.on ?? 0 : 0);
 
-/** Whether a cold snap is on. */
+/** Whether a cold snap is on. Rain is a thaw. */
 export function isSnap(g: Game): boolean {
-  if (!g.level.cold) return false;
+  if (!g.level.cold || airOf(g) === "rain") return false;
   if (calledFor(g) > 0) return true;
   const { at, mild } = turn(g);
   return at >= mild;
@@ -117,6 +118,7 @@ export const isCold = (level: Level) => !!level.cold;
 
 /** Says when one is on its way, begins and is over. */
 export function coldStep(g: Game) {
+  if (airOf(g) === "rain") return;
   const { at, mild } = turn(g);
   if (at === mild - SNAP_WARNING * HZ) g.events.push({ type: "snap", what: "coming" });
   else if (at === mild) g.events.push({ type: "snap", what: "on" });

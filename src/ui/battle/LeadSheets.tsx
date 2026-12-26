@@ -6,7 +6,7 @@ import { SlinkPicture } from "./RivalLine";
 import { SLINK_GOES, clockOf, leadOver, leadTip } from "./leadWords";
 import { AskWho } from "./WhoDid";
 import "../../styles/versus.css";
-import "../../styles/lead.css";
+import "../../styles/sets.css";
 
 // The sheets of a yard the player raids: who is in it and who there is to send, and afterwards how that went, told from
 // the side of whoever sent them.

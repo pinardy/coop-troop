@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { LiveYard } from "./hand";
-import { pocketSay } from "./pocket";
+import { airSay, pocketSay } from "./pocket";
 import { leadSay } from "./leadWords";
 import { boardWords } from "./boardWords";
 import { sendWords } from "./runWords";
@@ -16,7 +16,7 @@ export function SendLine({ yard }: { yard: LiveYard }) {
   useEffect(() => {
     const look = () => {
       const send = [yard.g.lead ? leadSay(yard.g) : sendWords(yard.g), pocketSay(yard.g), boardWords(yard.g)].filter(Boolean).join(" ");
-      const news = yard.runSaid && performance.now() < yard.runSaid.until ? yard.runSaid.text : "";
+      const news = yard.runSaid && performance.now() < yard.runSaid.until ? yard.runSaid.text : airSay(yard);
       setNow((was) => (was.send === send && was.news === news ? was : { send, news }));
     };
     look();

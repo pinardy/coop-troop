@@ -13,6 +13,8 @@ import type { Ends, EndsRule } from "../nights/ends";
 import type { Friend } from "../nights/friend";
 import type { Heat, HeatRule } from "../nights/heat";
 import type { Pocket, PocketId } from "../nights/pocket";
+import type { AirId } from "../nights/vane";
+import type { Won, WonNews } from "../nights/won";
 import type { CowNews } from "../nights/cow";
 import type { OwlNews } from "../nights/owl";
 import type { Visitor, VisitorId } from "../nights/visitor";
@@ -25,6 +27,7 @@ import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
 import type { Fete, FeteId, FeteNews, Treat } from "../nights/fete";
+import type { Cart, CartNews, CartRule } from "../nights/cartway";
 import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
 import type { Wade } from "../raiders/basics";
@@ -272,7 +275,34 @@ export interface Raider {
   half?: Half;
   /** Come as a ghost: 0 with the sheet on, the number of the chicken it is going through, or -1 once it is off. See nights/fete.ts. */
   sheet?: number;
+  /** What it has arranged with another, for as long as that lasts: see raiders/together.ts. */
+  with?: Tie;
+  /** Which of those it came to do, if it came to do any. It is still written down once that is over, for whatever is said afterwards. */
+  came?: ActId;
+  /** On the road: how far along it the last wall it got over was, and ticks into getting over the next. See nights/cartway.ts. */
+  stile?: number;
+  climb?: number;
 }
+
+/** What raiders do together: see raiders/acts.ts. */
+export type ActId = "rider" | "ladder" | "hole" | "howl";
+export interface Tie {
+  act: ActId;
+  /** The other one, or 0 for whoever does it by himself. */
+  id: number;
+  /** Whoever goes in front, and whoever goes where that one does. */
+  lead: boolean;
+  /**
+   * Ticks into it. A rider: 0 while she is still running to get up, 1 once she is. The ladder: since they stopped to put
+   * it up. The hole: since the mole came out of it. The howl: of getting his breath, and below 0 while he has been shut up.
+   */
+  t: number;
+  /** The chicken a ladder is up against. For a howl, his health when he sat down to it. */
+  at?: number;
+  /** Ticks he has been sat there. */
+  sat?: number;
+}
+export type GangNews = "off" | "hop" | "vault" | "up" | "prop" | "over" | "drop" | "sit" | "howl" | "shush" | "rise" | "out" | "cavein" | "left";
 
 /** What can be stood in the yard that is not a chicken: see nights/tools.ts. */
 export type ToolId = "fence" | "sprinkler" | "scarecrow";
@@ -408,6 +438,8 @@ export interface Spawn {
   row: number;
   gold?: boolean;
   mark?: MarkId;
+  /** It comes as one of a pair, or with something else arranged. `kind` is then whoever goes in front: see raiders/acts.ts. */
+  act?: ActId;
 }
 
 export interface Wave {
@@ -637,7 +669,16 @@ export interface Level {
   lead?: LeadRule;
   /** A night of a busy week, and the week as it came into it: see nights/busyweek.ts. */
   week?: Week;
+  /** Which set of nights it is one of, where it is: see nights/sets.ts. */
+  set?: SetId;
+  /** What the raiders have arranged between them, wave by wave, on top of who comes anyway: see raiders/acts.ts. */
+  gang?: readonly (readonly ActId[])[];
+  /** The henhouse is on a cart, and the ground goes by under everybody: see nights/cartway.ts. */
+  cart?: CartRule;
 }
+
+/** The sets of nights with a page and stars of their own: Slink's yards, the travelling coop, the gangs, and one night each for the flock. */
+export type SetId = "led" | "cart" | "gang" | "hers";
 
 /** A yard to be raided. Its keeper has the chickens the level is `given`. */
 export interface LeadRule {
@@ -825,6 +866,10 @@ export type GameEvent =
   /** Something out of a pocket has been used, and a firework has got to the end of its lane: see nights/pocket.ts. */
   | { type: "pocket"; id: PocketId; row: number }
   | { type: "firework"; row: number; x: number }
+  /** The weathervane has been turned to something, or that is over: see nights/turning.ts. */
+  | { type: "vane"; what: "on" | "over"; to: AirId }
+  /** What somebody who has been won over is up to: see nights/won.ts. */
+  | { type: "wonOver"; what: WonNews; kind: RaiderId; row: number; x: number }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
   | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
   /** Somebody in the sun has had all she can take, and somebody has been handed a glass: see heat.ts and minty.ts. */
@@ -835,10 +880,14 @@ export type GameEvent =
   | { type: "butt"; row: number; col: number; into: "back" | "stay" | "tom" }
   | { type: "tail"; what: "open" | "shut" | "wet"; row: number; x: number }
   | { type: "fete"; what: FeteNews; row: number; x: number; n?: number }
+  /** What the road has brought, or done to somebody: see cartway.ts. */
+  | { type: "cart"; what: CartNews; row: number; x: number; n?: number }
   /** Corn brought home to the den, where the player is the one it goes to: see raiders/lead.ts. */
   | { type: "stash"; row: number; x: number; value: number }
   | { type: "won" }
-  | { type: "lost"; row: number };
+  | { type: "lost"; row: number }
+  /** What raiders who have arranged it between them are up to: see raiders/together.ts. */
+  | { type: "gang"; what: GangNews; act: ActId; row: number; x: number };
 
 export interface Game {
   level: Level;
@@ -977,4 +1026,8 @@ export interface Game {
   fete?: Fete;
   /** Only on a night the player leads the raid: see raiders/lead.ts. */
   lead?: Lead;
+  /** Whoever has been won over with a treat, once anybody has. They are not among the raiders: see nights/won.ts. */
+  won?: Won[];
+  /** Only on a night the henhouse is on a cart: see nights/cartway.ts. */
+  cart?: Cart;
 }

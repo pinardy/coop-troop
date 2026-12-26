@@ -2,11 +2,11 @@ import {
   ENDLESS, WINDING_ID, TRICKS, TRICK_ORDER, readTrick, MARK_ORDER, BASKET_ID, DAILY_ID, DEN_ID, DEN_YARDS, DRAFT_ID, DRAFT_YARDS, EGG_YARDS,
   FLOCK_ORDER, LEVELS, LOADOUT, LONG_ID, RAIDER_ORDER, ROUNDS, ROWS, RUSH_ID, RUSH, SHOWDOWN, SHOWDOWN_ID, SHOWDOWN_AFTER, SPECIALS, STAND_YARDS, UPGRADE_COST, ROAD,
   WINTER, HARVEST, SPRING, DUO_NIGHTS, SUMMER, BOTH_COST, DIFFICULTIES, fitBoth, fitSecond, fitUpgrades, handicapMost, hatsWon, readWorn, nightOn, todayKey, farmCost, nextStep, readFarm,
-  CALENDAR, isCalendar, LEAD_YARDS, SECOND_YEAR, WEEK_ID, WEEK_NIGHTS, wasNight,
+  CALENDAR, isCalendar, SETS, SET_ORDER, setOf, SECOND_YEAR, HERS_ID, WEEK_ID, WEEK_NIGHTS, wasNight,
   readTools, readPocket, POCKETS, POCKET_MOST, POCKET_ORDER, WAY_STEPS, readMemory, remember, giveTrait, traitStage, nestAfter, readNest, readRival, rivalLearns,
   hasHard, type TrickId, FRIENDS, FRIEND_ORDER, readFriend, type FriendId, type MarkId,
-  type Deeds, type Difficulty, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
-  type TraitId, type Nest, type RivalRecord,
+  type Deeds, type Difficulty, type SetId, type FlockId, type HatId, type Level, type RaiderId, type Worn, type Farm, type PerkId, type PocketId, type ToolId, type Memories,
+  type TraitId, type Nest, type RivalRecord, type Week,
 } from "../../game";
 import type { Outcome } from "../battle/outcome";
 import { readHeldWith, readLineups, type HeldWith, type Lineup } from "./lineups";
@@ -18,12 +18,14 @@ import { store, stored } from "./store";
 export const STARRED: readonly Level[] = [...ROAD, ...SPECIALS];
 /** Nights held together before those that are made for two can be picked. */
 export const DUO_AFTER = 5;
+/** The nights two have held between them, of whatever sort. */
+export const pairHeld = ({ together, pairMore }: Pick<Save, "together" | "pairMore">) => [together, pairMore].reduce((n, of) => n + Object.values(of).filter(Boolean).length, 0);
 /** Whether they can. */
-export const hasDuo = (save: Save) => Object.values(save.together).filter(Boolean).length >= DUO_AFTER;
+export const hasDuo = (save: Save) => pairHeld(save) >= DUO_AFTER;
 export const PUZZLE_YARDS: readonly Level[] = [...EGG_YARDS, ...DEN_YARDS, ...STAND_YARDS];
 
 /** The nights whose number is theirs alone and where the player picks the cards, so that it is worth remembering what each was held with. */
-const DEALS_OWN: readonly Level[] = [...STARRED, ...STAND_YARDS, RUSH, SHOWDOWN, ...SECOND_YEAR, ...CALENDAR].filter((l) => !l.given && !l.belt && !l.den);
+const DEALS_OWN: readonly Level[] = [...STARRED, ...STAND_YARDS, RUSH, SHOWDOWN, ...SECOND_YEAR, ...CALENDAR, ...Object.values(SETS).flat()].filter((l) => !l.lead && !l.given && !l.belt && !l.den);
 
 export interface Save {
   /** Best stars for each night, by its number, and whether its challenge has been met. */
@@ -125,6 +127,16 @@ export interface Save {
   dates: Record<number, number>;
   /** Best stars for each yard Slink's raid has got into with the player leading it. */
   led: Record<number, number>;
+  /** And for each night of the other sets: the travelling coop, the gangs, and one of their own for each of the flock. */
+  cart: Record<number, number>;
+  gang: Record<number, number>;
+  hers: Record<number, number>;
+  /** Who has on the look they won on a night of their own. */
+  looks: FlockId[];
+  /** Best stars two have for the nights that keep them apart: those of the second year and those by the calendar, by the number of the night. */
+  pairMore: Record<number, number>;
+  /** The best busy week of two, as for one. */
+  pairWeek: { nights: number; bales: number };
   /** The best busy week: how many of its nights were held, and the bales kept over them, which settles a tie. */
   week: { nights: number; bales: number };
 }
@@ -176,7 +188,6 @@ export function readSave(from?: unknown): Save {
   }
   for (const { id } of DUO_NIGHTS) if (starsIn(o.together?.[id])) together[id] = starsIn(o.together?.[id]);
   const handicaps = readBests(o.handicaps, stars);
-  const count = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.floor(n as number)) : 0);
   // Whoever has a time has seen them all off, and nobody else has.
   const readRush = (r?: Partial<Save["rush"]>) => (count(r?.time) ? { time: count(r?.time), rounds: ROUNDS.length } : { time: 0, rounds: Math.min(ROUNDS.length - 1, count(r?.rounds)) });
   const d = o.daily;
@@ -236,15 +247,36 @@ export function readSave(from?: unknown): Save {
     year2: readStars(o.year2, ROWS_OF_STARS.year2),
     dates: readStars(o.dates, ROWS_OF_STARS.dates),
     led: readStars(o.led, ROWS_OF_STARS.led),
-    week: { nights: Math.min(WEEK_NIGHTS, count(o.week?.nights)), bales: Math.min(WEEK_NIGHTS * ROWS, count(o.week?.bales)) },
+    cart: readStars(o.cart, ROWS_OF_STARS.cart),
+    gang: readStars(o.gang, ROWS_OF_STARS.gang),
+    hers: readStars(o.hers, ROWS_OF_STARS.hers),
+    looks: [],
+    pairMore: readStars(o.pairMore, ROWS_OF_STARS.pairMore),
+    week: readWeekBest(o.week),
+    pairWeek: readWeekBest(o.pairWeek),
   };
   // Any for a bird who has not joined, and the last ones bought if they come to more than has been earned, are dropped.
   const upgrades = fitUpgrades(save.upgrades, flockOf(save), earned(save));
-  return { ...save, upgrades, second: fitSecond(save.second, upgrades), both: fitBoth(save.both, upgrades, earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)) };
+  return { ...save, upgrades, second: fitSecond(save.second, upgrades), both: fitBoth(save.both, upgrades, earned(save)), hats: readWorn(o.hats, FLOCK_ORDER, hatsOf(save)), looks: readLooks(o.looks, save) };
 }
 
+/** Whose night in a set of their own has been held, and so who has a look to put on. */
+export const looksWon = ({ hers }: Pick<Save, "hers">): FlockId[] => FLOCK_ORDER.filter((_, i) => hers[HERS_ID + i + 1] > 0);
+/** Puts it on her, or takes it off. */
+export const wearLook = (s: Save, k: FlockId, on: boolean): Save =>
+  ({ ...s, looks: on ? looksWon(s).filter((o) => o === k || s.looks.includes(o)) : s.looks.filter((o) => o !== k) });
+const readLooks = (from: unknown, save: Save) => (Array.isArray(from) ? looksWon(save).filter((k) => from.includes(k)) : []);
+
+/** A whole number from nothing up, whatever was stored. */
+const count = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.floor(n as number)) : 0);
+const readWeekBest = (from: { nights?: unknown; bales?: unknown } | null | undefined) =>
+  ({ nights: Math.min(WEEK_NIGHTS, count(from?.nights)), bales: Math.min(WEEK_NIGHTS * ROWS, count(from?.bales)) });
+
 /** What each of these has stars for, in the order they go into a code. Any more of them belong at the end, or the codes there are would be read wrong. */
-const ROWS_OF_STARS = { year2: SECOND_YEAR.map((l) => wasNight(l.id)), dates: CALENDAR.map((l) => l.id), led: LEAD_YARDS.map((l) => l.id) };
+const ROWS_OF_STARS = {
+  year2: SECOND_YEAR.map((l) => wasNight(l.id)), dates: CALENDAR.map((l) => l.id), pairMore: [...SECOND_YEAR, ...CALENDAR].map((l) => l.id),
+  ...(Object.fromEntries(SET_ORDER.map((k) => [k, SETS[k].map((l) => l.id)])) as Record<SetId, number[]>),
+};
 
 /** The stars of one of them as a figure for each, or nothing if there are none: a good deal shorter to send. */
 export const packStars = (k: keyof typeof ROWS_OF_STARS) => (stars: Record<number, number>) => ROWS_OF_STARS[k].map((id) => stars[id] ?? 0).join("").replace(/0+$/, "");
@@ -324,9 +356,12 @@ export const showdownIn = (save: Save) => (save.showdown ? 0 : Math.max(0, SHOWD
 /** He wants to settle it, and it has not been. */
 export const showdownWaits = (save: Save) => !save.showdown && !showdownIn(save);
 
+/** Whether a night has ever been held with somebody. */
+const hasPaired = (save: Save) => pairHeld(save) > 0 || save.pairWeek.nights > 0;
+
 /** Someone who has yet to do anything at all, and someone who has still to hold a night: who the tutorial is offered to, and how strongly. */
 export const isNew = (save: Save) => needsTeaching(save) && !save.met.length;
-export const needsTeaching = (save: Save) => !save.taught && !Object.keys(save.stars).length && !Object.keys(save.together).length;
+export const needsTeaching = (save: Save) => !save.taught && !Object.keys(save.stars).length && !hasPaired(save);
 
 /** The first night not held yet, which is the one the title offers. Any night may be played, whatever has been held. */
 export const reach = (save: Save) => Math.min(ROAD.length, held(save) + 1);
@@ -424,7 +459,7 @@ export function deeds(save: Save): Deeds {
     stars: sum(STARRED, stars), feats: sum(STARRED, feats), hard: sum(STARRED, hard),
     roadStars: sum(LEVELS, stars), roadFeats: sum(LEVELS, feats), roadHard: sum(LEVELS, hard), nights: LEVELS.length,
     eggs: sum(EGG_YARDS, done), eggYards: EGG_YARDS.length, den: sum(DEN_YARDS, done), denYards: DEN_YARDS.length,
-    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length, second: secondHeld(save), nightsAgain: SECOND_YEAR.length,
+    waves: save.endless, days: save.streakBest, together: Object.values(save.together).filter(Boolean).length || Number(hasPaired(save)), second: secondHeld(save), nightsAgain: SECOND_YEAR.length,
     dates: Object.keys(save.dates).length,
   };
 }
@@ -467,7 +502,7 @@ export const pickTrait = (save: Save, k: FlockId, id: TraitId): Save => ({ ...sa
 /** Corn in the barn that has not been built with. */
 export const inBarn = ({ barn }: Save) => barn.corn - farmCost(barn.farm) - (barn.spent ?? 0);
 /** One of the nights that go by stars, or of those that come round with the calendar, whose stars are kept apart. */
-const isStarred = ({ id, second }: Level) => !!second || STARRED.some((l) => l.id === id) || isCalendar(id);
+const isStarred = ({ id, second, set }: Level) => !!second || !!set || STARRED.some((l) => l.id === id) || isCalendar(id);
 /** Whether corn left over in a yard goes into the barn. */
 export const fillsBarn = (level: Level) => isStarred(level) || level.id === 0 || !!level.daily;
 /** The farm a yard may be played with: whether it counts for much there goes by how it is played too, which is for `farmed` to say. */
@@ -533,8 +568,10 @@ export function dayBefore(key: string): string {
 export const streakOn = (save: Save, today: string) => (save.streakKey === today || save.streakKey === dayBefore(today) ? save.streak : 0);
 
 /** The best there has been in a yard with no end or no stars to it: today's score, how far a run has got, or in a boss rush the time to beat. */
-export const bestAt = (save: Save, { id, daily, lead }: Level): number =>
-  lead ? save.led[id] ?? 0 : daily ? (save.daily?.key === daily ? save.daily.best : 0) : (BESTS[id]?.best ?? BESTS[ENDLESS.id].best!)(save);
+export const bestAt = (save: Save, level: Level): number => {
+  const { id, daily } = level, set = setOf(level);
+  return set ? save[set][id] ?? 0 : daily ? (save.daily?.key === daily ? save.daily.best : 0) : (BESTS[id]?.best ?? BESTS[ENDLESS.id].best!)(save);
+};
 
 // ---- What a yard leaves behind ----
 
@@ -546,12 +583,21 @@ const remembered = ({ memory, nest }: Save, { work }: Outcome) => ({ memory: rem
 /** Whichever yard it was, and however it went: who was met, and the cards that were taken. */
 export const afterAny = (save: Save, o: Outcome): Save => ({ ...save, ...metIn(save, o), ...remembered(save, o), loadout: o.loadout.length ? o.loadout : save.loadout });
 
+/** What two have done at all there is besides, which none of it adds to: a night of the second year, one by the calendar, or a night of a busy week, with the week as it came into that. */
+function afterPairMore(save: Save, id: number, o: Outcome, week?: Week): Save {
+  if (!o.won) return save;
+  if (!week) return { ...save, pairMore: { ...save.pairMore, [id]: Math.max(save.pairMore[id] ?? 0, o.stars) } };
+  const nights = week.held + 1, bales = week.bales + o.bales;
+  return weekBeats(nights, bales, save.pairWeek) ? { ...save, pairWeek: { nights, bales } } : save;
+}
+
 /** A night played by two, held or not. */
-export function afterPair(before: Save, id: number, o: Outcome): Save {
+export function afterPair(before: Save, id: number, o: Outcome, week?: Week): Save {
   const save = { ...before, ...metIn(before, o), ...remembered(before, o) };
   const best = save.pairBest;
   if (id === 0) return { ...save, pairBest: { ...best, waves: Math.max(best.waves, o.waves) } };
   if (id === RUSH_ID) return { ...save, pairBest: { ...best, ...afterRush(best, o) } };
+  if (week || ROWS_OF_STARS.pairMore.includes(id)) return afterPairMore(save, id, o, week);
   return o.won ? { ...save, together: { ...save.together, [id]: Math.max(save.together[id] ?? 0, o.stars) } } : save;
 }
 
@@ -626,7 +672,7 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
   // The player's chickens had the night off, so nothing of theirs is any the wiser for it.
   if (level.lead) return { ...before, ...metIn(before, o), ...(o.won && { led: { ...before.led, [id]: Math.max(before.led[id] ?? 0, o.stars) } }) };
   const seen = { ...before, rival: rivalLearns(before.rival, o.rival) };
-  const any = afterAny(isStarred(level) && !level.fete ? { ...seen, diff: likes(seen, level, o) } : seen, o);
+  const any = afterAny(isStarred(level) && !level.fete && !level.set ? { ...seen, diff: likes(seen, level, o) } : seen, o);
   const save = afterBarn(afterHeld(afterHandicaps(any, id, o), level, o), level, o);
   const now = run + (o.won ? 1 : 0);
   const of = BESTS[id];
@@ -636,6 +682,7 @@ export function afterNight(before: Save, level: Level, o: Outcome, run: number, 
   if (level.second) return afterSecond(save, id, o);
   // These have stars of their own, which are nothing to spend. One is all there is on Easy.
   if (isCalendar(id)) return { ...save, dates: { ...save.dates, [id]: Math.max(save.dates[id] ?? 0, o.stars) } };
+  if (level.set) return { ...save, [level.set]: { ...save[level.set], [id]: Math.max(save[level.set][id] ?? 0, o.stars) } };
   if (PUZZLE_YARDS.some((l) => l.id === id)) return { ...save, puzzles: [...new Set([...save.puzzles, id])] };
   // On Hard, another go from a flag wins no gold. It is a night held all the same, and counts as one on Normal.
   if ((o.hard && !o.again) || o.easy) return afterOther(save, id, o.hard ? "hard" : "easy");
