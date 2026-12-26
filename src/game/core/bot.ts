@@ -14,6 +14,7 @@ import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { CAT, GOOSE, friendReady, honksAt, isSneaking, sendHelper, trips } from "../nights/friend";
 import { botWants } from "../nights/fete";
+import { pocketLeft } from "../nights/pocket";
 import { pocketBot } from "../nights/pocketbot";
 import { morePerches } from "../nights/farm";
 import { promote, promotePrice, rebuild, rebuildPrice, whyNotPromote } from "../birds/grow";
@@ -250,7 +251,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   if (g.aim && !opts.aimless && aimBot(g, power)) return;
   if (opts.dog) (g.friend ? friendBot : dogBot)(g, worstFirst(g, power, lanes));
-  if (opts.pocket && g.pocket && !g.pocket.used) pocketBot(g, worstFirst(g, power, lanes));
+  if (opts.pocket && pocketLeft(g.pocket)) pocketBot(g, worstFirst(g, power, lanes));
 
   for (const r of g.raiders) if (r.wade) dodge(g, r);
   for (const r of g.raiders) if (r.kind === "reynard" && r.half && (r.half.at || r.half.on) && unmask(g, r, can)) return;

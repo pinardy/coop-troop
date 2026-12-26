@@ -1,4 +1,4 @@
-import { FIREWORK, whyNotPocket, type PocketId } from "../../game/nights/pocket";
+import { FIREWORK, pocketLeft, whyNotPocket, type PocketId } from "../../game/nights/pocket";
 import { COLS } from "../../game/core/grid";
 import type { Game } from "../../game/core/types";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
@@ -87,7 +87,7 @@ const PICTURES: Record<PocketId, (ctx: Ctx) => void> = { firework: rocket, bell:
 export const drawPocketThing = (ctx: Ctx, id: PocketId) => PICTURES[id](ctx);
 
 /** Whether the button is there. It goes once what was in the pocket has been used. */
-export const hasPocket = (g: Game) => !!g.pocket && !g.pocket.used;
+export const hasPocket = (g: Game) => pocketLeft(g.pocket) > 0;
 
 /** The lane it is at the end of. */
 export const pocketRow = (l: Layout) => Math.floor((l.pocket.y + l.pocket.h / 2 - l.fy) / CELL);

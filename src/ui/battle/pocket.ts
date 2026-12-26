@@ -1,4 +1,4 @@
-import { POCKETS, whyNotPocket, type Act, type NoPocket, type PocketId } from "../../game";
+import { POCKETS, pocketLeft, whyNotPocket, type Act, type NoPocket, type PocketId } from "../../game";
 import { CELL, inRect, type Layout } from "../../render/layout";
 import { laneAt } from "../../render/yard/dog";
 import { play } from "../../audio/sounds";
@@ -42,7 +42,7 @@ export function pocketHand(yard: LiveYard, { does, tell, dropAll, onUsed }: Tool
   /** Takes it in hand, or puts it back. When it is no use just now it stays where it is, and it says why. */
   const take = () => {
     const { g, ui } = yard;
-    if (!g.pocket || g.pocket.used) return;
+    if (!pocketLeft(g.pocket)) return;
     const on = !ui.pocketing;
     const why = on ? whyNotPocket(g) : "";
     if (why) return no(why);
@@ -54,14 +54,15 @@ export function pocketHand(yard: LiveYard, { does, tell, dropAll, onUsed }: Tool
   /** Uses it, down a lane if it is a firework. If there is nobody there it stays in hand. */
   const use = (row: number) => {
     const { g, ui } = yard;
-    const { id, paid } = g.pocket!;
+    const { id, paid, used } = g.pocket!;
     const lane = id === "firework" ? row : undefined;
     const why = whyNotPocket(g, lane);
     if (why) return no(why);
     ui.pocketing = false;
     if (!does({ k: "pocket", row: lane })) return;
     if (id === "bell") tell("Supper time. The next raid will be late.", 3200);
-    if (!paid) onUsed(id);
+    // It is off the shelf from the first go, however many there are in it.
+    if (!paid && !used) onUsed(id);
   };
   return {
     take,
@@ -73,11 +74,11 @@ export function pocketHand(yard: LiveYard, { does, tell, dropAll, onUsed }: Tool
       play("tap");
     },
     /** Whether a point is on its button. */
-    on: (l: Layout, x: number, y: number) => !!yard.g.pocket && !yard.g.pocket.used && inRect(l.pocket, x, y, 2),
+    on: (l: Layout, x: number, y: number) => pocketLeft(yard.g.pocket) > 0 && inRect(l.pocket, x, y, 2),
     /** K takes it, the arrows pick a lane and Enter uses it. Says whether the key was one of those. */
     key(k: string): boolean {
       const { g, ui, layout: l } = yard;
-      if (k === "k" && g.pocket && !g.pocket.used) {
+      if (k === "k" && pocketLeft(g.pocket)) {
         take();
         if (ui.pocketing && (!ui.pointer || laneAt(l, ui.pointer.x, ui.pointer.y) < 0)) point(firstLane());
         return true;
@@ -104,7 +105,7 @@ export function pocketHand(yard: LiveYard, { does, tell, dropAll, onUsed }: Tool
 
 /** What is in the pocket, for whoever cannot see the button. */
 export function pocketSay(g: LiveYard["g"]): string {
-  if (!g.pocket || g.pocket.used || g.status !== "playing") return "";
+  if (!g.pocket || !pocketLeft(g.pocket) || g.status !== "playing") return "";
   return `K takes ${POCKETS[g.pocket.id].a} out of your pocket, and Enter uses it.${g.pocket.id === "firework" ? " Up and Down pick the lane." : ""}`;
 }
 

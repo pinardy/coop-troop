@@ -4,6 +4,7 @@ import { ENTRY } from "../../game/core/numbers";
 import { EGGS_KEEP, isThief, type Baskets } from "../../game/nights/basket";
 import { CHICKS, CHICK_LASTS, CHICK_WAITS, type ChickLine } from "../../game/nights/chickline";
 import { LAMP, LAMP_FULL, glow, oilPrice, whyNotFill, type Lamp } from "../../game/nights/lamp";
+import { pocketLeft } from "../../game/nights/pocket";
 import { BARN, CARROT, CREAM, CREAM_DEEP, INK, STRAW, STRAW_DEEP } from "../../palette";
 import { REST, drawChicken, type Pose } from "../figures/chicken";
 import { drawnAt } from "../figures/chicks";
@@ -28,7 +29,7 @@ const SMALL = 0.62;
  */
 const POST_X = COLS * CELL + 4;
 const BY_THE_COBS = 78;
-const postX = (g: Game, row: number) => POST_X - ((g.gold > 0 && row === ROWS - 1) || (row === ROWS - 2 && g.pocket?.used === 0) ? BY_THE_COBS : 0);
+const postX = (g: Game, row: number) => POST_X - ((g.gold > 0 && row === ROWS - 1) || (row === ROWS - 2 && pocketLeft(g.pocket) > 0) ? BY_THE_COBS : 0);
 
 /** On the grass, under everybody's feet. */
 export function drawAimUnder(ctx: Ctx, g: Game, l: Layout, clock: number) {

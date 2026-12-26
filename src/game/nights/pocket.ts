@@ -47,6 +47,8 @@ interface PocketDef {
   line: string;
   /** Corn from the barn. */
   cost: number;
+  /** How many goes there are in one, where it is not the one. */
+  goes?: number;
 }
 /** A night that is held puts about fifty corn in the barn, so this is something for the pocket every night or two. */
 export const POCKETS: Record<PocketId, PocketDef> = {
@@ -58,13 +60,18 @@ export const POCKETS: Record<PocketId, PocketDef> = {
 
 export interface Pocket {
   id: PocketId;
-  /** The wave it was used in, or 0 while it is still there. */
+  /** The wave it was first used in, or 0 until then. */
   used: number;
+  /** How many goes have been had, of a thing with more than one in it. Not there until the first. */
+  had?: number;
   /** It has been paid for already, on the go at this night that was lost before it was gone back to a flag: see `backInPocket`. */
   paid?: true;
   /** A firework on its way down a lane: where it has got to, in squares, and the raiders it has been past. */
   fly?: { row: number; at: number; past: number[] };
 }
+
+/** Goes left in it: none once it has been used, but for a thing with more than one. */
+export const pocketLeft = (p: Pocket | undefined): number => (p ? (POCKETS[p.id].goes ?? 1) - (p.used ? p.had ?? 1 : 0) : 0);
 
 export const readPocket = (x: unknown): PocketId | null => POCKET_ORDER.find((k) => k === x) ?? null;
 
@@ -108,7 +115,7 @@ const anyone = (g: Game, row?: number) => g.raiders.some((r) => (row === undefin
 export function whyNotPocket(g: Game, row?: number): NoPocket {
   const p = g.pocket;
   if (!p || g.status !== "playing") return "over";
-  if (p.used) return "used";
+  if (!pocketLeft(p)) return "used";
   switch (p.id) {
     case "firework":
       if (row !== undefined && !(Number.isInteger(row) && row >= 0 && row < rowsOf(g.level))) return "off";
@@ -123,7 +130,8 @@ export function whyNotPocket(g: Game, row?: number): NoPocket {
 export function usePocket(g: Game, row?: number): boolean {
   const p = g.pocket!;
   if (whyNotPocket(g, row) || (p?.id === "firework" && row === undefined)) return false;
-  p.used = Math.max(1, g.wave);
+  if (POCKETS[p.id].goes) p.had = (p.had ?? 0) + 1;
+  p.used ||= Math.max(1, g.wave);
   if (p.id === "firework") p.fly = { row: row!, at: FIREWORK.from, past: [] };
   if (p.id === "lolly") treat(g);
   if (p.id === "flour") throwFlour(g);

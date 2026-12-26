@@ -14,7 +14,7 @@ import { densLeft } from "../nights/siege";
 import { isFlooded, isSodden } from "../nights/flood";
 import { isHot } from "../nights/heat";
 import { FULL_BY } from "../nights/swell";
-import type { PocketId } from "../nights/pocket";
+import { pocketLeft, type PocketId } from "../nights/pocket";
 import { shooer } from "../nights/friend";
 import { planOf } from "../raiders/rival";
 import { aimLoss } from "./aims";
@@ -200,7 +200,7 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (waiting >= 4) return `There were ${waiting} cards waiting on the belt. They are free, so keep setting them down.`;
   if (!g.belt && !g.level.hard && g.corn >= rebuildPrice(g)) return `You had ${g.corn} corn, and a new bale there was ${rebuildPrice(g)}. Tap where one stood to build it back up.`;
   if (g.gold > 0) return `There was a golden cob still in hand. A chicken in ${lane} could have used it.`;
-  if (g.pocket && !g.pocket.used) return pocketLoss(g.pocket.id, who, lane);
+  if (g.pocket && pocketLeft(g.pocket)) return pocketLoss(g.pocket.id, who, lane);
   const day = g.fete ? feteLoss(g, row, lane, has) : "";
   if (day) return day;
   if (row === PADDOCK && !g.gate!.bars) return `The gate was never barred. The first bar is ${barPrice(g)} corn, and while it holds nobody comes down the paddock.`;

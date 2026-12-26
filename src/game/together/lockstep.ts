@@ -97,7 +97,7 @@ export function fingerprint(g: Game): number {
     if (g.fete) for (const n of feteSum(g)) mix(n);
     if (g.lead) for (const n of [g.lead.corn, g.lead.clock, g.lead.sent]) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
-    if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.fly?.at ?? -1]) mix(n);
+    if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.had ?? 0, g.pocket.fly?.at ?? -1]) mix(n);
     if (g.pedlar) {
       const { seed, wave, t, turn, offer, struck } = g.pedlar;
       for (const n of [seed / 64, wave, t, turn, ...(offer ?? []).map((id) => BARGAIN_ORDER.indexOf(id)), -1]) mix(n);

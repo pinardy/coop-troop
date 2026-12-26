@@ -1,5 +1,5 @@
 import {
-  HZ, as, isAsking, birdAt, gotIn, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, playTick, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep,
+  HZ, as, isAsking, birdAt, gotIn, helperReady, isBoss, isCold, isHarvestYard, isSpringYard, isSummerYard, playTick, pocketLeft, timeToPromote, toolAt, vsWinner, whyNotGild, type RaiderId, type Lockstep,
 } from "../../game";
 import { startMusic } from "../../audio/music";
 import { play } from "../../audio/sounds";
@@ -172,7 +172,7 @@ export function runYard(canvas: HTMLCanvasElement, yard: LiveYard, { sharp, met,
     if (ui.passing && ui.passing !== ANYONE && !inPass(g, ui.passing)) ui.passing = null;
     // With two, the other may have sent her first.
     if (!helperReady(g)) ui.dogging = false;
-    if (!g.pocket || g.pocket.used) ui.pocketing = false;
+    if (!pocketLeft(g.pocket)) ui.pocketing = false;
     const under = ui.pointer && (ui.shooing || ui.gilding) ? cellAt(l, ui.pointer.x, ui.pointer.y) : null;
     const bird = under ? birdAt(g, under.row, under.col) : undefined;
     ui.shoos = bird ?? null;
