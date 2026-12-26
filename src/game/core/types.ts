@@ -14,6 +14,7 @@ import type { Friend } from "../nights/friend";
 import type { Heat, HeatRule } from "../nights/heat";
 import type { Pocket, PocketId } from "../nights/pocket";
 import type { AirId } from "../nights/vane";
+import type { Won, WonNews } from "../nights/won";
 import type { CowNews } from "../nights/cow";
 import type { OwlNews } from "../nights/owl";
 import type { Visitor, VisitorId } from "../nights/visitor";
@@ -833,6 +834,8 @@ export type GameEvent =
   | { type: "firework"; row: number; x: number }
   /** The weathervane has been turned to something, or that is over: see nights/turning.ts. */
   | { type: "vane"; what: "on" | "over"; to: AirId }
+  /** What somebody who has been won over is up to: see nights/won.ts. */
+  | { type: "wonOver"; what: WonNews; kind: RaiderId; row: number; x: number }
   /** What a boss that is half beaten is up to: see raiders/halfway.ts. */
   | { type: "halfway"; what: HalfNews; kind: RaiderId; row: number; x: number }
   /** Somebody in the sun has had all she can take, and somebody has been handed a glass: see heat.ts and minty.ts. */
@@ -985,4 +988,6 @@ export interface Game {
   fete?: Fete;
   /** Only on a night the player leads the raid: see raiders/lead.ts. */
   lead?: Lead;
+  /** Whoever has been won over with a treat, once anybody has. They are not among the raiders: see nights/won.ts. */
+  won?: Won[];
 }

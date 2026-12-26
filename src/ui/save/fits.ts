@@ -4,6 +4,7 @@ import {
   newVisitor, newWeather, CUD, GATE_OUT, STAYS_MOST, hasPostOn, isWater, noDoings, readChicks, readTraits, readTrick, bringFriend, readFriend, FRIEND_DOES,
   HELPER_HOME, takesFriend, rowsOf, sec, settle, takesAgain, takesPocket, takesTraits, readPocket, readAir, lasts, FIREWORK, POCKETS, withChicks, BACK_WALL, colsOf, isLane, newEnds, newFete,
   TREATS, FETES,
+  WON, canBeWon, jobOf,
   type AimGoes, type Chicks, type Den, type FlockId, type Game, type Level, type PocketId, type RaiderId, type Siege, type Traits,
 } from "../../game";
 import { BALM } from "../../game/birds/helpers";
@@ -136,6 +137,17 @@ function fitsPocket(level: Level, p: unknown, wave: number): boolean {
   return f === undefined || (p.id === "firework" && (p.used as number) > 0 && like(f, { row: 0, at: 0, past: [] }) && whole(f.row, 0, rowsOf(level) - 1)
     && (f.at as number) >= FIREWORK.from && (f.at as number) <= FIREWORK.to && allOf(f.past, (id) => whole(id, 0, LOTS)));
 }
+
+/** Whoever has been won over: no more of them than there have been treats given, each somewhere along a lane and about something that one of its kind does. */
+const fitsWon = (won: unknown, p: unknown): boolean => {
+  if (!like(p, { id: "", used: 0 }) || p.id !== "treats" || !p.used) return false;
+  const model = { id: 0, kind: "", row: 0, x: 0, hp: 0, maxHp: 0, hurt: 0, stride: 0, doing: "", t: 0, shook: 0, wait: 0, left: 0, prey: 0, lane: 0 };
+  return allOf(won, (w) => like(w, model) && isRaider(w.kind) && canBeWon(w.kind as RaiderId) && isRow(w.row) && isRow(w.lane) && (w.x as number) >= -1 && (w.x as number) <= COLS + 4
+    && (w.hp as number) >= 0 && (w.hp as number) <= (w.maxHp as number) && (w.maxHp as number) <= 1e5 && (w.stride as number) >= 0
+    && among(jobOf(w.kind as RaiderId) === "hold" ? ["eats", "work", "off"] : ["eats", "work", "out", "back", "off"])(w.doing)
+    && [w.id, w.hurt, w.t, w.shook, w.wait, w.prey].every((n) => whole(n, 0, LOTS)) && whole(w.left, 0, Math.max(WON.few, WON.cobs, WON.goes, WON.leafs)))
+    && (won as unknown[]).length <= ((p as Loose).had as number);
+};
 
 // ---- What has been counted ----
 
@@ -330,6 +342,7 @@ export function fits(x: unknown, level: Level): x is Game {
     && fitsTally(x.tally)
     && (x.again === undefined || (takesAgain(level) && whole(x.again, 2, (x.wave as number) + 1)))
     && (x.pocket === undefined || (takesPocket(level) && fitsPocket(level, x.pocket, x.wave as number)))
+    && (x.won === undefined || fitsWon(x.won, x.pocket))
     && boons(x.boons) && (x.offer === null || boons(x.offer))
     && allOf(x.mud, isSquare) && (x.wet === null || isSquare(x.wet))
     && allOf(x.clear, Number.isFinite) && x.clear.length === lanes

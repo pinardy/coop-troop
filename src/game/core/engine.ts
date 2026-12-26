@@ -45,6 +45,7 @@ import { drooping, heatStep, newHeat } from "../nights/heat";
 import { heldBack, pocketStep } from "../nights/pocket";
 import { LONG, airOf, isThick } from "../nights/vane";
 import { astray, drips, footing } from "../nights/turning";
+import { wonStep, wonStops } from "../nights/won";
 import { newVisitor, visitorStep } from "../nights/visitor";
 import { cowBetween, cowStops, queueAt } from "../nights/cow";
 import { holdBack } from "../nights/graze";
@@ -690,6 +691,7 @@ function fly(g: Game, r: Raider, stuck: number) {
 /** On foot: a raider eats whoever is in its way, and walks on when there is nobody. Sliding, it goes past them all. */
 function walk(g: Game, r: Raider, stuck: number) {
   if (slides(r, stuck)) return;
+  if (g.won && wonStops(g, r, stuck)) return;
   const def = RAIDERS[r.kind];
   let meal: Bird | null = null;
   for (const b of g.siege ? [...g.birds, ...outThere(g)] : g.birds) {
@@ -978,6 +980,7 @@ export function step(g: Game) {
   birds(g);
   shots(g);
   raiders(g);
+  if (g.won) wonStep(g);
   bales(g);
   drops(g);
   sweep(g);

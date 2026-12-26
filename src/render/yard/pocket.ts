@@ -83,7 +83,33 @@ function flourBag(ctx: Ctx) {
   oval(ctx, 50, 45, 3.4, 6, STRAW_DEEP);
 }
 
-const PICTURES: Record<PocketId, (ctx: Ctx) => void> = { firework: rocket, bell: handBell, lolly: lollies, flour: flourBag, vane: (ctx) => drawVane(ctx) };
+/** A tin with its lid off, and what is in it: two biscuits, bone shaped. */
+function treatTin(ctx: Ctx) {
+  for (const [x, y, turn] of [[36, 36, -0.5], [64, 32, 0.45]]) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    fillRound(ctx, -5.5, -14, 11, 34, 4, "#c98a45");
+    for (const s of [-1, 1]) oval(ctx, s * 6, -16, 7.5, 7, "#c98a45");
+    ctx.restore();
+  }
+  fillRound(ctx, 18, 46, 64, 42, 7, BARN);
+  oval(ctx, 50, 47, 32, 7, BARN_DEEP);
+  oval(ctx, 50, 48, 27, 4.6, INK);
+  fillRound(ctx, 18, 60, 64, 19, 0, CREAM);
+  // A paw on the label.
+  oval(ctx, 50, 73, 6, 4.6, BARN_DEEP);
+  for (const [x, y] of [[42.5, 68], [47.4, 64.6], [52.6, 64.6], [57.5, 68]]) oval(ctx, x, y, 2.4, 2.8, BARN_DEEP);
+  // The lid, leaning on it.
+  ctx.save();
+  ctx.translate(85, 72);
+  ctx.rotate(0.24);
+  oval(ctx, 0, 0, 7, 19, BARN_DEEP);
+  oval(ctx, -2, 0, 5.4, 17, STRAW_DEEP);
+  ctx.restore();
+}
+
+const PICTURES: Record<PocketId, (ctx: Ctx) => void> = { firework: rocket, bell: handBell, lolly: lollies, flour: flourBag, vane: (ctx) => drawVane(ctx), treats: treatTin };
 /** One of them, in a box a hundred across. */
 export const drawPocketThing = (ctx: Ctx, id: PocketId) => PICTURES[id](ctx);
 

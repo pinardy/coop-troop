@@ -22,6 +22,7 @@ import { feteHint, feteNotes } from "./feteWords";
 import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
 import { pocketHint } from "./pocket";
+import { treatHint } from "./treats";
 import { weekHeld, weekLost } from "./weekWords";
 import { nearPost, visitorWords } from "./visitorWords";
 import { wayBeats, type Medals, type Save } from "../save/save";
@@ -140,7 +141,7 @@ function gateWords(g: Game): string {
 /** What the line under the tray says: a lesson on the first night, a reminder of what is in hand after that. */
 export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
   // It is gone once it is used, so how that is done comes before anything else.
-  if (ui.pocketing && g.pocket) return pocketHint(g.pocket.id);
+  if (ui.pocketing && g.pocket) return (g.pocket.id === "treats" && treatHint(g, ui, l)) || pocketHint(g.pocket.id);
   const feat = featWords(g, lesson);
   if (feat) return feat;
   if (ui.looking) return `Tap a lane to show it to ${ui.pal}.`;

@@ -59,6 +59,7 @@ import { drawRest, drawTrot, inHand, laneOf, markTrots } from "./yard/trot";
 import { laneAt, yardDog } from "./yard/dog";
 import { helperInHand, markHelper, markPrey, yardFriend } from "./yard/friend";
 import { drawFirework, markPocket } from "./yard/pocket";
+import { drawWon, labelTreats, ringTreats } from "./yard/won";
 import { drawRain, drawWet } from "./yard/rain";
 import { drawGawping, drawPlaster } from "./yard/fuss";
 import { drawCorn as drawTallCorn, drawCut, drawEmbers, drawFires } from "./yard/harvest";
@@ -138,6 +139,8 @@ export interface Ui {
   pocketing?: boolean;
   /** The weather that is pointed at, by a mouse or the keys, while a weathervane is in hand: see yard/vane.ts. */
   air?: AirId | null;
+  /** Who the keys have picked for a treat, for as long as nothing else is pointed at: see yard/won.ts. */
+  treating?: { id: number; at: { x: number; y: number } };
   /** The Fidget in hand, by her number, waiting for a square: see yard/trot.ts. While she is dragged, `dragging` too. */
   trotting?: number | null;
   /** On a night with a fence, handing somebody over it is what is in hand: her number, or `ANYONE` until one is picked: see yard/duo.ts. */
@@ -451,6 +454,7 @@ export class Stage {
       // Furthest back first, so the one in front is drawn over the one behind.
       const here = g.raiders.filter((r) => r.row === row).sort((a, b) => b.x - a.x);
       for (const r of here) this.raider(ctx, g, l, r, tick);
+      if (g.won) for (const w of g.won) if (w.row === row) drawWon(ctx, g, l, w, this.clock, this.after);
       if (g.harvest) {
         drawTallCorn(ctx, g, l, row, this.clock, true);
         drawFires(ctx, g, l, row, this.clock, true);
@@ -510,6 +514,7 @@ export class Stage {
     if (dim && ui.focus) drawPreview(ctx, g, l, ui.focus, ui.pointer, true);
     for (const b of g.birds) rosetteInFog(ctx, g, l, b, BIRD * PROUD * drawnIn(g, b.kind).size);
     if (ui.hud) for (const b of g.birds) drawPower(ctx, g, l, b, this.clock);
+    if (g.pocket?.id === "treats" && ui.pocketing) labelTreats(ctx, g, l, ui);
     overHead(ctx, g, l, this.clock);
     if (g.level.halfway) overHalfway(ctx, g, l, this.clock);
     if (ui.hud && g.team) this.hud.team.yard(ctx, g, l, this.clock);
@@ -630,7 +635,8 @@ export class Stage {
     }
     if (g.duo && ui.passing) markPass(ctx, g, l, ui.passing, hover, this.clock);
     if ((g.dog || g.friend) && ui.dogging) markHelper(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
-    if (g.pocket && ui.pocketing) markPocket(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
+    if (g.pocket?.id === "treats" && ui.pocketing) ringTreats(ctx, g, l, ui);
+    else if (g.pocket && ui.pocketing) markPocket(ctx, g, l, ui.pointer ? laneAt(l, ui.pointer.x, ui.pointer.y) : -1, this.clock);
     if (ui.gilding) {
       // Everyone who could have it, lit.
       ctx.fillStyle = `rgba(255,210,74,${0.3 + Math.sin(this.clock * 0.12) * 0.1})`;

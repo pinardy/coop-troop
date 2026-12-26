@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FLOCK_ORDER, HZ, POCKETS, POCKET_MOST, WHOLE_FARM, atFlag, botStep, fillPocket, levelById, makeRaider, newGame, pickLoadout, step, tonight, usePocket, type Game } from "../../game";
+import { FLOCK_ORDER, HZ, POCKETS, POCKET_MOST, WHOLE_FARM, act, atFlag, botStep, fillPocket, levelById, makeRaider, newGame, pickLoadout, step, tonight, usePocket, type Game } from "../../game";
 import { flagsFor } from "./again";
 import { forgetNight, keepNight, nightText, readNight } from "./resume";
 import { canStock, inBarn, onShelf, readSave, stock, unstock, useUp, type Save } from "./save";
@@ -97,6 +97,37 @@ describe("a night kept with something in the pocket", () => {
     const back = readNight(keep(g))!;
     for (const x of [g, back.g]) play(x, 20 * HZ);
     expect(whole(back.g)).toBe(whole(g));
+  });
+
+  it("comes back the same with somebody who has been won over, and is refused if that could not be", () => {
+    const g = begun();
+    fillPocket(g, "treats");
+    g.raiders.push(makeRaider(g, "badger", 1, 6), makeRaider(g, "hawk", 3, 7));
+    act(g, { k: "pocket", row: 1 });
+    act(g, { k: "pocket", row: 3, id: g.raiders.at(-1)!.id });
+    expect(g.won).toHaveLength(2);
+    for (const more of [5, 200, 400]) {
+      play(g, more);
+      const back = readNight(keep(g))!;
+      expect(whole(back.g)).toBe(whole(g));
+    }
+    const text = keep(g);
+    const back = readNight(text)!;
+    for (const x of [g, back.g]) play(x, 30 * HZ);
+    expect(whole(back.g)).toBe(whole(g));
+    const kept = JSON.parse(text).g;
+    expect(kept.won.length).toBeGreaterThan(0);
+    const one = kept.won[0];
+    const bad = [
+      null, 3, {}, [null], [{}], [one, one, one], [{ ...one, kind: "bruin" }], [{ ...one, kind: "slink" }], [{ ...one, kind: "cow" }], [{ ...one, row: 9 }], [{ ...one, x: null }], [{ ...one, x: 99 }],
+      [{ ...one, hp: 1e9 }], [{ ...one, hp: -1 }], [{ ...one, doing: "sulks" }], [{ ...one, left: 999 }], [{ ...one, t: "a" }], [{ ...one, wait: -4 }], [{ ...one, prey: 1.5 }],
+    ];
+    for (const won of bad) expect(changed(text, (o) => void (o.won = won)), JSON.stringify(won)).toBeNull();
+    expect(changed(text, (o) => void (o.pocket = { id: "bell", used: 1 }))).toBeNull();
+    expect(changed(text, (o) => void ((o.pocket as { had: number }).had = kept.won.length - 1))).toBeNull();
+    const without = changed(text, (o) => delete o.won)!;
+    play(without.g, 900 * HZ);
+    expect(without.g.status).not.toBe("playing");
   });
 
   it("comes back from before there were pockets, and is played to its end", () => {

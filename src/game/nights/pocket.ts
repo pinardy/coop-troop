@@ -11,14 +11,15 @@ import { headsUp } from "./harvest";
 import { ROAD, SPECIALS } from "./levels";
 import { airStep, canTurn, turnTo, whyNotTurn } from "./turning";
 import type { AirId, Turned } from "./vane";
+import { WON_MOST, meantFor, whyNotTreat, winOver, type NoTreat } from "./won";
 
-// One thing in a pocket, bought with corn from the barn, to be used once in a night, or twice for the weathervane.
-// Each is for a trouble of its own: one lane, the next raid, the flock, the whole yard at once, or the weather. None is
-// worth more than an upgrade is, and since each has to be bought again they cost no stars. A yard with one is as fixed by
-// its seed and its taps as any other.
+// One thing in a pocket, bought with corn from the barn, to be used once in a night, or twice for the weathervane and the
+// treats. Each is for a trouble of its own: one lane, the next raid, the flock, the whole yard at once, the weather, or one
+// raider. None is worth more than an upgrade is, and since each has to be bought again they cost no stars. A yard with one
+// is as fixed by its seed and its taps as any other.
 
-export type PocketId = "firework" | "bell" | "lolly" | "flour" | "vane";
-export const POCKET_ORDER: readonly PocketId[] = ["firework", "bell", "lolly", "flour", "vane"];
+export type PocketId = "firework" | "bell" | "lolly" | "flour" | "vane" | "treats";
+export const POCKET_ORDER: readonly PocketId[] = ["firework", "bell", "lolly", "flour", "vane", "treats"];
 
 export const FIREWORK = {
   /** What it takes off everybody it goes past, whatever they are wearing, and off a boss. */
@@ -60,6 +61,7 @@ export const POCKETS: Record<PocketId, PocketDef> = {
   lolly: { name: "Lollies", a: "lollies", line: `Every card and power is ready, and throwers go half as fast again for ${LOLLY_LASTS} seconds.`, cost: 60 },
   flour: { name: "Bag of flour", a: "a bag of flour", line: `Raiders stop and sneeze for ${FLOUR.sneeze} seconds. Nobody stays hidden, underground or in the air.`, cost: 60 },
   vane: { name: "Weathervane", a: "a weathervane", line: "Turns the weather for a while, twice. Wind, rain or fog, and each cuts both ways.", cost: 80, goes: 2 },
+  treats: { name: "Tin of treats", a: "a tin of treats", line: "Two treats. Give one to a raider, and it changes sides.", cost: 70, goes: WON_MOST },
 };
 
 export interface Pocket {
@@ -112,13 +114,13 @@ export function checkPocket(g: Game, shelf: Partial<Record<PocketId, number>>) {
 
 // ---- Using it ----
 
-export type NoPocket = "" | "over" | "used" | "off" | "nobody" | "early" | "last" | "sent" | "same" | "there" | "lit";
+export type NoPocket = "" | "over" | "used" | "off" | "nobody" | "early" | "last" | "sent" | "same" | "there" | "lit" | NoTreat;
 
 /** Whether anybody is out of the hedge, down one lane or any of them. */
 const anyone = (g: Game, row?: number) => g.raiders.some((r) => (row === undefined || r.row === row) && r.hp > 0 && !r.fled && r.x <= FIREWORK.to);
 
 /** Why it cannot be used, or "" when it can. `row` is the lane a firework is meant for; without one, it is whether there is any lane to be had. `to` is the same for a weathervane. */
-export function whyNotPocket(g: Game, row?: number, to?: AirId): NoPocket {
+export function whyNotPocket(g: Game, row?: number, to?: AirId, id?: number): NoPocket {
   const p = g.pocket;
   if (!p || g.status !== "playing") return "over";
   if (!pocketLeft(p)) return "used";
@@ -131,18 +133,23 @@ export function whyNotPocket(g: Game, row?: number, to?: AirId): NoPocket {
     case "lolly": return g.wave ? "" : "early";
     case "flour": return anyone(g) ? "" : "nobody";
     case "vane": return (to ? whyNotTurn(g, to) : canTurn(g) ? "" : "same") || (anyone(g) ? "" : "nobody");
+    case "treats": return whyNotTreat(g, row, id);
   }
 }
 
-export function usePocket(g: Game, row?: number, to?: AirId): boolean {
+/** `row` is the lane it is for, and `id` the raider, for something that is for one of them. */
+export function usePocket(g: Game, row?: number, to?: AirId, id?: number): boolean {
   const p = g.pocket!;
-  if (whyNotPocket(g, row, to) || (p?.id === "firework" && row === undefined) || (p?.id === "vane" && !to)) return false;
+  if (whyNotPocket(g, row, to, id) || (p?.id === "firework" && row === undefined) || (p?.id === "vane" && !to)) return false;
+  const who = p.id === "treats" && (row ?? id) !== undefined && meantFor(g, row, id);
+  if (p.id === "treats" && !who) return false;
   if (POCKETS[p.id].goes) p.had = (p.had ?? 0) + 1;
   p.used ||= Math.max(1, g.wave);
   if (p.id === "firework") p.fly = { row: row!, at: FIREWORK.from, past: [] };
   if (p.id === "lolly") treat(g);
   if (p.id === "flour") throwFlour(g);
-  g.events.push({ type: "pocket", id: p.id, row: row ?? 0 });
+  if (who) winOver(g, who);
+  g.events.push({ type: "pocket", id: p.id, row: row ?? (who ? who.row : 0) });
   if (p.id === "vane") turnTo(g, to!);
   return true;
 }

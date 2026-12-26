@@ -60,7 +60,7 @@ export type Act =
   | { k: "post"; row: number }
   | { k: "oil" }
   | { k: "basket" }
-  | { k: "pocket"; row?: number; to?: AirId }
+  | { k: "pocket"; row?: number; to?: AirId; id?: number }
   | { k: "trot"; row: number; col: number; toRow: number; toCol: number }
   | { k: "pass"; row: number; col: number; toRow: number; toCol: number }
   | { k: "pull" };
@@ -126,7 +126,7 @@ export function act(g: Game, a: Act, who: Who = 0): boolean {
       case "post": return pointTo(g, a.row);
       case "oil": return fillLamp(g);
       case "basket": return fetchBasket(g);
-      case "pocket": return usePocket(g, a.row, a.to);
+      case "pocket": return usePocket(g, a.row, a.to, a.id);
       case "trot": return trot(g, a.row, a.col, a.toRow, a.toCol);
       case "pass": return pass(g, a.row, a.col, a.toRow, a.toCol);
       case "pull": return pull(g);
