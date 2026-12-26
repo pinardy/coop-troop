@@ -81,7 +81,7 @@ export function Wardrobe({ save, first, onWear, onLook, onBack }: {
           <Portrait bird={bird} size={Math.round(Math.max(168, Math.min(h * 0.42, w * 0.2)))} hat={shown} look={dressed} />
           <h3>{FLOCK[bird].name}</h3>
           <p role="status">
-            <strong>{shown ? hatById(shown).name : "Nothing on her head"}{trying && ", not won yet"}</strong>
+            <strong>{shown ? hatById(shown).name : `Nothing on ${his(bird) ? "his" : "her"} head`}{trying && ", not won yet"}</strong>
             {trying ? howFar(trying) : peeking && lookHow(bird)}
           </p>
           <button

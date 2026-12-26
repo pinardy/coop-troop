@@ -66,7 +66,7 @@ const NIGHTS: Readonly<Record<FlockId, Hers>> = {
     startCorn: 250, sky: 5, waves: 6, from: 1.5, to: 8, pool: { fox: [1, 0], otter: [0.4, 0.2] }, terrain: { pond: [1, 3, 4] },
   },
   rusty: {
-    name: "The neighbours have written",
+    name: "Word from next door",
     line: "Rusty crows at sunrise, at sunset, and when somebody drops a spoon. The neighbours have written in about it. Moles cannot stand it either, and nor can hawks, and there are plenty of both about tonight.",
     held: "Not a mole in the ground, nor a hawk in the air. The neighbours have written in again, to say well done, and could he stop now.",
     time: "dusk", beside: ["henrietta", "goldie"],

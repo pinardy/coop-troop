@@ -57,24 +57,21 @@
   min-height: 3.2em;
 }
 
-/* Twenty cards, each with a face on the left and what there is to say beside it. */
+/* Twenty cards. */
 .nights.set-nights.of-hers {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5em;
 }
 
-.of-hers .set-night {
+/* Her name and what she does go against the sky, and she stands on the grass. */
+.of-hers .night {
+  --horizon: 3.15em;
+
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   column-gap: 0.6em;
   align-items: start;
   min-height: 0;
-}
-
-.of-hers .set-faces {
-  grid-row: 1 / -1;
-  grid-column: 1;
-  align-self: center;
 }
 
 .of-hers .night-name,
