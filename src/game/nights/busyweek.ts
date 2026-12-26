@@ -149,9 +149,9 @@ export const isAsleep = (w: Week, k: FlockId) => nightsOn(w, k) >= NIGHTS_ON;
 /** How many of the nights so far she has worked. */
 export const nightsWorked = ({ hands }: Week, k: FlockId) => hands.filter((h) => h.includes(k)).length;
 
-/** Whether a hand can be taken tonight: somebody, no more than six, once each, and nobody who is asleep. */
-export const mayTake = (w: Week, cards: readonly FlockId[]) =>
-  w.held < WEEK_NIGHTS && cards.length > 0 && cards.length <= LOADOUT && new Set(cards).size === cards.length
+/** Whether a hand can be taken tonight: somebody, no more than six, or `most` between two, once each, and nobody who is asleep. */
+export const mayTake = (w: Week, cards: readonly FlockId[], most = LOADOUT) =>
+  w.held < WEEK_NIGHTS && cards.length > 0 && cards.length <= most && new Set(cards).size === cards.length
     && cards.every((k) => FLOCK_ORDER.includes(k) && !isAsleep(w, k));
 
 // ---- Where a week stands ----
@@ -159,7 +159,7 @@ export const mayTake = (w: Week, cards: readonly FlockId[]) =>
 export const newWeek = (seed: number): Week => ({ seed, held: 0, hands: [], bales: 0 });
 
 /** The week with tonight's hand settled. One that cannot be taken changes nothing, and gives back the very same week. */
-export const takeHand = (w: Week, cards: readonly FlockId[]): Week => (mayTake(w, cards) ? { ...w, tonight: FLOCK_ORDER.filter((k) => cards.includes(k)) } : w);
+export const takeHand = (w: Week, cards: readonly FlockId[], most = LOADOUT): Week => (mayTake(w, cards, most) ? { ...w, tonight: FLOCK_ORDER.filter((k) => cards.includes(k)) } : w);
 /** And the next day, once tonight has been held with so many bales kept. */
 export function afterWeekNight(w: Week, bales: number): Week {
   if (!w.tonight || !Number.isInteger(bales) || bales < 0 || bales > ROWS) return w;
@@ -167,13 +167,13 @@ export function afterWeekNight(w: Week, bales: number): Week {
 }
 
 /** Makes a week out of what was kept of one, or nothing at all if it could not have been played. */
-export function readWeek(x: unknown): Week | null {
+export function readWeek(x: unknown, most = LOADOUT): Week | null {
   const { seed, hands, bales, tonight } = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
   if (!Number.isInteger(seed) || (seed as number) < 0 || (seed as number) > 0x7fffffff) return null;
   if (!Array.isArray(hands) || hands.length > WEEK_NIGHTS || !Number.isInteger(bales) || (bales as number) < 0 || (bales as number) > hands.length * ROWS) return null;
   let w = newWeek(seed as number);
   const settle = (cards: unknown) => {
-    const to = Array.isArray(cards) ? takeHand(w, cards as FlockId[]) : w;
+    const to = Array.isArray(cards) ? takeHand(w, cards as FlockId[], most) : w;
     return to === w ? null : to;
   };
   for (const h of hands as unknown[]) {

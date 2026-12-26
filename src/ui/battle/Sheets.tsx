@@ -210,7 +210,7 @@ export function Brief({
   const meet = level.meet && !level.leg ? RAIDERS[level.meet] : null;
   const plain = !isPuzzle(level) && !pair && !own && !level.given && !level.special && !level.second && !level.week;
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
-  const picking = choosing || !!level.given || (!!pair && !level.belt);
+  const picking = choosing || !!level.given || (!!pair && !level.belt && !level.week);
   /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
   const same = !!(level.daily || level.stand || level.set === "hers");
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
@@ -249,7 +249,7 @@ export function Brief({
         {level.leg === 1 && <p className="fine ground">All ten nights, one after another. Each starts from a clear yard, and you pick your cards again. The first one lost ends it.</p>}
         {level.draft && <DraftBrief draft={level.draft} />}
         {level.way && <WayBrief way={level.way} />}
-        {level.week && <WeekBrief week={level.week} />}
+        {level.week && <WeekBrief week={level.week} mine={pair && loadout} />}
         {level.rush && <RushBrief best={best} far={before.far ?? 0} pair={!!pair} />}
         {level.stand && <p className="fine ground">You have {level.startCorn} corn, and that is all there will ever be.{setOut && " Your yard is set out as it was."}</p>}
         <DifficultyLine level={level} hard={hard} />
@@ -332,7 +332,7 @@ export function Brief({
           </div>
         )}
         {own?.extra}
-        {(medals || level.second || level.fete || level.set) && <DifficultyPick level={level} on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
+        {!pair && (medals || level.second || level.fete || level.set) && <DifficultyPick level={level} on={hard ? "hard" : level.easy ? "easy" : "normal"} medals={medals} onPick={onDifficulty} />}
         {(tools || friend || trick || handicaps || sky || caller || pocket || guest || extras.chicks) && <ExtrasChip extras={extras} shut={!!pair && ready} onOpen={() => setOver("extras")} />}
         <button disabled={(choosing || (!!pair && !level.belt)) && !loadout.length} onClick={onStart} autoFocus>
           {!ready && <Icon name={pair ? "done" : "play"} />}
@@ -452,7 +452,7 @@ export function Won({ about, game, result, before, newHats, look, newTraits, riv
           </p>
         )}
         {level.second?.was === ROAD.length && <p className="fine">There is no third year. The foxes have asked.</p>}
-        {feteTally(game) && <p className="fine">{feteTally(game)}</p>}
+        {feteTally(game) && !game.team?.did?.treat && <p className="fine">{feteTally(game)}</p>}
         {level.week && !hasNext && <WeekDone week={level.week} />}
         {bestRun(game) && <p className="fine">{bestRun(game)}</p>}
         {dealingsWords(game) && <p className="fine">{dealingsWords(game)}</p>}

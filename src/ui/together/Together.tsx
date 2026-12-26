@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  DEALT, DUO_NIGHTS, ENDLESS, FLOCK, FLOCK_ORDER, LEVELS, LOADOUT, PAIR_NIGHTS, PAIR_SPECIALS, PAIR_TOOLS, RAIDER_ORDER, ROAD, ROUNDS, RUSH, WINTER, HARVEST, SPRING, SUMMER, clockWords,
-  levelById, VS_ID, VS_LULL, nightLabel, pairLevel, readTools, readWorn, swapSides, versusById,
+  DEALT, ENDLESS, FLOCK, FLOCK_ORDER, LOADOUT, PAIR_NIGHTS, PAIR_TOOLS, RAIDER_ORDER, ROAD, SECOND_YEAR, WEEK_ID, WEEK_NIGHTS, afterWeekNight, levelById, newWeek, pairWeekSeed, pairWeekYard,
+  readHands, readPairWeek, takeHands, todayKey, weekYard, VS_ID, VS_LULL, pairLevel, readTools, readWorn, swapSides, versusById,
   readVisitor, visited, visitorFor, type VisitorId, readWeather, weatherFor, weathered, peddled, pedlarFor, type FlockId,
-  type FriendId, type Level, type ToolId, type TrickId, type WeatherId,
+  type FriendId, type Hands, type Level, type ToolId, type TrickId, type WeatherId, type Week,
 } from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
@@ -14,10 +14,12 @@ import type { Outcome } from "../battle/outcome";
 import { awaitReply, fromAddress, onMoved, sayMoved, whoseNight, type Has } from "./handoff";
 import { Icon } from "../common/Icon";
 import { Page } from "../common/Page";
-import { Stars, signOf } from "../pages/Menus";
-import { many } from "../pages/goals";
+import { tabFor } from "../pages/places";
+import { PairNights, type PairPlace } from "./PairNights";
+import { PairWeek } from "./PairWeek";
+import { brings, endWeek, isPairOpen, keepUp, keepWeek, keptWeek, readBrings, sharedWeek } from "./pairopen";
 import { Rejoin } from "./Rejoin";
-import { DUO_AFTER, NAME_MOST, flockFor, flockOf, friendsOf, hasDuo, tricksOf, hasTools, type Save } from "../save/save";
+import { NAME_MOST, flockFor, flockOf, friendsOf, tricksOf, hasTools, type Save } from "../save/save";
 import { useNewHats } from "../flock/Wardrobe";
 import { useNewTraits } from "../flock/Traits";
 import { useNewChicks } from "../flock/Chicks";
@@ -61,7 +63,23 @@ interface Night {
   pedlar?: boolean;
   /** And who drops by. */
   visitor?: VisitorId;
+  /** A night of a busy week: how that stands, and who works tonight for each. Until those are settled it is the page they are picked on. */
+  week?: Week;
+  hands?: Hands;
 }
+/** The page between two nights of a week. */
+const weekPage = (week: Week): Omit<Night, "round"> => ({ id: WEEK_ID, seed: pairWeekSeed(week), kept: null, week });
+/** The same out of what the other device has sent: null if there is no such week, or it has not got to that night. */
+function readWeekNight(m: { seed: number; week?: Week; hands?: Hands }): Omit<Night, "round"> | null {
+  const week = readPairWeek(m.week);
+  if (!week || pairWeekSeed(week) !== m.seed) return null;
+  return { ...weekPage(week), hands: readHands(week, m.hands) ?? undefined };
+}
+/** The yard a night is held in, or null while it is only a page. */
+const yardOf = ({ id, weather, pedlar, visitor, week, hands }: Night): Level | null => (id === WEEK_ID ? week && hands ? pairWeekYard(takeHands(week, hands)) : null
+  : versusById(id) ?? visited(peddled(weathered(pairLevel(levelById(id)), weather), pedlar), visitor));
+/** Whether there is a night after this one, in the year it is in. */
+const comesNext = (id: number) => [ROAD, SECOND_YEAR].some((of) => [id, id + 1].every((n) => of.some((l) => l.id === n)));
 /** What the host's device has drawn for a night, or had turned away. */
 type Drawn = Pick<Night, "weather" | "pedlar" | "visitor">;
 
@@ -72,7 +90,7 @@ function drawFor(level: Level, seed: number): Drawn {
 }
 
 export function Together({ save, settings, onName, onHeld, onBack }: {
-  save: Save; settings(close: () => void): React.ReactNode; onName(name: string): void; onHeld(level: number, o: Outcome): void; onBack(): void
+  save: Save; settings(close: () => void): React.ReactNode; onName(name: string): void; onHeld(level: number, o: Outcome, week?: Week): void; onBack(): void
 }) {
   const [stage, setStage] = useState<Stage>("choose");
   const [me, setMe] = useState<0 | 1>(0);
@@ -86,7 +104,15 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   const [shaky, setShaky] = useState(false);
   const [night, setNight] = useState<Night | null>(null);
   // Worked out once a night: a fresh one is a fresh yard, and this screen draws itself again when the result is saved.
-  const level = useMemo(() => (night ? versusById(night.id) ?? visited(peddled(weathered(pairLevel(levelById(night.id)), night.weather), night.pedlar), night.visitor) : null), [night]);
+  const level = useMemo(() => (night ? yardOf(night) : null), [night]);
+  /** What the other can open of what opens one by one, and a week they have been left with. And the seed of any week that has been played since the link was made. */
+  const [theirs, setTheirs] = useState<{ more: number[]; week: Week | null }>({ more: [], week: null });
+  const weekHere = useRef(-1);
+  /** The next night of a week, once tonight's has been held. */
+  const after = useRef<Omit<Night, "round"> | null>(null);
+  /** Who was picked on the page for a night of a week, should it be come back to. */
+  const picks = useRef<{ seed: number; cards: FlockId[] } | null>(null);
+  const [place, setPlace] = useState<PairPlace>(() => ({ tab: tabFor(save), again: false }));
   /** What the host is picking: a night to hold together, or a side in a versus night. And the versus nights won so far, the host's first. */
   const [mode, setMode] = useState<"together" | "versus">("together");
   const [score, setScore] = useState<[number, number]>([0, 0]);
@@ -108,6 +134,9 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   hats.current = save.hats;
   const looks = useRef(save.looks);
   looks.current = save.looks;
+  const mine = useMemo(() => brings(save), [save]);
+  const bring = useRef(mine);
+  bring.current = mine;
   const news = useNewHats(save);
   const traits = useNewTraits(save);
   const chicks = useNewChicks(save);
@@ -117,7 +146,27 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
     seat.current = as;
     setMe(as);
   };
-  const has = (): Has | null => (now.current.night && hold.current?.() ? { seed: now.current.night.seed, seat: seat.current } : null);
+  /** The night there would be to carry on with, were the link to go now: the one that is up, with the yard as it is, or in a week the page that is up or comes next. */
+  const standing = (): Omit<Night, "round"> | null => {
+    const { night } = now.current;
+    if (!night) return null;
+    if (night.week && !night.hands) return night;
+    const held = hold.current?.();
+    return held ? { ...night, kept: held.kept } : after.current;
+  };
+  const has = (): Has | null => {
+    const at = standing();
+    return at && { seed: at.seed, seat: seat.current };
+  };
+  /** Puts a night up, or a page of a week. One that was left is written down again as it stands now, here as on the other device. */
+  const put = (n: Night | null, pal: string) => {
+    after.current = null;
+    if (n?.week) {
+      weekHere.current = n.week.seed;
+      keepUp(n.week, pal);
+    }
+    setNight(n);
+  };
 
   /** No more waiting for a link that has gone quiet. Nothing is hung up until there is a new one to put in its place. */
   const writeOff = () => {
@@ -141,7 +190,9 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
     let up = false;
     /** Whose night is to be carried on with, once that is known. */
     let whose: ReturnType<typeof whoseNight> | null = null;
-    const hello = (ask: boolean) => l.send({ k: "hi", name: name.current, v: RULES_VERSION, ask, has: has(), hats: hats.current, looks: looks.current });
+    const hello = (ask: boolean) => l.send({
+      k: "hi", name: name.current, v: RULES_VERSION, ask, has: has(), hats: hats.current, looks: looks.current, more: bring.current, week: keptWeek()?.week ?? null,
+    });
     l.onOpen = () => {
       up = true;
       setWaiting(false);
@@ -174,13 +225,15 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
       else setError("Could not connect. Check you are both online, then start again with a new invite. The same Wi-Fi is the surest.");
     };
     /** Takes up a night from before, here and on the other device alike: both start again from the same yard. */
-    const carryOn = (id: number, seed: number, kept: Kept | null, drawn: Drawn) =>
-      setNight((n) => ({ id, seed, kept, round: (n?.round ?? 0) + 1, ...drawn }));
+    const carryOn = (n: Omit<Night, "round">) => put({ ...n, round: (now.current.night?.round ?? 0) + 1 }, called);
+    /** What the other goes by. */
+    let called = tidy("");
     l.subscribe((m: NetMessage) => {
       if (link.current !== l) return;
       if (m.k !== "bye") alive();
       if (m.k === "hi") {
-        setPal(tidy(m.name));
+        setPal(called = tidy(m.name));
+        setTheirs({ more: readBrings(m.more), week: readPairWeek(m.week) });
         setTheirHats(readWorn(m.hats, FLOCK_ORDER));
         setTheirLooks(m.looks);
         if (m.v !== RULES_VERSION) {
@@ -194,10 +247,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         if (whose !== null) return;
         whose = whoseNight(has(), m.has ?? null, asked);
         if (whose === "mine") {
-          const { id, seed, weather, pedlar, visitor } = now.current.night!;
-          const { kept } = hold.current!()!;
-          l.send({ k: "back", id, seed, seat: seat.current ? 0 : 1, kept, weather, pedlar, visitor });
-          carryOn(id, seed, kept, { weather, pedlar, visitor });
+          const at = standing()!;
+          const { id, seed, kept, weather, pedlar, visitor, week, hands } = at;
+          l.send({ k: "back", id, seed, seat: seat.current ? 0 : 1, kept, weather, pedlar, visitor, week, hands });
+          carryOn(at);
         } else if (whose === "") {
           setNight(null);
           sit(asked ? 0 : 1);
@@ -205,11 +258,16 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
       } else if (m.k === "back" && whose === "theirs") {
         whose = "";
         sit(m.seat === 0 ? 0 : 1);
-        if (!known(m.id) || !Number.isInteger(m.seed)) return setNight(null);
-        carryOn(m.id, m.seed, readKept(m.kept), { weather: readWeather(m.weather), pedlar: m.pedlar === true, visitor: readVisitor(m.visitor) });
+        const week = m.id === WEEK_ID ? readWeekNight(m) : null;
+        if (!(week || known(m.id)) || !Number.isInteger(m.seed)) return setNight(null);
+        // A page has no yard to go with it.
+        if (week) carryOn({ ...week, kept: week.hands ? readKept(m.kept) : null });
+        else carryOn({ id: m.id, seed: m.seed, kept: readKept(m.kept), weather: readWeather(m.weather), pedlar: m.pedlar === true, visitor: readVisitor(m.visitor) });
         sayMoved(m.seed, seat.current);
       } else if (m.k === "night" && seat.current === 1) {
         const { id, seed, weather, pedlar, visitor } = m;
+        const week = id === WEEK_ID ? readWeekNight(m) : null;
+        if (week) return put({ ...week, round: 0 }, called);
         const drawn = { weather: readWeather(weather), pedlar: pedlar === true, visitor: readVisitor(visitor) };
         setNight(known(id) && Number.isInteger(seed) ? { id, seed, kept: null, round: 0, ...drawn } : null);
       }
@@ -313,11 +371,30 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   const pick = (id: number, as?: Drawn) => {
     play("tap");
     const seed = Math.floor(Math.random() * 0x7fffffff);
-    const held = id === ENDLESS.id ? save.pairBest.waves > 0 : !!save.together[id];
+    const held = id === ENDLESS.id ? save.pairBest.waves > 0 : !!save.together[id] || !!save.pairMore[id];
     const drawn = as ?? (held ? drawFor(pairLevel(levelById(id)), seed) : {});
     over.current = false;
     link.current?.send({ k: "night", id, seed, ...drawn });
     setNight({ id, seed, kept: null, round: 0, ...drawn });
+  };
+  /** Puts up the page a week's next night is picked on, for both: a new week, or one there is to go on with. With hands picked it is that night. */
+  const toWeek = (week: Week | null, hands?: Hands) => {
+    play("tap");
+    const n = { ...weekPage(week ?? newWeek(Math.floor(Math.random() * 0x7fffffff))), hands };
+    link.current?.send({ k: "night", id: n.id, seed: n.seed, week: n.week, hands });
+    put({ ...n, round: 0 }, pal);
+  };
+  /** One night of a week is over: it is on to the next, or there is no more of it. */
+  const weekDone = (week: Week, hands: Hands, o: Outcome) => {
+    const next = o.won && week.held + 1 < WEEK_NIGHTS ? afterWeekNight(takeHands(week, hands), o.bales) : null;
+    after.current = next && weekPage(next);
+    if (next) keepWeek({ week: next, pal });
+    else endWeek(week);
+  };
+  /** Gives this one up for a new one. */
+  const anotherWeek = (week: Week) => {
+    endWeek(week);
+    toWeek(null);
   };
   const toList = () => {
     if (me === 0) link.current?.send({ k: "night", id: NO_NIGHT, seed: 0 });
@@ -332,7 +409,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
     setStage("choose");
     setScore([0, 0]);
   };
-  if (night && level) {
+  if (night && (level || night.week)) {
     const taken = kit.current?.id === night.id ? kit.current : null;
     const sheet = (
       <Rejoin
@@ -344,6 +421,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         waiting={waiting}
         error={error}
         begun={!!hold.current?.()?.kept}
+        week={!!night.week?.held}
         onInvite={host}
         onJoin={join}
         onReply={(text) => void accept(text)}
@@ -351,6 +429,15 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         onLeave={toList}
       />
     );
+    const { week, hands } = night;
+    if (!level) {
+      return (
+        <PairWeek
+          key={`${night.seed}-${night.round}`} link={link.current!} me={me} pal={pal} week={week!} flock={flockFor(save, weekYard(week!))} best={save.pairWeek} start={picks} gone={gone} shaky={shaky}
+          sheet={sheet} onPicks={(cards) => { picks.current = { seed: night.seed, cards }; }} onStop={writeOff} onBegin={(hands) => toWeek(week!, hands)} onBack={toList}
+        />
+      );
+    }
     return (
       <Battle
         key={`${night.seed}-${night.round}`}
@@ -364,14 +451,16 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
           vs: level.versus && { score, onSwap: () => pick(swapSides(night.id)) },
         }}
         // In a versus night whoever keeps the coop has the pick of the whole flock, so neither is the better off for what they have held.
-        flock={level.versus ? DEALT : flockFor(save, level)}
+        flock={level.versus ? DEALT : hands ? hands[me] : flockFor(save, level)}
+        streak={week?.held}
+        week={save.pairWeek}
         upgrades={[]}
         spend={0}
         saved={taken?.cards ?? save.loadout}
         auto={false}
         fast={false}
         slow={false}
-        best={level.rush ? save.pairBest.time : level.endless ? save.pairBest.waves : 0}
+        best={week ? save.pairWeek.nights : level.rush ? save.pairBest.time : level.endless ? save.pairBest.waves : 0}
         far={save.pairBest.rounds}
         tools={hasTools(save) && !level.versus ? taken?.tools ?? save.tools : undefined}
         trick={taken ? taken.trick : save.trick}
@@ -384,7 +473,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         newTraits={traits.fresh}
         newChicks={chicks.fresh}
         prize={null}
-        hasNext={ROAD.some((l) => l.id === night.id + 1) && ROAD.some((l) => l.id === night.id)}
+        hasNext={week ? week.held + 1 < WEEK_NIGHTS : comesNext(night.id) && isPairOpen(night.id + 1, mine, theirs.more, todayKey())}
         onFast={() => {}}
         onDone={(o) => {
           kit.current = null;
@@ -394,29 +483,20 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
           news.before();
           traits.before();
           chicks.before();
-          onHeld(night.id, o);
+          if (week) weekDone(week, hands!, o);
+          onHeld(night.id, o, week);
         }}
-        onNext={() => pick(night.id + 1)}
-        onAgain={() => pick(night.id, over.current ? undefined : { weather: night.weather, pedlar: night.pedlar, visitor: night.visitor })}
+        onNext={() => (after.current?.week ? toWeek(after.current.week) : pick(night.id + 1))}
+        onRepick={week && me === 0 && !gone ? () => toWeek(week) : undefined}
+        onAgain={() => (week ? anotherWeek(week) : pick(night.id, over.current ? undefined : { weather: night.weather, pedlar: night.pedlar, visitor: night.visitor }))}
         onExit={toList}
       />
     );
   }
 
-  const { pairBest } = save;
-  const nights = (list: readonly Level[], sign?: ReactNode) => (
-    <ol className="pair-nights">
-      {list.map((l) => (
-        <li key={l.id}>
-          <button className={`night puzzle at-${l.time}`} title={l.special ? signOf(l).line : undefined} onClick={() => pick(l.id)}>
-            <span className="night-no">{sign ?? (l.special ? <Icon name={signOf(l).icon} /> : l.id)}</span>
-            <span className="night-name">{l.name}</span>
-            <Stars n={save.together[l.id] ?? 0} label={`${nightLabel(l)}: ${save.together[l.id] ?? 0} of 3 stars for two`} />
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
+  const left = keptWeek();
+  /** A week they can go on with: one they are both in the middle of, or that both still have from before. */
+  const shared = left && (left.week.seed === weekHere.current ? left.week : sharedWeek(left.week, theirs.week));
 
   return (
     <Page title="Two players" icon="pair" onBack={onBack}>
@@ -426,7 +506,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         {stage === "choose" && (
           <>
             <p>
-              Hold a night together, each on your own device: any of the ten, the winter, the harvest, the spring, the summer, those off the main road, the boss rush, or the night with no end. You
+              Hold a night together, each on your own device: any night of either year, those off the main road and by the calendar, a busy week, the boss rush, or the night with no end. You
               take four chickens each and have your own corn, share your tools, and a good many more raiders come.
             </p>
             <p>Or play versus: one of you keeps the coop, and the other sends the raiders.</p>
@@ -443,14 +523,16 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
         {stage === "nights" && (
           <>
             {shaky && !gone && <p className="warn" role="status">Lost touch with {pal}. It may come back by itself.</p>}
-            <p role="status">{gone ? `${pal} has gone.` : me === 0 ? `You and ${pal}. Pick a ${mode === "versus" ? "side" : "night"}.` : `You and ${pal}, who picks what you play.`}</p>
-            {gone && <div className="row"><button onClick={leave}><Icon name="again" />Start again</button></div>}
+            <div className="pair-head">
+              <p role="status">{gone ? `${pal} has gone.` : me === 0 ? `You and ${pal}. Pick a ${mode === "versus" ? "side" : "night"}.` : `You and ${pal}, who picks what you play.`}</p>
             {!gone && me === 0 && (
               <div className="row modes" role="group" aria-label="What to play">
                 <button className={mode === "together" ? "chip on" : "chip"} aria-pressed={mode === "together"} onClick={() => { play("tap"); setMode("together"); }}>Together</button>
                 <button className={mode === "versus" ? "chip on" : "chip"} aria-pressed={mode === "versus"} onClick={() => { play("tap"); setMode("versus"); }}>Versus</button>
               </div>
             )}
+            </div>
+            {gone && <div className="row"><button onClick={leave}><Icon name="again" />Start again</button></div>}
             {!gone && me === 0 && mode === "versus" && (
               <>
                 <p>One of you keeps the coop until dawn, {VS_LONG} away. The other has the den, and sends raiders down whichever lanes they like.</p>
@@ -475,45 +557,10 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
             )}
             {!gone && me === 0 && mode === "together" && (
               <>
-                {nights(LEVELS)}
-                <h3>Winter</h3>
-                {nights(WINTER)}
-                <h3>Harvest</h3>
-                {nights(HARVEST)}
-                <h3>Spring</h3>
-                {nights(SPRING)}
-                <h3>Summer</h3>
-                {nights(SUMMER)}
-                <h3>Special</h3>
-                {nights(PAIR_SPECIALS)}
-                <h3>Made for two</h3>
-                {hasDuo(save) ? (
-                  <>
-                    <p className="fine">A fence across the yard, and a side each. Nobody holds one of these alone.</p>
-                    {nights(DUO_NIGHTS, <Icon name="pair" />)}
-                  </>
-                ) : (
-                  <p className="fine">
-                    A fence across the yard, and a side each. These open once {DUO_AFTER} nights have been held together: {Object.values(save.together).filter(Boolean).length} so far.
-                  </p>
-                )}
-                <h3>Without stars</h3>
-                <ul className="pair-nights">
-                  <li>
-                    <button className="night puzzle at-night" onClick={() => pick(RUSH.id)}>
-                      <span className="night-no"><Icon name="rush" /></span>
-                      <span className="night-name">{RUSH.name}</span>
-                      <small>{pairBest.time ? `Best ${clockWords(pairBest.time, true)}` : pairBest.rounds ? `Best ${pairBest.rounds} of ${ROUNDS.length} rounds` : "Against the clock"}</small>
-                    </button>
-                  </li>
-                  <li>
-                    <button className="night puzzle at-night" onClick={() => pick(ENDLESS.id)}>
-                      <span className="night-no"><Icon name="endless" /></span>
-                      <span className="night-name">{ENDLESS.name}</span>
-                      <small>{pairBest.waves ? `Best ${many(pairBest.waves, "wave")}` : "No last wave"}</small>
-                    </button>
-                  </li>
-                </ul>
+                <PairNights
+                  save={save} mine={mine} theirs={theirs.more} today={todayKey()} at={place} week={shared} pal={pal} stray={left && !shared ? left.pal : undefined}
+                  onPlace={(at) => { play("tap"); setPlace(at); }} onPick={pick} onWeek={toWeek}
+                />
               </>
             )}
             {(me === 1 || mode === "together") && <p className="fine">

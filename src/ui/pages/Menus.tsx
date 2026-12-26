@@ -245,7 +245,7 @@ const TABS: readonly [Tab, IconName, string][] = [
 const SEASONS: Partial<Record<Tab, readonly Level[]>> = { ten: LEVELS, winter: WINTER, harvest: HARVEST, spring: SPRING, summer: SUMMER };
 
 /** Which year the nights of a season are shown from. */
-const YearPick = ({ again, onPick }: { again: boolean; onPick(again: boolean): void }) => (
+export const YearPick = ({ again, onPick }: { again: boolean; onPick(again: boolean): void }) => (
   <div className="row chips year-pick" role="group" aria-label="Which year">
     {[false, true].map((two) => (
       <button key={+two} className={two === again ? "chip on" : "chip"} aria-pressed={two === again} onClick={() => onPick(two)}>{two ? "Second year" : "First year"}</button>

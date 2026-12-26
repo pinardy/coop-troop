@@ -32,8 +32,8 @@ const WORTH = [10, 7, 5, 4, 3, 2.5, 2, 1.5, 1.2, 1, 0.8, 0.6];
 /** Two sorts of night have somebody they can hardly be held without, so she is wanted there this many times as much. */
 const MUST: Partial<Record<WeekSort, number>> = { wet: 3, moles: 2.2 };
 
-/** Tonight's six by a plan for all of the week that is left: whoever matters most to a night is put down for it first, and nobody for three running. */
-export function plannedHand(w: Week, flock: readonly FlockId[]): FlockId[] {
+/** Tonight's six, or `most` for two, by a plan for all of the week that is left: whoever matters most to a night is put down for it first, and nobody for three running. */
+export function plannedHand(w: Week, flock: readonly FlockId[], most = LOADOUT): FlockId[] {
   const sorts = weekSorts(w.seed);
   const plan: FlockId[][] = sorts.map((_, d) => [...(w.hands[d] ?? [])]);
   const wishes = sorts.flatMap((sort, d) => (d < w.held ? [] : wanted(sort, flock).map((k, i) => ({ d, k, worth: MATTERS[d] * (WORTH[i] ?? 0.5) * (i ? 1 : MUST[sort] ?? 1) }))));
@@ -43,6 +43,6 @@ export function plannedHand(w: Week, flock: readonly FlockId[]): FlockId[] {
     for (let i = d + 1; i < WEEK_NIGHTS && plan[i].includes(k); i++) run++;
     return run > NIGHTS_ON;
   };
-  for (const { d, k } of wishes.sort((a, b) => b.worth - a.worth)) if (plan[d].length < LOADOUT && !tooMany(k, d)) plan[d].push(k);
+  for (const { d, k } of wishes.sort((a, b) => b.worth - a.worth)) if (plan[d].length < most && !tooMany(k, d)) plan[d].push(k);
   return plan[w.held];
 }

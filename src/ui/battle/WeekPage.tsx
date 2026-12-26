@@ -10,8 +10,9 @@ import { Portrait } from "../common/Portrait";
 import { useStage } from "../common/stage";
 import type { Save } from "../save/save";
 import { ComingRow, useAsking } from "./Coming";
-import { goldieOff, nightGround, restWords, tiredWords } from "./weekWords";
+import { goldieOff, nightGround, palWords, restWords, tiredWords } from "./weekWords";
 import "../../styles/week.css";
+import "../../styles/pairnights.css";
 
 // A busy week between two nights: the seven days in a row with what is coming on each, and the picking of who works
 // tonight. Any day can be looked at, and any raider on it asked about, so that whoever is wanted then can be left to
@@ -36,7 +37,24 @@ function Sky({ of, size }: { of: WeekSort; size: number }) {
   );
 }
 
-export function WeekPage({ week, flock, upgrades, best, waiting, onTake, onBack }: {
+/** What the page is told of the other player, with two at it. Then the cards are not the page's own to keep, since both are shown them as they are picked. */
+export interface WeekForTwo {
+  pal: string;
+  most: number;
+  cards: readonly FlockId[];
+  onCards(cards: FlockId[]): void;
+  /** Some for whoever would rather not choose. */
+  some(): FlockId[];
+  ready: boolean;
+  onReady(): void;
+  /** What the other has picked, and whether they are ready. */
+  theirs: readonly FlockId[];
+  palReady: boolean;
+  /** It is the host who may leave it, for both. */
+  host: boolean;
+}
+
+export function WeekPage({ week, flock, upgrades, best, waiting, two, onTake, onBack }: {
   week: Week;
   /** Everybody there is, asleep or not. */
   flock: readonly FlockId[];
@@ -44,13 +62,19 @@ export function WeekPage({ week, flock, upgrades, best, waiting, onTake, onBack 
   best: Save["week"];
   /** Another night that has been left and is waiting, which starting this one gives up. */
   waiting?: { words: string; back(): void };
-  onTake(cards: FlockId[]): void;
+  two?: WeekForTwo;
+  onTake?(cards: FlockId[]): void;
   onBack(): void;
 }) {
   const { h } = useStage();
   const short = h <= 480;
   const [day, setDay] = useState(week.held);
-  const [cards, setCards] = useState<readonly FlockId[]>(week.tonight ?? []);
+  const [own, setOwn] = useState<readonly FlockId[]>(week.tonight ?? []);
+  const cards = two?.cards ?? own, setCards = two?.onCards ?? setOwn;
+  const most = two?.most ?? LOADOUT, theirs = two?.theirs ?? [];
+  /** Everybody who has been picked, whoever by. */
+  const out = [...cards, ...theirs];
+  const some = () => two?.some() ?? FLOCK_ORDER.filter((k) => pickLoadout(awake, nights[week.held]).includes(k));
   const sorts = weekSorts(week.seed);
   const nights = sorts.map((_, d) => weekNight(week.seed, d));
   const night = nights[day];
@@ -60,7 +84,7 @@ export function WeekPage({ week, flock, upgrades, best, waiting, onTake, onBack 
   const today = dayOf(week);
 
   const toggle = (k: FlockId) => {
-    if (!awake.includes(k) || (!cards.includes(k) && cards.length >= LOADOUT)) return play("guard");
+    if (!awake.includes(k) || theirs.includes(k) || two?.ready || (!cards.includes(k) && cards.length >= most)) return play("guard");
     play("tap");
     setCards(FLOCK_ORDER.filter((x) => cards.includes(x) !== (x === k)));
   };
@@ -68,7 +92,7 @@ export function WeekPage({ week, flock, upgrades, best, waiting, onTake, onBack 
   const face = short ? 28 : flock.length > 20 ? 64 : 84;
   return (
     <Page
-      title={WEEK_NAME} icon="week" back="Leave the week for now" onBack={onBack}
+      title={two ? `${WEEK_NAME}, with ${two.pal}` : WEEK_NAME} icon="week" back={two && !two.host ? `Leave ${two.pal}` : "Leave the week for now"} onBack={onBack}
       aside={<p className="tally week-tally">{week.held} of {WEEK_NIGHTS} nights held{week.held > 0 && ` · ${week.bales} ${week.bales === 1 ? "bale" : "bales"} kept`}</p>}
     >
       <div className="week">
@@ -105,12 +129,13 @@ export function WeekPage({ week, flock, upgrades, best, waiting, onTake, onBack 
         </div>
         <div className="week-flock" role="group" aria-label={`Who works ${today}`} style={{ "--across": Math.ceil(flock.length / rows) } as CSSProperties}>
           {flock.map((k) => {
-            const on = cards.includes(k), asleep = isAsleep(week, k), good = asking.good.includes(k);
-            const { short: how, long } = tiredWords(week, k, on);
+            const on = cards.includes(k), pals = theirs.includes(k), asleep = isAsleep(week, k), good = asking.good.includes(k);
+            const { short: how, long: about } = tiredWords(week, k, on || pals);
+            const long = pals ? `Working for ${two!.pal} tonight. ${about}` : about;
             return (
               <button
-                key={k} className={`pick${on ? " on" : ""}${asleep ? " asleep" : nightsOn(week, k) ? " tired" : ""}${good ? " good" : ""}`} aria-pressed={on}
-                aria-disabled={asleep || (!on && cards.length >= LOADOUT)} title={`${FLOCK[k].name}. ${long}`}
+                key={k} className={`pick${on ? " on" : pals ? " pals" : ""}${asleep ? " asleep" : nightsOn(week, k) ? " tired" : ""}${good ? " good" : ""}`} aria-pressed={on}
+                aria-disabled={asleep || pals || two?.ready || (!on && cards.length >= most)} title={`${FLOCK[k].name}. ${long}`}
                 aria-label={`${FLOCK[k].name}, ${FLOCK[k].role}${upgrades.includes(k) ? ", with her upgrade" : ""}. ${long}${good ? ` Good against ${now!.name}.` : ""}`} onClick={() => toggle(k)}
               >
                 <Portrait bird={k} size={face} asleep={asleep} />
@@ -118,7 +143,8 @@ export function WeekPage({ week, flock, upgrades, best, waiting, onTake, onBack 
                 <span>{FLOCK[k].name}</span>
                 {!short && <small className="week-role">{FLOCK[k].role}</small>}
                 <small>{how}</small>
-                {good && <i className="pick-good" aria-hidden="true">Good</i>}
+                {pals && <i className="week-pals" aria-hidden="true">{two!.pal}</i>}
+                {good && !pals && <i className="pick-good" aria-hidden="true">Good</i>}
               </button>
             );
           })}
@@ -129,9 +155,15 @@ export function WeekPage({ week, flock, upgrades, best, waiting, onTake, onBack 
               <span>Waiting: {waiting.words}. Starting this one gives it up.</span>
               <button className="ghost" onClick={waiting.back}>Go back to it</button>
             </p>
-          ) : <p className="fine" role="status">{cards.length > 0 && !cards.includes("goldie") ? goldieOff : restWords(week, flock, best)}</p>}
-          <button className="ghost" onClick={() => { play("tap"); setCards(FLOCK_ORDER.filter((k) => pickLoadout(awake, nights[week.held]).includes(k))); }}>Pick for me</button>
-          <button className="week-go" disabled={!cards.length} onClick={() => onTake([...cards])}><Icon name="next" />{today}: {cards.length} of {Math.min(LOADOUT, awake.length)}</button>
+          ) : <p className="fine" role="status">
+            {two && <strong>{palWords(two)} </strong>}{cards.length > 0 && !out.includes("goldie") && (!two || theirs.length > 0) ? goldieOff : restWords(week, flock, best, !!two)}
+          </p>}
+          <button className="ghost" disabled={two?.ready} onClick={() => { play("tap"); setCards(some()); }}>Pick for me</button>
+          {two ? (
+            <button className="week-go" disabled={!cards.length} aria-pressed={two.ready} onClick={two.onReady}>
+              {!two.ready && <Icon name="done" />}{two.ready ? `Waiting for ${two.pal}` : `Ready: ${cards.length} of ${most}`}
+            </button>
+          ) : <button className="week-go" disabled={!cards.length} onClick={() => onTake?.([...cards])}><Icon name="next" />{today}: {cards.length} of {Math.min(LOADOUT, awake.length)}</button>}
         </div>
       </div>
     </Page>

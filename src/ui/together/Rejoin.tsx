@@ -41,6 +41,8 @@ interface RejoinProps {
   error: string;
   /** The night had begun, so there is a yard to go back to. */
   begun: boolean;
+  /** It is a night of a busy week with some of it behind them, or the page between two of those. That will wait. */
+  week?: boolean;
   onInvite(): void;
   onJoin(invite: string): void;
   onReply(reply: string): void;
@@ -49,7 +51,7 @@ interface RejoinProps {
 }
 
 /** The link has gone for good. The night is kept, and either player can make the invite that starts it again. */
-export function Rejoin({ pal, me, at, code, busy, waiting, error, begun, onInvite, onJoin, onReply, onCancel, onLeave }: RejoinProps) {
+export function Rejoin({ pal, me, at, code, busy, waiting, error, begun, week, onInvite, onJoin, onReply, onCancel, onLeave }: RejoinProps) {
   return (
     <div className="sheet-wrap">
       <div className="sheet rejoin" role="dialog" aria-label="The link has gone">
@@ -60,18 +62,18 @@ export function Rejoin({ pal, me, at, code, busy, waiting, error, begun, onInvit
           : (
             <>
               <p>
-                {begun ? "The night is kept just as it was. " : ""}
+                {begun ? "The night is kept just as it was. " : week ? "The week is kept just as it stands. " : ""}
                 {me === 0
-                  ? `Make a new invite, and once ${pal} has opened it you both carry on from here. It does not matter if ${pal} closed the page.`
+                  ? `Make a new invite, and once ${pal} has opened it you both carry on from here.${week ? "" : ` It does not matter if ${pal} closed the page.`}`
                   : `When ${pal} makes a new invite, scan it or paste it here, and you both carry on. If ${pal} closed the page, invite them yourself.`}
               </p>
               {me === 0 && <button onClick={onInvite} disabled={busy} autoFocus>{!busy && <Icon name="invite" />}{busy ? "One moment" : "Make a new invite"}</button>}
               <PasteBox label={me === 0 ? `Or paste an invite from ${pal}` : "Paste the invite here"} go="Join" busy={busy} onGo={onJoin} />
               <div className="row">
-                <button className="ghost" onClick={onLeave}><Icon name="leave" />Leave the yard</button>
+                <button className="ghost" onClick={onLeave}><Icon name="leave" />{week && !begun ? "Leave it for now" : "Leave the yard"}</button>
                 {me === 1 && <button className="ghost" onClick={onInvite} disabled={busy}>{!busy && <Icon name="invite" />}{busy ? "One moment" : `Invite ${pal}`}</button>}
               </div>
-              {begun && <p className="fine">Leaving ends the night.</p>}
+              {begun && <p className="fine">{week ? "Leave, and the week waits. This night is begun again." : "Leaving ends the night."}</p>}
             </>
           )}
       </div>
