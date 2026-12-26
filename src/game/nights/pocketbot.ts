@@ -1,6 +1,7 @@
 import type { Game, Raider } from "../core/types";
 import { HZ, sec } from "../core/grid";
 import { usePocket, whyNotPocket } from "./pocket";
+import { jobOf, toWin } from "./won";
 
 // What the stand-in player does with whatever is in the pocket: keeps it until a lane is going wrong, as most would.
 
@@ -19,6 +20,9 @@ const NEAR = 1.8;
 const PRESSED = 3;
 /** Lanes that are losing before it rings the bell or hands the lollies out. */
 const LOSING = 2;
+/** How near somebody has come in a lane that is losing before anybody there is given a treat, and the least there has to be of whoever gets it. */
+const TEMPTED = 4.5;
+const A_TREAT = 300;
 
 const bulk = (rs: readonly Raider[]) => rs.reduce((n, r) => n + Math.min(r.hp + r.armor, 900), 0);
 
@@ -39,5 +43,11 @@ export function pocketBot(g: Game, lanes: readonly Lane[]): boolean {
     // Not until the next raid is nearly due, or there is no telling whether it will be wanted.
     case "bell": return losing.length >= LOSING && g.waveClock > sec(g.level.gap) - 3 * HZ && usePocket(g);
     case "lolly": return losing.length >= LOSING && g.birds.length > 9 && lanes.some((n) => n.closest < 4) && usePocket(g);
+    // The biggest there is that would stand or run for it, in a lane that wants somebody.
+    case "treats": {
+      const who = losing.filter((n) => n.closest < TEMPTED).flatMap((n) => toWin(g, n.row)).filter((r) => ["hold", "run"].includes(jobOf(r.kind)) && r.hp + r.armor >= A_TREAT);
+      const best = who.reduce<Raider | undefined>((a, r) => (!a || r.hp + r.armor > a.hp + a.armor ? r : a), undefined);
+      return !!best && usePocket(g, best.row, best.id);
+    }
   }
 }

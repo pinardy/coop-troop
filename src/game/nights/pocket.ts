@@ -9,13 +9,14 @@ import { RAIDERS } from "../raiders/raiders";
 import { takesFarm } from "./farm";
 import { headsUp } from "./harvest";
 import { ROAD, SPECIALS } from "./levels";
+import { WON_MOST, meantFor, whyNotTreat, winOver, type NoTreat } from "./won";
 
-// One thing in a pocket, bought with corn from the barn, to be used once in a night. Each of the four is for a trouble
-// of its own: one lane, the next raid, the flock, or the whole yard at once. None is worth more than an upgrade is, and
+// One thing in a pocket, bought with corn from the barn, to be used once in a night. Each of them is for a trouble
+// of its own: one lane, the next raid, the flock, the whole yard at once, or one raider. None is worth more than an upgrade is, and
 // since each has to be bought again they cost no stars. A yard with one is as fixed by its seed and its taps as any other.
 
-export type PocketId = "firework" | "bell" | "lolly" | "flour";
-export const POCKET_ORDER: readonly PocketId[] = ["firework", "bell", "lolly", "flour"];
+export type PocketId = "firework" | "bell" | "lolly" | "flour" | "treats";
+export const POCKET_ORDER: readonly PocketId[] = ["firework", "bell", "lolly", "flour", "treats"];
 
 export const FIREWORK = {
   /** What it takes off everybody it goes past, whatever they are wearing, and off a boss. */
@@ -56,6 +57,7 @@ export const POCKETS: Record<PocketId, PocketDef> = {
   bell: { name: "Supper bell", a: "a supper bell", line: `Raiders go back for their supper. The next raid is ${BELL_HOLDS} seconds late.`, cost: 60 },
   lolly: { name: "Lollies", a: "lollies", line: `Every card and power is ready, and throwers go half as fast again for ${LOLLY_LASTS} seconds.`, cost: 60 },
   flour: { name: "Bag of flour", a: "a bag of flour", line: `Raiders stop and sneeze for ${FLOUR.sneeze} seconds. Nobody stays hidden, underground or in the air.`, cost: 60 },
+  treats: { name: "Tin of treats", a: "a tin of treats", line: "Two treats. Give one to a raider, and it changes sides.", cost: 70, goes: WON_MOST },
 };
 
 export interface Pocket {
@@ -106,13 +108,13 @@ export function checkPocket(g: Game, shelf: Partial<Record<PocketId, number>>) {
 
 // ---- Using it ----
 
-export type NoPocket = "" | "over" | "used" | "off" | "nobody" | "early" | "last" | "sent";
+export type NoPocket = "" | "over" | "used" | "off" | "nobody" | "early" | "last" | "sent" | NoTreat;
 
 /** Whether anybody is out of the hedge, down one lane or any of them. */
 const anyone = (g: Game, row?: number) => g.raiders.some((r) => (row === undefined || r.row === row) && r.hp > 0 && !r.fled && r.x <= FIREWORK.to);
 
 /** Why it cannot be used, or "" when it can. `row` is the lane a firework is meant for; without one, it is whether there is any lane to be had. */
-export function whyNotPocket(g: Game, row?: number): NoPocket {
+export function whyNotPocket(g: Game, row?: number, id?: number): NoPocket {
   const p = g.pocket;
   if (!p || g.status !== "playing") return "over";
   if (!pocketLeft(p)) return "used";
@@ -124,18 +126,23 @@ export function whyNotPocket(g: Game, row?: number): NoPocket {
     // Before anybody has come every card is ready as it is.
     case "lolly": return g.wave ? "" : "early";
     case "flour": return anyone(g) ? "" : "nobody";
+    case "treats": return whyNotTreat(g, row, id);
   }
 }
 
-export function usePocket(g: Game, row?: number): boolean {
+/** `row` is the lane it is for, and `id` the raider, for something that is for one of them. */
+export function usePocket(g: Game, row?: number, id?: number): boolean {
   const p = g.pocket!;
-  if (whyNotPocket(g, row) || (p?.id === "firework" && row === undefined)) return false;
+  if (whyNotPocket(g, row, id) || (p?.id === "firework" && row === undefined)) return false;
+  const who = p.id === "treats" && (row ?? id) !== undefined && meantFor(g, row, id);
+  if (p.id === "treats" && !who) return false;
   if (POCKETS[p.id].goes) p.had = (p.had ?? 0) + 1;
   p.used ||= Math.max(1, g.wave);
   if (p.id === "firework") p.fly = { row: row!, at: FIREWORK.from, past: [] };
   if (p.id === "lolly") treat(g);
   if (p.id === "flour") throwFlour(g);
-  g.events.push({ type: "pocket", id: p.id, row: row ?? 0 });
+  if (who) winOver(g, who);
+  g.events.push({ type: "pocket", id: p.id, row: row ?? (who ? who.row : 0) });
   return true;
 }
 

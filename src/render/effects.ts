@@ -59,7 +59,7 @@ const COMES: Record<RivalPlan, string> = { bucket: "with a bucket", edge: "round
 
 /** What happens to a raider, and so where it is drawn, even half way over a crossing. The rest happens in the middle of a lane. */
 const BENDS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
-  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway",
+  "hit", "raiderDown", "bucketOff", "split", "leaves", "leaf", "howl", "hush", "lure", "unpad", "bounty", "charge", "crash", "madeOff", "splash", "hop", "plop", "riverCall", "halfway", "wonOver",
 ]);
 
 /** What there is to show things with: the yard, its particles, whatever is on its way through the air, and the stage's voice. */
@@ -767,6 +767,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
     P.stars(l.fx + 2.1 * CELL, l.fy + ROWS * CELL - 30, STRAW, 6);
   },
   pocket: (e, at) => pocketEffect(e.id, at),
+  wonOver: (e, at) => wonEffect(e, at),
   fete: (e, at) => feteEffect(e, at),
   firework: (_, { P, x, y, jolt }) => {
     P.boom(x - 40, y - 40, 70, STRAW, false);
@@ -776,8 +777,40 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   },
 };
 
+/** What somebody who has been won over is about. What it is doing can be seen, so there is not much said. */
+function wonEffect(e: Of<"wonOver">, { P, x, y, jolt }: At): Cue | Cue[] | void {
+  const over = y - raiderHeight(e.kind);
+  switch (e.what) {
+    case "over":
+      P.stars(x + 40, over - 10, STRAW, 8);
+      P.word(x + 40, over - 44, "All yours", CREAM, 26);
+      return ["munch", "gift"];
+    case "bite": return void P.spark(x + 8, y - 34, 12);
+    case "beaten":
+    case "tired":
+      P.dust(x - 30, y, CREAM_DEEP, 7);
+      P.word(x - 20, over - 20, e.what === "tired" ? "Done its bit" : "Had enough", CREAM, 24);
+      return "yip";
+    case "corn":
+      if (e.kind !== "mole") return "kernels";
+      P.dust(x - 6, y - 4, SOIL, 8);
+      return "dig";
+    case "leaf":
+      P.mending(x, y - 60, 5);
+      return "mend";
+    case "swoop":
+      P.feathers(x, y - 50, "#a5703f", 6);
+      P.spark(x + 14, y - 40, 20);
+      return "flap";
+    case "bowled":
+      P.dust(x - 30, y, CREAM_DEEP, 9);
+      jolt(4);
+      return "thump";
+  }
+}
+
 /** Something out of a pocket. A firework is seen going by, so there is only the sound of it. */
-function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue {
+function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue | void {
   switch (id) {
     case "firework": return "fizz";
     case "bell":
@@ -788,6 +821,8 @@ function pocketEffect(id: PocketId, { g, l, P, say }: At): Cue {
       say("Lollies!");
       for (const b of g.birds) P.stars(standX(l, b.col), standY(l, b.row) - 60, STRAW, 4);
       return "power";
+    // There is more to say of whoever had it: see above.
+    case "treats": return;
     case "flour":
       say("Atishoo!");
       for (let row = 0; row < l.rows; row++) for (let col = 1; col < COLS; col += 2) P.dust(standX(l, col), standY(l, row) - 40, CREAM, 5);

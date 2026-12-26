@@ -8,6 +8,7 @@ import { TOOL_ORDER } from "../nights/tools";
 import { TRICK_ORDER } from "../nights/dog";
 import { FRIEND_ORDER } from "../nights/friend";
 import { POCKET_ORDER } from "../nights/pocket";
+import { wonSum } from "../nights/won";
 import { aimSum } from "../nights/aims";
 import { feteSum } from "../nights/fete";
 import { visitorSum } from "../nights/visitor";
@@ -98,6 +99,7 @@ export function fingerprint(g: Game): number {
     if (g.lead) for (const n of [g.lead.corn, g.lead.clock, g.lead.sent]) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
     if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.had ?? 0, g.pocket.fly?.at ?? -1]) mix(n);
+    if (g.won) for (const n of wonSum(g)) mix(n);
     if (g.pedlar) {
       const { seed, wave, t, turn, offer, struck } = g.pedlar;
       for (const n of [seed / 64, wave, t, turn, ...(offer ?? []).map((id) => BARGAIN_ORDER.indexOf(id)), -1]) mix(n);
@@ -124,7 +126,7 @@ const sound = (c: unknown): c is Cmd => {
     case "bargain": return o.id === null || BARGAIN_ORDER.includes(o.id as BargainId);
     case "give": return whole("n") && (o.n as number) > 0;
     case "sally": return whole("id") && (o.home === undefined || typeof o.home === "boolean");
-    case "pocket": return o.row === undefined || whole("row");
+    case "pocket": return (o.row === undefined || whole("row")) && (o.id === undefined || whole("id"));
     case "clear": return typeof o.all === "boolean";
     default: return true;
   }
@@ -248,7 +250,7 @@ export function moveIn(g: Game, whole: unknown, who: Who): boolean {
   as(g, 0, () => Object.assign(g, JSON.parse(JSON.stringify(w)), { level, who: 0, events: [] }));
   // Whoever is along to help is there in place of the other, so one that is not in that yard is not in this.
   // And nobody is still on her way across this one if she never set off in that.
-  for (const k of ["dog", "friend", "trots"] as const) if (!w![k]) delete g[k];
+  for (const k of ["dog", "friend", "trots", "won"] as const) if (!w![k]) delete g[k];
   sitAs(g, who);
   return true;
 }

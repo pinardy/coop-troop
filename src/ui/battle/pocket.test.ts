@@ -108,6 +108,48 @@ describe("the pocket in the hand", () => {
   });
 });
 
+describe("a treat in the hand", () => {
+  it("goes to whoever is tapped, or to the first in the lane, and is off the shelf after one", () => {
+    const { g, ui, onUsed, button, grass } = sitDown("treats");
+    g.raiders.push(makeRaider(g, "fox", 3, 3), makeRaider(g, "badger", 3, 6), makeRaider(g, "fox", 1, 5));
+    button();
+    grass(3, 6);
+    expect([g.won!.map((w) => w.kind), ui.pocketing]).toEqual([["badger"], false]);
+    button();
+    grass(1, 0);
+    expect(g.won!.map((w) => [w.kind, w.row])).toEqual([["badger", 3], ["fox", 1]]);
+    expect(onUsed.mock.calls).toEqual([["treats"]]);
+    button();
+    expect(ui.pocketing).toBeFalsy();
+  });
+
+  it("stays there when it is held out to somebody who will not have it, and says why", () => {
+    const { g, yard, ui, button, grass } = sitDown("treats");
+    g.raiders.push(makeRaider(g, "bruin", 2, 5), makeRaider(g, "fox", 0, 5));
+    button();
+    grass(2, 5);
+    expect([ui.pocketing, g.won, yard.note.text]).toEqual([true, undefined, "Bruin has not come all this way for a biscuit."]);
+    grass(4);
+    expect([ui.pocketing, yard.note.text]).toEqual([true, "Nobody there to give a treat to."]);
+  });
+
+  it("goes by the keys, which say who is meant and go on meaning it as it walks", () => {
+    const { g, yard, key } = sitDown("treats");
+    g.raiders.push(makeRaider(g, "fox", 2, 3), makeRaider(g, "goat", 2, 6), makeRaider(g, "newt", 3, 5));
+    key("k");
+    expect(yard.runSaid!.text).toMatch(/^Red fox|^Fox/);
+    key("ArrowRight");
+    expect(yard.runSaid!.text).toMatch(/goat: stands in the lane and bites back/i);
+    g.raiders[1].x = 3.4;
+    key("Enter");
+    expect(g.won!.map((w) => w.kind)).toEqual(["goat"]);
+    key("k");
+    key("ArrowDown");
+    key("Enter");
+    expect(g.won!.map((w) => w.kind)).toEqual(["goat", "newt"]);
+  });
+});
+
 describe("the button", () => {
   it("is clear of everything else that is tapped, and big enough for a thumb", () => {
     for (const [w, h] of [[667, 375], [844, 390], [1366, 768], [1024, 768]]) for (const rows of [5, 6]) {
@@ -151,6 +193,12 @@ describe("what is said of it", () => {
     expect(hintFor(g, ui, yard.lesson, yard.layout)).toBe(pocketHint("bell"));
     g.pocket!.used = 4;
     expect(pocketWords(g, true)).toBe("The supper bell was rung on wave 4.");
+    const tin = sitDown("treats").g;
+    expect(pocketSay(tin)).toContain("There are two in it");
+    Object.assign(tin.pocket!, { used: 3, had: 1 });
+    expect([pocketSay(tin).includes("There is one in it"), pocketWords(tin), pocketWords(tin, true)]).toEqual([true, "A treat was given on wave 3. One is left.", "A treat was given on wave 3."]);
+    tin.pocket!.had = 2;
+    expect([pocketSay(tin), pocketWords(tin)]).toEqual(["", "Both treats were given, the first on wave 3."]);
     expect(pocketSay(g)).toBe("");
   });
 

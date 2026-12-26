@@ -83,7 +83,7 @@ describe("two devices", () => {
       { k: "promote", row: 1, col: 1, rank: 3 }, { k: "rebuild" }, { k: "corn" }, { k: "wheel" },
       // Tools, and a boon when there is none to pick. One of the tools makes sense, and is put out.
       { k: "tool", tool: "gnome", row: 1, col: 1 }, { k: "tool", tool: "fence", row: 1 }, { k: "turn", row: 1.5, col: 1 }, { k: "turn" },
-      { k: "boon", id: "sack" }, { k: "boon" }, { k: "tool", tool: "fence", row: 1, col: 1 },
+      { k: "boon", id: "sack" }, { k: "boon" }, { k: "pocket", row: 1, id: "x" }, { k: "tool", tool: "fence", row: 1, col: 1 },
     ];
     for (let n = 0; n < 4; n++) s.receive({ k: "t", s: 5, n, a: junk as Cmd[] });
     s.receive({ k: "yard", s: 5, n: 0, g: { birds: "none" }, paused: false, speed: 1 });
