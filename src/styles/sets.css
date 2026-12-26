@@ -1,37 +1,37 @@
-/* Slink's side of it: its card, the page of yards to raid, and the sheets before and after one. */
+/* The sets of nights with a page of their own: their cards, the page, and the sheets before and after a yard of Slink's. */
 .night-special.led {
   color: var(--cream);
   background: linear-gradient(90deg, #7a3420, #33305c);
 }
 
-.nights.lead-yards {
+.nights.set-nights {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 0.5em;
 }
 
 /* The same height all along a row, however much there is to say about each. */
-.lead-yards li {
+.set-nights li {
   display: grid;
 }
 
-.lead-yards .night {
+.set-nights .night {
   grid-template-rows: auto auto 1fr auto;
 }
 
-.lead-yards .night-no {
+.set-nights .night-no {
   grid-row: auto;
 }
 
-.lead-faces {
+.set-faces {
   display: flex;
   gap: 0.2em;
 }
 
-.lead-faces .portrait {
+.set-faces .portrait {
   border-radius: 0.4em;
 }
 
-.lead-foot {
+.set-foot {
   display: flex;
   align-items: center;
   gap: 0.5em;

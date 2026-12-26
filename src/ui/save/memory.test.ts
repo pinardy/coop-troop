@@ -19,8 +19,9 @@ afterEach(() => {
 
 const outcome = (work?: NightWork, won = true) => ({ won, stars: won ? 3 : 0, bales: 5, waves: 9, met: [], feat: false, hard: false, corn: 0, score: 0, loadout: [], work }) as Outcome;
 /** A night that has come to its end, with these called out in it. */
+// On bare grass, since where the ponds are in a daily yard goes by the day.
 function over(level: Level, called: readonly FlockId[], status: Game["status"] = "won"): Game {
-  const g = newGame({ ...level, startCorn: 9000 }, 3);
+  const g = newGame({ ...level, startCorn: 9000, terrain: undefined }, 3);
   called.forEach((k, i) => put(g, k, i % 5, 3));
   g.status = status;
   return g;

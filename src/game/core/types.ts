@@ -637,7 +637,12 @@ export interface Level {
   lead?: LeadRule;
   /** A night of a busy week, and the week as it came into it: see nights/busyweek.ts. */
   week?: Week;
+  /** Which set of nights it is one of, where it is: see nights/sets.ts. */
+  set?: SetId;
 }
+
+/** The sets of nights with a page and stars of their own: Slink's yards, the travelling coop, the gangs, and one night each for the flock. */
+export type SetId = "led" | "cart" | "gang" | "hers";
 
 /** A yard to be raided. Its keeper has the chickens the level is `given`. */
 export interface LeadRule {

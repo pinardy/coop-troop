@@ -1,6 +1,6 @@
 import {
   aimHint, aimRules, LONG_NAME, DRAFT_NAME, DRAFT_YARDS, FLOCK, GOLDEN_LINE, GOLDIE_PAYS, HZ, LEVELS, RAIDERS, ROUNDS, ROWS, birdAt, boundFor, clockWords, costOf,
-  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, LEAD_ID, LEAD_NAME, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
+  groundFor, inBarrow, isBoss, isDawn, isOut, isPuzzle, isStill, LEAD_ID, LEAD_NAME, SETS, SET_NAMES, setNo, POWERS, linkLine, lullLeft, nightLabel, railOf, refundOf, whyNotPower, whyNotPromote,
   ROAD, isWinter, isHarvest, isSpring, isSummer, feelsFire, isBurning, isDamp, isSmouldering, SMOULDER, isShivering, isSnap, isWarm, feelsCold, snapComing, TOOLS,
   toolPrice, toolRefund, toolsLeft, dogReady, quarry, COLS, MARKS, markedName, WAY_STEPS, WINDING_NAME, purseGets, SPELL, WEATHER, VISITORS, PEDLAR, isSpell,
   feelsFlood, floodComing, isFlooded, isKeptDry, isSodden, waveGap, heldBack,
@@ -450,6 +450,7 @@ export function eyebrowOf({ level, own, streak, pair }: About): string {
   if (level.daily) return `Daily yard, ${level.daily}`;
   if (level.showdown) return "One last time";
   if (level.fete) return "A night by the calendar";
+  if (level.set) return `${SET_NAMES[level.set]}: ${setNo(level)} of ${SETS[level.set].length}`;
   if (level.special) return "A night off the main road";
   if (level.second) return `The second year: night ${level.second.was} of ${ROAD.length}`;
   if (isSummer(level.id)) return `Summer: night ${level.id} of ${ROAD.length}`;

@@ -1,6 +1,7 @@
 import type { Doings, FlockId, Game } from "../core/types";
 import { DAILY_ID } from "../nights/daily";
 import { CALENDAR } from "../nights/calendar";
+import { SETS } from "../nights/sets";
 import { ENDLESS, ROAD, SPECIALS, YEAR_TWO, isPuzzle, wasNight } from "../nights/levels";
 import { DRAFT_ID, DRAFT_NAME } from "../nights/draft";
 import { RUSH_ID } from "../nights/rush";
@@ -139,8 +140,8 @@ const roughly = (n: number) => {
 const count = (n: number) => roughly(n).toLocaleString("en-GB");
 
 function placeName(at: number): string {
-  const level = [...ROAD, ...SPECIALS, ...CALENDAR].find((l) => l.id === at);
-  if (level) return level.special ? level.name : `night ${at}`;
+  const level = [...ROAD, ...SPECIALS, ...CALENDAR, ...Object.values(SETS).flat()].find((l) => l.id === at);
+  if (level) return level.special || level.set ? level.name : `night ${at}`;
   if (at > YEAR_TWO && wasNight(at) !== at) return `night ${wasNight(at)} of the second year`;
   switch (at) {
     case ENDLESS.id: return "the endless night";
