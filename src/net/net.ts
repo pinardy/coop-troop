@@ -9,9 +9,9 @@ export type NetMessage =
   | LockMessage
   /**
    * Hello, with a name and the version of the rules. `ask` asks for one back. `has` is the night this device has kept
-   * from before the link dropped, and whose seat it is in. `hats` is what this player's birds wear.
+   * from before the link dropped, and whose seat it is in. `hats` is what this player's birds wear, and `looks` whoever has her own look on.
    */
-  | { k: "hi"; name: string; v: number; ask: boolean; has: { seed: number; seat: Who } | null; hats?: Worn }
+  | { k: "hi"; name: string; v: number; ask: boolean; has: { seed: number; seat: Who } | null; hats?: Worn; looks?: FlockId[] }
   /** The host has picked a night, and the seed it is to be played from. NO_NIGHT is back to the list. */
   | { k: "night"; id: number; seed: number; weather?: WeatherId; pedlar?: boolean; visitor?: VisitorId }
   /** The cards and tools this player means to take, who is to help and the trick for Fern, which only the one who invited has a say in, and whether they are ready. `ask` asks for the other's. */

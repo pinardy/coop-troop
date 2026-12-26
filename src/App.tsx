@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  DAILY_ID, DRAFT_ID, ROAD, setOf, setGoesOn, WEEK_ID, WINDING_ID, takeHand, weekYard, draftPicking, hasHard, isPuzzle, nearestTo, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level, type SetId,
-  type FriendId, type TrickId, type ToolId, type FlockId, type PocketId,
+  DAILY_ID, DRAFT_ID, ROAD, setOf, WEEK_ID, WINDING_ID, takeHand, weekYard, draftPicking, hasHard, isPuzzle, nearestTo, todayKey, wayMove, traitsOf, takeAlong, type WayMove, type Level, type SetId,
+  herOf, type FriendId, type TrickId, type ToolId, type FlockId, type PocketId,
 } from "./game";
 import { startMusic } from "./audio/music";
 import { setHats } from "./render/figures/hats";
@@ -36,10 +36,12 @@ import { Together } from "./ui/together/Together";
 import { FirstPlay, TutorialYard, type Onward } from "./ui/pages/Tutorial";
 import {
   PUZZLE_YARDS, afterAny, afterNight, afterPair, bestAt, build, buyBoth, buyUpgrade, canUpgradeAny, farmHere, flockFor, held, isNew, isSecondOpen, medalsOf, reach,
-  returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, friendsOf, befriends, hasTools, opensTools, pickTrait, type Save, hasPockets, stock, unstock, useUp,
+  returnUpgrade, toSpend, unbuild, writeSave, tricksOf, teaches, friendsOf, befriends, hasTools, opensTools, pickTrait, type Save, hasPockets, stock, unstock, useUp, wearLook,
 } from "./ui/save/save";
 import { Viewport } from "./ui/common/stage";
 import { useNewHats } from "./ui/flock/Wardrobe";
+import { setNext } from "./ui/pages/setPages";
+import { setLooks } from "./render/figures/looks";
 import { useNewTraits } from "./ui/flock/Traits";
 import { useNewChicks } from "./ui/flock/Chicks";
 import { yardsText } from "./ui/editor/yardcode";
@@ -81,6 +83,7 @@ export default function App({ first }: { first: Save }) {
   const change = (s: Partial<Save>) => setSave((s0) => ({ ...s0, ...s }));
   // Before anything below is drawn, and not after, or the portraits would be a hat behind.
   setHats(save.hats);
+  setLooks(save.looks);
   const [screen, setScreen] = useState<Screen>(() => linked() ?? { at: "title" });
 
   // Listened for all the while, because the browser only offers once.
@@ -210,6 +213,7 @@ export default function App({ first }: { first: Save }) {
               if (o.won && run?.next && run.more(screen)) keepBetween(run.next(screen, o));
               setSave((s) => afterNight(s, yard, o, streak ?? 0, bales + o.bales));
             }}
+            onLook={(k, on) => setSave((s) => wearLook(s, k, on))}
             onNext={(corn) => {
               if (run?.next) carryOn();
               else if (streak === undefined) toYard(level + 1);
@@ -302,6 +306,7 @@ export default function App({ first }: { first: Save }) {
             }}
             onNest={(turn) => setSave((s) => ({ ...s, nest: turn(s) }))}
             onWear={(k, hat) => setSave((s) => ({ ...s, hats: { ...s.hats, [k]: hat } }))}
+            onLook={(k, on) => setSave((s) => wearLook(s, k, on))}
             onBack={home}
           />
         );
@@ -359,7 +364,7 @@ export default function App({ first }: { first: Save }) {
 }
 
 /** Fixes, for as long as a yard is open, what holding it was worth to begin with. */
-function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onFriend, onPocket, onUsed, onChick, onDone, onNext, onAgain, onRepick, onExit }: {
+function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onFriend, onPocket, onUsed, onChick, onDone, onLook, onNext, onAgain, onRepick, onExit }: {
   save: Save;
   at: Yard & { from?: Night };
   settings(close: () => void): ReactNode;
@@ -372,6 +377,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
   onUsed(id: PocketId): void;
   onChick(kind: FlockId, along: boolean): void;
   onDone(level: Level, o: Outcome): void;
+  onLook(kind: FlockId, on: boolean): void;
   onNext(corn: number): void;
   onAgain(): void;
   onRepick?(): void;
@@ -381,7 +387,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
     const level = yardFor(at);
     const { id } = level;
     // A night on the main road has another after it, and a puzzle the next of its kind. A run knows for itself.
-    const hasNext = RUNS[at.level]?.more(at) ?? (setOf(level) ? setGoesOn(level) : isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : level.second ? isSecondOpen(save, id + 1) : id > 0 && id < ROAD.length);
+    const hasNext = RUNS[at.level]?.more(at) ?? (setOf(level) ? setNext(save, level) : isPuzzle(level) ? PUZZLE_YARDS.some((l) => l.id === id + 1) : level.second ? isSecondOpen(save, id + 1) : id > 0 && id < ROAD.length);
     return {
       level, hasNext, saved: save.loadout, upgrades: save.upgrades, second: save.second, both: save.both, traits: traitsOf(save.memory),
       money: toSpend(save), best: bestAt(save, level), far: save.rush.rounds, way: save.way, week: save.week,
@@ -395,6 +401,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
   });
   const { money, ...night } = start;
   const hats = useNewHats(save);
+  const her = start.level.set === "hers" ? herOf(start.level) : undefined;
   const traits = useNewTraits(save);
   const chicks = useNewChicks(save);
   return (
@@ -403,6 +410,7 @@ function YardScreen({ save, at, settings, waiting, onFast, onTools, onTrick, onF
       flock={start.level.week?.tonight ?? flockFor(save, start.level)}
       farm={farmHere(save, start.level)}
       newHats={hats.fresh}
+      look={her && !start.held ? { kind: her, on: save.looks.includes(her), onLook: (on) => onLook(her, on) } : undefined}
       newTraits={traits.fresh}
       chicks={save.nest.chicks}
       onChick={onChick}

@@ -3,6 +3,7 @@ import { FLOCK } from "../../game/birds/flock";
 import { challengeStands, type Standing } from "../../game/core/engine";
 import { BARN, BARN_DEEP, CREAM, INK, LEAF, STRAW } from "../../palette";
 import { drawChicken, rigOf } from "../figures/chicken";
+import { drawnAt } from "../figures/chicks";
 import { idlePose } from "../figures/pose";
 import type { Layout } from "../layout";
 import { fontOf, text } from "../text";
@@ -42,7 +43,7 @@ function notHer(pen: Ctx, kind: FlockId, x: number, y: number) {
   const { hipY, bodyUp, headX, headUp } = rigOf(FLOCK[kind]);
   pen.translate(x - (headX + 3) * 0.62, y + (hipY + bodyUp + headUp - 3) * 0.62);
   pen.scale(0.62, 0.62);
-  drawChicken(pen, FLOCK[kind], idlePose(0, 1), undefined, 0, null);
+  drawChicken(pen, drawnAt(kind), idlePose(0, 1), undefined, 0, null);
   pen.restore();
   for (const [color, wide] of [[CREAM, 6.4], [BARN_DEEP, 3.4]] as const) {
     pen.strokeStyle = color;

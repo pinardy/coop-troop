@@ -7,6 +7,7 @@ import {
 } from "../../game";
 import { NO_NIGHT, NetLink, RULES_VERSION, type Kept, type NetMessage } from "../../net/net";
 import { setTheirHats } from "../../render/figures/hats";
+import { setTheirLooks } from "../../render/figures/looks";
 import { play } from "../../audio/sounds";
 import { Battle } from "../battle/Battle";
 import type { Outcome } from "../battle/outcome";
@@ -105,6 +106,8 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
   name.current = save.name;
   const hats = useRef(save.hats);
   hats.current = save.hats;
+  const looks = useRef(save.looks);
+  looks.current = save.looks;
   const news = useNewHats(save);
   const traits = useNewTraits(save);
   const chicks = useNewChicks(save);
@@ -138,7 +141,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
     let up = false;
     /** Whose night is to be carried on with, once that is known. */
     let whose: ReturnType<typeof whoseNight> | null = null;
-    const hello = (ask: boolean) => l.send({ k: "hi", name: name.current, v: RULES_VERSION, ask, has: has(), hats: hats.current });
+    const hello = (ask: boolean) => l.send({ k: "hi", name: name.current, v: RULES_VERSION, ask, has: has(), hats: hats.current, looks: looks.current });
     l.onOpen = () => {
       up = true;
       setWaiting(false);
@@ -179,6 +182,7 @@ export function Together({ save, settings, onName, onHeld, onBack }: {
       if (m.k === "hi") {
         setPal(tidy(m.name));
         setTheirHats(readWorn(m.hats, FLOCK_ORDER));
+        setTheirLooks(m.looks);
         if (m.v !== RULES_VERSION) {
           setError("You have different versions of the game. Both reload the page, and try again.");
           l.close();

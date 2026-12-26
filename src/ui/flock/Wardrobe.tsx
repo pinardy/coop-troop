@@ -1,13 +1,14 @@
 import { useRef, useState } from "react";
-import { FLOCK, HATS, hatById, hatOn, type FlockId, type HatId } from "../../game";
+import { FLOCK, HATS, hatById, hatOn, his, type FlockId, type HatId } from "../../game";
 import { drawHatAlone, hatBox } from "../../render/figures/hats";
 import { play } from "../../audio/sounds";
 import { Picture } from "../common/Picture";
 import { useEscape } from "../common/hooks";
 import { Page } from "../common/Page";
 import { Portrait } from "../common/Portrait";
-import { deeds, flockOf, hatsOf, type Save } from "../save/save";
+import { deeds, flockOf, hatsOf, looksWon, type Save } from "../save/save";
 import { useStage } from "../common/stage";
+import { LOOK_NAMES, lookHow } from "./Looks";
 import "../../styles/hats.css";
 
 // The hats: who wears what, what there is to win, and what wins it. Any of them can be tried on, but only
@@ -25,11 +26,15 @@ function HatPic({ hat, size }: { hat: HatId; size: number }) {
   return <Picture size={size} of={[hat]} units={1} className="hat-pic" draw={draw} />;
 }
 
-export function Wardrobe({ save, first, onWear, onBack }: { save: Save; first?: FlockId; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void }) {
+export function Wardrobe({ save, first, onWear, onLook, onBack }: {
+  save: Save; first?: FlockId; onWear(k: FlockId, hat: HatId | "none"): void; onLook(k: FlockId, on: boolean): void; onBack(): void
+}) {
   const flock = flockOf(save);
   const [bird, setBird] = useState<FlockId>(first ?? flock[0]);
   /** A hat that has not been won, held up to see how it looks. */
   const [trying, setTrying] = useState<HatId | null>(null);
+  /** The same with a look of her own. */
+  const [peeking, setPeeking] = useState(false);
   const { w, h } = useStage();
   useEscape(onBack);
 
@@ -41,6 +46,12 @@ export function Wardrobe({ save, first, onWear, onBack }: { save: Save; first?: 
     const { how, far } = hatById(id);
     const [have, want] = far(done);
     return want > 1 ? `${how}: ${have} of ${want}.` : `${how}.`;
+  };
+  const has = looksWon(save).includes(bird), dressed = peeking || save.looks.includes(bird);
+  const dress = () => {
+    play(!has ? "guard" : dressed ? "tap" : "pick");
+    if (has) onLook(bird, !dressed);
+    else setPeeking(!peeking);
   };
   const pick = (hat: HatId | null) => {
     if (hat && !won.includes(hat)) {
@@ -59,7 +70,7 @@ export function Wardrobe({ save, first, onWear, onBack }: { save: Save; first?: 
             <li key={k}>
               <button
                 className={k === bird ? "hat-bird on" : "hat-bird"} aria-pressed={k === bird} aria-label={FLOCK[k].name} title={FLOCK[k].name}
-                onClick={() => { play("tap"); setBird(k); setTrying(null); }}
+                onClick={() => { play("tap"); setBird(k); setTrying(null); setPeeking(false); }}
               >
                 <Portrait bird={k} size={44} />
               </button>
@@ -67,12 +78,18 @@ export function Wardrobe({ save, first, onWear, onBack }: { save: Save; first?: 
           ))}
         </ul>
         <section className="hat-glass">
-          <Portrait bird={bird} size={Math.round(Math.max(168, Math.min(h * 0.42, w * 0.2)))} hat={shown} />
+          <Portrait bird={bird} size={Math.round(Math.max(168, Math.min(h * 0.42, w * 0.2)))} hat={shown} look={dressed} />
           <h3>{FLOCK[bird].name}</h3>
           <p role="status">
             <strong>{shown ? hatById(shown).name : "Nothing on her head"}{trying && ", not won yet"}</strong>
-            {trying && howFar(trying)}
+            {trying ? howFar(trying) : peeking && lookHow(bird)}
           </p>
+          <button
+            className={`look-on${dressed ? " on" : ""}${has ? "" : " locked"}`} aria-pressed={dressed} onClick={dress}
+            aria-label={`A look of ${his(bird) ? "his" : "her"} own: ${LOOK_NAMES[bird].toLowerCase()}${has ? "" : ", not won yet"}`}
+          >
+            {LOOK_NAMES[bird]}
+          </button>
         </section>
         <ul className="hat-shelf" aria-label="Hats">
           <li>

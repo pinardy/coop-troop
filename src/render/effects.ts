@@ -115,7 +115,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
       P.shards(x + 14, y - 34, [SOIL, CREAM_DEEP], 3);
       return "dirt";
     }
-    P.feathers(x + 14, y - 40, b ? drawnIn(g, b.kind).colors.body : CREAM, 2, 1.6);
+    P.feathers(x + 14, y - 40, b ? drawnIn(g, b.kind, b.by !== g.who).colors.body : CREAM, 2, 1.6);
     return "peck";
   },
   birdDown: (e, { g, P, x, y }) => {

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  FLOCK, FLOCK_ORDER, ROAD, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
+  FLOCK, FLOCK_ORDER, ROAD, GOLDIE_PAYS, RAIDERS, RAIDER_ORDER, challengeStands, challengeText, costOf, herHeld, isPuzzle, nightLabel, takesTools, takesTraits, twistWords, teamsUp,
   WEATHER, AIM_LOST, countsAs, aimNext, aimSoFar, aimWent, type Difficulty, type FriendId, type TrickId, type FlockId, type Game, type HandicapId, type HatId,
   type RaiderId, type ToolId, type PocketId,
 } from "../../game";
@@ -38,6 +38,7 @@ import { GuestWaits } from "../together/Rejoin";
 import { shareText } from "./share";
 import { UpgradeMark } from "../flock/Upgrade";
 import { HatNews } from "../flock/Wardrobe";
+import { LookNews, type LookWon } from "../flock/Looks";
 import { FriendNews } from "./FriendSheet";
 import { alongWords } from "./friendWords";
 import { TrickNews } from "./TrickSheet";
@@ -211,7 +212,7 @@ export function Brief({
   const newest = plain && !choosing && !meet && flock.length > 2 && level.id > 1 ? FLOCK[flock[flock.length - 1]] : null;
   const picking = choosing || !!level.given || (!!pair && !level.belt);
   /** There is a farm, and it is no use in a yard that is the same for everyone, where upgrades are none either. */
-  const same = !!(level.daily || level.stand);
+  const same = !!(level.daily || level.stand || level.set === "hers");
   const dry = !!level.terrain?.pond?.length && !level.terrain.frozen && !loadout.includes("puddles") && !other.cards.includes("puddles");
   const { all, onAlong } = useChicksHere();
   /** Whatever the night may have beyond the cards and the difficulty, and whether the panel where that is changed is open. */
@@ -387,9 +388,10 @@ export function Paused({ about: { level, hard, streak, own, pair }, game, before
   );
 }
 
-export function Won({ about, game, result, before, newHats, newTraits, rival, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
+export function Won({ about, game, result, before, newHats, look, newTraits, rival, spend, barn, hasNext, onAgain, onNext, onExit }: Ended & {
   /** Stars to spend on the flock, or 0 if that needs no saying. */
   spend: number;
+  look?: LookWon;
   /** What is in the barn now, tonight's included. */
   barn?: number;
   hasNext: boolean;
@@ -424,6 +426,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       {newTools && <ToolNews />}
       {newTrick && <TrickNews trick={newTrick} />}
       {newFriend && <FriendNews id={newFriend} />}
+      {look && <LookNews {...look} />}
       <HatNews hats={newHats} />
       <TraitNews of={newTraits} />
       <ChickNews />
@@ -437,6 +440,7 @@ export function Won({ about, game, result, before, newHats, newTraits, rival, sp
       <HowItWent id="won-said" stars={starry ? stars : 0} over={over} lines={lines} news={news}>
         <p className="eyebrow">{puzzle ? eyebrowOf(about) : `${nightLabel(level)} held${hard ? " on Hard" : level.easy ? " on Easy" : ""}`}</p>
         <h2>{heldHead(about, stars, result.again)}</h2>
+        {level.set === "hers" && <p>{herHeld(level)}</p>}
         {level.rush && <RushClock time={result.time ?? 0} best={before.best} />}
         {starry && <LandingStars stars={stars} />}
         {line ? <p>{line}</p> : !level.showdown && (

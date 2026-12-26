@@ -1,9 +1,9 @@
-import { FLOCK } from "../../game/birds/flock";
 import { boonsHeld } from "../../game/nights/boons";
 import {  } from "../../game/core/grid";
 import type { BoonId, FlockId } from "../../game/core/types";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../../palette";
 import { REST, drawChicken, drawRosette, type Pose } from "../figures/chicken";
+import { drawnAt } from "../figures/chicks";
 import type { Layout } from "../layout";
 import { text } from "../text";
 import { drawBale, drawCorn, drawMound, drawShot, oval } from "../yard/things";
@@ -20,7 +20,7 @@ function bird(ctx: Ctx, kind: FlockId, x: number, y: number, z: number, pose: Pa
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(z, z);
-  drawChicken(ctx, FLOCK[kind], { ...REST, ...pose });
+  drawChicken(ctx, drawnAt(kind), { ...REST, ...pose });
   ctx.restore();
 }
 

@@ -1,6 +1,7 @@
 import type { Breed, ChickenDef, Palette, Rank } from "../../game/core/types";
 import type { HatId } from "../../game/birds/hats";
 import { combUnder, drawHat, hatTop, wornBy } from "./hats";
+import { dressOf } from "./looks";
 import { BARN, BARN_DEEP, CARROT, CREAM, CREAM_DEEP, INK, STRAW } from "../../palette";
 import { olive, oval } from "../yard/things";
 
@@ -279,6 +280,7 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette, hat: HatId
     ctx.fill();
     oval(ctx, -R * 0.35, -R * 0.72, R * 0.3, R * 0.14, CREAM_DEEP, -0.5);
   }
+  dressOf(def)?.crown?.(ctx, R);
   if (L.runner && !hat) headband(ctx, R);
   if (L.jug && !hat) sunHat(ctx, R);
   if (hat) drawHat(ctx, hat, R, !!L.shell);
@@ -383,6 +385,9 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
     ctx.restore();
   }
 
+  const dress = dressOf(def);
+  const fit = dress && { rx: r.rx, ry: r.ry, by, hx: r.headX + p.hx, hy: by - r.headUp - p.hy, R: r.headR };
+  if (fit) dress.back?.(ctx, fit);
   if (L.basket) basket(ctx, r, by);
   if ((def.young ?? 0) >= 0.5) down(ctx, r, by, c.body);
   oval(ctx, 0, by, r.rx, r.ry, c.body);
@@ -396,6 +401,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
     }
   }
 
+  if (fit) dress.body?.(ctx, fit);
   if (L.basket) {
     // The strap it hangs by, over her shoulder and under her wing.
     ctx.strokeStyle = "#6b4028";
@@ -436,6 +442,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
     }
     ctx.fill();
   }
+  if (fit) dress.neck?.(ctx, fit);
 
   ctx.save();
   ctx.translate(hx, hy);
@@ -469,6 +476,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.fill();
   ctx.restore();
 
+  if (fit) dress.over?.(ctx, fit);
   if (L.jug) jug(ctx, r, by, p.pour ?? 0);
   if (L.wellies && out >= 0.4) umbrella(ctx, r, r.rx * 0.35, by, -0.42 + out * 1.8);
   if (rosette) drawRosette(ctx, r.rx * CHEST, by, ROSETTE, rosette);

@@ -27,6 +27,7 @@ import { HANDICAP_SIGN } from "../battle/HandicapSheet";
 import { Medal, MedalRow } from "../battle/Difficulty";
 import { Purse, SpendDot, UpgradeMark, UpgradeRow, priceOf, readyOf, type Buying } from "../flock/Upgrade";
 import { Wardrobe } from "../flock/Wardrobe";
+import { joinsWhen } from "../flock/joins";
 import { TraitDot, TraitMark, TraitWaits } from "../flock/Traits";
 import { NestDot, NestPage } from "../flock/NestPage";
 import "../../styles/nights.css";
@@ -374,9 +375,9 @@ function Specials({ save, onPick, onSet }: { save: Save; onPick(id: number): voi
   );
 }
 
-export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear, onBack }: {
+export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear, onLook, onBack }: {
   save: Save; /** Does something to the nest, given the save as it is when it is done. */ onNest(turn: (save: Save) => Nest): void;
-  onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onBack(): void
+  onTrait(k: FlockId, id: TraitId): void; onWear(k: FlockId, hat: HatId | "none"): void; onLook(k: FlockId, on: boolean): void; onBack(): void
 } & Buying) {
   const [tab, setTab] = useState<"flock" | "raiders">("flock");
   /** The bird that is open. */
@@ -386,14 +387,10 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear
   const [hats, setHats] = useState<{ bird?: FlockId } | null>(null);
   const mine = flockOf(save);
   const waiting = traitsWaiting(save);
-  const joinsAfter = (k: FlockId) => {
-    const level = STARRED.find((l) => l.unlock === k);
-    return !level || level.special ? level?.name : `night ${level.id}`;
-  };
   /** The nest is open. */
   const [nesting, setNesting] = useState(false);
   if (nesting) return <NestPage save={save} onNest={onNest} onBack={() => setNesting(false)} />;
-  if (hats) return <Wardrobe save={save} first={hats.bird} onWear={onWear} onBack={() => setHats(null)} />;
+  if (hats) return <Wardrobe save={save} first={hats.bird} onWear={onWear} onLook={onLook} onBack={() => setHats(null)} />;
   return (
     <Page
       title="The flock"
@@ -440,7 +437,7 @@ export function Almanac({ save, onBuy, onBoth, onReturn, onTrait, onNest, onWear
                       {waiting.includes(k) && <TraitWaits />}
                     </>
                   ) : (
-                    <p className="fine">{joinsAfter(k) ? `Joins when ${joinsAfter(k)} is held.` : "Joins further on."}</p>
+                    <p className="fine">{joinsWhen(k)}</p>
                   )}
                 </div>
                 {have && (
