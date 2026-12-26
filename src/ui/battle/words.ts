@@ -18,6 +18,7 @@ import { handWords, lessonWords } from "./friendWords";
 import type { Outcome } from "./outcome";
 import type { Pair } from "./usePairing";
 import { shareWords } from "./pairWords";
+import { cartHint, cartNotes } from "./cartWords";
 import { feteHint, feteNotes } from "./feteWords";
 import { fenceNotes, fenceWords, overWords, sideWords } from "./duoWords";
 import { pedlarWords } from "./pedlarWords";
@@ -259,6 +260,10 @@ export function hintFor(g: Game, ui: Ui, lesson: Lesson, l: Layout): string {
     const line = feteHint(g, ui);
     if (line) return line;
   }
+  if (playing && !ui.focus && g.cart) {
+    const line = cartHint(g, ui, l);
+    if (line) return line;
+  }
   if (playing && !ui.focus && g.harvest) {
     const line = fireWords(g, ui.flock);
     if (line) return line;
@@ -420,7 +425,7 @@ export function groundNotes(level: Level, fern = true): string[] {
   if (railOf(t) >= 0) notes.push("A rail: only the wheelbarrow stands on it, with one chicken in. Drag it to another lane, or tap it and then the lane. She cannot throw while it rolls.");
   if (t.fog !== undefined) notes.push("Fog: throwers cannot see in. Rusty's crow and Dot's lantern clear it.");
   if (level.aim) notes.push(aimRules(level.aim.kind));
-  notes.push(...fenceNotes(level), ...feteNotes(level));
+  notes.push(...fenceNotes(level), ...feteNotes(level), ...cartNotes(level));
   if (level.weather) notes.push(WEATHER[level.weather].line);
   if (level.siege) {
     notes.push("Dens: the raids come out of three of them, bigger each time, and only stop when all three are down.");

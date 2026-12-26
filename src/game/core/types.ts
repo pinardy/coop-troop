@@ -27,6 +27,7 @@ import type { JointId, Team } from "../together/team";
 import type { Traits } from "../birds/traits";
 import type { Chicks } from "../birds/chicks";
 import type { Fete, FeteId, FeteNews, Treat } from "../nights/fete";
+import type { Cart, CartNews, CartRule } from "../nights/cartway";
 import type { Trot } from "../birds/fidget";
 import type { Haul } from "../raiders/harvest";
 import type { Wade } from "../raiders/basics";
@@ -278,6 +279,9 @@ export interface Raider {
   with?: Tie;
   /** Which of those it came to do, if it came to do any. It is still written down once that is over, for whatever is said afterwards. */
   came?: ActId;
+  /** On the road: how far along it the last wall it got over was, and ticks into getting over the next. See nights/cartway.ts. */
+  stile?: number;
+  climb?: number;
 }
 
 /** What raiders do together: see raiders/acts.ts. */
@@ -669,6 +673,8 @@ export interface Level {
   set?: SetId;
   /** What the raiders have arranged between them, wave by wave, on top of who comes anyway: see raiders/acts.ts. */
   gang?: readonly (readonly ActId[])[];
+  /** The henhouse is on a cart, and the ground goes by under everybody: see nights/cartway.ts. */
+  cart?: CartRule;
 }
 
 /** The sets of nights with a page and stars of their own: Slink's yards, the travelling coop, the gangs, and one night each for the flock. */
@@ -874,6 +880,8 @@ export type GameEvent =
   | { type: "butt"; row: number; col: number; into: "back" | "stay" | "tom" }
   | { type: "tail"; what: "open" | "shut" | "wet"; row: number; x: number }
   | { type: "fete"; what: FeteNews; row: number; x: number; n?: number }
+  /** What the road has brought, or done to somebody: see cartway.ts. */
+  | { type: "cart"; what: CartNews; row: number; x: number; n?: number }
   /** Corn brought home to the den, where the player is the one it goes to: see raiders/lead.ts. */
   | { type: "stash"; row: number; x: number; value: number }
   | { type: "won" }
@@ -1020,4 +1028,6 @@ export interface Game {
   lead?: Lead;
   /** Whoever has been won over with a treat, once anybody has. They are not among the raiders: see nights/won.ts. */
   won?: Won[];
+  /** Only on a night the henhouse is on a cart: see nights/cartway.ts. */
+  cart?: Cart;
 }

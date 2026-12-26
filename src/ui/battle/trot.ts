@@ -24,6 +24,9 @@ const NO_STOP: Partial<Record<ReturnType<typeof whyNotStop>, string>> = {
   water: "Only Puddles can go on the water.",
   rail: "Fidget keeps off the rail.",
   fire: "Fidget will not stand in a fire.",
+  wall: "There is a wall there.",
+  hedge: "There is a hedge there.",
+  bough: "Fidget would be swept straight off.",
   taken: "There is somebody there, or on her way.",
 };
 

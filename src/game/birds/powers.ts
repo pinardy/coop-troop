@@ -102,7 +102,8 @@ function marks(g: Game, b: Bird): Raider[] {
     case "rusty": return g.raiders.filter((r) => r.hp > 0 && r.x < onGrass(g));
     case "dot": return g.raiders.filter((r) => r.hp > 0 && Math.abs(r.row - b.row) <= 1 && r.x < onGrass(g));
     // Out of the fog, or he would be throwing at nothing he could see.
-    case "duke": return inLanes(g, lanesOf(g.level)).filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
+    case "duke": return inLanes(g, lanesOf(g.level))
+      .filter((r) => noPie(r) && r.x <= seesTo(g, r.row, b.col, false, true) && !isHidden(g, r) && !lostInCorn(g, r)).sort((x, y) => x.x - y.x).slice(0, BOOTS);
     case "dolly": return charmed(g, b);
     case "flo": return [];
     case "brolly": return pressing(g, b);

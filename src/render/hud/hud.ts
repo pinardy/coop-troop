@@ -52,6 +52,7 @@ import { fontOf, text } from "../text";
 import { drawCorn, drawGoldCob, drawHeart, drawStar, fillRound, oval, roundRect } from "../yard/things";
 import { TeamView } from "./team";
 import { Tray } from "./tray";
+import { AFTER_MOVES } from "../yard/cart";
 
 // Everything over the yard that is not in it: the tray along the top with its cards and buttons, who is coming,
 // how far through the night it is, and the line of advice. What does not move is kept in pictures: see tray.ts.
@@ -508,10 +509,12 @@ function byTheBar(ctx: Ctx, g: Game, name: string, x: number, y: number, align: 
 function bossBar(ctx: Ctx, g: Game, l: Layout) {
   const bosses = g.raiders.filter(isBig);
   const m = l.meter;
-  const each = 420 / bosses.length;
-  const w = bosses.length > 1 ? each - 92 : 300;
+  // On the road, how long until the ground moves is there already, and that is no time to lose sight of it.
+  const from = g.cart ? AFTER_MOVES : 0;
+  const each = (420 - from) / bosses.length;
+  const w = bosses.length > 1 ? each - 92 : from ? 112 : 300;
   bosses.forEach((boss, i) => {
-    const x = l.fx + i * each;
+    const x = l.fx + from + i * each;
     fillRound(ctx, x - 4, m.y - 4, w + 8, m.h + 8, 11, "rgba(20,8,2,0.55)");
     fillRound(ctx, x, m.y, Math.max(m.h, w * Math.max(0, boss.hp / boss.maxHp)), m.h, 7, BOSS_BAR[boss.kind] ?? "#7a4f2e");
     // A notch for each of the tricks Slink has to get through.

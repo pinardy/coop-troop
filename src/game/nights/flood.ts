@@ -3,7 +3,7 @@ import type { Doer } from "../core/doings";
 import { fork, next } from "../core/rng";
 import { COLS, HZ, sec } from "../core/grid";
 import { modsFor } from "../core/stats";
-import { isFlooded } from "../core/ground";
+import { isFlooded, isWet } from "../core/ground";
 import { surface } from "../raiders/basics";
 import { feelsCold } from "./cold";
 import { seedFor } from "./plan";
@@ -139,4 +139,4 @@ export const driedBy = (g: Game, b: Bird): Doer | undefined => (feelsFlood(b) &&
 /** Those who are no slower in it: an otter and a toad swim, and Stilts has the legs for it. */
 const AT_HOME: readonly RaiderId[] = ["otter", "toad", "stilts"];
 /** Whether a raider is up to its middle in it, and slower: one on the wing is over it. */
-export const isWading = (g: Game, r: Raider) => isFlooded(g, r.row) && !r.flying && !r.under && r.x < COLS && !AT_HOME.includes(r.kind);
+export const isWading = (g: Game, r: Raider) => (isFlooded(g, r.row) || isWet(g, r.row, Math.floor(r.x))) && !r.flying && !r.under && r.x < COLS && !AT_HOME.includes(r.kind);

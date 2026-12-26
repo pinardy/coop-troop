@@ -13,6 +13,7 @@ import { AIR_ORDER, airLeft, readAir } from "../nights/vane";
 import { wonSum } from "../nights/won";
 import { aimSum } from "../nights/aims";
 import { feteSum } from "../nights/fete";
+import { cartSum } from "../nights/cartway";
 import { visitorSum } from "../nights/visitor";
 import { duoSum } from "../nights/duo";
 import { BARGAIN_ORDER, type BargainId } from "../nights/pedlar";
@@ -99,6 +100,7 @@ export function fingerprint(g: Game): number {
     if (g.ends) { mix(+g.ends.round); for (const n of calledBy(g)) mix(n); for (const s of g.shots) if (s.over) mix(s.x); }
     if (g.duo) for (const n of duoSum(g.duo)) mix(n);
     if (g.fete) for (const n of feteSum(g)) mix(n);
+    if (g.cart) for (const n of cartSum(g)) mix(n);
     if (g.lead) for (const n of [g.lead.corn, g.lead.clock, g.lead.sent]) mix(n);
     if (g.run) for (const n of [g.run.n, g.run.best, g.run.paid]) mix(n);
     if (g.pocket) for (const n of [POCKET_ORDER.indexOf(g.pocket.id), g.pocket.used, g.pocket.had ?? 0, g.pocket.fly?.at ?? -1]) mix(n);

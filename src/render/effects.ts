@@ -18,6 +18,7 @@ import { BARN, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { aimEffect } from "./aimeffects";
 import { gangEffect } from "./gangeffects";
 import { halfEffect } from "./halfeffects";
+import { cartEffect } from "./carteffects";
 import { feteEffect, treatTaken } from "./feteeffects";
 import { cowEffect, owlEffect } from "./visitoreffects";
 import type { Cue } from "./cues";
@@ -783,6 +784,7 @@ const EFFECTS: { [K in GameEvent["type"]]: (e: Of<K>, at: At) => Cue | Cue[] | v
   },
   wonOver: (e, at) => wonEffect(e, at),
   fete: (e, at) => feteEffect(e, at),
+  cart: (e, at) => cartEffect(e, at),
   firework: (_, { P, x, y, jolt }) => {
     P.boom(x - 40, y - 40, 70, STRAW, false);
     for (const [i, c] of [STRAW, CREAM, "#ee8f3b", BARN].entries()) P.stars(x - 80 + i * 30, y - 70 + (i % 2) * 50, c, 7);

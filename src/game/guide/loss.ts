@@ -22,6 +22,7 @@ import { aimLoss } from "./aims";
 import { COW, cowLane, cowOut } from "../nights/cow";
 import { OWL, owlOf, tooNear } from "../nights/owl";
 import { endsLoss, sideName } from "./ends";
+import { cartLoss } from "./cartloss";
 import { feteLoss } from "./feteloss";
 import { gangLoss } from "./gangloss";
 import { sunLoss } from "./sunloss";
@@ -190,6 +191,8 @@ export function lossAdvice(g: Game, hand: readonly FlockId[]): string {
   if (never && cross) return `Nothing in ${lane} could throw. Whoever starts in ${laneName(cross.to)} comes out there, past the crossing.`;
   if (never && !g.ends && g.birds.some((b) => b.row === row && b.kind === "olive"))
     return `Olive throws behind her, so nothing in ${lane} could throw at what was in front. She wants a thrower with her.`;
+  const road = g.cart ? cartLoss(g, row, lane, has) : "";
+  if (road) return road;
   if (never)
     return !g.belt && g.corn >= 100
       ? `Nothing in ${lane} could throw, and there were ${g.corn} corn unspent.`

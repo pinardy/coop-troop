@@ -14,6 +14,7 @@ import { strike, type BargainId } from "../nights/pedlar";
 import { dogReady, quarry, sendDog } from "../nights/dog";
 import { CAT, GOOSE, friendReady, honksAt, isSneaking, sendHelper, trips } from "../nights/friend";
 import { botWants } from "../nights/fete";
+import { asks, bound, cartBot, forTheRoad, quietLanes, soaking, spotOnWay } from "../nights/cartbot";
 import { pocketLeft } from "../nights/pocket";
 import type { AirId } from "../nights/vane";
 import { pocketBot } from "../nights/pocketbot";
@@ -51,6 +52,7 @@ export function pickLoadout(flock: readonly FlockId[], level: Level, ban: readon
   else order.push(level.pool.mole ? "shelly" : "puddles");
   // Who throws both ways, where there are two.
   if (level.ends) order.push("olive");
+  order.push(...forTheRoad(level));
   order.push("pepper");
   if (level.pool.mole || level.pool.hawk || level.boss === "boreas" || level.boss === "stilts" || level.boss === "percival") order.push("rusty");
   if (wantsLight(level)) order.push("dot");
@@ -133,9 +135,9 @@ function spot(g: Game, k: FlockId, row: number, from: number, to: number): numbe
 }
 
 /** The lanes and who is coming down them, in order of how badly they are losing. `power` is what a lane deals a second. */
-const worstFirst = (g: Game, power: (row: number) => number, lanes = lanesOf(g.level)) =>
+const worstFirst = (g: Game, power: (row: number) => number, lanes = lanesOf(g.level), rowOf = (r: Raider) => r.row) =>
   lanes.map((row) => {
-    const rs = g.raiders.filter((r) => r.row === row && r.kind !== "magpie");
+    const rs = g.raiders.filter((r) => rowOf(r) === row && r.kind !== "magpie");
     const closest = rs.reduce((m, r) => Math.min(m, r.x), 99);
     return { row, rs, closest, short: bulk(rs) / Math.max(1, closest) - power(row) * 3 };
   }).sort((a, b) => b.short - a.short);
@@ -247,7 +249,10 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   // With something to throw in every lane and the yard quiet, send for the next wave and take the corn.
   const gap = waveGap(g) * HZ;
-  const ready = lanes.every((row) => power(row) > 0);
+  // On the road it looks where that is going, unless it is told not to.
+  const heeds = !!g.cart && !opts.aimless;
+  const spare = heeds ? quietLanes(g) : [];
+  const ready = lanes.every((row) => power(row) > 0 || spare.includes(row));
   const quiet = g.raiders.length <= (opts.eager ?? 0) && g.waveClock >= gap * 0.3 && g.waveClock <= gap * 0.75;
   if (opts.early !== false && ready && quiet && canCallEarly(g)) callEarly(g);
   if (opts.hurry !== undefined && ready && canCallEarly(g) && worstFirst(g, power, lanes).every((n) => n.short <= 0 && n.closest > NEAR && power(n.row) >= opts.hurry!)) callEarly(g);
@@ -286,7 +291,9 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
 
   if (g.barrow && !opts.still && barrowBot(g, capped ? [] : flock, deals)) return;
 
-  const need = worstFirst(g, power, lanes);
+  if (heeds && cartBot(g, can)) return;
+
+  const need = worstFirst(g, power, lanes, heeds ? (r) => bound(g, r) : undefined);
 
   // A lane with raiders in it and nothing to throw at them comes first.
   for (const n of need) {
@@ -356,11 +363,12 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   const thin = roomy.length > 0 && !capped && need.some((n) => power(n.row) < 28);
   if (opts.promote && grow(g, flock, thin, calm, need.map((n) => n.row), opts.rank)) return;
   if (!roomy.length) return;
-  const { row, rs } = roomy[0].short > 0 ? roomy[0] : [...roomy].sort((a, b) => power(a.row) - power(b.row))[0];
+  const worth = (n: { row: number }) => (heeds ? asks(g, n.row, power(n.row)) : power(n.row));
+  const { row, rs } = roomy[0].short > 0 ? roomy[0] : [...roomy].sort((a, b) => worth(a) - worth(b))[0];
   const reserve = calm && goldies < wanted ? 50 : 0;
   // What this lane would most like next, best first. The plain thrower is for lanes with next to nothing.
   const pick: FlockId[] = [];
-  if (isWater(g.level, row)) pick.push("puddles");
+  if (isWater(g.level, row) || (heeds && soaking(g, row) && flock.includes("puddles") && !count("puddles", row))) pick.push("puddles");
   else {
     if (rs.some((r) => r.kind === "bucket") && count("ziggy", row) === 0) pick.push("ziggy");
     if (rs.some((r) => r.armor > 0) && !g.birds.some((b) => b.kind === "maggie" && Math.abs(b.row - row) <= 1)) pick.push("maggie");
@@ -376,7 +384,7 @@ export function botStep(g: Game, flock: readonly FlockId[], opts: BotOptions = {
   }
   for (const k of pick) {
     if (!flock.includes(k)) continue;
-    const col = spot(g, k, row, 2, 6);
+    const col = heeds ? spotOnWay(g, k, row, 2, 6) : spot(g, k, row, 2, 6);
     if (col < 0) continue;
     if (g.corn - reserve < costOf(g, k) || g.recharge[k] > 0 || capped) {
       // On a quiet yard, wait for the better bird rather than settle for a cheaper one.

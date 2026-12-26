@@ -3,7 +3,7 @@ import { RAIDERS } from "../game/raiders/raiders";
 import { COLS, HZ, isFar, isWater } from "../game/core/grid";
 import { STILTS, charging, hasLeaves, hopOf, isBig, isDucked, isHopping, isReeling, isSwimming, windupOf } from "../game/raiders/basics";
 import { scheme } from "../game/raiders/bosses";
-import { birdAt, groundFor, toolAt, inBarrow } from "../game/core/ground";
+import { birdAt, groundFor, toolAt, inBarrow, isWet } from "../game/core/ground";
 import { WET_TICKS } from "../game/nights/storm";
 import { feelsCold, isCold, isShivering, isSnap, isWarm, snapComing } from "../game/nights/cold";
 import { feelsFlood, floodComing, isKeptDry, isFlooded, isSodden } from "../game/nights/flood";
@@ -39,6 +39,7 @@ import { face } from "./hud/coming";
 import { Hedge } from "./yard/hedge";
 import { Mist } from "./yard/mist";
 import { Pictures, type Subject } from "./pictures";
+import { Country, cornOf, drawBoards, drawMoves, drawWarnings, overBy, slid, upBy } from "./yard/cart";
 import { drawFeteLane, drawFeteOver, drawFeteUnder, drawPinched, drawRibbon, drawSheet, drawTreat } from "./yard/fete";
 import { PAIL, effectOf, isAway, type Flyer, type Gone, type Pail, type Show } from "./effects";
 import type { Cue } from "./cues";
@@ -233,6 +234,8 @@ export class Stage {
   private airs = new Airs();
   /** How far up the river looks to be in each lane. */
   private river = new River();
+  /** What goes by, on the nights the henhouse is on a cart. */
+  private country = new Country();
   /** The squares the bird in hand would reach, or none. */
   private reached: Reached[] = [];
 
@@ -388,6 +391,10 @@ export class Stage {
 
   /** The grass and all who are on it, lane by lane. */
   private inYard(ctx: Ctx, g: Game, l: Layout, ui: Ui, hover: { row: number; col: number } | null, looks: Look[], now: number) {
+    if (g.cart) {
+      this.country.ground(ctx, g, l, this.at.k, (x, y, show) => this.copy(ctx, x, y, show));
+      this.country.wheels(ctx, g, l);
+    }
     if (g.nests) this.line(ctx, l);
     if (ui.hud && g.ends) drawSideArrow(ctx, g, l, this.clock);
     drawHaze(ctx, g, l, this.clock);
@@ -429,9 +436,10 @@ export class Stage {
       }
       this.glow(ctx, g, l, row);
       if (g.fete) drawFeteLane(ctx, g, l, row, this.still(ctx));
+      if (g.cart) this.country.lane(ctx, g, l, row, false, this.still(ctx));
       if (g.visitor) drawVisitorPost(ctx, g, l, row, this.clock);
       if (g.harvest) {
-        drawTallCorn(ctx, g, l, row, this.clock, false);
+        this.tallCorn(ctx, g, l, row, false);
         drawFires(ctx, g, l, row, this.clock, false);
       }
       if (g.kit) for (const t of g.kit.out) if (t.row === row) {
@@ -457,9 +465,10 @@ export class Stage {
       for (const r of here) this.raider(ctx, g, l, r, tick);
       if (g.won) for (const w of g.won) if (w.row === row) drawWon(ctx, g, l, w, this.clock, this.after);
       if (g.harvest) {
-        drawTallCorn(ctx, g, l, row, this.clock, true);
+        this.tallCorn(ctx, g, l, row, true);
         drawFires(ctx, g, l, row, this.clock, true);
       }
+      if (g.cart) this.country.lane(ctx, g, l, row, true, this.still(ctx));
       if (bale.state === "rolling") drawBale(ctx, l.fx + bale.x * CELL, y + 4, 34, (bale.x * CELL) / 34);
       for (const s of g.shots) if (s.row === row) this.shot(ctx, l, s, y, g.tick);
       if (g.pocket?.fly) drawFirework(ctx, g, l, row, this.clock);
@@ -506,6 +515,10 @@ export class Stage {
     this.airs.fog(ctx, g, l, k, this.clock);
     drawMoonlight(ctx, l, this.clock, this.moon);
     if (g.siege) drawDens(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
+    if (g.cart && ui.hud) {
+      drawBoards(ctx, g, l, this.still(ctx));
+      drawMoves(ctx, g, l);
+    }
     // Over the fog, which is as thick there as anywhere.
     if (ui.hud) this.hedge.draw(ctx, g, l, this.clock, (x, y, what) => this.copy(ctx, x, y, (px, py) => this.pictures.show(ctx, px, py, what)));
     if (g.level.duo?.leans && ui.hud) drawLean(ctx, g, l, this.clock);
@@ -525,6 +538,7 @@ export class Stage {
     drawCaller(ctx, g, l);
     if (g.visitor) drawVisitorOver(ctx, g, l, this.clock, ui.hud, !!(ui.selected || ui.tool));
     if (g.fete) drawFeteOver(ctx, g, l, this.clock);
+    if (g.cart && ui.hud) drawWarnings(ctx, g, l, this.clock);
     for (const d of g.drops) this.drop(ctx, l, d, g.tick, g.level.fete === "snowmen");
     if (g.level.storm && airOf(g) !== "wind") drawRain(ctx, l, this.clock);
     this.airs.over(ctx, g, l, this.clock);
@@ -536,6 +550,15 @@ export class Stage {
     this.of(l).particles.draw(ctx, signsOf(l).z);
     if (looks?.length) drawLooks(ctx, l, looks, now, true);
     if (!l.mid || !ui.pointer || ui.pointer.x >= l.mid) this.ghost(ctx, g, l, ui, hover);
+  }
+
+  /** Half of the tall corn in a lane, which goes by with the rest of the ground on the nights that does. */
+  private tallCorn(ctx: Ctx, g: Game, l: Layout, row: number, front: boolean) {
+    if (!g.cart) return drawTallCorn(ctx, g, l, row, this.clock, front);
+    ctx.save();
+    ctx.translate(-slid(g) * CELL, 0);
+    drawTallCorn(ctx, cornOf(g), l, row, this.clock, front);
+    ctx.restore();
   }
 
   private shot(ctx: Ctx, l: Layout, s: Shot, y: number, tick: number) {
@@ -785,11 +808,11 @@ export class Stage {
     const def = drawnIn(g, b.kind, pal);
     const size = def.size * (b.rank ? PROUD : 1);
     const x = standX(l, b.col);
-    const feet = feetY(g, l, b);
+    const feet = feetY(g, l, b) - (g.cart ? upBy(g, b) : 0);
     // In the barrow she sits up out of the grass, behind its near side.
     const aboard = g.barrow?.col === b.col;
     // In a flood she goes up and down with whatever she is sitting in.
-    const swept = this.river.deep(b.row), sits = swept && sitsItOut(b);
+    const swept = this.river.deep(b.row) || isWet(g, b.row, b.col), sits = swept && sitsItOut(b);
     const y = aboard ? barrowNow(g, l).y - liftOf(g, b) : sits ? feet + bobOf(b, tick) : feet;
     let pose = poseOf(b, tick, mood);
     if (mood === "play" && winces(g, b)) pose = winced(pose, tick, b.id);
@@ -957,7 +980,7 @@ export class Stage {
     this.ys.set(r.id, y);
     const len = raiderLength(r.kind);
     const mid = r.fleeing ? x - len / 2 : x + len / 2;
-    const wet = (isWater(g.level, r.row) || (isFlooded(g, r.row) && !r.under && r.x < l.cols && this.river.deep(r.row))) && !r.flying && !isHopping(r);
+    const wet = (isWater(g.level, r.row) || (isFlooded(g, r.row) && !r.under && r.x < l.cols && this.river.deep(r.row)) || isWet(g, r.row, Math.floor(r.x))) && !r.flying && !isHopping(r);
     const every = Math.max(1, def.biteEvery * HZ);
     // Reynard stretches out to change lane as well as to dash, and while he is down he looks where he means to go.
     const sly = r.kind === "reynard";
@@ -968,7 +991,7 @@ export class Stage {
     // Behind a mole, or in the hole he came out of, where there is only so much of her to be seen.
     if (r.with && r.under && r.kind !== "mole") return drawInHole(ctx, g, r, x, y, tick);
     const stance = stanceOf(g, r, tick);
-    const up = hopHeight(r) + (stance?.up ?? 0);
+    const up = hopHeight(r) + (stance?.up ?? 0) + (g.cart ? overBy(g, r) : 0);
     if (r.with) drawBehind(ctx, g, r, x, y);
     const ducked = isDucked(r);
     if (isSwimming(r)) drawWake(ctx, x, y, len, tick + r.id * 7, ducked);
