@@ -10,11 +10,16 @@ import { SECOND_YEAR } from "../nights/secondyear";
 /** Those with stars of their own for two, which are kept apart from the rest: see `pairMore` in the save. */
 export const PAIR_MORE: readonly Level[] = [...SECOND_YEAR, ...CALENDAR];
 
-/** How many times as big as for one the last raid is, from night to night, as two stand-in players do with a hand of four each. */
+/**
+ * How many times as big as for one the last raid is. These were found night by night, so that two stand-in players with a
+ * hand of four each hold most of them and one with somebody looking on holds none. They are far apart because some of what
+ * is fixed about a night costs one player much more than two. The long night without Tom is the other way about: its last
+ * raid has been made up for him already, and it is the moles that get in.
+ */
 const CROWD: Partial<Record<number, number>> = {
-  601: 2.35, 602: 2.8, 603: 3.1, 604: 2.4, 605: 3.8, 606: 4.4, 607: 3, 608: 4.9, 609: 1.5, 610: 5,
-  611: 3.6, 612: 2.95, 613: 5.1, 614: 3.85, 615: 2.5, 616: 3.5, 617: 3.5, 618: 2.15, 619: 2.85, 620: 2.95,
-  621: 3.55, 622: 2.6, 623: 3, 624: 2.6, 625: 2.6, 626: 2.6, 627: 3.5, 628: 2.2, 629: 2.15, 630: 2.1,
+  601: 2.45, 602: 2.8, 603: 3.1, 604: 2.4, 605: 3.8, 606: 4.4, 607: 3, 608: 4.9, 609: 1.2, 610: 5,
+  611: 3.7, 612: 2.95, 613: 5.5, 614: 3.85, 615: 2.5, 616: 3.5, 617: 3.5, 618: 2.15, 619: 2.8, 620: 2.95,
+  621: 3.55, 622: 2.5, 623: 3, 624: 2.6, 625: 2.6, 626: 2.6, 627: 3.5, 628: 2.2, 629: 2.1, 630: 2.1,
   801: 3.5, 802: 3.6, 803: 3.8, 804: 5.5, 805: 5.4, 806: 3.8, 807: 3.3, 808: 4.5, 809: 3.4,
 };
 /** And for each day of a busy week. */

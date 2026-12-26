@@ -42,7 +42,7 @@ describe("the second year and the calendar for two", () => {
       expect(rest).toEqual(same);
       expect([pair, challenge]).toEqual([true, undefined]);
       expect(from).toBeGreaterThan(first);
-      expect(to / one).toBeGreaterThan(1.4);
+      expect(to / one).toBeGreaterThan(1.1);
     }
   });
 
