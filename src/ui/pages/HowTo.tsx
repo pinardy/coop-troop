@@ -4,6 +4,7 @@ import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../../pal
 import { drawChicken, drawRosette, REST, type Pose } from "../../render/figures/chicken";
 import { drawnAt } from "../../render/figures/chicks";
 import { STILL, drawRaider } from "../../render/figures/critters";
+import { drawAct } from "../../render/figures/gang";
 import { drawHatAlone } from "../../render/figures/hats";
 import { pedlarFace } from "../../render/figures/pedlar";
 import { drawVisitor } from "../../render/figures/visitors";
@@ -27,6 +28,7 @@ import { drawTool } from "../../render/yard/tools";
 import { drawFriend } from "../../render/yard/friend";
 import { along } from "../../render/yard/duo";
 import { drawDog } from "../../render/yard/dog";
+import { drawPocketThing } from "../../render/yard/pocket";
 import { drawGust, drawMoon } from "../../render/yard/weather";
 import { Icon } from "../common/Icon";
 import { sharpness, usePainted } from "../common/Picture";
@@ -318,6 +320,9 @@ const YOURS: [string, string, Draw][] = [
     ctx.fillRect(30, 54, 40, 42);
     drawCorn(ctx, 50, 76, 19);
   }],
+  ["Your pocket", "One thing to use in a night, bought at the farm. A treat brings a raider over to your side. The weathervane turns the weather.", (ctx) => {
+    drawPocketThing(ctx, "treats");
+  }],
 ];
 const NIGHTS: [string, string, Draw][] = [
   ["Eyes in the hedge", "Somebody is about to step out into that lane.", (ctx, w) => {
@@ -415,6 +420,11 @@ const NIGHTS: [string, string, Draw][] = [
   ["The second year", "Hold a night, and it comes round again with one thing changed. Look under Second year on the Nights page.", (ctx) => {
     ctx.translate(50, 88);
     drawHatAlone(ctx, "sapling", 42);
+  }],
+  ["Further afield", "A henhouse on wheels, raiders in pairs, and a night for each of the flock. Look under Special on the Nights page.", (ctx) => {
+    ctx.translate(2, 86);
+    ctx.scale(0.82, 0.82);
+    drawAct(ctx, "rider");
   }],
   ["Puzzles", "Crack eggs, play the foxes, make a last stand, build a yard, or try the Sandbox.", (ctx) => {
     ctx.translate(50, 86);
